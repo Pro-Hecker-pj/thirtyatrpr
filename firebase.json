@@ -31,11 +31,29 @@
         ]
       },
       {
-        "source": "/home/@(campus|around).json",
+        "source": "/home/@(campus.json|around.json|look.css|data.js|engine.js|shared.js|embed.js|world.js|app.js)",
         "headers": [
           {
             "key": "Cache-Control",
             "value": "public, max-age=31536000, immutable"
+          }
+        ]
+      },
+      {
+        "source": "/icons/**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=2592000"
+          }
+        ]
+      },
+      {
+        "source": "/@(teaser.webp|app-pictures/*)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=86400"
           }
         ]
       },

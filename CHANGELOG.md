@@ -37,6 +37,7 @@ It is an easter egg: nothing on the page mentions it, so please keep it a surpri
 - The app can remind you before each class: 5, 10, 15 or 30 minutes, with the room, even when it is closed and without internet. It looks for the branch reps' changes every few hours. Switch it on at the end of the timetable or in Settings. Reminders start once the Semester 2 timetable is in.
 - **A download page for Android**, at /download-draft-1 for now. When everything goes live, Android phones get it at the main address, and iPhones and computers get the web version. Its button works once the app is published.
 - **740 new greetings** for everyone, by the hour, the weather, the season, the month, festivals, the moon and how your day stands. You won't see one again soon after.
+- **Opening the page again downloads about 10 KB instead of 206 KB.** Its big parts are files a phone keeps until they change.
 - **Opening the page costs the database 2 reads instead of about 148.** Every change the branch reps make now also goes into one shared document, and that is all the page reads. The rules refuse a save where the two differ. Semester 1 (`?data=sem1`) carries its own changes, so debugging it no longer uses up the allowance.
 - The time of day slider moves smoothly: the light glides with your finger, and the camera sets off once you stop.
 - A separate Semester 1 copy of the Android app for debugging (`-Psem1`), with SEM-1 on its icon.

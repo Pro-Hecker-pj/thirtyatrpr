@@ -1104,7 +1104,7 @@ function keepOffline(){
   if(!('serviceWorker' in navigator) || !window.caches || D.debug) return;
   navigator.serviceWorker.register('/sw.js').then(function(){ return navigator.serviceWorker.ready; }).then(function(){ return caches.keys(); }).then(function(k){
     k = k.filter(function(x){ return /^thirtyatrpr-v\d+$/.test(x); }).sort(function(a, b){ return a.slice(13) - b.slice(13); }).pop(); if(!k) return;
-    return caches.open(k).then(function(c){ return Promise.all([location.pathname, '/home/campus.json', '/home/around.json'].map(function(u){ return c.match(u).then(function(hit){ return hit || c.add(u); }); })); });
+    return caches.open(k).then(function(c){ return Promise.all([location.pathname, '/home/campus.json', '/home/around.json'].concat([].map.call(document.querySelectorAll('script[src^="/home/"], link[href^="/home/"][rel=stylesheet]'), function(e){ return e.getAttribute('src') || e.getAttribute('href'); })).map(function(u){ return c.match(u).then(function(hit){ return hit || c.add(u); }); })); });
   }).catch(function(){});
 }
 function useOverlay(docs, how){ E.setOverlay(docs); S.fresh(); stale = true; live = how; if(started) renderAll(); }

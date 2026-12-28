@@ -1,0 +1,1713 @@
+/* What the new home page needs to run the older pages' features itself: Spectate and BR Tools in a box of their own
+   (their real code, see share.py), and the shared Resources list. Firebase loads only when one of these needs it. */
+var NATIVE = (function(){
+'use strict';
+var V = 'https://www.gstatic.com/firebasejs/12.19.0/firebase-', mods = null;
+function firebase(){
+  return mods || (mods = Promise.all(['app', 'auth', 'firestore'].map(function(n){ return import(V + n + '.js'); })).then(function(m){
+    var o = {}; ['app', 'auth', 'firestore'].forEach(function(n, i){ o[V + n + '.js'] = m[i]; o[n] = m[i]; }); return o;
+  }).catch(function(e){ mods = null; throw e; }));
+}
+
+/* ---- a whole page in a box ---- */
+var boxes = {};
+// kind: 'spectate' | 'br'. at: the tab to open on. moved(hash): the page changed its own tab.
+function box(kind, at, moved){
+  if(boxes[kind]) return boxes[kind];
+  var host = document.createElement('div'), root = host.attachShadow({ mode: 'open' }), ready = [], b = boxes[kind] = { host: host, root: root };
+  host.className = 'embed';
+  root.innerHTML = '<style>' + EMBED.css[kind] + '</style>' + EMBED.html[kind];
+  var doc = {
+    getElementById: function(id){ return root.getElementById(id); }, querySelector: function(q){ return root.querySelector(q); }, querySelectorAll: function(q){ return root.querySelectorAll(q); },
+    createElement: function(t){ return document.createElement(t); }, get activeElement(){ return root.activeElement; },
+    addEventListener: function(n, f, o){ if(n === 'DOMContentLoaded') ready.push(f); else (/^thirty:/.test(n) ? document : root).addEventListener(n, f, o); }
+  };
+  var win = {
+    get __liveOverlay(){ return window.__liveOverlay; },
+    // "phone" means a narrow box here, not a narrow screen
+    matchMedia: function(q){ var m = /^\(max-width:\s*(\d+)px\)$/.exec(q); return m ? { matches: host.clientWidth <= +m[1] } : matchMedia(q); }
+  };
+  var eng = Object.assign({}, ENGINE, { applyTheme: function(){}, mountThemeSwitcher: function(){} });
+  var hist = { replaceState: function(a, t, h){ moved(h.slice(1)); } };
+  var start = function(m){ EMBED.run[kind](doc, win, hist, kind === 'br' ? location : { hash: '#' + at }, eng, m); ready.forEach(function(f){ f(); }); };
+  if(kind !== 'br') start();
+  else { host.classList.add('loading'); firebase().then(function(m){ host.classList.remove('loading'); start(m); }).catch(function(e){ console.warn(e); delete boxes[kind]; host.classList.remove('loading'); root.innerHTML = '<style>' + EMBED.css[kind] + '</style><p>Couldn\'t reach the sign-in service. Check your connection, then open BR Tools again.</p>'; }); }
+  return b;
+}
+
+/* ---- Resources: links the branch reps and the team share with everyone ----
+   /resources/{id} = { title, url, course, note, createdBy, createdByName, createdAt }: anyone reads, a branch rep or someone
+   on /resourceTeam/{entry} = { name, t } adds, and only the creator edits that list. firestore.rules decides, not this page. */
+var res = { list: null, team: [], user: undefined, role: null, fail: false }, on = null, api = null, offTeam = null, offOwn = null;
+var GOOD_LINK = /^https:\/\/(drive|docs)\.google\.com\/[^\s"<>\\]+$/;
+function tell(){ if(on) on(); }
+function entryOf(u){ var m = u && /^([^@]+)@iitrpr\.ac\.in$/i.exec(u.email || ''); return m ? m[1].toUpperCase() : null; }
+function role(entry){ return entry === '2026AIB1099' ? 'creator' : (ENGINE.DATA.batchReps || []).some(function(r){ return r.reps.indexOf(entry) !== -1; }) ? 'br' : null; }
+function open(paint){
+  on = paint; if(api) return; api = {};
+  firebase().then(function(m){
+    var A = m.auth, F = m.firestore, app = m.app.getApps().length ? m.app.getApp() : m.app.initializeApp(EMBED.firebase), db = F.getFirestore(app), auth = A.getAuth(app);
+    api = { A: A, F: F, db: db, auth: auth };
+    F.onSnapshot(F.query(F.collection(db, 'resources'), F.orderBy('createdAt', 'desc'), F.limit(300)), function(s){
+      res.fail = false; res.list = s.docs.map(function(d){ var r = Object.assign({ id: d.id }, d.data()), who = ENGINE.DATA.roster[r.createdBy]; if(who) r.createdByName = ENGINE.titleCase(who.name); return r; }).filter(function(r){ return GOOD_LINK.test(r.url); }); tell();
+    }, function(e){ console.warn('resources:', e.code); res.fail = true; tell(); });
+    A.onAuthStateChanged(auth, function(u){
+      [offTeam, offOwn].forEach(function(f){ if(f) f(); }); offTeam = offOwn = null; res.team = [];
+      var e = entryOf(u); res.user = u ? (e || 'other') : null; res.role = e && role(e); tell();
+      if(res.role === 'creator') offTeam = F.onSnapshot(F.collection(db, 'resourceTeam'), function(s){ res.team = s.docs.map(function(d){ return { entry: d.id, name: d.data().name }; }); tell(); }, function(){});
+      else if(e && !res.role) offOwn = F.onSnapshot(F.doc(db, 'resourceTeam', e), function(d){ res.role = d.exists() ? 'team' : null; tell(); }, function(){});
+    });
+  }).catch(function(e){ console.warn(e); api = null; res.fail = true; tell(); });
+}
+function need(){ if(!api || !api.F) throw Error('Not connected yet. Try again in a moment.'); return api; }
+// The game's live positions (Realtime Database): loaded only when someone chooses to play together. Settles once the sign-in state is known.
+function live(){
+  return Promise.all([firebase(), import(V + 'database.js')]).then(function(l){
+    var m = l[0], R = l[1], app = m.app.getApps().length ? m.app.getApp() : m.app.initializeApp(EMBED.firebase), auth = m.auth.getAuth(app);
+    return auth.authStateReady().then(function(){ return { R: R, db: R.getDatabase(app, 'https://thirtyatrpr-default-rtdb.asia-southeast1.firebasedatabase.app'), auth: auth, who: function(){ return entryOf(auth.currentUser); },
+      signIn: function(){ var p = new m.auth.GoogleAuthProvider(); p.setCustomParameters({ hd: 'iitrpr.ac.in', prompt: 'select_account' }); return m.auth.signInWithPopup(auth, p); } }; });
+  });
+}
+return {
+  live: live, box: box, res: res, open: open, link: function(u){ u = String(u || '').trim(); return GOOD_LINK.test(u) ? u : ''; },
+  signIn: function(){ var a = need(), p = new a.A.GoogleAuthProvider(); p.setCustomParameters({ hd: 'iitrpr.ac.in', prompt: 'select_account' }); return a.A.signInWithPopup(a.auth, p); },
+  signOut: function(){ var a = need(); return a.A.signOut(a.auth); },
+  add: function(d){ var a = need(), s = ENGINE.DATA.roster[res.user]; return a.F.addDoc(a.F.collection(a.db, 'resources'), { title: d.title.trim(), url: d.url.trim(), course: d.course || '', note: (d.note || '').trim(), createdBy: res.user, createdByName: s ? ENGINE.titleCase(s.name) : res.user, createdAt: a.F.serverTimestamp() }); },
+  remove: function(id){ var a = need(); return a.F.deleteDoc(a.F.doc(a.db, 'resources', id)); },
+  allow: function(entry){ var a = need(); return a.F.setDoc(a.F.doc(a.db, 'resourceTeam', entry), { name: ENGINE.titleCase(ENGINE.DATA.roster[entry].name), t: a.F.serverTimestamp() }); },
+  disallow: function(entry){ var a = need(); return a.F.deleteDoc(a.F.doc(a.db, 'resourceTeam', entry)); }
+};
+})();
+// Greetings on the day card. Each list belongs to one case (the hour, the weather, the season, the month, the day, a festival, the moon, how your
+// day stands) and the page draws from every case that is true right now, never one you saw lately. English, short enough for one line on a phone,
+// and nothing that could be untrue: weather lines need live weather, class lines need your timetable.
+// The name goes where @ is, or after a comma at the end.
+var GREET = (function(){
+var L = {
+/* ---- the hour ---- */
+late: 'Still up|Up past midnight|Burning the midnight oil|The campus is asleep|Night owl|Quiet hours|Can\'t sleep, @?|One more page, @?|Late one tonight|Just us and the lamps|The corridors are empty|Rest soon|Tomorrow can wait|Hello from the small hours|The guards say hi|Hush, the wing is asleep|Sleep is calling|Almost another day|Midnight club|A very early good morning|Bed is right there|Mind the squeaky door|Dreams are waiting|No one else is awake|Lights low',
+dawn: 'You beat the sun|First light|Early riser|Up with the birds|The day is brand new|Good early morning|Before everyone else|Dawn suits you|The sky is waking up|First one up, @?|The mess isn\'t open yet|Morning, early bird|The best quiet hour|Fresh start|The sun is on its way|Hello, first light|The track is all yours|A whole day ahead|Up before the alarm, @?|The birds got here first',
+morning: 'Good morning|Morning|Rise and shine|Hello, sunshine|Slept well, @?|Breakfast first|Had breakfast, @?|A fresh day|Ready when you are|Top of the morning|Bright and early|New day, new page|Up and about|Wakey wakey|Tea or coffee, @?|Off we go|Good to see you|Here comes the day|Today looks good on you|Shoes on|Hello again|Lovely to have you back|Start easy|Water bottle filled, @?|ID card with you, @?|Let\'s have a good one|What a morning',
+forenoon: 'Hello|Good going|The day is in full swing|Halfway to lunch|Morning still counts|How\'s it going, @?|Nice to see you|Keep it rolling|Tea break, @?|Well into the day|Almost lunch|You\'re doing fine|Second wind|Looking sharp|A good hour to be you|Hello there|In the thick of it|Steady as you go|Good things before noon|Lunch is getting closer',
+noon: 'Lunchtime|Good afternoon|Had lunch, @?|Smells like lunch|Time to eat|Halfway through the day|Noon already|Hungry, @?|Take a proper break|Plates are out|A seat in the mess awaits|Eat something good|Midday already|Pause for lunch|The sun is at the top|Second helping, @?|Lunch first, then the rest|Refuel time|Save a seat|Break time',
+afternoon: 'Good afternoon|Afternoon|Hello again|The home stretch|Stay awake, @|Tea o\'clock soon|A slow golden hour|Still going strong|Nearly evening|Power nap, @?|The second half|Halfway and then some|Hang in there|You\'ve got this|A stretch would help|Drink some water|Afternoon, champ|Good to have you here|Snack time, @?|Eyes open|Not long now|Coasting towards evening|How was lunch, @?|Hello, afternoon person',
+evening: 'Good evening|Evening|Snacks, @?|Out for a walk, @?|The day is winding down|Golden light outside|How was today, @?|Nice evening|The courts are filling up|Game on, @?|Tea with friends, @?|Time to breathe|Well earned evening|The lamps are coming on|Hello, evening|Step outside a while|Bag down, feet up|You made it to evening|Catch the last light|Good to see you|Call home, @?|Canteen run, @?|The best part of the day|Unwind a little',
+night: 'Good evening|Dinner done, @?|Hello, night|A calm night to you|Settling in, @?|Winding down|The lamps are on|How did today go, @?|Quiet night|Night walk, @?|Pack for tomorrow|Tomorrow is sorted|Time for a good book|Hello, night owl|The day is done|Easy evening|Feet up|Rest well tonight|One last look, @?|Alarm set, @?|A soft landing|The hostel is buzzing|Late snack, @?|That was a full day',
+/* ---- the weather, as it is now ---- */
+clearday: 'Blue skies|Not a cloud up there|Sunny side up|What a clear day|The sky is showing off|Sunglasses weather|Sun\'s out|Bright out there|Hello, sunshine|A blue sky kind of day|Perfect for the lawns|Good light outside|The sun says hi|A day for the garden|Clear skies ahead',
+clearnight: 'Look up|The stars are out|Clear sky tonight|A sky full of stars|Star night|The stars say hello|Good night for stargazing|Not a cloud tonight|The sky is wide open|Step out and look up|Starlight on the Spiral',
+cloud: 'A cloudy hello|Clouds on duty|Soft light today|The sun is hiding|Grey sky, bright you|Cloud cover|Gentle light out|A cosy sort of sky|The sky is thinking|Pillow sky|No sunglasses today|Clouds are passing by|A muted kind of day|The clouds dropped in',
+partly: 'Sun and clouds|A bit of both up there|Clouds drifting by|Cotton clouds|Sun, then shade|A painter\'s sky|Peekaboo sun|The clouds are strolling|Nice sky today|Spot a shape up there',
+rain: 'Take an umbrella|Rainy hello|Mind the puddles|It\'s pouring stories|Rain on the roof|Pakora weather|Chai weather|Keep your notes dry|Stay dry|The rain says hi|Puddle season|Umbrella up|Listen to that rain|Raincoat day|Wet shoes club|The campus is getting a wash|Window seat weather|Run between the drops',
+drizzle: 'Just a drizzle|A light sprinkle|Drizzle and chai|A few drops out there|Barely an umbrella|Soft rain today|The air smells good|Misty drops|A gentle rain|Hood up',
+storm: 'Thunder out there|Stay indoors|Big sky noises|Wait this one out|Stormy hello|Lightning about|Inside is best|Keep off the open ground|What a storm|Hold on to your umbrella|Close the windows|The sky is loud',
+fog: 'Foggy hello|Where did the campus go|Lost in the mist|Follow the lamps|Fog on the road|Cycle slowly|A cloud came down|Hidden campus today|Can\'t see the Spiral|Walk, don\'t race|Mystery morning|Mind the road|The fog is thick|Somewhere in the white',
+wind: 'Hold on to your notes|Windy out there|Hair day cancelled|The trees are dancing|Kite weather|A breezy hello|Lean into it|What a wind|Blown in by the wind|Zip up|The flags are flying|Paper planes would love this',
+hot: 'Stay in the shade|Drink water|It\'s hot out there|Find a fan|Too hot to rush|Nimbu paani time|Shade is a friend|Cold water first|Summer means business|Walk on the shady side|Carry a bottle|Ice cream excuse|Melting, @?|Keep cool|A cap would help',
+warm: 'Warm out there|T-shirt weather|Nice and warm|A lazy sort of warm|Roll up your sleeves|Something cold, @?|Warm hello|Sun on your back',
+mild: 'Lovely out there|Just right outside|Walk weather|Couldn\'t ask for better|Windows open|Fresh air calls|Perfect weather|Step out for a bit|No jacket needed|Good day for the lawns',
+chill: 'A little chilly|Hoodie weather|Grab a jacket|Crisp out there|Something warm, @?|Nip in the air|Layer up|Chai would help|Hands in pockets|Sleeves down|Cool outside|Sweater time',
+cold: 'Brr|It\'s freezing out|Blanket weather|Find the sunny spot|Warm hands, @?|Two pairs of socks|Hot chai, quick|Bundle up|Cold out there|Muffler on|Razai weather|Steam from every cup|Gloves would be wise|Winter is serious today|Stay warm|Heater envy|Five more minutes in bed|Your breath is showing',
+/* ---- the season ---- */
+winter: 'Winter hello|Peanuts and sunshine|Gajar halwa season|Sit in the sun a while|Sweater weather|Winter mornings|Hello from the cold|Soup season|Woollens on|Sarson da saag season|Short days, long chats|Rewri and gajak season|Slow winter sun|Winter looks good on you',
+spring: 'Spring is here|The flowers are out|Everything is blooming|Hello, spring|The garden is showing off|New leaves|Smell the flowers|Colour is back|The campus is in bloom|Lawn season|Spring in your step|Petals on the path',
+summer: 'Summer hello|Mango season|Long bright days|Hello, summer|Cold lassi, @?|The sun stays late|Shade and mangoes|Summer evenings are best|Kulfi season|Evenings were made for this|Water, hat, go|Watermelon season',
+monsoon: 'Monsoon hello|The hills are green|Everything is green|Smell that earth|Frogs on the footpath|Umbrella season|Green as far as you see|Bhutta season|Monsoon magic|Keep an umbrella near|Clouds over the hills',
+autumn: 'Autumn hello|The air has turned|Golden days|Crisp evenings are back|Festive season|The heat is over|Hello, autumn|Lights and sweets season|Perfect evenings|The first cool breeze|Leaves are turning|Best time of the year',
+/* ---- the month ---- */
+m1: 'Hello, January|A new year, a new page|Fresh notebook month|January suits you|New year energy|Is it really a new year, @?|Kites and cold hands|A clean slate|January sun is gold', m2: 'Hello, February|The short month|February flies|Blink and it\'s March|Almost spring|Flowers by the path|The sun is warmer already|Twenty-eight good days', m3: 'Hello, March|March on|Colours are coming|Spring has settled in|Jackets off soon|March forward|The lawns are perfect|Bright March days', m4: 'Hello, April|Wheat is turning gold|April already|Harvest season|Golden fields outside|Warm days are back|April showers, maybe|Nearly there', m5: 'Hello, May|May it go well|Mangoes are near|May the shade be with you|Long May days|Make it a good May|Sunny side of May', m6: 'Hello, June|Longest days of the year|June sun is strong|Mango month|Waiting for the rains|June, take it slow|Half the year is done', m7: 'Hello, July|The rains are here|Green July|Second half of the year|July skies|Clouds rolling in|Fresh and green', m8: 'Hello, August|August rain|A green August|Flags and kites|August already|Lush out there|Deep green days', m9: 'Hello, September|The rains are leaving|September skies|Softer sun now|September feels fresh|Evenings are cooling|A lighter breeze', m10: 'Hello, October|October light|Best month for a walk|Festive October|Golden October|Cool evenings again|October air|Lights are going up', m11: 'Hello, November|Sweaters are back|November sun|First chilly mornings|Cosy November|Soft winter light|November already', m12: 'Hello, December|Last page of the year|December sun is precious|Year\'s end is near|Cosy December|One more for the year|December mornings|What a year|Wrap up warm|The year is nearly done',
+/* ---- the day of the week ---- */
+d0: 'Happy Sunday|Slow Sunday|Sunday is for rest|Laundry day, @?|Sleep in, @?|Sunday breakfast|Nothing urgent today|A lazy Sunday|Call home today|Sunday sunshine|Reset day|Easy like Sunday', d1: 'Happy Monday|New week|Monday, but better|Fresh week ahead|Hello, Monday|Let\'s start well|Week one step at a time|Monday looks good|Back to it|A clean week', d2: 'Happy Tuesday|Tuesday already|Finding the rhythm|Hello, Tuesday|Week is warming up|Tuesday, steady|One day down|Good old Tuesday', d3: 'Happy Wednesday|Middle of the week|Halfway there|Over the hump|Hello, Wednesday|Midweek hello|The week is turning|Wednesday, nice', d4: 'Happy Thursday|Almost Friday|Hello, Thursday|One more push|Thursday feels good|Nearly the weekend|Friday\'s neighbour|So close now', d5: 'Happy Friday|Friday at last|Hello, Friday|Weekend is loading|Friday feeling|Last lap of the week|Finish strong|You made it to Friday|Plans tonight, @?|Friday, finally', d6: 'Happy Saturday|Weekend mode|Hello, Saturday|Saturday is yours|Explore a little|Big breakfast day|No rush today|Go play|Saturday sunshine|Plans today, @?',
+/* ---- how your day stands (only with a timetable) ---- */
+first: 'First class soon|Class is coming up|Bag packed, @?|Time to get going|The day begins soon|Walk or cycle, @?|Head out in a bit|Seats at the front are free', between: 'A little gap|Breather|Between classes|Stretch your legs|Free for a bit|Use it or nap it|Quick chai, @?|A pocket of time', inclass: 'Class is on|Notebook out|Listening, @?|You\'re in class|Phone down soon|Learn something good', done: 'All done for today|Classes are over|You did it|The rest is yours|Freedom|That\'s a wrap|Well done today|Nothing left but fun|Day complete', none: 'No classes today|The day is yours|A free day|Nowhere to be|Open calendar|Do something fun|Free as a bird', exam: 'All the best|You\'re ready|Deep breath|Read the question twice|Trust your work|Go get it|You know this|Good luck', break_: 'Enjoy the break|Happy holidays|Break mode|Home food, @?|Rest up|No alarms today|Recharge time|The campus misses you|Time off well earned|Say hi to everyone at home|Holiday hello|Sleep all you like|Back soon|Nothing due today|Ghar ka khana, @?|Quiet campus today', soon: 'Classes are near|New semester soon|Nearly time to pack|See you on campus soon|Last days of the break|Ready for Semester 2, @?|Bags out soon|A new timetable is coming',
+/* ---- the moon ---- */
+full: 'Full moon tonight|Moonlit campus|Look at that moon|The moon is huge|Bright night out|Moonlight walk, @?|The moon came to say hi', thin: 'A thin moon tonight|Crescent up there|A sliver of moon|Spot the little moon', dark: 'No moon tonight|Darkest sky, best stars|The stars have the stage',
+/* ---- days with a name ---- */
+newyear: 'Happy New Year|Hello, new year|First page of the year|Here\'s to a good one|Day one|A year full of good', eve: 'Last day of the year|See you next year|One for the road, year|Goodbye, old year|Countdown tonight|What a year it was', lohri: 'Happy Lohri|Bonfire tonight|Rewri and moongphali|Warm Lohri wishes', republic: 'Happy Republic Day|Jai Hind|Salute the flag|Proud day', science: 'Happy Science Day|Stay curious|Ask one more why', holi: 'Happy Holi|Colours everywhere|Mind the balloons|Gujiya time|Wear old clothes', pi: 'Happy Pi Day|3.14159 hellos|Go round in circles', baisakhi: 'Happy Baisakhi|Golden harvest wishes|Baisakhi cheer', earth: 'Happy Earth Day|Hug a campus tree|Walk today', yoga: 'Happy Yoga Day|Breathe in|Stretch a little', independence: 'Happy Independence Day|Jai Hind|The flag is high|Freedom day', teachers: 'Happy Teachers\' Day|Thank a teacher today|Say thanks in class', engineers: 'Happy Engineers\' Day|Your day, engineer|Build something', gandhi: 'Happy Gandhi Jayanti|Kindness first today|Be the change', diwali: 'Happy Diwali|Lights everywhere|Sweets first|A bright Diwali|Light a diya', children: 'Happy Children\'s Day|Be a kid today|Play today', christmas: 'Merry Christmas|Plum cake, @?|Jingle all the way|Christmas cheer', friends: 'Happy Friendship Day|Text an old friend|Friends first today',
+hostel: 'Greetings from #|# says hi|All well in #, @?|Warm wishes to #|How\'s #, @?'
+};
+Object.keys(L).forEach(function(k){ L[k] = L[k].split('|'); });
+var DAYS = { '01-01': 'newyear', '01-02': 'newyear', '01-13': 'lohri', '01-26': 'republic', '02-28': 'science', '03-14': 'pi', '04-14': 'baisakhi', '04-22': 'earth', '06-21': 'yoga', '08-15': 'independence', '09-05': 'teachers', '09-15': 'engineers', '10-02': 'gandhi', '11-14': 'children', '12-25': 'christmas', '12-31': 'eve',
+  '2027-03-22': 'holi', '2027-10-29': 'diwali', '2028-03-11': 'holi', '2028-10-17': 'diwali', '2029-03-01': 'holi', '2029-11-05': 'diwali', '2030-03-20': 'holi', '2030-10-26': 'diwali' };
+// now: { iso, min, sky (live weather or null), light, state, hostel }. Gives the true cases, each with how often it should speak.
+function cases(o){
+  var h = o.min / 60, m = +o.iso.slice(5, 7), d = +o.iso.slice(8), w = new Date(o.iso + 'T12:00:00Z').getUTCDay(), c = [], put = function(k, n){ if(L[k]) c.push([k, n]); }, day = DAYS[o.iso] || DAYS[o.iso.slice(5)], s = o.sky, l = o.light, dark = l && l.night > .8;
+  put(h < 4 ? 'late' : h < 6.5 ? 'dawn' : h < 10.5 ? 'morning' : h < 12 ? 'forenoon' : h < 14 ? 'noon' : h < 17 ? 'afternoon' : h < 20 ? 'evening' : 'night', 5);
+  if(day) put(day, 14); else if(m === 8 && w === 0 && d < 8) put('friends', 8);
+  put(m === 12 || m === 1 ? 'winter' : m < 4 ? 'spring' : m < 7 ? 'summer' : m < 9 || (m === 9 && d < 16) ? 'monsoon' : 'autumn', 2); put('m' + m, 2); put('d' + w, 2.5);
+  if(s && s.live){
+    if(s.storm) put('storm', 9); else if(s.rain > .3) put('rain', 7); else if(s.rain) put('drizzle', 6); else if(s.fog > .5) put('fog', 7); else if(s.kmh >= 28) put('wind', 6); else if(s.cloud > .75) put('cloud', 2.5); else if(s.cloud > .3) put('partly', 2); else put(dark ? 'clearnight' : l && l.up ? 'clearday' : '', 3);
+    if(s.temp != null && !s.rain) put(s.temp >= 36 ? 'hot' : s.temp >= 28 ? 'warm' : s.temp >= 20 ? 'mild' : s.temp > 8 ? 'chill' : 'cold', s.temp >= 36 || s.temp <= 8 ? 4 : 2);
+    if(l && dark && s.cloud < .5 && s.fog < .3){ if(l.moonAlt > 8) put(l.moonLit > .97 ? 'full' : l.moonLit < .2 ? 'thin' : '', 4); else if(l.moonLit < .03) put('dark', 2); }
+  }
+  put(o.state, o.state === 'exam' ? 14 : 3.5); if(o.hostel && !away(o)) put('hostel', .7); return c;
+}
+// In the break most people are at home, so nothing about the mess, the courts or tomorrow's bag.
+var HERE = /mess|court|wing|corridor|campus|canteen|spiral|garden|lawn|hostel|guard|track|squeaky|ID card|pack for|bag down|tomorrow is|notes|friends/i;
+var AM = /morning|breakfast|alarm|sleep in|slept|early bird/i, PM = /evening|dinner/i, SUN = /\bsun\b|sunny|sunshine|shade|sunglasses/i, HOURS = ['late', 'dawn', 'morning', 'forenoon', 'noon', 'afternoon', 'evening', 'night'];
+function fits(g, h){ return !(AM.test(g) && (h < 4 || h >= 12) || PM.test(g) && h < 15 || SUN.test(g) && (h < 6 || h >= 18.5)); }
+function away(o){ return o.state === 'break_' || o.state === 'soon'; }
+function pick(o, seen, room, rnd){   // seen: the last ones shown; room: how many letters fit beside the name
+  rnd = rnd || Math.random; var c = cases(o).map(function(x){ return [L[x[0]].filter(function(g){ return seen.indexOf(g) < 0 && g.length <= room && !(away(o) && x[0] !== o.state && HERE.test(g)) && (HOURS.indexOf(x[0]) >= 0 || fits(g, o.min / 60)); }), x[1]]; }).filter(function(x){ return x[0].length; }), all = c.reduce(function(a, x){ return a + x[1]; }, 0), r = rnd() * all, i = 0;
+  while(i < c.length - 1 && (r -= c[i][1]) > 0) i++; return c.length ? c[i][0][Math.floor(rnd() * c[i][0].length)] : 'Hello';
+}
+function say(g, name, hostel){ g = g.replace('#', hostel || 'the hostel'); return g.indexOf('@') >= 0 ? g.replace('@', name) : g + ', ' + name; }
+return { pick: pick, say: say, cases: cases, L: L };
+})();
+/* The home page draft, /home-draft-1: the campus as a block world (world.js), what's on now, and every feature as its own app.
+   The time slider, the way back to now and the live card follow Arinjay Garg's Cockpit. Attendance follows Yatharth
+   Garg's and Arshdeep Singh's ideas. Full credits: build/team.json, shown in the Team app. */
+(function(){
+'use strict';
+var E = ENGINE, D = E.DATA, esc = E.escapeHtml, T = E.toHHMM;
+// This page shows semester 2 (build/sem2.json). Until its timetable is in, TT is false and the apps that need one say so.
+var TT = Object.keys(D.timetable).some(function(k){ return D.timetable[k].length; }), NO_TT = 'The Semester 2 timetable isn\'t here yet.';
+function inTerm(iso){ var x = D.calendar.examWeeks; return iso >= D.calendar.classesStart && iso <= x[x.length - 1].end; }
+
+/* ================= attendance (no DOM: tested by verify_all.js) =================
+   The UG handbook's rule: at least 75% of the classes actually held, with lectures, tutorials and practicals of a course
+   counted together, one unit each. */
+var NEED = 0.75, ATT_KEY = 'thirtyatrpr_attendance';
+var NOT_A_CLASS = /exam|quiz|deadline|evaluation|viva|presentation|project|nss|ismp/i;
+function counts(it){ return !(it.sMin == null || !it.subject || NOT_A_CLASS.test(it.category || '') || /-(MID|END)SEM$|QUIZ/.test(it.subject)); }
+function sessionKey(iso, it){ return iso + '|' + it.subject + '|' + it.sMin; }
+function sessionsOf(student){
+  var out = [], cal = D.calendar;
+  for(var iso = cal.classesStart; iso <= cal.classesEnd; iso = E.addDaysISO(iso, 1)){
+    E.studentDay(student, iso).items.forEach(function(it){
+      if(!counts(it)) return;
+      out.push({ key: sessionKey(iso, it), iso: iso, s: it.sMin, e: it.eMin, code: E.baseCode(it.subject) || it.subject, title: it.title, venue: it.venue });
+    });
+  }
+  return out;
+}
+// marks: { key: 'a' attended | 'm' missed | 'x' not held }. An unmarked class counts as one you attended or will attend.
+function attendance(sessions, marks, iso, min){
+  var by = {};
+  sessions.forEach(function(s){
+    var c = by[s.code] || (by[s.code] = { code: s.code, a: 0, m: 0, unmarked: 0, ahead: 0, total: 0 });
+    var v = marks[s.key];
+    if(v === 'x') return;
+    c.total++;
+    if(v === 'a') c.a++; else if(v === 'm') c.m++;
+    else if(s.iso < iso || (s.iso === iso && s.e <= min)) c.unmarked++; else c.ahead++;
+  });
+  return Object.keys(by).sort().map(function(k){
+    var c = by[k], marked = c.a + c.m;
+    c.pct = marked ? c.a / marked * 100 : null;
+    c.canMiss = c.total - Math.ceil(c.total * NEED - 1e-9) - c.m;   // below 0: 75% is out of reach
+    return c;
+  });
+}
+if(typeof window !== 'undefined') window.__home = { ENGINE: E, DATA: D, sessionsOf: sessionsOf, attendance: attendance };
+if(typeof document === 'undefined' || !document.getElementById) return;
+
+/* ================= state ================= */
+function $(id){ return document.getElementById(id); }
+function load(k, d){ try { return JSON.parse(localStorage.getItem(k)) || d; } catch(e){ return d; } }
+function store(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+var me = null, view = { iso: E.todayISO(), t: null }, live = 'wait', cal = null, sessCache = null, undo = null;
+try { me = D.roster[localStorage.getItem('thirtyatrpr_entry')] || null; } catch(e){}
+var FROM = 7 * 60, TO = 22 * 60;
+// The dashboard's own code (build/share.py lifts it out of app3.js): meals, study halls, squads, people.
+var RHYTHM = 'thirtyatrpr_rhythm', S = SHARED({ paint: function(){ if(started) renderAll(); } }), stale = true, started = false, seeing = null;
+Object.assign(S.settings, load(RHYTHM, {}));
+S.state.TODAY = E.todayISO(); S.state.loginEntry = me && me.entry;
+function who(){ return seeing || me; }
+// The college's list decides everyone's elective. Someone it doesn't name picks their own, kept on this device for this semester.
+var PICK = 'thirtyatrpr_elective', TERM = D.term || 'Semester 1';
+function myElective(code){
+  if(!me || (me.hsElective && !me.pickedElective)) return;
+  if(code != null) store(PICK, { e: me.entry, term: TERM, code: code });
+  var p = load(PICK, null); p = p && p.e === me.entry && p.term === TERM && D.electives.some(function(x){ return x.code === p.code; }) ? p.code : null;
+  me.hsElective = p; me.pickedElective = !!p;
+  E.setOverlay(D.liveOverlay); S.fresh(); stale = true; sessCache = null;   // days worked out before the pick are wrong now
+}
+function electiveHtml(){
+  return !me || me.hsElective || !D.electives.length ? '' : '<div class="notice"><b>Which elective is yours?</b><p>The college\'s list doesn\'t have yours, so it\'s missing from your days. Pick it here. You can change it in Settings.</p><div class="picks">' +
+    D.electives.map(function(x){ return '<button class="hit" data-elective="' + esc(x.code) + '"><span><b>' + esc(x.code) + '</b> ' + esc(x.title) + (x.instructor ? '<small>' + esc(x.instructor) + '</small>' : '') + '</span></button>'; }).join('') + '</div></div>';
+}
+function daysOf(s){
+  if(stale || S.state.student !== s || S.state.loginEntry !== (me && me.entry)){ S.state.student = s; S.state.loginEntry = me && me.entry; S.state.DAYS = S.buildDays(s); stale = false; }
+  return S.state.DAYS;
+}
+function dayOf(s, iso){ return daysOf(s).filter(function(d){ return d.d === iso; })[0] || null; }
+function isRep(){ if(!me) return false; var x = S.personRolesFor(me.entry); return x.isCreator || !!x.brRecs.length; }
+function aka(){ return me ? S.currentNameAliases[me.entry] || S.titleCaseFirstName(me.name) : ''; }
+function nameOf(s){ return S.CONTRIBUTOR_NAME_OVERRIDE[s.entry] || E.titleCase(s.name); }
+function person(e, words){ var s = D.roster[e]; return '<a href="#person/' + e + '">' + esc(words || (s ? S.titleCaseFirstName(s.name) : e)) + '</a>'; }
+function andList(l){ return l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1]; }
+function nowT(){ return view.t == null ? E.nowMinutes() : view.t; }
+function isLive(){ return view.t == null && view.iso === E.todayISO(); }
+function longDay(iso){ return E.isoToDate(iso).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); }
+function shortDay(iso){ return E.isoToDate(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); }
+function daysTo(iso){ return Math.round((E.isoToDate(iso) - E.isoToDate(E.todayISO())) / 864e5); }
+// The timetable is never shown without the branch reps' live changes, same rule as the dashboard.
+function needsLive(iso){ return TT && live !== 'ok' && live !== 'saved' && E.dayContext(iso).baseClasses; }
+function timed(iso){ return me && !needsLive(iso) ? E.studentDay(me, iso).items.filter(function(i){ return i.sMin != null; }) : []; }
+function sessions(){ if(!sessCache || sessCache.v !== E.overlayVersion() || sessCache.e !== me.entry) sessCache = { v: E.overlayVersion(), e: me.entry, list: sessionsOf(me) }; return sessCache.list; }
+// What the Android app saw by itself: { key: { v: 'a' there | 'n' elsewhere, n: classmates' phones heard, own: by its own location, place } }
+var AUTO_KEY = 'thirtyatrpr_attendance_auto';
+function autos(){ return load(AUTO_KEY, {})[me.entry] || {}; }
+function autoSays(x, v){
+  if(!x) return ''; if(x.v === 'n') return v ? '' : 'Your phone seemed to be somewhere else. Were you there?'; if(v !== 'a') return '';
+  return 'Marked by your phone: ' + (x.own ? 'at the ' + x.place + (x.n ? ', with ' + x.n + (x.n === 1 ? ' classmate\'s phone' : ' classmates\' phones') + ' nearby' : '') : 'next to ' + x.n + (x.n === 1 ? ' classmate\'s phone' : ' classmates\' phones') + ' in class');
+}
+function marks(){ return load(ATT_KEY, {})[me.entry] || {}; }
+function saveMarks(m){ var all = load(ATT_KEY, {}); all[me.entry] = m; store(ATT_KEY, all); }
+
+// Private notes on a class: Prathmesh Jamdade's idea. Kept on this device.
+var NOTE_KEY = 'thirtyatrpr_notes';
+function notes(){ var n = load(NOTE_KEY, {})[me.entry] || {}; return { c: n.c || {}, l: n.l || {} }; }
+function saveNote(kind, key, v){ var all = load(NOTE_KEY, {}), n = notes(); if(v.trim()) n[kind][key] = v; else delete n[kind][key]; all[me.entry] = n; store(NOTE_KEY, all); }
+function noteKey(it, iso){ return iso + '|' + it.subject + '|' + it.sMin; }
+function safeLink(v){ v = String(v || '').trim(); if(v && !/^[a-z][a-z0-9+.-]*:/i.test(v)) v = 'https://' + v; try { var u = new URL(v); return /^https?:$/.test(u.protocol) && /\./.test(u.hostname) ? u.href : ''; } catch(e){ return ''; } }
+
+/* ================= light ================= */
+// The sun, moon and weather over Ropar come from build/sky.js. `now` uses the latest reading; other hours use the forecast.
+var air = null, lit = null;
+function lookUp(t, iso){ air = SKY.at(iso, t, isLive()); lit = SKY.light(iso, t, air); return lit; }
+// Low sun or low moon in a clear enough sky: the wide view turns to face it.
+function nazaara(){ return !lit || air.fog > .5 ? null : lit.alt > -6 && lit.alt < 9 && air.cloud < .85 ? lit.az : lit.alt < -8 && lit.moonAlt > 3 && lit.moonAlt < 11 && lit.moonLit > .15 && air.cloud < .6 ? lit.moonAz : null; }
+
+/* ================= the campus ================= */
+// Which building a room is in. Rooms the college hasn't placed (G12, "LAB") get no pin rather than a guess.
+function placeOf(v){
+  v = String(v || '').toUpperCase();
+  if(/TINKER|\bB-?004\b/.test(v)) return 'tink';   // in SAB, but a door of its own, and nobody has shown us its inside
+  return /SRC|LHC|\bM[1-6]\b/.test(v) ? 'lhc' : /SENATE/.test(v) ? 'senate' : /AUDI/.test(v) ? 'aud' : /^CS-?(\d|SH|LAB)/.test(v) ? 'cse' : /^EE-?(\d|SH)/.test(v) ? 'ee' : /^ME-?(\d|SH)/.test(v) ? 'me' : /^CY-?(\d|SH)/.test(v) ? 'chem' : /^S-?\d|SAB|KHORANA/.test(v) ? 'sab' : null;
+}
+// Which kind of place each one is; anything not named here is around campus.
+var SORT = {}; [['Hostels', 'satluj beas chenab brahma raavi chint'], ['Eat', 'mess1 mess2 kerala juice cafe burger maggi amul bake duc chai backyard'], ['Study', 'lhc sab saba sabb sabc lib cse ee me chem crf work tink aud'], ['Play', 'football cricket courts badm scourt hcourt fcourt hockey pav sac kids']].forEach(function(g){ g[1].split(' ').forEach(function(k){ SORT[k] = g[0]; }); });
+var KIND = { senate: 'admin' }, TILT = 'ontouchstart' in window ? .72 : .62;
+var map3 = null, places = {}, spot = null, sign = null, signOff = 0;
+var calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
+function freeSpace(){   // the part of the screen nothing covers
+  if(PHONE.on && !(openId && !PHONE.own(openId))) return PHONE.free();
+  var w = innerWidth, h = innerHeight, l = 0, r = w, t = 56, b = h, box;
+  if(openId){ box = $('app').getBoundingClientRect(); if(box.left > w * .3) r = box.left; else b = Math.max(t + 60, Math.min(h, $('panel').offsetTop + $('app').offsetTop)); }
+  else if(down) b = h - PEEK;
+  else { box = $('now'); b = Math.min(h, $('tray').offsetTop); if(box.offsetWidth < w * .6) l = box.offsetLeft + box.offsetWidth; else { b = Math.min(b, box.offsetTop);   // where the card rests, even while it is still sliding there
+    t = Math.min(110, b * .58); } }
+  return { x: (l + r) / w - 1, y: 1 - (t + b) / h, w: r - l, h: b - t };
+}
+// The side of a building its entrance is on, turned a little so its shape shows.
+function facingDoor(p){ var x = p[3] - p[1], z = p[4] - p[2]; return Math.hypot(x, z) < 2 ? .42 : Math.abs(z) >= Math.abs(x) * .7 ? (z < 0 ? Math.PI - .42 : .42) : x > 0 ? Math.PI / 2 - .42 : -Math.PI / 2 + .42; }
+// mine: the view was chosen by the visitor (moved by hand, or a place they opened), so the menu and the window's size may only reframe it.
+var mine = false, framed = null;
+function ownSpot(){ return places[spot] ? spot : null; }
+// The same middle of the picture, put in the middle of the part of the screen that is free now: further back when there is less room, closer when there is more.
+function reframe(ms){
+  if(GAME.on()) return;
+  if(!map3 || (openId && openId !== 'map') || indoors || !(mine || map3.following())) return lookAt(openId ? openPlace() : ownSpot(), ms);
+  var f = freeSpace(), k = framed && map3.cam.pitch > .12 ? Math.max(.5, Math.min(2, Math.sqrt(framed.h / f.h))) : 1; framed = f;
+  map3.look({ d: Math.max(22, Math.min(900, map3.far() * k)), follow: map3.following() }, f, ms);
+}
+function lookAt(id, ms, extra){
+  if(GAME.on()) return;
+  if(indoors && !openId && !extra && indoors === spot && (id === spot || !id)) return fitRoom();   // the card moved or the window changed size
+  if(indoors) leaveRoom();
+  if(!map3 || (openId && innerWidth > 760 && $('app').offsetWidth > innerWidth * .8)) return;
+  var p = places[id], f = freeSpace(), wide = !p, to = p ? { x: p[1], z: p[2] } : { x: 421, z: 170 };
+  var tall = innerWidth / innerHeight < .8, room = Math.min(f.h / innerHeight / (tall ? .36 : .8), 1.1);
+  if(wide && tall){ to.x = 410; to.z = down ? 178 : 208; }   // the buildings, not the fields beyond them, in the middle
+  to.d = (wide ? (tall ? (PHONE.on && f.h < innerHeight * .6 ? 270 : 330) : 310) : tall ? 215 : 185) / Math.max(.75, room); to.yaw = wide ? .3 : facingDoor(p); to.pitch = wide ? (tall ? .5 : .18) : TILT;
+  var n = wide ? nazaara() : null; if(n != null){ to.yaw = -n; if(!tall) to.pitch = Math.max(.1, .17 - Math.max(0, (lit.alt > -6 ? lit.alt : lit.moonAlt) - 2) * .012); to.d *= 1.1; }
+  if(wide && !tall) f = { x: f.x, y: f.y - .12 };   // room for the sky; a phone's strip is too short for it, so the campus gets the middle
+  for(var k in extra) to[k] = extra[k];
+  while(to.yaw - map3.cam.yaw > Math.PI) to.yaw -= 2 * Math.PI; while(map3.cam.yaw - to.yaw > Math.PI) to.yaw += 2 * Math.PI;
+  map3.look(to, f, ms); mine = openId ? openId === 'map' && !!(id || extra) && !(extra && extra.follow) : extra ? !extra.follow : id !== ownSpot(); framed = f;
+}
+/* ---- where the student probably is: in class, at a meal, on the way, or at their hostel ---- */
+var LIVE_AT = 'thirtyatrpr_hostel', HOSTELS = ['satluj', 'beas', 'chenab', 'brahma', 'raavi', 'chint'], looks = {}, live_ = load(LIVE_AT, null), leaving = false;   // { h: hostel or 'away', m: mess }, only on this device
+function hostel(){ return live_ && places[live_.h] ? live_.h : null; }
+function mess(){
+  if(live_ && places[live_.m]) return live_.m; var h = places[hostel()]; if(!h) return 'mess1';
+  var d = function(m){ return Math.hypot(places[m][3] - h[3], places[m][4] - h[4]); }; return d('mess2') < d('mess1') ? 'mess2' : 'mess1';
+}
+function busySpot(){
+  var t = nowT(), items = timed(view.iso), on = items.filter(function(i){ return t >= i.sMin && t < i.eMin; })[0], next = items.filter(function(i){ return i.sMin > t; })[0], before = items.filter(function(i){ return i.eMin <= t; }).pop();
+  var meal = me && !needsLive(view.iso) && E.mealWindows(view.iso).filter(function(w){ return t >= w.s && t < w.e; })[0], h = hostel(), id, from = before && placeOf(before.venue);
+  var cls = function(i){ id = placeOf(i.venue); return id && places[id] ? { id: id, it: i, tag: E.baseCode(i.subject) || i.title, sub: i.venue, color: i.color, from: from } : { id: null, from: from }; };
+  if(on) return cls(on);
+  var near = next && next.sMin - t <= (h ? 60 : 1440) && cls(next), term = items.length || inTerm(view.iso);
+  if(near && near.id && next.sMin - t <= 10) return near;
+  if(meal && term && places[mess()]) return { id: mess(), tag: meal.label[0].toUpperCase() + meal.label.slice(1), sub: 'Probably at ' + places[mess()][6].replace(' Mess', ''), color: '#ff9226', from: from };
+  if(near && near.id) return near;
+  if(h && term) return { id: h, tag: places[h][6], sub: next ? 'Free till ' + T(next.sMin) : items.length ? 'Done for the day' : 'Your hostel', color: '#35b44a', from: from };
+  return { id: null, from: from };
+}
+function goTo(first){   // the student heads there by the entrances, and the camera goes along
+  if(!map3) return; if(GAME.on()){ GAME.aim(places[busySpot().id]); return; }
+  var b = busySpot(), key = b.id || 'none', h = places[hostel()], out = leaving && h; leaving = false;
+  $('pin').hidden = !b.id || !!openId;
+  if(b.id) setHtml($('pin'), '<b style="--c:' + b.color + '">' + esc(b.tag) + '<span>' + esc(b.sub) + '</span></b>');
+  var other = roomOf('lhc'); hall = b.id === 'lhc' ? b.sub || '' : '';
+  if(key === spot && !first && !out){ if(indoors && roomOf('lhc') !== other) fitRoom(); return; }
+  var was = spot, c = places.spiral; spot = key; map3.glow(b.id && (KIND[b.id] || b.id));
+  if(!b.id){   // nothing on: out of the hostel by day, for a stroll to the Spiral
+    var day = nowT() >= 360 && nowT() < 1320; if(!openId) lookAt(null, first ? 0 : 1100);
+    if(h && (out || first && day)){ map3.stand(h[3], h[4]); map3.go(c[3], c[4] + 4, null, true); } else if(h && first) map3.inside(); else map3.stand(c[3], c[4] + 4);
+    return;
+  }
+  var d = places[b.id], s = out ? h : places[was] || places[b.from !== b.id && b.from] || h || places.mess1;
+  if(out && b.id === hostel()){ map3.stand(h[3], h[4]); if(!openId) lookAt(b.id, 900); spot = key; setTimeout(function(){ if(spot === key && !map3.running()) map3.inside(); }, 3000); return; }
+  if(first || out || !was || was === 'none' || !map3.me.on) map3.stand(s[3], s[4]);
+  if(first) lookAt(null, 0);
+  map3.go(d[3], d[4], function(){ map3.inside(); if(!openId && !mine) lookAt(b.id, 900); arrived(b.id); });   // someone looking elsewhere is left there
+  if(!openId) lookAt(b.id, 900, map3.running() ? { x: map3.me.x, z: map3.me.z, follow: true, d: innerWidth < innerHeight ? 150 : 120 } : null);
+}
+// The hostel picker: a banner over the campus, the first time and whenever it is asked for.
+function hostelArt(id){
+  var k = looks[id] || [0, 0, '#f3f1ea', '#d5d0c4', 0, '#5d86a5', '#5d86a5'], s = '', p = function(c, x, y, w, h){ s += '<path fill="' + c + '" d="M' + x + ' ' + y + 'h' + w + 'v' + h + 'h-' + w + 'z"/>'; };
+  p('#1c1b3a', 1, 2, 24, 18); p(k[3], 1, 2, 24, 2); p(k[2], 2, 4, 22, 15);
+  for(var y = 0; y < 3; y++) for(var x = 0; x < 5; x++){ if(y === 2 && x === 2) continue; p((x + y) % 2 ? k[5] : k[6], 3 + x * 4 + (x > 2 ? 1 : 0), 5 + y * 5, 3, 3); p('#33424e', 4 + x * 4 + (x > 2 ? 1 : 0), 5 + y * 5, 1, 2); }
+  p('#1c1b3a', 11, 14, 4, 5); p('#ffd21f', 14, 16, 1, 1); p('#6fbf45', 0, 19, 26, 2);
+  return '<svg class="px" viewBox="0 0 26 21" shape-rendering="crispEdges" aria-hidden="true">' + s + '</svg>';
+}
+// The pictures are the campus's own hostels, seen from the side you walk in, on a clear morning. If one can't be drawn, the little drawing stands in.
+var HOSTEL_VIEW = { satluj: [680, 704, 58, 195, .42], beas: [391, 722, 58, 165, .42], chenab: [159, 728, 58, 195, .42], brahma: [345, 1100, 46, 70, .36], raavi: [932, 1124, 60, 200, .45], chint: [690, 962, 44, 110, .4] };
+function hostelPics(){
+  var l = SKY.light('2026-10-15', 720, { cloud: .1, rain: 0, fog: 0, storm: false }); l = Object.assign({}, l, { dir: [.5, .68, -.54] });
+  try { return map3.shots(HOSTELS.map(function(id){ var v = HOSTEL_VIEW[id]; return { x: (v[0] + 1100) / 6, z: (v[1] + 160) / 6, d: v[2], yaw: v[3] * Math.PI / 180, pitch: v[4] }; }), l, 260, 170); } catch(e){ console.warn(e); return []; }
+}
+function askHostel(){
+  var b = $('hostels'); if(!map3 || b.open) return;
+  b.innerHTML = '<div class="in"><h1>Which hostel do you live in?</h1><p>You\'ll walk out of its door each morning. This stays on this device.</p><div class="hostels">' + HOSTELS.map(function(id){ return '<button data-hostel="' + id + '" aria-pressed="' + (hostel() === id) + '"><span class="pic">' + hostelArt(id) + '</span><b>' + esc(places[id][6]) + '</b></button>'; }).join('') + '</div><div class="acts"><button class="btn" data-hostel="away">I live somewhere else</button><button class="link" data-hostel="">' + (live_ ? 'Cancel' : 'Not now') + '</button></div></div>';
+  var pics = hostelPics(), at = b.querySelectorAll('.pic'); pics.forEach(function(c, i){ c.setAttribute('aria-hidden', 'true'); at[i].replaceChildren(c); });
+  b.setAttribute('aria-label', 'Which hostel do you live in?'); b.showModal();
+}
+function pickHostel(id){
+  var b = $('hostels'); if(!id && live_){ b.close(); return; }
+  live_ = { h: id || 'away', m: live_ && live_.m || '' }; store(LIVE_AT, live_); leaving = !!hostel();
+  if(id) askMess(); else settled();
+}
+// Then the mess, in the same banner. 'near' (or nothing) means the one closer to the hostel.
+var MESSES = ['mess1', 'mess2'];
+function messPics(){
+  var l = Object.assign({}, SKY.light('2026-10-15', 720, { cloud: .1, rain: 0, fog: 0, storm: false }), { dir: [.5, .68, -.54] });
+  try { return map3.shots(MESSES.map(function(id){ var p = places[id]; return { x: p[1], z: p[2], d: 58, yaw: facingDoor(p), pitch: .42 }; }), l, 260, 170); } catch(e){ console.warn(e); return []; }
+}
+function askMess(){
+  var b = $('hostels'); if(!map3) return;
+  b.innerHTML = '<div class="in"><h1 tabindex="-1">Which mess do you eat in?</h1><p>You\'ll walk there at meal times. You can change it in Settings.</p><div class="hostels two">' + MESSES.map(function(id){ return '<button data-mess="' + id + '" aria-pressed="' + (!!live_.m && live_.m === id) + '"><span class="pic"></span><b>' + esc(places[id][6]) + '</b></button>'; }).join('') + '</div><div class="acts"><button class="link" data-mess="">I\'m not sure yet</button></div></div>';
+  var at = b.querySelectorAll('.pic'); messPics().forEach(function(c, i){ c.setAttribute('aria-hidden', 'true'); at[i].replaceChildren(c); });
+  b.setAttribute('aria-label', 'Which mess do you eat in?'); if(!b.open) b.showModal(); b.scrollTop = 0; b.querySelector('h1').focus();
+}
+function pickMess(id){ live_ = { h: live_ ? live_.h : 'away', m: id || live_ && live_.m || 'near' }; store(LIVE_AT, live_); settled(); }
+function settled(){ $('hostels').close(); if(openId && leaving) location.hash = ''; else goTo(false); renderApp(); }
+function firstAsk(){ if(!me || !map3 || openId) return; if(!live_) askHostel(); else if(hostel() && !live_.m) askMess(); }
+// The day card and the apps slide down to a strip, so the campus has the whole screen.
+var down = false, PEEK = 54;
+function dropBy(){ return innerHeight - PEEK - $('now').offsetTop; }
+function setDown(on){
+  down = on; $('home').classList.toggle('down', on); $('home').style.transform = on ? 'translateY(' + dropBy() + 'px)' : '';
+  [$('tray'), $('nowText'), $('scrub').parentNode, $('backNow')].forEach(function(el){ el.inert = on; });
+  var g = $('grab'); g.setAttribute('aria-expanded', !on); g.setAttribute('aria-label', on ? 'Bring the day card back' : 'Hide this card and see the whole map');
+  if(!openId) reframe(500);
+}
+function swipes(){
+  var c = $('now'), from = null, dy = 0, moved = false;
+  c.addEventListener('pointerdown', function(e){ if(e.button || e.target.id === 'scrub') return; from = { y: e.clientY, x: e.clientX, t: e.timeStamp, id: e.pointerId }; dy = 0; moved = false; });
+  addEventListener('pointermove', function(e){
+    if(!from || e.pointerId !== from.id) return; dy = e.clientY - from.y;
+    if(!moved){ if(Math.abs(dy) < 8 || Math.abs(dy) < Math.abs(e.clientX - from.x)) return; moved = true; $('home').classList.add('drag'); try { c.setPointerCapture(e.pointerId); } catch(x){} }
+    var m = dropBy(); $('home').style.transform = 'translateY(' + Math.max(0, Math.min(m, (down ? m : 0) + dy)) + 'px)';
+  });
+  var end = function(e){
+    if(!from) return; var fast = Math.abs(dy) / Math.max(1, e.timeStamp - from.t) > .45; from = null; $('home').classList.remove('drag');
+    if(moved) setDown(e.type !== 'pointercancel' && (Math.abs(dy) > 70 || fast) ? dy > 0 : down);
+    setTimeout(function(){ moved = false; }, 0);
+  };
+  addEventListener('pointerup', end); addEventListener('pointercancel', end);
+  c.addEventListener('click', function(e){ if(moved){ e.stopPropagation(); e.preventDefault(); } else if(e.target.closest('#grab') || (down && !e.target.closest('button'))) setDown(!down); }, true);
+}
+/* ---- inside: once the student is through the door of a place that has been built, the page can show its room ---- */
+var indoors = null, stayOut = false, roomGo = 0, hall = '';
+function roomOf(id){ return id === 'lhc' && /SRC-?1\d\d/i.test(hall) ? 'lhc1' : id; }   // SRC-1xx are the flat first-floor rooms
+function roomHere(){ return !openId && map3 && places[spot] && !map3.running() && !map3.me.on && (map3.rooms() || {})[spot] ? spot : null; }
+// As large as the free part of the screen allows. The numbers are how wide and tall a room looks from its own camera.
+function fitRoom(){
+  var f = freeSpace(), m = Math.min(1, innerWidth / innerHeight / .8), low = f.h < 260 && innerWidth < 760;
+  if(low){ var b = PHONE.on ? ((1 - f.y) * innerHeight + f.h) / 2 : $('now').getBoundingClientRect().top; f = { x: 0, y: 1 - (50 + b) / innerHeight, w: innerWidth, h: b - 50 }; }   // a phone's strip: the card already says what the pin does, so the room gets its space
+  $('pin').hidden = low; map3.room(roomOf(indoors), Math.max(1.11 * m * innerHeight / (.96 * f.w), (low ? .52 : .6) * m * innerHeight / f.h), f, low ? .45 : 0);
+}
+function enterRoom(id){
+  if(GAME.on()) return;
+  if(!map3 || !(map3.rooms() || {})[id]) return; var c = $('world');
+  c.classList.add('dip');
+  setTimeout(function(){ if(openId || roomGo !== id){ c.classList.remove('dip'); return; } indoors = id; fitRoom(); c.classList.add('room'); c.classList.remove('dip'); $('names').hidden = true; roomUi(); }, calm ? 0 : 260);
+  roomGo = id;
+}
+function leaveRoom(){ roomGo = 0; if(!indoors) return; indoors = null; $('pin').hidden = !!openId || !places[spot]; map3.room(null); $('world').classList.remove('room', 'dip'); roomUi(); showNames(); }
+function arrived(id){   // give the visitor a moment to see the door before stepping in
+  roomUi(); if(stayOut || mine || !roomHere()) return; setTimeout(function(){ if(roomHere() === id && !indoors && !stayOut && !mine && !$('hostels').open) enterRoom(id); }, 1500);
+}
+// The sun, moon and stars hang where they really are. Nothing on the page points them out: dragging the view up finds them, and only then
+// does a way back show.
+var skyward = false;
+function skyUi(){ $('skyBtn').hidden = !map3 || !!indoors || !!openId || !skyward; }
+function lookDown(){ skyward = false; lookAt(places[spot] ? spot : null, 1200); skyUi(); }
+var starSet = null, starEls = null;
+function starNames(){ return (starSet = starSet || SKY.stars()).names; }
+function drawStarNames(){
+  var box = $('stars'), on = map3.cam.pitch < .12 && !openId && lit && lit.night > .8 && air.cloud < .8 && air.fog < .5; if(box.hidden === on) box.hidden = !on; if(!on) return;
+  if(!starEls) starEls = starNames().map(function(n){ var el = document.createElement('span'); el.textContent = n.name; box.appendChild(el); return { el: el, dir: n.dir }; });
+  starEls.forEach(function(n){ var p = map3.star(n.dir), ok = p && p.x > 0 && p.x < innerWidth && p.y > 60 && p.y < innerHeight; n.el.style.visibility = ok ? '' : 'hidden'; if(ok) n.el.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px) translate(-50%,22px)'; });
+}
+function roomUi(){ skyUi(); var b = $('roomBtn'), id = indoors || roomHere(); b.hidden = !id; b.textContent = indoors ? 'Go outside' : 'Look inside'; $('namesBtn').hidden = !map3 || !!indoors; if(map3) $('world').setAttribute('data-room', indoors || ''); }
+function showSign(name, x, y, z){ sign = { x: x, y: y, z: z }; $('sign').textContent = name; $('sign').hidden = false; clearTimeout(signOff); signOff = setTimeout(function(){ sign = null; $('sign').hidden = true; }, 3200); map3.redraw(); }
+function pinTo(el, x, y, z, min){ var p = map3.project(x, y, z); if(p && min) p.y = Math.max(min, p.y); if(p) el.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px) scale(var(--pin, 1))'; }
+// Place names over the campus: the important ones first, and none on top of another.
+var namesOn = false, nameEls = null, nameOnly = null;
+function drawNames(){
+  var box = $('names'); if(box.hidden) return;
+  if(!nameEls){ nameEls = Object.keys(places).sort(function(a, b){ return places[a][5] - places[b][5]; }).map(function(k){ var el = document.createElement('span'), p = places[k]; el.textContent = p[6]; box.appendChild(el); return { id: k, el: el, x: p[1], y: map3.roof(p[1], p[2], 1) + 1.5, z: p[2], w: el.offsetWidth / 2 + 5 }; }); }
+  var used = [], w = innerWidth, h = innerHeight;
+  nameEls.forEach(function(n){
+    var p = map3.project(n.x, n.y, n.z), ok = p && !(nameOnly && !nameOnly(n.id)) && !(sign && Math.hypot(sign.x - n.x, sign.z - n.z) < 1) && p.x > 0 && p.x < w && p.y > 60 && p.y < h && !used.some(function(u){ return Math.abs(u.x - p.x) < u.w + n.w && Math.abs(u.y - p.y) < 23; });
+    if(ok){ used.push({ x: p.x, y: p.y, w: n.w }); n.el.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px) translate(-50%,-100%)'; }
+    n.el.style.visibility = ok ? '' : 'hidden'; n.at = ok ? p : null;
+  });
+}
+function nameAt(x, y){ var n = !$('names').hidden && nameEls && nameEls.filter(function(n){ return n.at && Math.abs(n.at.x - x) < n.w && y > n.at.y - 30 && y < n.at.y + 6; })[0]; return n ? { id: n.id, name: places[n.id][0], x: n.x, h: n.y - 1.5, z: n.z } : null; }
+function showNames(){ $('namesBtn').hidden = !map3 || !!indoors; var on = !!map3 && !indoors && (namesOn || openId === 'map'); $('names').hidden = !on; $('namesBtn').setAttribute('aria-pressed', namesOn); if(on) map3.redraw(); }
+// The student is easy to lose once the map has been moved: a small face waits at the edge nearest to them, and a tap brings them back.
+function finder(){
+  var el = $('finder'), m = map3.me, p = places[spot], x = m.on ? m.x : p && p[1], z = m.on ? m.z : p && p[2], show = !indoors && !openId && x != null; if(!show){ el.hidden = true; return; }
+  var f = freeSpace(), cx = (f.x + 1) / 2 * innerWidth, cy = (1 - f.y) / 2 * innerHeight, q = map3.project(x, 1, z), dx, dy, c = map3.cam;
+  if(q){ dx = q.x - cx; dy = q.y - cy; } else { dx = (x - c.x) * Math.cos(c.yaw) - (z - c.z) * Math.sin(c.yaw); dy = 1e3; }   // behind you
+  var a = f.w / 2 - 34, b = Math.max(30, f.h / 2 - 30), k = Math.max(Math.abs(dx) / a, Math.abs(dy) / b); el.hidden = k <= 1; if(k <= 1) return;
+  el.style.transform = 'translate(' + (cx + dx / k).toFixed(1) + 'px,' + (cy + dy / k).toFixed(1) + 'px) translate(-50%,-50%)'; el.style.setProperty('--to', Math.atan2(dy, dx).toFixed(2) + 'rad');
+}
+function onFrame(){
+  if(GAME.on()) return GAME.frame();
+  finder();
+  if(indoors){ var m = map3.rooms()[roomOf(indoors)].me; if(!$('pin').hidden) pinTo($('pin'), m[0], m[1] + 3.4, m[2], innerHeight < 700 && innerWidth < 760 ? 122 : 156); return; }
+  drawNames(); drawStarNames(); if((map3.cam.pitch < .06) !== skyward){ skyward = !skyward; skyUi(); }
+  if(spot && places[spot]) pinTo($('pin'), places[spot][1], map3.roof(places[spot][1], places[spot][2]) + 2, places[spot][2], innerHeight < 700 && innerWidth < 760 ? 122 : 156); if(sign) pinTo($('sign'), sign.x, sign.y, sign.z); }
+function startMap(){
+  if(PHONE.planning) return;   // opened by the app in the background, only to read the coming classes
+  var got = fetch('/home/campus.json?v=e437cb4c8c').then(function(r){ if(!r.ok) throw 0; return r.json(); }); try { WORLD.warm($('world')); } catch(e){}
+  got.then(function(d){
+    places = d.places; map3 = WORLD; if(PHONE.on) WORLD.lean(); d.kinds.forEach(function(k){ looks[k[0]] = looks[k[0]] || k; });
+    if(!WORLD.init($('world'), d, { calm: calm, onframe: onFrame })){ map3 = null; return; }
+    WORLD.graphics(load(GFX, 'auto'), function(){ var n = $('gfxNote'); if(n) n.textContent = gfxNote(); }); starNames(); WORLD.stars(starSet); WORLD.size(innerWidth, innerHeight); moveTime(); if(PHONE.on){ $('world').style.transition = 'none'; setTimeout(function(){ $('world').style.transition = ''; }, 900); } $('world').classList.add('in'); goTo(true);   // the app fades its own picture out over it
+     showNames(); if(openId) lookAt(openPlace(), 0); setTimeout(firstAsk, 900);
+    setTimeout(function(){ fetch('/home/around.json?v=f40b044582').then(function(r){ return r.ok ? r.json() : null; }).then(function(l){ if(l) WORLD.land(l); }).catch(function(){}); }, PHONE.on ? 1100 : 0);   // in the app, after the opening has cleared
+  }).catch(function(e){ map3 = null; if(e) console.warn(e); });
+  // Fingers work as in Google Maps: one moves the map; two pinch, twist to turn it, and slide up or down together to tilt it. A finger that
+  // starts in the sky looks around instead. A mouse turns the campus and slides it with Shift or the right button. Tap a building for its name.
+  var cv = $('world'), from = null, moved = 0, two = null, pts = {}, sky = false, how = '', was = null, spun = 0;
+  var pair = function(){ var k = Object.keys(pts), a = pts[k[0]], b = pts[k[1]]; return k.length === 2 ? { g: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2, a: Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX), ay: a.clientY, by: b.clientY, w: Math.abs(a.clientX - b.clientX) } : null; };
+  // Two fingers side by side, both going up or both going down, tilt. Anything else holds the map. Settled once per touch, after a few pixels.
+  var kind = function(p){
+    var a = p.ay - was.ay, b = p.by - was.by, far = Math.max(Math.abs(a), Math.abs(b), Math.abs(p.x - was.x), Math.abs(p.g - was.g)); if(far < 12) return '';
+    if(was.w > Math.abs(was.ay - was.by) && a * b >= 0 && Math.abs(p.y - was.y) > 1.5 * Math.max(Math.abs(p.x - was.x), Math.abs(p.g - was.g) / 2)) return Math.min(Math.abs(a), Math.abs(b)) > 4 ? 'tilt' : far > 30 ? 'hold' : '';
+    return 'hold';
+  };
+  var TWIST = .14;   // about 8 degrees before the map starts to turn, so a plain pinch keeps it straight
+  // A phone doesn't always say when a finger lifts (a system swipe, a switch to another app). The first finger of a new touch clears any left over.
+  cv.addEventListener('pointerdown', function(e){ if(e.isPrimary) pts = {}; pts[e.pointerId] = e; from = { x: e.clientX, y: e.clientY }; moved = 0; two = was = pair(); how = ''; spun = 0; if(!two && map3) sky = !map3.ground(e.clientX, e.clientY); try { cv.setPointerCapture(e.pointerId); } catch(x){} });
+  cv.addEventListener('pointermove', function(e){
+    if(!map3) return;
+    if(!pts[e.pointerId]){ var h = map3.pick(e.clientX, e.clientY); cv.style.cursor = h && h.name ? 'pointer' : 'grab'; return; }
+    pts[e.pointerId] = e; var p = pair();
+    if(p){ mine = true; moved = 99; if(!how){ how = two ? kind(p) : ''; if(!how) return; }
+      if(how === 'tilt') map3.turn(0, (p.y - two.y) * .006);
+      else { var d = p.a - two.a, was2 = spun; d = Math.atan2(Math.sin(d), Math.cos(d)); spun += d; if(Math.abs(was2) < TWIST){ d = Math.abs(spun) < TWIST ? 0 : spun - Math.sign(spun) * TWIST; if(d) spun = Math.sign(spun) * 9; } else spun = was2; map3.hold(two, p, p.g / two.g, d, 0); }
+      two = p; return; }
+    var dx = e.clientX - from.x, dy = e.clientY - from.y; moved += Math.abs(dx) + Math.abs(dy); var old = from; from = { x: e.clientX, y: e.clientY };
+    if(moved > 6){ mine = true; cv.style.cursor = 'grabbing'; if(e.pointerType !== 'mouse' && !sky) map3.hold(old, from, 1, 0, 0); else if(e.shiftKey || e.buttons === 2) map3.pan(dx, dy); else map3.turn(-dx * .006, dy * .004); }   // with Shift or the right button a mouse slides it
+  });
+  var up = function(e){ delete pts[e.pointerId]; if(moved <= 6 && e.type === 'pointerup' && map3){ var h = nameAt(e.clientX, e.clientY) || map3.pick(e.clientX, e.clientY); if(h && h.name) showSign(h.name, h.x, h.h + 1, h.z); if(openId === 'map' && (PHONE.on || h && places[h.id])){ walk.b = h && places[h.id] ? h.id : ''; map3.glow(walk.b || null); tell(); } } var l = Object.keys(pts)[0]; if(l) from = { x: pts[l].clientX, y: pts[l].clientY }; two = null; how = ''; if(l && map3) sky = !map3.ground(from.x, from.y); cv.style.cursor = 'grab'; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); addEventListener('blur', function(){ pts = {}; two = null; });
+  // Two fingers on a touchpad slide the campus and pinching zooms it; a mouse wheel zooms. A wheel moves in whole notches (120), which a
+  // touchpad reports as three times its pixels or not at all. The first event of a gesture decides for the rest of it.
+  var wheelAt = 0, pad = false;
+  cv.addEventListener('wheel', function(e){
+    if(!map3) return; mine = true; e.preventDefault(); var d = e.wheelDeltaY, y = Math.max(-60, Math.min(60, e.deltaY));
+    if(e.ctrlKey || e.metaKey) return map3.zoom(Math.exp(y * .01));
+    if(e.timeStamp - wheelAt > 250) pad = e.deltaMode === 0 && (e.deltaX !== 0 || (d ? d % 120 !== 0 || Math.abs(d + 3 * e.deltaY) < .01 : Math.abs(e.deltaY) < 50)); else if(e.deltaX !== 0 && e.deltaMode === 0 && !e.shiftKey) pad = true;
+    wheelAt = e.timeStamp; if(pad) map3.pan(-e.deltaX, -e.deltaY); else map3.zoom(Math.exp(y * .002));
+  }, { passive: false });
+  var grip = 1; cv.addEventListener('gesturestart', function(e){ e.preventDefault(); grip = 1; }); cv.addEventListener('gesturechange', function(e){ e.preventDefault(); if(map3 && !Object.keys(pts).length){ mine = true; map3.zoom(grip / e.scale); grip = e.scale; } });   // Safari's own pinch
+  cv.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+}
+
+/* ================= the day ================= */
+function drawDay(){
+  var at = function(t){ return Math.max(0, Math.min(100, (t - FROM) / (TO - FROM) * 100)); };
+  setHtml($('track'), timed(view.iso).map(function(i){ return '<i style="left:' + at(i.sMin).toFixed(2) + '%;width:' + (at(i.eMin) - at(i.sMin)).toFixed(2) + '%;--c:' + i.color + '"></i>'; }).join(''));
+  moveTime();
+}
+// Dragging the sun: the light glides after the finger in every frame, and the words follow only when they have something new to say.
+var glide = null, sunT = null;
+function slideTo(m, cards){
+  var t = Math.round(m / 5) * 5, was = glide; if(calm || !map3 || sunT == null){ view.t = t; moveTime(); return; }
+  view.t = t; thumbAt(m); map3.under(cards || (PHONE.on ? null : [$('now'), $('tray')].map(function(el){ var b = el.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }))); if(!was){ glide = { said: 0, last: performance.now(), day: view.iso }; requestAnimationFrame(glideOn); } glide.to = m;
+}
+function glideOn(n){
+  var g = glide; if(!g) return; if(g.day !== view.iso) return void (glide = null); var d = g.to - sunT, end = Math.abs(d) < .4; sunT = end ? g.to : sunT + d * (1 - Math.exp(-Math.max(0, Math.min(60, n - g.last)) / 55)); g.last = n;
+  relight(sunT, true); if(g.t !== view.t && n - g.said > 130){ g.t = view.t; g.said = n; words(true); }
+  if(!end) g.rest = 0; else if(!g.rest) g.rest = n; if(end && (g.off || n - g.rest > 260)){ glide = null; moveTime(); return; }
+  requestAnimationFrame(glideOn);   // the student and the camera set off once the finger rests
+}
+function letGo(){ if(glide) glide.off = true; renderTiles(); }   // the finger is up
+function thumbAt(t){ $('thumb').style.left = Math.max(0, Math.min(1, (t - FROM) / (TO - FROM))) * 100 + '%'; }
+function moveTime(){ glide = null; sunT = nowT(); relight(sunT); words(); }
+function relight(t, bit){
+  var l = lookUp(t, view.iso);
+  document.documentElement.style.setProperty('--sky1', l.sky[0]); document.documentElement.style.setProperty('--sky2', l.sky[1]);
+  document.body.classList.toggle('dark', l.night > .5); dress(l.night > .5);
+  if(map3) map3.light(l, air, bit);
+}
+function words(bit){
+  var t = nowT(), l = lit, s = $('scrub');
+  $('wx').hidden = !air.live; setHtml($('wx'), (air.temp == null ? '' : air.temp + '\u00b0 ') + air.name + (air.trial ? ' (trying)' : '') + (air.kmh == null ? '' : '<span>' + (air.kmh < 2 ? 'No wind' : 'Wind ' + air.kmh + ' km/h' + (air.gustKmh > air.kmh + 8 ? ', gusts ' + air.gustKmh : '')) + '</span>')); $('wx').title = (air.kmh > 1 ? 'Wind from the ' + air.from + '. ' : '') + 'Tap to try another sky';
+  if(!bit){ s.value = t; thumbAt(t); } s.setAttribute('aria-valuetext', T(t)); setHtml($('thumb'), ICONS(l.up ? 'sun' : 'moon'));
+  $('clock').textContent = T(t); $('dayName').textContent = view.iso === E.todayISO() ? 'Today' : shortDay(view.iso);
+  $('backNow').hidden = isLive();
+  nowText(); if(bit) $('pin').hidden = true; else goTo(); skyUi(); PHONE.push(); if(bit) return;
+  var n = nazaara(), face = n == null ? '' : n.toFixed(1); if(map3 && !openId && !skyward && spot === 'none' && facing !== face && !(mine && isLive())) lookAt(null, facing == null ? 0 : 1600); facing = face;
+}
+var facing = null;
+function setHtml(el, h){ if(el.__h !== h){ el.innerHTML = h; el.__h = h; } }
+function left(m){ var h = Math.floor(m / 60); return (h ? h + '\u00a0h' : '') + (h && m % 60 ? ' ' : '') + (m % 60 || !h ? m % 60 + '\u00a0min' : ''); }
+// SRC-0xx rooms are on the ground floor, SRC-1xx on the first.
+function ven(v){ if(/^https?:/i.test(v || '')) return 'Online'; var m = /^SRC-?([01])\d\d/i.exec(v || ''), o = /^M-?([1-6])\b/i.exec(v || ''); if(o) return esc(v) + ' (SRC-00' + o[1] + ', ground floor)'; if(/^Venue TBC/.test(v || '')) return 'Hall not announced yet' + esc(v.slice(9)); return esc(v) + (m ? (m[1] === '0' ? ' (ground floor)' : ' (first floor)') : ''); }
+// What the college's room list says about a room. A phone shows it only once the class is opened.
+function roomDesc(v){ var l = D.venueLegend[(v || '').replace(/[\s\-()]/g, '').toUpperCase()]; return l ? l.desc : ''; }
+function whoTeaches(it){ return it.ta ? 'TA: ' + it.ta : it.instructor || ''; }
+function meetOf(it){ return safeLink(it.link || (/^https?:/i.test(it.venue || '') ? it.venue : '')); }
+function linkOf(it, cls){ var l = meetOf(it); return l ? '<a' + (cls ? ' class="' + cls + '"' : '') + ' href="' + esc(l) + '" target="_blank" rel="noopener">' + esc(it.linkLabel || (it.link ? 'Open material' : 'Join online')) + '</a>' : ''; }
+var NO_HALL = 'The seating sheet doesn\'t name your hall yet. Ask the Academic Section or your branch rep.';
+function whereTill(it){ return (it.venue ? ven(it.venue) + ', ' : '') + 'until ' + T(it.eMin); }
+function nowText(){
+  var t = nowT(), items = timed(view.iso), box = $('nowText'), ctx = E.dayContext(view.iso), h;
+  var on = items.filter(function(i){ return t >= i.sMin && t < i.eMin; })[0], next = items.filter(function(i){ return i.sMin > t; })[0];
+  if(!me) h = '<h2>Where\'s your next class?</h2><p>Add your entry number, and the student on the map will run there.</p><a class="btn" href="#timetable">Add entry number</a>';
+  else if(needsLive(view.iso)) h = live === 'fail' ? '<h2>Can\'t check for changes</h2><p>Your timetable is hidden because a class may have moved. Check your connection.</p><button class="btn" data-act="reload">Try again</button>'
+    : '<h2>Checking for changes</h2><p>Getting the latest room and time changes from your branch reps.</p>';
+  else if(on) h = '<h2>' + esc(on.title) + '</h2><p>' + whereTill(on) + '. ' + left(on.eMin - t) + ' left.' + (next ? '<br>Next: ' + esc(next.code || next.title) + ' at ' + T(next.sMin) + (next.venue ? ', ' + ven(next.venue) : '') : '<br>Nothing after this.') + '</p>';
+  else if(next) h = '<h2>Free for ' + left(next.sMin - t) + '</h2><p>Next: ' + esc(next.title.length > 34 ? E.baseCode(next.subject) || next.title : next.title) + ' at ' + T(next.sMin) + (next.venue ? ', ' + ven(next.venue) : '') + '</p>';
+  else if(items.length) h = '<h2>Done for the day</h2><p>' + items.length + (items.length === 1 ? ' class is' : ' classes are') + ' behind you.</p>';
+  else h = '<h2>' + (E.dayContext(view.iso).examLabel ? 'Exams' : inTerm(view.iso) ? 'No classes' : 'Semester break') + '</h2><p>' +
+    (ctx.note ? esc(ctx.note.replace(/ — no class.*$/, '')) + '. ' : '') + (view.iso < D.calendar.classesStart ? 'Semester 2 classes start on ' + longDay(D.calendar.classesStart) + '.' : TT ? '' : NO_TT) + '</p>' +
+    (TT && (D.debug || view.iso < D.calendar.classesStart) ? '<button class="btn" data-act="classday">Try it on a class day</button>' : '');
+  var show = on || next, note = me && show && !needsLive(view.iso) && notes().c[noteKey(show, view.iso)];
+  if(note) h += '<p class="note">' + esc(note) + '</p>';
+  if(show && !needsLive(view.iso) && linkOf(show)) h += '<p>' + linkOf(show, 'btn') + '</p>';
+  if(me && !needsLive(view.iso) && electiveHtml()) h += '<p class="note"><a href="#timetable">Which elective is yours? Pick it</a></p>';
+  if(live === 'saved' && !needsLive(view.iso) && show) h += '<p class="note">' + savedLine() + '</p>';
+  notices().forEach(function(n){ h += '<p class="note"><a href="#timetable">' + esc(n.title) + '</a></p>'; });
+  setHtml(box, h);
+}
+
+/* ================= the apps ================= */
+// A full day from the last teaching weeks, for trying the page out of term.
+function busyDay(){
+  var best = null;
+  for(var i = 0; i < 21; i++){ var iso = E.addDaysISO(D.calendar.classesEnd, -i), n = E.studentDay(me, iso).items.filter(function(x){ return x.sMin != null; }); if(!best || n.length > best.n.length) best = { iso: iso, n: n }; }
+  return { iso: best.iso, t: best.n.length ? best.n[Math.floor(best.n.length / 2)].sMin + 15 : 675 };
+}
+function nextDayWith(){ for(var i = 1, iso = view.iso; i <= 14; i++){ iso = E.addDaysISO(iso, 1); var l = timed(iso); if(l.length) return { iso: iso, items: l }; } return null; }
+function exams(){
+  var out = [];
+  Object.keys(D.dateOverrides).sort().forEach(function(iso){ E.studentDay(me, iso).items.forEach(function(it){ if(/^(exam|quiz|lab exam|viva)$/i.test(it.category || '')) out.push({ iso: iso, it: it }); }); });
+  return out;
+}
+function menuFor(iso){ return (D.mess.menus || []).filter(function(m){ return iso >= m.validFrom && iso <= m.validTo; })[0]; }
+function monthName(iso){ return E.isoToDate(iso).toLocaleDateString('en-GB', { month: 'long' }); }
+function squads(){ var g = load('thirtyatrpr_groups', []); return Array.isArray(g) ? g : []; }
+function datesHtml(examsOnly){
+  var today = E.todayISO(), soon = false;
+  return '<div class="dates">' + D.dates.filter(function(d){ return !examsOnly || d.exam; }).map(function(d){
+    var gone = (d.to || d.from) < today, next = !gone && !soon, n = daysTo(d.from), x = shortDay(d.from).replace(/^\w+,? /, '').split(' '); if(next) soon = true;
+    return '<div class="leaf-row' + (gone ? ' past' : '') + (next ? ' next' : '') + '"><time class="leaf' + (d.exam ? ' exam' : /no classes/i.test(d.text) ? ' off' : '') + '"><small>' + x[1] + '</small><b>' + x[0] + '</b></time><div><b>' + esc(d.text) + '</b><small>' + (d.to ? 'Till ' + shortDay(d.to) : E.weekdayNameOf(d.from)) + '</small></div>' + (next ? '<em>' + (n > 1 ? 'in ' + n + ' days' : n === 1 ? 'tomorrow' : 'today') + '</em>' : '') + '</div>'; }).join('') + '</div>';
+}
+function noTT(what){ return '<h2>Not yet</h2><p>' + NO_TT + ' ' + what + '</p>'; }
+var WAITS = { rooms: 'Free rooms open up here once it is, so nobody walks to a room that\'s taken.', time: 'Finding a time that suits everyone needs it too.', day: 'You\'ll be able to look at any branch or group once it is.', courses: 'Who takes and teaches each course shows here once it is.' };
+function courseList(){ return D.dates ? Object.keys(D.courseNames).map(function(c){ return { code: c, title: D.courseNames[c] }; }) : E.COURSES.filter(function(c){ return c.fresher; }); }
+function squadNow(g){
+  return (g.members || []).map(function(e){ return D.roster[e]; }).filter(Boolean).map(function(s){
+    var t = nowT(), on = needsLive(view.iso) ? null : E.studentDay(s, view.iso).items.filter(function(i){ return i.sMin != null && t >= i.sMin && t < i.eMin; })[0];
+    return { s: s, on: on };
+  });
+}
+// A class is a block in its course's colour: when, what, who, where, and its building from our own campus. Longer classes are taller.
+function clock2(m){ var x = T(m).split(' '); return '<b>' + x[0] + '</b> ' + (x[1] || ''); }
+function brick(it, own, st, t){
+  var n = own ? notes() : null, k = noteKey(it, view.iso), at = viewOf(it.venue), long = it.eMin - it.sMin, desc = roomDesc(it.venue);
+  var face = '<time>' + clock2(it.sMin) + '<small>' + left(long) + '</small></time><div class="face" style="min-height:' + Math.round(Math.max(78, Math.min(168, long * 1.3))) + 'px">' + (at && st !== 'past' ? '<span class="view" data-view="' + at + '|' + (st === 'on' ? Math.floor(t / 15) * 15 : (it.sMin + it.eMin) / 2) + '"></span>' : '') + '<div class="says">' +
+    '<b class="what">' + esc(it.title.replace(/^[A-Z]{2,3}\d{3} \u2014 /, '')) + '</b>' + (whoTeaches(it) ? '<small>' + esc(whoTeaches(it)) + '</small>' : '') +
+    '<span class="spot">' + (it.venue ? '<b>' + ven(it.venue) + '</b>' : '') + '<i>till ' + T(it.eMin) + '</i>' + (st === 'on' ? '<em>' + left(it.eMin - t) + ' left</em>' : '') + '</span>' + (it.venueMovedFrom ? '<small class="moved">Moved from ' + esc(it.venueMovedFrom) + '</small>' : '') + (/^Venue TBC/.test(it.venue || '') ? '<small>' + NO_HALL + '</small>' : '') +
+    (own && n.c[k] ? '<p class="memo">' + esc(n.c[k]) + '</p>' : '') + '</div>' + (st === 'on' ? '<span class="gone-by"><i style="width:' + Math.round((t - it.sMin) / long * 100) + '%"></i></span>' : '') + '</div>';
+  var cls = 'brick ' + st, look = ' style="--c:' + it.color + '"';
+  if(!own) return '<div class="' + cls + '"' + look + '><div class="row3">' + face + '</div>' + (linkOf(it) ? '<div class="edit">' + linkOf(it) + '</div>' : '') + '</div>';
+  return '<details class="' + cls + '"' + look + ' data-k="' + esc(k) + '"' + (openNote === k ? ' open' : '') + '><summary class="row3">' + face + '</summary><div class="edit">' + (desc ? '<small>' + esc(it.venue + ': ' + desc) + '</small>' : '') +
+    '<label>Note for this class<textarea class="input" rows="2" maxlength="600" data-note="' + esc(k) + '" placeholder="What was taught, or what to bring">' + esc(n.c[k] || '') + '</textarea></label>' +
+    linkOf(it) + '<small>Only you can see your note. It stays on this device.</small></div></details>';
+}
+// Pictures of the buildings from the campus itself, each in the sun and weather of its own class's hour, and in high graphics where the campus is.
+// How far off, and from which side nothing hides them. They are drawn a few at a time, once the blocks have landed, and kept.
+var VIEWS = { lhc: [37, 255, .32], sab: [80, 315], aud: [44, 315], tink: [42, 180], senate: [42, 315], cse: [46, 45], ee: [46, 225], me: [46, 135], chem: [46, 45], sac: [36, 45], lhc1: [5.5, 297, .36, 392.95, 187] }, seen = {}, viewing = 0;
+function viewOf(venue){ var id = placeOf(venue); return id === 'lhc' && /(SRC|LHC)[- ]?1\d\d/i.test(venue) ? 'lhc1' : id; }   // a first floor lecture hall shows the open stairs that lead up to it
+function aimAt(id){ var h = HOSTEL_VIEW[id], p = places[id]; if(MESSES.indexOf(id) >= 0) return [50, facingDoor(p) * 180 / Math.PI, .34, p[1], p[2]]; return h ? [h[2], h[3], h[4], (h[0] + 1100) / 6, (h[1] + 160) / 6] : VIEWS[id] || [50, 45]; }
+function restView(){ return { id: hostel() || 'sac', t: view.iso === E.todayISO() ? Math.floor(nowT() / 15) * 15 : 720 }; }   // a day off shows your own hostel, in the light it has now
+function viewKey(id, t, iso){ iso = iso || view.iso; var sky = SKY.at(iso, t, iso === E.todayISO() && isLive() && Math.abs(t - nowT()) < 30); return { sky: sky, k: [id, iso, t, sky.name, Math.round(sky.cloud * 5), !!map3 && map3.graphics.state() === 'on'].join() }; }
+function fillViews(){
+  if(!map3) return; var need = [], high = map3.graphics.state() === 'on';
+  $('appBody').querySelectorAll('[data-view]').forEach(function(e){
+    var x = e.getAttribute('data-view').split('|'), v = viewKey(x[0], +x[1]), k = v.k; if(!places[x[0]] && !VIEWS[x[0]]) return;
+    if(k in seen){ e.style.backgroundImage = seen[k]; e.classList.add('in'); } else if(need.length < 2 && !need.some(function(n){ return n.k === k; })) need.push({ k: k, id: x[0], t: +x[1], sky: v.sky });
+  });
+  clearTimeout(viewing); if(need.length) viewing = setTimeout(function(){ if(openId !== 'timetable') return; shootViews(need, high); fillViews(); }, dropping ? 450 : 40);
+}
+function shootViews(need, high){
+  if(Object.keys(seen).length > 60) seen = {};
+  try {
+    var l = need.map(function(n){ return SKY.light(n.iso || view.iso, n.t, n.sky); });
+    map3.shots(need.map(function(n, i){ var p = places[n.id], v = aimAt(n.id), d = v[0], w = v[1] * Math.PI / 180, k = n.id === 'sac' || v[3] ? 0 : d * .05; return { x: (v[3] || p[1]) - Math.cos(w) * k, z: (v[4] || p[2]) + Math.sin(w) * k, d: d, yaw: w, pitch: v[2] || .24, light: l[i], sky: n.sky }; }), l[0], 320, 208, high, need[0].sky).forEach(function(c, i){
+      var o = document.createElement('canvas'), g = o.getContext('2d'), f; o.width = c.width; o.height = c.height; f = g.createLinearGradient(0, 0, 0, o.height); f.addColorStop(0, l[i].sky[0]); f.addColorStop(1, l[i].sky[1]); g.fillStyle = f; g.fillRect(0, 0, o.width, o.height); g.drawImage(c, 0, 0);
+      var url = o.toDataURL('image/jpeg', .94); seen[need[i].k] = 'url(' + url + ')'; PHONE.picture(need[i].k, url); });
+  } catch(e){ console.warn(e); }
+  need.forEach(function(n){ if(!(n.k in seen)) seen[n.k] = ''; });
+}
+// The week as seven blocks, each stacked with that day's classes.
+function weekBar(s){
+  var off = (E.isoToDate(view.iso).getDay() + 6) % 7, mon = E.addDaysISO(view.iso, -off), today = E.todayISO(), h = '';
+  for(var i = 0; i < 7; i++){
+    var iso = E.addDaysISO(mon, i), l = needsLive(iso) ? [] : E.studentDay(s, iso).items.filter(function(x){ return x.sMin != null; });
+    h += '<button data-pick="' + iso + '" class="' + (iso === today ? 'today' : '') + '" aria-pressed="' + (iso === view.iso) + '" aria-label="' + longDay(iso) + (l.length ? ', ' + l.length + (l.length === 1 ? ' class' : ' classes') : '') + '"><small>' + 'MTWTFSS'[i] + '</small><b>' + +iso.slice(8) + '</b><span>' + l.slice(0, 8).map(function(x){ return '<i style="--c:' + x.color + '"></i>'; }).join('') + '</span></button>';
+  }
+  return '<div class="days"><button class="icon-btn" data-pick="' + E.addDaysISO(view.iso, -7) + '" aria-label="Previous week">&#8249;</button><button class="date" data-act="cal" aria-expanded="' + calOpen + '" title="Pick a date">' + longDay(view.iso) + '</button><button class="icon-btn" data-pick="' + E.addDaysISO(view.iso, 7) + '" aria-label="Next week">&#8250;</button>' + (view.iso === today ? '' : '<button class="chip" data-pick="' + today + '">Today</button>') + '</div>' + (calOpen ? calHtml() : '') + '<div class="week">' + h + '</div>';
+}
+function dayBar(){ return '<div class="days"><button class="icon-btn" data-day="-1" aria-label="Previous day">&#8249;</button><button class="date" data-act="cal" aria-expanded="' + calOpen + '" title="Pick a date">' + longDay(view.iso) + '</button><button class="icon-btn" data-day="1" aria-label="Next day">&#8250;</button>' + (view.iso === E.todayISO() ? '' : '<button class="chip" data-pick="' + E.todayISO() + '">Today</button>') + '</div>' + (calOpen ? calHtml() : ''); }
+function waiting(){ return '<p>' + (live === 'fail' ? 'Can\'t check for live changes right now, so the timetable stays hidden. Check your connection and reload.' : 'Checking for live changes…') + '</p>'; }
+
+var APPS = [
+  { id: 'timetable', c: '#2f86e0', badge: function(){ if(needsLive(view.iso)) return ''; var t = nowT(), n = timed(view.iso).filter(function(i){ return i.eMin > t; }).length; return n ? n + ' left' : ''; }, hint: 'Your classes, rooms and notes', name: 'Timetable', me: true, words: 'class classes schedule day week lecture lab tutorial today tomorrow note notes material slides drive',
+    body: ttBody },
+  { id: 'map', c: '#35b44a', name: 'Campus map', words: 'map campus way direction hostel building mess gate walk where guest',
+    body: function(){ return '<p>' + (TILT > .7 ? 'Move the map with one finger. Pinch with two to zoom, twist them to turn it, and slide both up or down to tilt it.' : 'Drag to turn the campus. Slide it with the right mouse button, or two fingers on a touchpad. Pinch or use the wheel to zoom.') + ' Tap a building for its name.</p><p>The sun, moon and weather follow Ropar right now. Tap the weather under the clock to try other skies. Weather by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. The land around the campus comes from <a href="https://esa-worldcover.org/" target="_blank" rel="noopener">ESA WorldCover</a> 2021 (CC BY 4.0, contains modified Copernicus Sentinel data) and the hills from <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a>.</p>' + walkHtml() + '<h2>The flat maps</h2><p>The team is choosing between two maps. Try both and say in the group which one you would use.</p><div class="maps"><a href="/map-draft-1"><b>Map 1</b>Walk or drive between 64 places, with the route drawn for you. Led by Yatharth Shrivastava.</a><a href="/map-draft-2"><b>Map 2</b>The campus as a 2D game world, with roads for cars and paths for walking. Built by Piyush Tiwari.</a></div>'; } },
+  { id: 'attendance', c: '#ffc21a', badge: function(){ var m = marks(), l = sessions().filter(function(s){ return m[s.key] === 'a' || m[s.key] === 'm'; }), a = l.filter(function(s){ return m[s.key] === 'a'; }).length; return l.length ? Math.floor(a / l.length * 100) + '%' : ''; }, hint: 'How many more classes you can miss', name: 'Attendance', me: true, words: 'attendance bunk miss skip 75 percent present absent calculator tracker',
+    body: attBody },
+  { id: 'mess', c: '#ff8a1f', badge: function(){ var t = nowT(), w = E.mealWindows(view.iso).filter(function(x){ return t >= x.s && t < x.e; })[0]; return w && menuFor(view.iso) ? w.label[0].toUpperCase() + w.label.slice(1) : ''; }, name: 'Mess', words: 'mess food menu breakfast lunch dinner eat hungry timings',
+    body: function(){
+      var m = menuFor(view.iso), wd = E.weekdayNameOf(view.iso), last = D.mess.menus[D.mess.menus.length - 1];
+      return dayBar() + (m ? m.assumed && m.note ? '<p class="quiet">' + m.note + '</p>' : '' : '<p>There is no menu for this day yet, so these are only the timings. ' + (last && view.iso > last.validTo ? 'The last menu ran until ' + E.isoToDate(last.validTo).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) + '. If you have the new one, send it in the group.' : last ? '' : 'If you have the new menu, send it in the group.') + '</p>') +
+        E.mealWindows(view.iso).map(function(w){ return '<div class="meal"><b>' + w.label[0].toUpperCase() + w.label.slice(1) + '</b><span>' + T(w.s) + ' to ' + T(w.e) + '</span>' + (m ? '<div>' + esc((m[w.label][wd] || []).join(', ')) + '</div>' : '') + '</div>'; }).join('') +
+        (me ? '<div class="set"><div><b>Show meals in my timetable</b><small>Fits 30 min to eat and 15 to wind down between your classes</small></div>' + toggle('mess', S.messItemsOn(), 'Show meals in my timetable') + '</div>' : ''); } },
+  { id: 'exams', c: '#ea3f2e', badge: function(){ var n = exams().filter(function(x){ return x.iso >= view.iso; })[0]; if(!n) return ''; var d = Math.round((E.isoToDate(n.iso) - E.isoToDate(view.iso)) / 864e5); return d > 30 ? '' : d > 1 ? d + ' days' : d ? 'Tomorrow' : 'Today'; }, hint: 'Dates, halls and your seat', name: 'Exams', me: true, words: 'exam seat seating hall midsem endsem quiz date datesheet',
+    body: function(){
+      var all = exams(), today = E.todayISO(), up = all.filter(function(x){ return x.iso >= today; }), past = all.filter(function(x){ return x.iso < today; }).reverse();
+      var row = function(x){ return '<div class="row2"><time>' + shortDay(x.iso).replace(/^\w+,? /, '') + '</time><b>' + esc(x.it.title) + '</b><span class="where">' + (x.it.sMin != null ? T(x.it.sMin) + (x.it.eMin != null ? ' to ' + T(x.it.eMin) : '') : '') + (x.it.venue ? (x.it.sMin != null ? ', ' : '') + ven(x.it.venue) : '') + (/^Venue TBC/.test(x.it.venue || '') && x.iso >= today ? '<small>' + NO_HALL + '</small>' : '') + '</span></div>'; };
+      return '<h2>Coming up</h2>' + (up.map(row).join('') || (D.dates ? datesHtml(true) + '<p class="quiet">The datesheet and seating aren\'t out yet.</p>' : '<p>Nothing scheduled yet.</p>')) + (past.length ? '<h2>Done</h2>' + past.map(row).join('') : ''); } },
+  { id: 'squads', c: '#f0559b', badge: function(){ var g = squads(); if(!TT || !g.length || needsLive(view.iso)) return ''; return squadNow(g[0]).filter(function(x){ return !x.on; }).length + ' free'; }, hint: 'When your friends are free', name: 'Squads', me: true, words: 'squad friends group free together',
+    body: squadBody },
+  { id: 'rooms', c: '#12a5a0', name: 'Free rooms', tab: 'rooms', badge: function(){ var n = hallsOpen(); return n ? n + ' open' : ''; }, words: 'room empty classroom self study hall spectate venue src free' },
+  { id: 'findtime', c: '#8a54d6', name: 'Find a time', tab: 'time', words: 'ta tutorial schedule slot common free time meeting spectate extra class' },
+  { id: 'spectate', c: '#38aef0', name: 'Spectate', tab: 'day', words: 'spectate branch division group any guest' },
+  { id: 'resources', c: '#46558f', name: 'Resources', words: 'resources material notes drive link pdf slides books share upload', body: resBody },
+  { id: 'br', c: '#46558f', name: 'BR Tools', off: true, rep: true, words: 'br branch rep representative cancel move change class' },
+  { id: 'team', c: '#c43fa8', name: 'Team', words: 'team credits people contributors who made about',
+    body: function(){
+      return TEAM.people.map(function(p){ return '<section class="person"><h2>' + esc(p.name) + '</h2>' + p.did.map(function(d){ return '<p>' + esc(d) + '</p>'; }).join('') +
+          (p.github ? '<a href="https://github.com/' + p.github + '">GitHub</a>' : '') + (p.link ? (p.github ? ' &nbsp; ' : '') + '<a href="' + esc(p.link.href) + '">' + esc(p.link.label) + '</a>' : '') + '</section>'; }).join('') +
+        '<h2>Timetable data</h2><p>These students shared or checked their branch\'s schedule.</p><ul class="data-people">' + TEAM.data.map(function(p){ return '<li>' + esc(p[0]) + ' <small>' + esc(p[1]) + '</small></li>'; }).join('') + '</ul>' +
+        '<h2>Your name here</h2><p>An idea, a sketch, a corrected room or a line of code all count. Send it in the 30@RPR Team group or read <a href="https://github.com/yatharth1011/thirtyatrpr/blob/main/CONTRIBUTING.md">how to contribute</a>.</p>'; } },
+  { id: 'courses', c: '#2f86e0', name: 'Courses', off: true, tab: 'courses', words: 'course instructor teacher professor syllabus who takes' },
+  { id: 'person', c: '#f0559b', name: 'Person', off: true, words: '', body: personBody },
+  { id: 'settings', c: '#c9d0e4', name: 'Settings', off: true, words: 'settings hostel mess room live log out switch account name sleep rhythm meals classic old dashboard disclaimer sources', body: setBody },
+  { id: 'find', c: '#fff0cc', name: 'Find', words: 'find search', body: function(){ return '<label><span class="sr">Find a feature, person, course, room or place</span><input class="input" id="find" type="search" placeholder="A friend, MA101, SRC-107, library" autocomplete="off"></label><div id="found">' + foundHtml('') + '</div>'; } }
+];
+function hallName(v){ var m = /^SRC-?00([1-6])$/i.exec(v); return m ? 'M' + m[1] : ''; }   // SRC-001 is M1, and so on to 6
+// Features by what they do, and places on the map by name.
+function foundList(q){
+  var words = q.toLowerCase().trim().split(/\s+/).filter(Boolean), hit = function(hay){ hay = hay.toLowerCase().split(/[^a-z0-9]+/); return words.every(function(w){ return hay.some(function(x){ return x.indexOf(w) === 0; }); }); };
+  var a = APPS.filter(function(x){ return x.id !== 'find' && x.id !== 'person' && (!x.rep || isRep()) && hit(x.name + ' ' + x.words); }), p = words.length && map3 ? Object.keys(places).filter(function(k){ return hit(places[k][0]); }) : [];
+  var long = q.trim().length > 1, ppl = long ? S.searchRoster(q).slice(0, 8) : [], crs = long ? (TT ? E.COURSES : courseList()).filter(function(c){ return hit(c.code + ' ' + (c.title || '')); }).slice(0, 6) : [], rms = long ? E.ALL_VENUES.filter(function(v){ return hit(v.name + ' ' + hallName(v.name)) || (q.replace(/[\s-]/g, '').toUpperCase() === hallName(v.name)) || v.name.toLowerCase().replace(/[^a-z0-9]/g, '').indexOf(q.toLowerCase().replace(/[^a-z0-9]/g, '') || '?') === 0; }).sort(function(a, b){ var x = q.replace(/[\s-]/g, '').toUpperCase(); return (hallName(b.name) === x) - (hallName(a.name) === x); }).slice(0, 6) : [];
+  return a.map(function(x){ return { go: x.id, c: x.c, icon: x.id, name: x.name, sub: '' }; }).concat(
+    ppl.map(function(s){ return { go: 'person/' + s.entry, c: '#f0559b', icon: 'squads', name: nameOf(s), sub: s.entry }; }),
+    crs.map(function(c){ return { go: (TT ? 'courses/' : 'resources/') + encodeURIComponent(c.code), c: '#2f86e0', icon: TT ? 'courses' : 'resources', name: c.code, sub: c.title || '' }; }),
+    rms.map(function(v){ return { go: 'rooms/' + encodeURIComponent(v.name), c: '#12a5a0', icon: 'rooms', name: v.name, sub: hallName(v.name) && 'Also called ' + hallName(v.name) }; }),
+    p.slice(0, 12).map(function(k){ return { place: k, c: '#35b44a', icon: 'map', name: places[k][0], sub: '' }; }));
+}
+function foundHtml(q){
+  return foundList(q).map(function(x){
+    var face = '<span class="mini" style="--c:' + x.c + '">' + ICONS(x.icon) + '</span><span>' + esc(x.name) + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + '</span>';
+    return x.place ? '<button class="hit" data-place="' + x.place + '">' + face + '</button>' : '<a class="hit" href="#' + x.go + '">' + face + '</a>'; }).join('') || '<p>Nothing here by that name.</p>';
+}
+/* ================= the timetable app ================= */
+var calOpen = false, calMonth = null, altOn = false;
+function toggle(id, on, label){ return '<button class="switch' + (on ? ' on' : '') + '" data-flip="' + id + '" role="switch" aria-checked="' + on + '" aria-label="' + esc(label) + '"><i></i></button>'; }
+function notices(){ var now = Date.now(); return (D.notices || []).filter(function(n){ return new Date(n.until).getTime() > now; }); }
+function noticesHtml(){
+  return notices().map(function(n){
+    var seat = n.seatDate && me && D.examSeating[n.seatDate] && D.examSeating[n.seatDate][me.entry];
+    return '<div class="notice"><b>' + esc(n.title) + '</b><p>' + esc(n.text) + '</p>' + (n.seatDate && me ? '<p><b>' + (seat && seat.room === 'Venue TBC' ? NO_HALL + (seat.seat ? ' It gives you seat ' + esc(seat.seat) + '.' : '') : seat ? 'Your hall: ' + esc(seat.room) + (seat.seat ? ', seat ' + esc(seat.seat) : '') : 'The official sheet has no seat for you. Ask the Academic Section.') + '</b></p>' : '') + '</div>'; }).join('');
+}
+// A month to pick a day from, shaded by how busy each day is, and the whole semester under it.
+function calHtml(){
+  var s = openId === 'timetable' ? who() : openId === 'squads' || !openId ? me : null, by = {}, today = E.todayISO(), m = calMonth || (calMonth = view.iso.slice(0, 7)), first = m + '-01', lead = (E.isoToDate(first).getDay() + 6) % 7, h;
+  if(s) daysOf(s).forEach(function(d){ by[d.d] = d; });
+  var level = function(d){ return d && !d.specialNote && !needsLive(d.d) ? S.heatLevel(S.dayBusyMinutes(d, 'academic')) : 0; };
+  h = '<div class="calbox"><div class="days"><button class="icon-btn" data-calm="-1" aria-label="Previous month">&#8249;</button><b>' + E.isoToDate(first).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) + '</b><button class="icon-btn" data-calm="1" aria-label="Next month">&#8250;</button></div><div class="cal pickday">' + ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(function(x){ return '<small>' + x + '</small>'; }).join('') + '<small></small>'.repeat(lead);
+  for(var d = first; d.slice(0, 7) === m; d = E.addDaysISO(d, 1)){
+    var x = by[d], note = E.dayContext(d).note || (x && (x.specialNote || x.examInfo));
+    h += '<button data-pick="' + d + '" class="b' + level(x) + (d === today ? ' today' : '') + '" aria-pressed="' + (d === view.iso) + '" aria-label="' + longDay(d) + (note ? ', ' + esc(note) : '') + '"' + (note ? ' title="' + esc(note) + '"' : '') + '>' + +d.slice(8) + (note ? '<i></i>' : '') + '</button>';
+  }
+  h += '</div>';
+  if(s && openId === 'timetable'){
+    var list = S.state.DAYS.filter(function(y){ return y.d >= D.calendar.classesStart && y.d <= D.calendar.classesEnd; });
+    h += '<p class="quiet">The semester, one square a day. Darker is busier.</p><div class="sem">' + '<span></span>'.repeat((E.isoToDate(list[0].d).getDay() + 6) % 7) + list.map(function(y){ return '<button data-pick="' + y.d + '" class="b' + level(y) + (y.specialNote ? ' off' : '') + '" tabindex="-1" aria-label="' + longDay(y.d) + '" title="' + shortDay(y.d) + (y.specialNote ? ': ' + esc(y.specialNote) : '') + '"' + (y.d === view.iso ? ' aria-pressed="true"' : '') + '></button>'; }).join('') + '</div>';
+  }
+  return h + '</div>';
+}
+// What the site adds to your own day: meals.
+function extraRow(it, st){ return '<div class="brick extra ' + st + '"><div class="row3"><time>' + clock2(it.sMin) + '</time><div class="face"><div class="says"><b class="what">' + it.title.split(' \u2014 ')[0] + '</b><span class="spot"><i>till ' + T(it.eMin) + '</i></span></div></div></div></div>'; }
+function sleepLine(day, items){
+  var x = S.settings, din = E.mealWindows(day.d).filter(function(w){ return w.label === 'dinner'; })[0], last = din ? din.e : 1260, wake = S.toMin(x.arrive) - x.prep - x.buffer;
+  items.forEach(function(i){ if(i.eMin != null && i.eMin > last) last = i.eMin; });
+  var bed = last + x.winddown, n = wake + 1440 - bed; if(n < 0) n += 1440;
+  return '<p class="quiet">Lights out by ' + T(bed % 1440) + ' and up at ' + T(wake) + ' gives you ' + left(n) + ' of sleep' + (n < x.sleepTarget * 60 ? ', under your ' + left(x.sleepTarget * 60) : '') + '. <a href="#settings">Change your rhythm</a></p>';
+}
+// A note belongs to one class at one time. If that class is moved or cancelled later, its note still shows, under the day.
+function strayNotes(items){
+  var c = notes().c, here = {}; items.forEach(function(i){ here[noteKey(i, view.iso)] = 1; });
+  return Object.keys(c).filter(function(k){ return k.indexOf(view.iso + '|') === 0 && !here[k]; }).sort(function(a, b){ return a.split('|')[2] - b.split('|')[2]; });
+}
+// Everyone is named once, with all they do; people who do the same share a sentence.
+function creditLines(whose, checker, reps, mentor, mentorName){
+  var does = {}, order = [], same = {}, add = function(e, r){ if(!e) return; if(!does[e]){ does[e] = ''; order.push(e); } does[e] += r; };
+  reps.forEach(function(e){ add(e, 'r'); }); add(mentor, 'm'); add(checker, 'c'); order.forEach(function(e){ (same[does[e]] = same[does[e]] || []).push(e); });
+  return Object.keys(same).map(function(k){
+    var l = same[k], many = l.length > 1, s = many ? 's' : '', is = [], out = [];
+    if(k.indexOf('r') >= 0) is.push('branch rep' + s); if(k.indexOf('m') >= 0) is.push('mentor' + s); if(is.length) out.push((many ? 'are ' : 'is ') + whose + ' ' + is.join(' and ')); if(k.indexOf('c') >= 0) out.push('checked this timetable');
+    return andList(l.map(function(e){ return person(e, e === mentor ? mentorName : ''); })) + ' ' + out.join(' and ') + '.';
+  });
+}
+function strayHtml(items){
+  var l = strayNotes(items), c = notes().c; if(!l.length) return '';
+  return '<h2>Notes from classes no longer at this time</h2>' + l.map(function(k){ var x = k.split('|');
+    return '<div class="stray"><label>' + esc(E.baseCode(x[1]) || x[1]) + ', was at ' + T(+x[2]) + '<textarea class="input" rows="2" maxlength="600" data-note="' + esc(k) + '">' + esc(c[k]) + '</textarea></label></div>'; }).join('');
+}
+function emptyDay(own, note){
+  var x = own && nextDayWith(), r = own ? restView() : { id: 'sac', t: 720 };
+  return '<div class="none"><span class="view" data-view="' + r.id + '|' + r.t + '"></span><h2>No classes</h2>' + (note ? '<p>' + esc(note.replace(/ \u2014 no class.*$/, '')) + '</p>' : '') + (x ? '<p>Next is ' + esc(x.items[0].title) + ', ' + longDay(x.iso) + ' at ' + T(x.items[0].sMin) + '.</p><button class="btn" data-pick="' + x.iso + '">See that day</button>' : '') + '</div>';
+}
+var shown = '', dropping = false;
+function dropIn(){   // the day's blocks fall into place when the day changes, not every time the page repaints
+  var k = openId === 'timetable' ? who() && who().entry + view.iso + altOn : ''; if(k === shown) return; shown = k; if(!k || calm) return;
+  var el = $('appBody'); el.classList.remove('fresh'); void el.offsetWidth; el.classList.add('fresh'); dropping = true; setTimeout(function(){ if(shown === k){ el.classList.remove('fresh'); dropping = false; } }, 900);
+}
+function ttBody(){
+  var s = who(), own = s === me, head = (seeing ? '<div class="notice see"><b>' + esc(nameOf(s)) + '\'s timetable</b>' + (me ? '<button class="btn" data-act="mine">Back to mine</button>' : '') + '</div>' : noticesHtml() + electiveHtml()) + weekBar(s);
+  if(needsLive(view.iso)) return head + waiting();
+  var d = E.studentDay(s, view.iso), day = dayOf(s, view.iso), t = nowT(), today = view.iso === E.todayISO() || !!(D.debug && view.t != null), alt = day && day.altSchedule, h = '';
+  var core0 = !TT || d.items.some(function(i){ return i.sMin != null; }) || (day && day.examInfo);
+  if(live === 'saved') h += '<p class="note">' + savedLine() + '</p>';
+  if(d.note && core0) h += '<p>' + esc(d.note) + '</p>'; if(d.followsNote) h += '<p>This day ' + esc(d.followsNote) + '.</p>';
+  if(day && day.examInfo) h += '<p>' + esc(day.examInfo) + '</p>'; if(day && day.examDisputeNote) h += '<p>The sources disagree here: ' + esc(day.examDisputeNote) + '</p>';
+  if(alt) h += '<p>The sources disagree here: ' + esc(alt.note) + ' Showing the <b>' + esc(altOn ? alt.label : day.altLabel) + '</b>. <button class="link" data-act="alt">Show the ' + esc(altOn ? day.altLabel : alt.label) + '</button></p>';
+  var core = alt && altOn ? alt.items.map(function(i){ return Object.assign({ subject: i.code }, i); }) : d.items, extras = own && day && !altOn ? day.items.filter(function(i){ return S.isExtraItem(i) && i.sMin != null; }) : [];
+  var can = own && S.messItemsOn(), show = can && extras.length && S.extrasShown(), rows = [], end = null;
+  var put = function(i, h){ rows.push({ s: i.sMin, e: i.eMin, h: h }); }, state = function(i){ return !today ? '' : i.eMin <= t ? 'past' : i.sMin <= t ? 'on' : ''; };
+  core.forEach(function(i){ if(i.sMin != null) put(i, brick(i, own, state(i), t)); }); if(show) extras.forEach(function(i){ put(i, extraRow(i, state(i))); });
+  rows.sort(function(a, b){ return a.s - b.s; });
+  if(can && extras.length) h += '<div class="set thin"><div>Meals</div>' + toggle('extras', !!show, 'Show meals') + '</div>';
+  var n = core.filter(function(i){ return i.sMin != null; }), last = n.reduce(function(m, i){ return Math.max(m, i.eMin); }, 0);
+  if(n.length) h += '<p class="sum">' + n.length + (n.length === 1 ? ' class' : ' classes') + ', ' + T(Math.min.apply(null, n.map(function(i){ return i.sMin; }))) + ' to ' + T(last) + '</p>';
+  if(!n.length && !core0) h += emptyDay(own, d.note);
+  h += rows.map(function(x){   // the free time between two blocks is part of the day
+    var gap = end == null ? 0 : x.s - end, here = today && end != null && t >= end && t < x.s, g = gap >= 20 ? '<p class="gap' + (here ? ' on' : '') + '"><span>' + (here ? 'Free now, ' + left(x.s - t) + ' left' : left(gap) + ' free') + '</span></p>' : '';
+    end = Math.max(end || 0, x.e); return g + x.h; }).join('');
+  if(!rows.length && !d.note && core0) h += TT ? emptyDay(own) : '<p>' + NO_TT + '</p>';
+  if(own && !altOn && rows.length && !Object.keys(notes().c).length) h += '<p class="quiet">Tap a class to write a note on it. Only you can see it.</p>';
+  if(own && !altOn) h += strayHtml(core);
+  if(!TT) h += '<h2>Semester 2 dates</h2>' + datesHtml() + '<p class="quiet">From the Academic Section\'s calendar of 19 November 2026. It names no other holidays yet.</p>';
+  h += core.filter(function(i){ return i.sMin == null; }).map(function(i){ return '<div class="row2"><time>No time</time><b>' + esc(i.title) + '</b><span class="where">' + esc(i.rawTime || i.venue || '') + '</span></div>'; }).join('');
+  if(own && isRep()) h += '<div class="acts"><a class="btn" href="#br">Change a class (BR Tools)</a></div>';
+  if(own && day) h += sleepLine(day, core.concat(show ? extras : []));
+  // who to thank, and who to ask
+  var shared = {}; if(day) day.items.forEach(function(i){ if(i.contributedBy) shared[i.contributedBy] = 1; });
+  var by = Object.keys(shared), v = S.verifierForStudent(s), br = S.brsForStudent(s), c = [];
+  if(by.length) c.push('Some of this day was shared by ' + andList(by.map(function(e){ return person(e); })) + '.');
+  c = c.concat(creditLines(own ? 'your' : 'their', v, br.map(function(b){ return b.entry; }), s.mentorEntry && s.mentor ? s.mentorEntry : '', s.mentor ? E.titleCase(s.mentor) : ''));
+  if(D.ismpSchedule.length && s.ismpGroup && s.academicGroup && String(s.ismpGroup) !== s.academicGroup.replace('G', '')) c.push('Classes follow Academic Group ' + esc(s.academicGroup) + ', and orientation events ISMP Group ' + esc(s.ismpGroup) + '.');
+  return head + h + (c.length ? '<p class="quiet credits">' + c.join(' ') + '</p>' : '');
+}
+
+/* ================= people ================= */
+function personBody(){
+  var e = openArg.toUpperCase(), s = D.roster[e], fact = function(k, v){ return v ? '<div class="fact"><span>' + k + '</span><b>' + v + '</b></div>' : ''; };
+  if(!s){   // mentors are 2025-batch seniors, known only by name and entry number
+    var of = Object.keys(D.roster).map(function(k){ return D.roster[k]; }).filter(function(x){ return x.mentorEntry === e; });
+    if(!of.length) return '<p>No one here has that entry number.</p>';
+    return '<h2>' + esc(E.titleCase(of[0].mentor)) + '</h2><p>Mentor of ' + of.length + (of.length === 1 ? ' student' : ' students') + ' in the 2026 batch</p>' + fact('Entry number', esc(e)) + fact('Branch', esc(S.branchNameFromEntry(e) || '')) + '<h2>Students</h2><p>' + of.map(function(x){ return person(x.entry, nameOf(x)); }).join(', ') + '</p>';
+  }
+  var roles = S.personRolesFor(e), did = S.contributionSummaryFor(e), v = S.verifierForStudent(s), br = S.brsForStudent(s), g = S.loadGroups(), sq = g.filter(function(q){ return q.members.indexOf(e) !== -1; }), t = nowT(), head = S.personCardHeading(roles).replace(/^\W+/, '');
+  var on = needsLive(view.iso) ? null : E.studentDay(s, view.iso).items.filter(function(i){ return i.sMin != null && t >= i.sMin && t < i.eMin; })[0];
+  return '<h2>' + esc(nameOf(s)) + '</h2><p>' + esc(head === 'Student' ? '' : head + (did ? '. ' : '.')) + esc(did ? did + '.' : '') + '</p>' +
+    (!TT || needsLive(view.iso) ? '' : fact(isLive() ? 'Right now' : shortDay(view.iso) + ', ' + T(t), on ? esc(on.title) + (on.venue ? ', ' + ven(on.venue) : '') + ' until ' + T(on.eMin) : 'Free')) +
+    fact('Entry number', esc(s.entry)) + fact('Branch', esc(D.branchNames[s.branch] || s.branch)) + fact('Group', esc([s.academicGroup, s.division].filter(Boolean).join(', '))) +
+    fact(br.length > 1 ? 'Branch reps' : 'Branch rep', br.map(function(b){ return person(b.entry); }).join(', ')) + fact('Mentor', s.mentorEntry ? person(s.mentorEntry, E.titleCase(s.mentor)) : '') + fact('Timetable checked by', v ? person(v) : '') +
+    '<div class="acts"><button class="btn" data-see="' + e + '">See ' + (s === me ? 'your' : 'their') + ' timetable</button></div>' +
+    (g.length ? '<h2>Your squads</h2><div class="chips">' + g.map(function(q){ var in_ = sq.indexOf(q) !== -1; return '<button class="chip" aria-pressed="' + in_ + '" data-join="' + esc(q.id) + '" data-e="' + e + '">' + esc(q.name) + (in_ ? ' \u2713' : ' +') + '</button>'; }).join('') + '</div>' : '');
+}
+
+/* ================= squads ================= */
+var sq = { id: null, make: false };
+function squad(){ var g = S.loadGroups(); return g.filter(function(x){ return x.id === sq.id; })[0] || g[0] || null; }
+function editSquad(id, fn){ var g = S.loadGroups(); g.forEach(function(x){ if(x.id === id) fn(x); }); S.saveGroups(g); }
+function squadBody(){
+  var all = S.loadGroups(), g = sq.make ? null : squad(), h = '<div class="chips">' + all.map(function(x){ return '<button class="chip" data-sq="' + esc(x.id) + '" aria-pressed="' + (g === x || !!(g && g.id === x.id)) + '">' + esc(x.name) + ' <small>' + x.members.length + '</small></button>'; }).join('') + '<button class="chip" data-act="newsquad" aria-pressed="' + sq.make + '">+ New squad</button></div>';
+  if(sq.make || !g) return h + (all.length ? '' : '<p>A squad is a group of friends whose timetables you see together. Squads stay on this device.</p>') + '<form class="login" id="squadForm"><input class="input" id="squadName" maxlength="30" autocomplete="off" placeholder="Squad name" aria-label="Squad name"><button class="btn">Create</button></form>';
+  var names = S.groupShortNames(g.members), t = nowT();
+  h += '<div class="chips">' + g.members.map(function(e){ return '<span class="member">' + person(e, names[e]) + '<button data-kick="' + e + '" aria-label="Remove ' + esc(names[e]) + '">&times;</button></span>'; }).join('') + '</div>' +
+    '<input class="input" id="sqAdd" type="search" autocomplete="off" placeholder="Add someone by name or entry number" aria-label="Add someone by name or entry number"><div id="sqRes"></div><div style="height:16px"></div>' + dayBar();
+  if(!TT) return h + '<p>' + NO_TT + ' The squad\'s day shows here once it is.</p>' + delSquad();
+  if(needsLive(view.iso)) return h + waiting();
+  if(!g.members.length) return h + '<p>Add people to see the squad\'s day.</p>' + delSquad();
+  var tl = S.groupTimeline(g.members, view.iso), people = function(l){ return l.length === g.members.length && l.length > 1 ? 'Everyone' : l.map(function(e){ return esc(names[e]); }).join(', '); };
+  h += tl.notes.map(function(n){ return '<p>' + esc(n) + '</p>'; }).join('') + '<div class="notice"><b>Everyone free</b><p>' + (tl.together.length ? tl.together.map(function(w){ return T(w[0]) + ' to ' + T(w[1]); }).join(', ') : 'No common gap of 30 minutes or more between 8 AM and 9 PM') + '</p></div>';
+  h += '<h2>' + (isLive() ? 'Right now' : 'At ' + T(t)) + '</h2>' + squadNow(g).map(function(x){ return '<div class="row2"><time>' + (x.on ? 'In class' : 'Free') + '</time><b>' + esc(names[x.s.entry]) + '</b><span class="where">' + (x.on ? esc(x.on.code || x.on.title) + (x.on.venue ? ', ' + ven(x.on.venue) : '') : '') + '</span></div>'; }).join('');
+  h += '<h2>The day together</h2>' + (tl.timeline.length || tl.untimed.length ? '' : '<p>Nobody has anything scheduled.</p>') + tl.timeline.map(function(o){
+    return '<div class="slot"><time>' + T(o.sMin) + '</time><div>' + o.rows.map(function(r){ return '<p style="--c:' + (r.color || '#8a90a8') + '"><b class="sub">' + esc(r.title) + '</b> ' + people(r.who) + '<small>' + (r.venue ? ven(r.venue) + ', ' : '') + 'till ' + T(r.eMin) + '</small></p>'; }).join('') + (o.free.length && o.free.length < g.members.length ? '<small class="free">Free: ' + people(o.free) + '</small>' : '') + '</div></div>'; }).join('') +
+    tl.untimed.map(function(r){ return '<div class="slot"><time>No time</time><div><p><b>' + esc(r.title) + '</b> ' + people(r.who) + '<small>' + esc(r.t || r.venue || '') + '</small></p></div></div>'; }).join('');
+  return h + delSquad();
+}
+function delSquad(){ return '<div class="acts"><button class="link bad" data-act="delsquad">Delete this squad</button></div>'; }
+function addList(q, skip, attr){ return q.trim() ? S.searchRoster(q).filter(function(s){ return skip.indexOf(s.entry) === -1; }).slice(0, 6).map(function(s){ return '<button class="hit" ' + attr + '="' + s.entry + '"><span>' + esc(nameOf(s)) + '<small>' + s.entry + '</small></span></button>'; }).join('') || '<p class="quiet">Nobody by that name.</p>' : ''; }
+
+/* ================= self-study halls, above the free rooms while the college keeps some open ================= */
+var hallOpen = -1;
+function hallsOpen(){ return S.selfStudyIsActive() ? D.selfStudy.rooms.filter(function(r){ return S.roomStatusNow(r).open; }).length : 0; }
+function hallsHtml(){
+  if(!S.selfStudyIsActive()) return '';
+  var today = E.todayISO();
+  return '<h2>Halls open for self-study</h2><p class="quiet">Until ' + shortDay(D.selfStudy.validTo) + '. A class booked in the hall comes first.</p>' + D.selfStudy.rooms.map(function(r, i){
+    var st = S.roomStatusNow(r), week = '';
+    if(hallOpen === i) for(var k = 0; k < 7; k++){ var d = E.addDaysISO(today, k), g = S.dayWindowSegments(r, d); week += '<div class="hall-day"><b>' + (k ? shortDay(d) : 'Today') + '</b>' + S.timelineBarHtml(g, { mini: true, showNow: !k }) + '<small>' + S.formatDaySegments(g) + '</small></div>'; }
+    return '<button class="hall" data-hall="' + i + '" aria-expanded="' + (hallOpen === i) + '"><b>' + esc(r.name) + '</b><span class="' + (st.open ? 'ok' : '') + '">' + (st.open ? 'Open' : 'Closed') + (st.changeAt ? (st.open ? ' till ' : ', opens ') + st.changeAt : '') + '</span>' + S.timelineBarHtml(S.dayWindowSegments(r, today), { showNow: true }) + '</button>' + week; }).join('') + '<h2>Free rooms</h2>';
+}
+
+/* ================= resources ================= */
+var draft = { title: '', url: '', course: '', note: '' }, resQ = '', resErr = '';
+function kindOf(u){ return /\/folders\//.test(u) ? ['Folder', '#ffd21f'] : /\/document\//.test(u) ? ['Doc', '#9fdcff'] : /\/spreadsheets\//.test(u) ? ['Sheet', '#a5d487'] : /\/presentation\//.test(u) ? ['Slides', '#ffb56b'] : /\/forms\//.test(u) ? ['Form', '#d9b8f5'] : ['File', '#ffb0cf']; }
+function courseTitle(c){ var n = E.courseName(c); return n && n !== c ? n : ''; }
+function resRow(x, course){
+  var k = kindOf(x.url), r = NATIVE.res, mine = r.role === 'creator' || (r.role && x.createdBy === r.user);
+  return '<div class="res"><a href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer"><i style="--c:' + k[1] + '">' + k[0] + '</i><span><b>' + esc(x.title) + '</b>' + (x.note ? '<span>' + esc(x.note) + '</span>' : '') + '<small>' + (course && x.course ? esc(x.course) + ', from ' : 'From ') + esc(x.createdByName) + (x.createdAt && x.createdAt.toDate ? ', ' + x.createdAt.toDate().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '') + '</small></span></a>' + (mine ? '<button class="icon-btn" data-unshare="' + esc(x.id) + '" aria-label="Remove ' + esc(x.title) + '" title="Remove">&times;</button>' : '') + '</div>';
+}
+// #resources is the shelf, #resources/MA101 one course, #resources/share the form, #resources/people who may add.
+function resBody(){
+  var r = NATIVE.res, at = openArg;
+  if(!r.list) return '<p>' + (r.fail ? 'Couldn\'t load the links. Check your connection and open this again.' : 'Loading the shared links\u2026') + '</p>';
+  if(at === 'share') return resShare(r);
+  if(at === 'people' && r.role === 'creator') return resPeople(r);
+  if(at){
+    var c = at === 'general' ? '' : at, l = r.list.filter(function(x){ return (x.course || '') === c; });
+    return '<div class="course-top" style="--c:' + (c ? E.subjectColor(c) : '#c9d0e4') + '"><b>' + esc(c || 'General') + '</b><span>' + esc(c ? courseTitle(c) : 'Things that fit no single course') + '</span></div>' +
+      (l.map(function(x){ return resRow(x); }).join('') || '<p>Nothing has been shared for ' + esc(c || 'this shelf') + ' yet.</p>') + '<div class="acts"><button class="btn go" data-share="' + esc(c) + '">Add a link here</button></div>';
+  }
+  return '<div class="shelf-top"><input class="input" id="resQ" type="search" autocomplete="off" placeholder="Search notes and papers" aria-label="Search notes and papers" value="' + esc(resQ) + '"><button class="btn go" data-share="">Share a link</button></div><div id="resList">' + resList() + '</div>' +
+    (r.role === 'creator' ? '<div class="acts"><a class="btn" href="#resources/people">Who can add links</a></div>' : '');
+}
+function resList(){
+  var r = NATIVE.res, q = resQ.toLowerCase().trim().split(/\s+/).filter(Boolean), n = {};
+  if(q.length) return r.list.filter(function(x){ var hay = (x.title + ' ' + x.course + ' ' + courseTitle(x.course) + ' ' + x.note + ' ' + x.createdByName).toLowerCase(); return q.every(function(w){ return hay.indexOf(w) !== -1; }); }).map(function(x){ return resRow(x, true); }).join('') || '<p>No link matches that.</p>';
+  r.list.forEach(function(x){ n[x.course || ''] = (n[x.course || ''] || 0) + 1; });
+  var codes = courseList().map(function(c){ return c.code; }); Object.keys(n).forEach(function(c){ if(c && codes.indexOf(c) === -1) codes.push(c); });
+  codes.sort(function(a, b){ return !n[a] - !n[b] || (a < b ? -1 : 1); }); codes.push('');
+  return (r.list.length ? '<h2>Latest</h2>' + r.list.slice(0, 3).map(function(x){ return resRow(x, true); }).join('') + '<h2>By course</h2>' : '') + '<div class="shelf">' + codes.map(function(c){
+    return '<a class="book' + (n[c] ? '' : ' empty') + '" href="#resources/' + encodeURIComponent(c || 'general') + '" style="--c:' + (c ? E.subjectColor(c) : '#c9d0e4') + '"><b>' + esc(c || 'General') + '</b><span>' + esc(c ? courseTitle(c) : 'Everything else') + '</span><small>' + (n[c] ? n[c] + (n[c] === 1 ? ' link' : ' links') : 'Nothing yet') + '</small></a>'; }).join('') + '</div>';
+}
+function resShare(r){
+  var err = '<div class="err" role="alert">' + esc(resErr) + '</div>';
+  if(!r.role) return '<h2>' + (r.user ? 'This account can\'t add links' : 'Sign in to share') + '</h2><p>Branch reps can add links, and so can anyone the creator has allowed. ' + (r.user ? 'You are signed in as ' + esc(r.user === 'other' ? 'an account outside IIT Ropar' : r.user) + '.' : 'Use your IIT Ropar Google account.') + ' Opening links never needs a sign-in.</p><div class="acts"><button class="btn go" data-act="' + (r.user ? 'resout">Use another account' : 'resin">Sign in with Google') + '</button></div>' + err;
+  return '<form id="resForm" class="stack"><label>Google Drive or Docs link<input class="input" type="url" inputmode="url" data-draft="url" maxlength="500" placeholder="https://drive.google.com/\u2026" value="' + esc(draft.url) + '"></label><label>What it is<input class="input" data-draft="title" maxlength="100" placeholder="MA101 tutorial solutions" value="' + esc(draft.title) + '"></label><label>Course<select class="input" data-draft="course"><option value="">General</option>' + courseList().map(function(c){ return '<option' + (draft.course === c.code ? ' selected' : '') + ' value="' + esc(c.code) + '">' + esc(c.code + (c.title ? ' ' + c.title : '')) + '</option>'; }).join('') + '</select></label><label>Note, if it needs one<input class="input" data-draft="note" maxlength="300" value="' + esc(draft.note) + '"></label><small>In Drive, set the link to "Anyone with the link", or people can\'t open it. Your name is shown with it.</small><div><button class="btn go">Share with everyone</button></div></form>' + err +
+    '<p class="quiet credits">Signed in as ' + esc(r.user) + '. <button class="link" data-act="resout">Sign out</button></p>';
+}
+function resPeople(r){
+  return '<p>Every branch rep can already add links. Allow anyone else here.</p><input class="input" id="teamAdd" type="search" autocomplete="off" placeholder="Name or entry number" aria-label="Allow someone, by name or entry number"><div id="teamRes"></div><h2>Allowed</h2>' + (r.team.length ? '<div class="chips">' + r.team.map(function(p){ return '<span class="member">' + esc(p.name || p.entry) + ' <small>' + esc(p.entry) + '</small><button data-ban="' + esc(p.entry) + '" aria-label="Remove ' + esc(p.name || p.entry) + '">&times;</button></span>'; }).join('') + '</div>' : '<p class="quiet">Nobody yet.</p>') + '<div class="err" role="alert">' + esc(resErr) + '</div>';
+}
+function oops(e){ var c = (e && e.code) || ''; resErr = /popup-closed|cancelled/.test(c) ? '' : /permission/.test(c) ? 'That account isn\'t allowed to do this.' : /popup-blocked/.test(c) ? 'The browser blocked the sign-in window. Allow pop-ups for this site and try again.' : (e && e.message) || 'That didn\'t work. Try again.'; renderApp(); }
+function did(p){ resErr = ''; return p.then(function(){ renderApp(); }, oops); }
+
+/* ================= settings ================= */
+var GFX = 'thirtyatrpr_look3d';   // auto, on or off, only on this device
+// Light, dark, or with the campus's own sun. The page's first line (home_template.html) sets it before anything is drawn.
+var LOOK = 'thirtyatrpr_look', sunIn = null;
+function dress(night){
+  if(night != null) sunIn = night; var w = load(LOOK, 'sun');
+  if(w === 'sun' && sunIn == null) return; var to = w === 'dark' || (w === 'sun' && sunIn) ? 'dark' : 'light', r = document.documentElement;
+  if(r.getAttribute('data-look') !== to) r.setAttribute('data-look', to);
+}
+function gfxNote(){
+  var s = map3 ? map3.graphics.state() : '', w = load(GFX, 'auto');
+  return s === 'testing' ? 'Trying them on this device\u2026' : s === 'on' ? (w === 'auto' ? 'This device runs them smoothly' : 'Soft shadows, sunbeams and reflections') : s === 'cannot' ? 'This device can\'t draw them' : s === 'plain' ? 'Left off so this device stays smooth' : 'Soft shadows, sunbeams and reflections';
+}
+var ABOUT = ['The Academic Section\'s timetable, division and group lists, exam datesheets and seating plans, the NSO schedule, self-study hall notices and department emails, checked against the Handbook of Information and corrected by students from every branch.', 'This is a student project. It isn\'t run or endorsed by IIT Ropar, and it can be wrong, so check official notices for anything that matters.'];
+function setBody(){
+  var x = S.settings, row = function(label, hint, control){ return '<div class="set"><div><b>' + label + '</b><small>' + hint + '</small></div>' + control + '</div>'; }, num = function(k, min, max, step){ return '<input class="input" type="number" data-rhythm="' + k + '" value="' + x[k] + '" min="' + min + '" max="' + max + '" step="' + step + '">'; };
+  var look = '<div class="set"><div><b>Theme</b><small>With the sun turns dark after sunset on campus</small></div><span class="chips" id="look">' + [['light', 'Light'], ['dark', 'Dark'], ['sun', 'With the sun']].map(function(o){ return '<button class="chip" data-look="' + o[0] + '" aria-pressed="' + (load(LOOK, 'sun') === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</span></div>';
+  return look + (me ? '<p>You are <a href="#person/' + me.entry + '">' + esc(nameOf(me)) + '</a>, ' + me.entry + '.</p>' +
+      row('What to call you', 'Only you see this', '<input class="input" id="alias" maxlength="30" autocomplete="off" aria-label="What to call you" placeholder="' + esc(S.titleCaseFirstName(me.name)) + '" value="' + esc(S.currentNameAliases[me.entry] || '') + '">') +
+      row('My hostel', live_ && live_.h === 'away' ? 'You haven\'t picked one' : hostel() ? 'The walk around campus starts here' : 'Pick it and the walk starts there', '<button class="btn" data-act="hostel">' + (hostel() ? esc(places[hostel()][6]) : 'Choose') + '</button>') +
+      (map3 ? row('My mess', 'Where the walk goes at meal times', '<select class="input" id="myMess" aria-label="My mess">' + ['mess1', 'mess2'].map(function(m){ return '<option value="' + m + '"' + (mess() === m ? ' selected' : '') + '>' + esc(places[m][6].replace(' Mess', '')) + '</option>'; }).join('') + '</select>') : '') +
+      (map3 ? row('High graphics', '<span id="gfxNote">' + gfxNote() + '</span>', '<select class="input" id="gfx" aria-label="High graphics">' + [['auto', 'If it runs smoothly'], ['on', 'Always'], ['off', 'Never']].map(function(o){ return '<option value="' + o[0] + '"' + (load(GFX, 'auto') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>') : '') +
+      (me.pickedElective ? row('My elective', 'You picked this. The college\'s list will replace it', '<select class="input" id="myElective" aria-label="My elective">' + D.electives.map(function(x){ return '<option' + (x.code === me.hsElective ? ' selected' : '') + ' value="' + esc(x.code) + '">' + esc(x.code) + '</option>'; }).join('') + '</select>') : '') +
+      row('Meals in my timetable', '30 min to eat and 15 to wind down, fitted between classes', toggle('mess', S.messItemsOn(), 'Meals in my timetable')) +
+      '' : loginHtml()) +
+    '<h2>Your rhythm</h2><p class="quiet">Used to work out when to sleep.</p>' +
+      row('At breakfast by', 'When you like to reach the mess', '<input class="input" type="time" data-rhythm="arrive" value="' + esc(x.arrive) + '">') + row('Getting ready', 'Minutes from waking to leaving', num('prep', 15, 180, 5)) + row('Extra time before that', 'Minutes for slow mornings', num('buffer', 0, 60, 5)) + row('Sleep you want', 'Hours a night', num('sleepTarget', 5, 10, .5)) + row('Winding down', 'Minutes after the day\'s last thing', num('winddown', 0, 90, 5)) +
+      '<div class="acts"><button class="btn" data-act="rhythm">Reset my rhythm</button></div>' +
+    '' +
+    '<h2>Where this comes from</h2><p>' + ABOUT[0] + ' The <a href="#team">Team</a> app names them.</p><p>' + ABOUT[1] + '</p>' +
+    (me ? '<div class="acts"><button class="btn red" data-act="logout">Log out</button></div>' : '');
+}
+
+/* ================= walking the campus ================= */
+var walk = { a: '', b: '' }, hereSay = '', here = null;   // here: the block you were last found on
+function walkEnd(k){ return k === 'here' ? here && ['Where I am', here[0], here[1], here[0], here[1]] : places[k]; }
+function walkFar(){ var a = walkEnd(walk.a), b = walkEnd(walk.b); return a && b && walk.a !== walk.b ? map3.way([a[3], a[4]], [b[3], b[4]]) : null; }
+function farWords(m){ return 'About ' + Math.round(m * 3.07 / 10) * 10 + ' m, ' + Math.max(1, Math.round(m * 3.07 / 80)) + ' min on foot'; }
+function whereAmI(){
+  if(!navigator.geolocation){ hereSay = 'This browser can\'t share a location.'; return tell(); }
+  hereSay = 'Finding you\u2026'; tell();
+  navigator.geolocation.getCurrentPosition(function(g){
+    var c = cellOf(g.coords.latitude, g.coords.longitude), off = Math.round(g.coords.accuracy);
+    if(c[0] < 2 || c[1] < 2 || c[0] > 697 || c[1] > 469) hereSay = 'You\'re outside the campus map.';
+    else {
+      var near = Object.keys(places).sort(function(a, b){ var d = function(k){ return Math.hypot(places[k][1] - c[0], places[k][2] - c[1]); }; return d(a) - d(b); })[0];
+      hereSay = 'You\'re near ' + places[near][0] + ', give or take ' + off + ' m. A phone can\'t tell which room or floor you\'re in.';
+      here = c; walk.a = 'here'; spot = 'walk'; map3.glow(null); map3.stand(c[0], c[1]); lookAt(near, 1200, { x: c[0], z: c[1], d: 150 }); showSign('You are here', c[0], map3.roof(c[0], c[1], 1) + 6, c[1]);
+    }
+    tell();
+  }, function(e){ hereSay = e.code === 1 ? PHONE.on ? 'Location is off for this app. You can allow it in your phone\'s settings.' : 'Location is switched off for this site. You can allow it in your browser\'s site settings.' : 'Couldn\'t find your location. Try again outdoors.'; tell(); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 });
+}
+function tell(){ renderApp(); PHONE.push(); }
+// One block is 6 pixels of the zoom-18 world map (build/surroundings.py uses the same corner).
+function cellOf(la, lo){ var n = 256 * Math.pow(2, 18), xy = function(a, o){ return [(o + 180) / 360 * n, (1 - Math.asinh(Math.tan(a * Math.PI / 180)) / Math.PI) / 2 * n]; }, o = xy(30.9735, 76.4590), q = xy(la, lo); return [(q[0] - Math.floor(o[0])) / 6, (q[1] - Math.floor(o[1]) - 140) / 6]; }
+function walkHtml(){
+  if(!map3) return '';
+  var opts = function(v, first){ return '<option value="">' + first + '</option>' + (here && first === 'From' ? '<option value="here"' + (v === 'here' ? ' selected' : '') + '>Where I am</option>' : '') + Object.keys(places).sort(function(a, b){ return places[a][0] < places[b][0] ? -1 : 1; }).map(function(k){ return '<option value="' + k + '"' + (k === v ? ' selected' : '') + '>' + esc(places[k][0]) + '</option>'; }).join(''); }, far = '';
+  if(walk.a && walk.b && walk.a !== walk.b){ var m = walkFar(); far = m == null ? '<p>I can\'t find a path between those two.</p>' : '<p>' + farWords(m) + '.</p>'; }
+  return '<h2>Walk there</h2><div class="walk"><select class="input" data-walk="a" aria-label="From">' + opts(walk.a, 'From') + '</select><select class="input" data-walk="b" aria-label="To">' + opts(walk.b, 'To') + '</select><button class="btn" data-act="walk"' + (far.indexOf('About') > 0 ? '' : ' disabled') + '>Walk</button></div>' + far + '<div class="acts"><button class="btn" data-act="here">Show where I am</button></div><p class="quiet">' + esc(hereSay || 'Your browser asks first. Your location is only used on this device, and is never sent to us.') + '</p>';
+}
+
+/* ================= what the buttons do ================= */
+function appClick(b, act){
+  var v = function(n){ return b.getAttribute('data-' + n); }, has = function(n){ return b.hasAttribute('data-' + n); }, g;
+  if(act === 'hostel') askHostel();
+  else if(has('elective')){ myElective(v('elective')); renderAll(); $('appTitle').focus({ preventScroll: true }); }
+  else if(has('pick')) toDay(v('pick'));
+  else if(act === 'cal'){ calOpen = !calOpen; calMonth = view.iso.slice(0, 7); renderApp(); }
+  else if(has('calm')){ g = E.isoToDate(calMonth + '-15'); g.setMonth(g.getMonth() + +v('calm')); calMonth = g.getFullYear() + '-' + String(g.getMonth() + 1).padStart(2, '0'); renderApp(); }
+  else if(act === 'alt'){ altOn = !altOn; renderApp(); }
+  else if(act === 'mine'){ seeing = null; renderApp(); }
+  else if(has('see')){ g = D.roster[v('see')]; seeing = g === me ? null : g; location.hash = 'timetable'; }
+  else if(has('flip')) flip(v('flip'));
+  else if(has('sq')){ sq.id = v('sq'); sq.make = false; renderApp(); }
+  else if(act === 'newsquad'){ sq.make = !sq.make; renderApp(); if(sq.make) $('squadName').focus(); }
+  else if(has('kick')){ editSquad(squad().id, function(x){ x.members = x.members.filter(function(e){ return e !== v('kick'); }); }); renderAll(); }
+  else if(has('add')){ editSquad(squad().id, function(x){ if(x.members.indexOf(v('add')) === -1) x.members.push(v('add')); }); renderAll(); $('sqAdd').focus(); }
+  else if(has('join')){ editSquad(v('join'), function(x){ var e = v('e'), i = x.members.indexOf(e); if(i === -1) x.members.push(e); else x.members.splice(i, 1); }); renderAll(); }
+  else if(act === 'delsquad'){ g = squad(); if(g && confirm('Delete the squad "' + g.name + '"?')){ S.saveGroups(S.loadGroups().filter(function(x){ return x.id !== g.id; })); sq.id = null; renderAll(); } }
+  else if(has('hall')){ hallOpen = hallOpen === +v('hall') ? -1 : +v('hall'); halls(); }
+  else if(act === 'resin'){ try { did(NATIVE.signIn()); } catch(e){ oops(e); } }
+  else if(act === 'resout') did(NATIVE.signOut());
+  else if(has('share')){ if(v('share')) draft.course = v('share'); resErr = ''; location.hash = 'resources/share'; }
+  else if(has('unshare')){ if(confirm('Remove this link for everyone?')) did(NATIVE.remove(v('unshare'))); }
+  else if(has('allow')) did(NATIVE.allow(v('allow')));
+  else if(has('ban')) did(NATIVE.disallow(v('ban')));
+  else if(act === 'rhythm'){ Object.assign(S.settings, { arrive: '07:45', prep: 75, buffer: 10, sleepTarget: 7.5, winddown: 30 }); try { localStorage.removeItem(RHYTHM); } catch(e){} stale = true; $('appBody').__h = null; renderApp(); }
+  else if(act === 'logout'){ try { localStorage.removeItem('thirtyatrpr_entry'); } catch(e){} location.hash = ''; location.reload(); }
+  else if(act === 'here') whereAmI();
+  else if(act === 'walk'){ var a = walkEnd(walk.a), z = walkEnd(walk.b); spot = 'walk'; map3.glow(walk.b); map3.stand(a[3], a[4]); lookAt(null, 0, { x: a[3], z: a[4], d: 120, pitch: TILT }); map3.go(z[3], z[4], function(){ map3.inside(); showSign(z[0], z[1], map3.roof(z[1], z[2]) + 1, z[2]); }, false, true); lookAt(walk.b, 900, { x: map3.me.x, z: map3.me.z, follow: map3.running(), d: innerWidth < innerHeight ? 95 : 75 }); }
+  else if(b.id === 'backBtn') location.hash = trail[trail.length - 1] || '';
+  else return false;
+  return true;
+}
+function flip(id){
+  var on;
+  if(id === 'mess'){ on = S.messItemsOn(); try { localStorage.setItem(S.MESS_ITEMS_KEY, on ? 'off' : 'on'); } catch(e){} stale = true; renderAll(); }
+  else if(id === 'extras'){ on = S.extrasShown(); try { localStorage.setItem(S.EXTRAS_KEY, on ? '0' : '1'); } catch(e){} renderApp(); }
+}
+function appSubmit(f){
+  if(f.id === 'squadForm'){ var n = $('squadName').value.trim(), g = S.loadGroups(); if(!n) return; sq.id = 'g' + Date.now().toString(36); g.push({ id: sq.id, name: n, members: me ? [me.entry] : [] }); S.saveGroups(g); sq.make = false; document.activeElement.blur(); renderAll(); $('sqAdd').focus(); }
+  else if(f.id === 'resForm'){
+    var u = NATIVE.link(draft.url); document.activeElement.blur();
+    if(!u || draft.title.trim().length < 2){ resErr = !u ? 'That isn\'t a Google Drive or Docs link. It starts with https://drive.google.com or https://docs.google.com.' : 'Say what the link is, so people can find it.'; return renderApp(); }
+    did(NATIVE.add({ title: draft.title, url: u, course: draft.course, note: draft.note }).then(function(){ var c = draft.course; draft = { title: '', url: '', course: '', note: '' }; trail = []; openArg = 'done'; location.hash = 'resources/' + (c || 'general'); }));
+  }
+}
+function appInput(el){
+  if(el.hasAttribute('data-draft')) draft[el.getAttribute('data-draft')] = el.value;
+  else if(el.id === 'sqAdd') $('sqRes').innerHTML = addList(el.value, squad().members, 'data-add');
+  else if(el.id === 'teamAdd') $('teamRes').innerHTML = addList(el.value, NATIVE.res.team.map(function(p){ return p.entry; }), 'data-allow');
+  else if(el.id === 'resQ'){ resQ = el.value; $('resList').innerHTML = resList(); }
+  else if(el.id === 'alias'){ S.setNameAlias(el.value); hello(); }
+}
+function appChange(el){
+  var k = el.getAttribute('data-rhythm'), n;
+  if(k){ n = k === 'arrive' ? el.value : +el.value; if(n === '' || (k !== 'arrive' && !(n >= +el.min && n <= +el.max))){ el.value = S.settings[k]; return; } S.settings[k] = n; store(RHYTHM, S.settings); stale = true; }
+  else if(el.id === 'myElective'){ myElective(el.value); el.blur(); renderAll(); }
+  else if(el.id === 'myMess'){ live_ = { h: live_ ? live_.h : 'away', m: el.value }; store(LIVE_AT, live_); el.blur(); goTo(false); }
+  else if(el.id === 'gfx'){ store(GFX, el.value); el.blur(); map3.graphics(el.value); $('gfxNote').textContent = gfxNote(); }
+  else if(el.hasAttribute('data-walk')){ walk[el.getAttribute('data-walk')] = el.value; el.blur(); renderApp(); }
+}
+// A greeting for right now (build/greet.js): a new one each visit, when the hour, the sky or your day changes, and after you have been away a while.
+var greeted = null, GREETED = 'thirtyatrpr_greeted', HOSTEL_SAY = { satluj: 'Satluj', beas: 'Beas', chenab: 'Chenab', brahma: 'Brahmaputra', raavi: 'Raavi', chint: 'Chintpurni' };
+function dayState(iso, t){
+  if(iso < D.calendar.classesStart) return E.addDaysISO(iso, 10) >= D.calendar.classesStart ? 'soon' : 'break_'; if(!TT || needsLive(iso)) return '';
+  var ex = exams().filter(function(e){ return e.iso === iso || e.iso === E.addDaysISO(iso, 1); })[0]; if(ex && (ex.iso > iso || !(ex.it.eMin < t))) return 'exam'; if(!inTerm(iso)) return 'break_';
+  var l = timed(iso), on = l.some(function(i){ return t >= i.sMin && t < i.eMin; }), more = l.filter(function(i){ return i.sMin > t; }); return !l.length ? 'none' : on ? 'inclass' : !more.length ? 'done' : more.length < l.length ? 'between' : more[0].sMin - t < 90 ? 'first' : '';
+}
+function greeting(){
+  var iso = E.todayISO(), t = E.nowMinutes(), sky = SKY.at(iso, t, true); if(!sky.live && performance.now() < 1800) return '\u00a0';   // the weather is on its way
+  var o = { iso: iso, min: t, sky: sky, light: SKY.light(iso, t, sky), state: dayState(iso, t), hostel: hostel() }, name = aka(), key = [me.entry, name, GREET.cases(o).map(function(c){ return c[0]; }).join()].join('|');
+  if(!greeted || greeted.key !== key){ var seen = load(GREETED, []), g = GREET.pick(o, seen, 40 - name.length); if(!PHONE.planning) store(GREETED, seen.concat(g).slice(-150)); greeted = { key: key, text: GREET.say(g, name, HOSTEL_SAY[o.hostel]) }; }
+  return greeted.text;
+}
+function hello(){ var g = me ? greeting() : ''; if($('hello').textContent !== g) $('hello').textContent = g; if(g === '\u00a0') setTimeout(function(){ hello(); PHONE.push(); }, 1900 - Math.min(1800, performance.now())); }
+var left_ = 0; document.addEventListener('visibilitychange', function(){ if(document.hidden) left_ = Date.now(); else if(left_ && Date.now() - left_ > 6e5){ greeted = null; if(me) hello(); PHONE.push(); } });
+function sizeName(){ var on = $('app').classList.contains('wide'); $('sizeBtn').setAttribute('aria-label', on ? 'Make smaller' : 'Make bigger'); $('sizeBtn').title = on ? 'Make smaller' : 'Make bigger'; }
+var BY_ID = {}; APPS.forEach(function(a){ BY_ID[a.id] = a; });
+
+/* attendance app */
+var att = { month: null, iso: null };
+function attBody(){
+  if(!TT) return noTT('Classes start on ' + longDay(D.calendar.classesStart) + ', and you can mark them here once it is.');
+  if(live !== 'ok') return waiting();
+  var all = sessions(), m = marks(), today = E.todayISO(), min = E.nowMinutes(), byDay = {};
+  all.forEach(function(s){ (byDay[s.iso] = byDay[s.iso] || []).push(s); });
+  if(!att.iso){ var past = Object.keys(byDay).filter(function(d){ return d <= today; }); att.iso = past[past.length - 1] || all[0].iso; att.month = att.iso.slice(0, 7); }
+  var first = att.month + '-01', lead = (E.isoToDate(first).getDay() + 6) % 7, h = '<div class="cal">' + ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(function(x){ return '<small>' + x + '</small>'; }).join('') + '<small></small>'.repeat(lead);
+  for(var d = first; d.slice(0, 7) === att.month; d = E.addDaysISO(d, 1)){
+    var l = byDay[d];
+    h += '<button data-att="' + d + '" aria-label="' + longDay(d) + (l ? ', ' + l.length + ' classes' : '') + '" aria-pressed="' + (d === att.iso) + '"' + (l ? '' : ' disabled') + '>' + +d.slice(8) + '<span>' + (l || []).map(function(s){ return '<i class="' + (m[s.key] || '') + '"></i>'; }).join('') + '</span></button>';
+  }
+  h += '</div>';
+  var day = (byDay[att.iso] || []).map(function(s){
+    return '<div class="mark-row"><div><b>' + esc(s.title) + '</b><small>' + T(s.s) + (s.venue ? ', ' + ven(s.venue) : '') + '</small></div><div class="pick" data-key="' + esc(s.key) + '">' +
+      [['a', 'Attended'], ['m', 'Missed'], ['x', 'Not held']].map(function(o){ return '<button data-v="' + o[0] + '" aria-pressed="' + (m[s.key] === o[0]) + '" class="' + (m[s.key] === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div></div>'; }).join('');
+  var list = attendance(all, m, today, min), unmarked = list.reduce(function(n, c){ return n + c.unmarked; }, 0);
+  var courses = list.map(function(c){
+    var ok = c.canMiss >= 0, over = c.ahead === 0;
+    return '<div class="course"><span class="pc">' + (c.pct == null ? '–' : Math.floor(c.pct) + '%') + '</span><div><b>' + esc(E.courseName(c.code) || c.code) + '</b><small>' + c.a + ' attended, ' + c.m + ' missed' + (c.unmarked ? ', ' + c.unmarked + ' not marked' : '') + (c.ahead ? ', ' + c.ahead + ' to come' : '') + '</small></div><div class="left' + (ok ? '' : ' bad') + '">' +
+      (over ? (ok ? (c.unmarked ? 'Fine if you attended the rest' : 'Above 75%') : 'Below 75%') : ok ? (c.canMiss ? 'Can miss ' + Math.min(c.canMiss, c.ahead + c.unmarked) + ' more' : 'Can\'t miss any more') : '75% is out of reach') + '</div></div>'; }).join('');
+  return '<div class="att"><div><div class="days"><button class="icon-btn" data-month="-1" aria-label="Previous month"' + (att.month <= D.calendar.classesStart.slice(0, 7) ? ' disabled' : '') + '>&#8249;</button><b>' + E.isoToDate(first).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) + '</b><button class="icon-btn" data-month="1" aria-label="Next month"' + (att.month >= D.calendar.classesEnd.slice(0, 7) ? ' disabled' : '') + '>&#8250;</button></div>' + h + '</div>' +
+    '<div><h2>' + longDay(att.iso) + '</h2>' + day + '<div class="acts"><button class="btn" data-act="allday">Attended all day</button></div></div></div>' +
+    '<h2>Courses</h2>' + courses +
+    '<div class="acts">' + (undo ? '<button class="btn" data-act="undo">Undo</button>' : unmarked ? '<button class="btn" data-act="allpast">Mark the ' + unmarked + ' unmarked classes as attended</button>' : '') + '</div>' +
+    '<p class="quiet" style="margin-top:16px">The handbook asks for 75% of the classes held in each course, with lectures, tutorials and labs counted together. Classes you haven\'t marked are counted as attended when working out how many you can miss. Your marks stay on this device, and the course coordinator\'s record is the one that counts.</p>';
+}
+
+/* ================= pages ================= */
+function tilesHtml(){
+  // Guests get what works without an entry number first (Dikshant Kansal's idea); students get their own things first.
+  var all = APPS.filter(function(a){ return !a.off; }), list = me ? all : all.filter(function(a){ return !a.me; }).concat(all.filter(function(a){ return a.me; }));
+  return list.map(function(a){
+    var b = a.badge && (me || !a.me) ? a.badge() : '';
+    return '<a class="tile" data-id="' + a.id + '" style="--c:' + a.c + '" href="#' + a.id + '"><span class="blk"><span class="face">' + ICONS(a.id) + '</span></span><b>' + a.name + '</b>' + (b ? '<em>' + esc(b) + '</em>' : '') + '</a>';
+  }).join('');
+}
+function renderTiles(){ setHtml($('tiles'), tilesHtml()); PHONE.push(); }
+var openId = null, openArg = '', openNote = null, trail = [];
+function loginHtml(){ return '<p>Type your entry number. There is no password: it only looks up your schedule.</p><form class="login" id="login"><input class="input" id="entry" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="2026AIB1001" aria-label="Entry number"><button class="btn">Continue</button></form><div class="err" id="loginErr" role="alert"></div>'; }
+function renderApp(){
+  var f = document.activeElement, a = BY_ID[openId], el = $('appBody');
+  if(!a || (f && f.matches('textarea, #appBody input, #appBody select') && el.contains(f)) || (a.tab && PHONE.on && PHONE.own(openId))) return;
+  if(!TT && (a.tab || a.id === 'br')) return setHtml(el, noTT(a.tab ? WAITS[a.tab] : 'There are no classes to change until it is.'));
+  if(a.tab || a.id === 'br') return showBox(a, el);
+  setHtml(el, a.me && !me && !(a.id === 'timetable' && seeing) ? loginHtml() : a.body());
+  if(a.id === 'timetable'){ dropIn(); fillViews(); }
+}
+// Spectate's tabs and BR Tools are the real pages in a box; each is made once and kept.
+function showBox(a, el){
+  var b = NATIVE.box(a.tab ? 'spectate' : 'br', a.tab, function(tab){
+    var x = APPS.filter(function(y){ return y.tab === tab; })[0]; if(!x || !openId || !BY_ID[openId].tab || x.id === openId) return;
+    openId = x.id; openArg = ''; history.replaceState(null, '', '#' + x.id); heading(x); halls();
+  });
+  if(b.host.parentNode !== el){ el.__h = null; el.innerHTML = '<div id="halls"></div>'; el.appendChild(b.host); }
+  halls();
+  var t = a.tab && b.root.querySelector('.tab[data-tab="' + a.tab + '"]'); if(t && !t.classList.contains('active')) t.click();
+  if(openArg && (a.tab === 'rooms' || a.tab === 'courses')){
+    var all = b.root.querySelector('#' + (a.tab === 'rooms' ? 'roomFilter' : 'courseFilter') + ' [data-f="all"]'), i = b.root.getElementById(a.tab === 'rooms' ? 'roomSearch' : 'courseSearch');
+    all.click(); i.value = openArg; i.dispatchEvent(new Event('input', { bubbles: true })); openArg = '';
+  }
+}
+function halls(){ if($('halls')) setHtml($('halls'), openId === 'rooms' ? hallsHtml() : ''); }
+function heading(a){ $('app').style.setProperty('--c', a.c); $('appIcon').innerHTML = ICONS(a.id === 'person' ? 'squads' : a.id); $('appTitle').textContent = a.name; document.title = a.name + ' — THIRTY@RPR'; $('app').classList.toggle('roomy', !!a.tab || a.id === 'br'); }
+function renderAll(){ hello(); drawDay(); renderTiles(); if(openId) renderApp(); PHONE.push(); }
+// Opening an app turns the campus to the place it is about.
+function openPlace(){
+  var b = busySpot(), x;
+  if(openId === 'timetable') return b.id; if(openId === 'mess') return mess(); if(openId === 'attendance') return 'lhc'; if(openId === 'squads') return 'sac'; if(openId === 'team') return 'spiral';
+  if(openId === 'exams' && me){ x = exams().filter(function(e){ return e.iso >= E.todayISO(); })[0]; return x && placeOf(x.it.venue) || 'aud'; }
+  return null;
+}
+var homeY = 0, WHOLE = { x: 372, z: 196, d: 440, pitch: .72, yaw: .3 };
+function route(first){
+  var h = location.hash.slice(1).split('/'), id = h[0], arg = ''; try { arg = decodeURIComponent(h[1] || ''); } catch(e){}
+  if(!BY_ID[id] || (BY_ID[id].rep && !isRep())) id = null;
+  if(id === openId && arg === openArg && !first) return;
+  if($('appBody').contains(document.activeElement)) document.activeElement.blur();   // a focused field would hold the old app's page in place
+  var from = openId, was = from && '#' + from + (openArg ? '/' + openArg : ''), key = id && '#' + id + (arg ? '/' + arg : '');
+  if(!id) trail = []; else if(trail[trail.length - 1] === key) trail.pop(); else if(was) trail.push(was);
+  if(id !== 'timetable' && id !== 'person') seeing = null;
+  openArg = arg; calOpen = false; $('backBtn').hidden = !trail.length;
+  var tile = $('tiles').querySelector('[data-id="' + (id || from) + '"]'), box = tile && tile.firstChild.getBoundingClientRect();
+  if(id && !from) homeY = scrollY;
+  openId = id; if(id !== 'map') nameOnly = null; $('home').hidden = !!id; $('app').hidden = !id; $('pin').hidden = !!id || !places[spot]; undo = null;
+  document.title = 'Home (draft) — THIRTY@RPR'; if(id === 'resources') NATIVE.open(function(){ if(openId === 'resources') tell(); });
+  if(id){ heading(BY_ID[id]); $('appBody').__h = null; }
+  renderAll(); showNames(); if(map3) map3.rest(!!openId); if(id) $('appBody').scrollTop = 0; scrollTo(0, id ? 0 : homeY);
+  if(first) return;
+  if(id) lookAt(openPlace(), 1000, id === 'map' && PHONE.on ? WHOLE : null);   // the app's map has the whole screen, so it starts with the whole campus
+  else { var on = map3 && map3.running(), there = places[spot] ? spot : null; lookAt(there, 900, on && there ? { x: map3.me.x, z: map3.me.z, follow: true, d: innerWidth < innerHeight ? 150 : 120 } : null); if(!on) arrived(spot); }
+  if(id === 'find') $('find').focus(); else if(id && !$('panel').contains(document.activeElement)) $('appTitle').focus({ preventScroll: true }); else if(from){ tile = $('tiles').querySelector('[data-id="' + from + '"]'); if(tile) tile.focus({ preventScroll: true }); }
+  if(id && !from && box && box.width && !calm){   // the block you hit grows into its app
+    var p = $('panel').getBoundingClientRect(), s = box.width / p.width;
+    $('panel').animate([{ transform: 'translate(' + (box.left - p.left) + 'px,' + (box.top - p.top) + 'px) scale(' + s + ',' + box.height / p.height + ')' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.9,.25,1.08)' });
+  }
+}
+function toDay(iso){ if(view.t == null) view.t = view.iso === E.todayISO() ? E.nowMinutes() : null; view.iso = iso; altOn = false; if(iso === E.todayISO()) view.t = null; calMonth = iso.slice(0, 7); renderAll(); }
+// The date between the arrows on the day card opens the same calendar.
+function openCal(){ calMonth = view.iso.slice(0, 7); fillCal(); $('calPop').showModal(); }
+function fillCal(){ $('calPop').innerHTML = '<div class="in">' + calHtml() + '<div class="acts"><button class="btn" data-pick="' + E.todayISO() + '">Today</button><button class="btn quiet" data-shut>Close</button></div></div>'; }
+function go(days){ toDay(E.addDaysISO(view.iso, days)); }
+
+function login(v){
+  v = v.trim().toUpperCase(); if(!D.roster[v]) return false;
+  me = D.roster[v]; myElective(); stale = true; document.activeElement.blur(); renderTiles(); try { localStorage.setItem('thirtyatrpr_entry', v); } catch(err){}
+  daysOf(me); renderAll(); setTimeout(firstAsk, 400);
+  return true;
+}
+function init(){
+  $('scrub').min = FROM; $('scrub').max = TO;
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('button'); if(!b) return;
+    var act = b.getAttribute('data-act'), m, k, f = document.activeElement;
+    if(f && f !== b && f.matches('input, textarea, select') && $('appBody').contains(f)) f.blur();   // Safari keeps the field focused after a button is pressed
+    if(appClick(b, act)) return;
+    if(b.hasAttribute('data-day')) go(+b.getAttribute('data-day'));
+    else if(b.dataset.look){ store(LOOK, b.dataset.look); dress(); b.parentNode.querySelectorAll('button').forEach(function(x){ x.setAttribute('aria-pressed', x === b); }); }
+    else if(b.id === 'roomBtn'){ if(indoors){ stayOut = true; var at = indoors; leaveRoom(); lookAt(at, 0); roomUi(); } else { stayOut = false; enterRoom(roomHere()); } }
+    else if(b.id === 'namesBtn'){ namesOn = !namesOn; showNames(); }
+    else if(b.id === 'skyBtn') lookDown();
+    else if(b.id === 'dayName') openCal();
+    else if(b.id === 'wx'){ SKY.next(); moveTime(); }
+    else if(b.id === 'backNow'){ view = { iso: E.todayISO(), t: null }; renderAll(); }
+    else if(b.hasAttribute('data-place')){ k = places[b.getAttribute('data-place')]; m = b.getAttribute('data-place'); location.hash = ''; route(); lookAt(m, 1200, { d: 130 }); showSign(k[0], k[1], map3.roof(k[1], k[2]) + 1, k[2]); }
+    else if(act === 'reload') location.reload();
+    else if(act === 'classday'){ view = busyDay(); renderAll(); }
+    else if(b.hasAttribute('data-att')){ att.iso = b.getAttribute('data-att'); renderApp(); }
+    else if(b.hasAttribute('data-month')){ var d = E.isoToDate(att.month + '-15'); d.setMonth(d.getMonth() + +b.getAttribute('data-month')); att.month = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); renderApp(); }
+    else if(b.hasAttribute('data-v')){ m = marks(); k = b.parentNode.getAttribute('data-key'); if(m[k] === b.getAttribute('data-v')) delete m[k]; else m[k] = b.getAttribute('data-v'); undo = null; saveMarks(m); renderApp(); }
+    else if(act === 'allday' || act === 'allpast'){
+      m = marks(); undo = JSON.stringify(m); var today = E.todayISO(), min = E.nowMinutes();
+      sessions().forEach(function(s){ if(act === 'allday' ? s.iso === att.iso : !m[s.key] && (autos()[s.key] || {}).v !== 'n' && (s.iso < today || (s.iso === today && s.e <= min))) m[s.key] = 'a'; });
+      saveMarks(m); renderApp();
+    }
+    else if(act === 'undo'){ saveMarks(JSON.parse(undo)); undo = null; renderApp(); }
+  });
+  document.addEventListener('submit', function(e){
+    e.preventDefault(); if(e.target.id !== 'login') return appSubmit(e.target);
+    if(!login($('entry').value)) $('loginErr').textContent = 'That entry number isn\'t in the 2026 batch list. It looks like 2026AIB1001.';
+  });
+  $('calPop').addEventListener('click', function(e){
+    var b = e.target.closest('button'), g; if(!b){ if(e.target === this) this.close(); return; } e.stopPropagation();
+    if(b.hasAttribute('data-calm')){ g = E.isoToDate(calMonth + '-15'); g.setMonth(g.getMonth() + +b.getAttribute('data-calm')); calMonth = g.getFullYear() + '-' + String(g.getMonth() + 1).padStart(2, '0'); fillCal(); this.querySelector('[data-calm="' + b.getAttribute('data-calm') + '"]').focus(); }
+    else { this.close(); if(b.hasAttribute('data-pick')) toDay(b.getAttribute('data-pick')); }
+  });
+  $('hostels').addEventListener('click', function(e){ var b = e.target.closest('[data-hostel], [data-mess]'); if(b) b.hasAttribute('data-mess') ? pickMess(b.getAttribute('data-mess')) : pickHostel(b.getAttribute('data-hostel')); });
+  $('hostels').addEventListener('cancel', function(e){ e.preventDefault(); if(this.querySelector('[data-mess]')) pickMess(''); else pickHostel(''); });
+  $('appBody').addEventListener('input', function(e){
+    var el = e.target; if(el.hasAttribute('data-note')) saveNote('c', el.getAttribute('data-note'), el.value);
+  });
+  $('appBody').addEventListener('change', function(e){ if(e.target.matches('[data-note]')) setTimeout(renderApp, 0); });
+  $('appBody').addEventListener('toggle', function(e){ var k = e.target.getAttribute('data-k'); if(!k) return; if(e.target.open) openNote = k; else if(openNote === k) openNote = null; }, true);
+  $('scrub').addEventListener('input', function(){ slideTo(+this.value); });
+  $('scrub').addEventListener('pointerdown', function(){ this.step = 1; }); $('scrub').addEventListener('keydown', function(){ this.step = 5; });
+  $('scrub').addEventListener('change', letGo);
+  $('appBody').addEventListener('input', function(e){ appInput(e.target); if(e.target.id === 'find') $('found').innerHTML = foundHtml(e.target.value); });
+  $('appBody').addEventListener('keydown', function(e){ if(e.target.id === 'find' && e.key === 'Enter'){ var f = $('found').querySelector('.hit'); e.preventDefault(); if(f && e.target.value.trim()) f.click(); } });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && openId && !$('calPop').open && !e.target.closest('.embed')) location.hash = ''; });
+  var w = 0; addEventListener('resize', function(){ cancelAnimationFrame(w); w = requestAnimationFrame(function(){ if(!map3 || GAME.on()) return; map3.size(innerWidth, innerHeight); if(down) $('home').style.transform = 'translateY(' + dropBy() + 'px)'; reframe(0); }); });
+  addEventListener('hashchange', function(){ route(); });
+  $('mark').addEventListener('click', function(e){ if(!location.hash){ e.preventDefault(); GAME.start(); } });   // in an app it still leads home
+  $('finder').addEventListener('click', function(){ var m = map3.me; mine = false; lookAt(ownSpot(), 700, m.on ? { x: m.x, z: m.z, follow: map3.running(), d: innerWidth < innerHeight ? 150 : 120 } : null); });
+  var sky_ = function(){ moveTime(); if(me) hello(); PHONE.push(); }; SKY.load(sky_); setInterval(function(){ if(document.hidden) return; SKY.load(sky_); if(me) hello(); if(isLive()){ moveTime(); renderTiles(); } }, 30000);
+  $('appBody').addEventListener('change', function(e){ appChange(e.target); });
+  $('sizeBtn').addEventListener('click', function(){ var on = $('app').classList.toggle('wide'); store('thirtyatrpr_home_wide', on); sizeName(); });
+  $('app').classList.toggle('wide', load('thirtyatrpr_home_wide', false)); sizeName();
+  $('gear').innerHTML = ICONS('settings'); swipes(); if(D.debug) document.querySelector('.draft').textContent = 'Sem 1 data';
+  started = true; document.body.classList.add('ready');
+  myElective(); if(me){ daysOf(me); }
+  setInterval(function(){ if(!document.hidden && openId === 'rooms') halls(); }, 60000);
+  route(true); startMap(); keepOffline();
+  setTimeout(function(){ if(live === 'wait') noLive(); }, 12000);
+}
+// Live changes, with the dashboard's own safety net: the copy this device last received, if it is under a day old, and labelled.
+var sig = null, savedAt = 0;
+function savedLine(){ var d = new Date(savedAt); return 'Can\'t check for changes right now. Showing the ones from ' + T(d.getHours() * 60 + d.getMinutes()) + (d.toDateString() === new Date().toDateString() ? '' : ' yesterday') + '.'; }
+// Opens without a connection too. The site's worker (sw.js) keeps what it fetches, but it isn't in charge on a first visit, so that visit's files are saved here.
+function keepOffline(){
+  if(!('serviceWorker' in navigator) || !window.caches || D.debug) return;
+  navigator.serviceWorker.register('/sw.js').then(function(){ return navigator.serviceWorker.ready; }).then(function(){ return caches.keys(); }).then(function(k){
+    k = k.filter(function(x){ return /^thirtyatrpr-v\d+$/.test(x); }).sort(function(a, b){ return a.slice(13) - b.slice(13); }).pop(); if(!k) return;
+    return caches.open(k).then(function(c){ return Promise.all([location.pathname, '/home/campus.json?v=e437cb4c8c', '/home/around.json?v=f40b044582'].concat([].map.call(document.querySelectorAll('script[src^="/home/"], link[href^="/home/"][rel=stylesheet]'), function(e){ return e.getAttribute('src') || e.getAttribute('href'); })).map(function(u){ return c.match(u).then(function(hit){ return hit || c.add(u); }); })); });
+  }).catch(function(){});
+}
+function useOverlay(docs, how){ E.setOverlay(docs); S.fresh(); stale = true; live = how; if(started) renderAll(); }
+// Semester 1 (?data=sem1) brings its own changes along; anything saved since then comes on top.
+function withOld(docs){ return D.changes ? D.changes.filter(function(c){ return !docs.some(function(d){ return d.id === c.id; }); }).concat(docs) : docs; }
+function noLive(){
+  if(live === 'ok' || live === 'saved') return; if(D.changes) return useOverlay(D.changes, 'ok');
+  var c = load(S.OVERLAY_CACHE_KEY, null);
+  if(c && c.docs && c.t && Date.now() - c.t < 864e5){ savedAt = c.t; useOverlay(c.docs, 'saved'); } else { live = 'fail'; if(started) renderAll(); }
+}
+document.addEventListener('thirty:overlay', function(){
+  var docs = withOld(window.__liveOverlay || []), x = S.overlaySig(docs);
+  store(S.OVERLAY_CACHE_KEY, { t: Date.now(), docs: docs });
+  if(live === 'ok' && x === sig) return;
+  sig = x; useOverlay(docs, 'ok');
+});
+document.addEventListener('thirty:overlay-failed', noLive);
+if(window.__overlayFast && window.__overlayFast.then) window.__overlayFast.then(function(docs){ if(docs && !window.__liveOverlaySdk){ window.__liveOverlay = docs; document.dispatchEvent(new CustomEvent('thirty:overlay')); } });
+/* ---- the game: the campus at its real size, on foot ---- */
+// An easter egg: nothing on the page mentions it, and a tap on the logo opens it. It fills the screen, sideways on a phone. The engine (WORLD.play) does the walking and the camera; this is the controls and what shows on top.
+var GAME = (function(){
+  var on = false, P = null, turned = false, keys = {}, stick = null, look = null, plan = null, here = '', hereOff = 0, hintOff = 0, full = false, touch = false, W = 0, H = 0, aim = null;
+  var AHEAD = /^(KeyW|ArrowUp)$/, tapped = {}, freed = -1e4, shut = false;   // forward twice, quickly, and held: a sprint, as in Minecraft
+  var SAVE = 'thirty_walk', saved = 0, todo = null;
+  function el(id){ return document.getElementById(id); }
+  function fit(){   // a phone held upright (or one that won't turn by itself) gets the picture turned for it
+    if(!on) return; var w = innerWidth, h = innerHeight; turned = touch && h > w; W = turned ? h : w; H = turned ? w : h;
+    var s = document.documentElement.style; s.setProperty('--gw', W + 'px'); s.setProperty('--gh', H + 'px'); document.body.classList.toggle('turned', turned); map3.size(W, H);
+  }
+  function at(e){ return turned ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY }; }
+  function push(){   // keys and stick together say where to go
+    var x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), y = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0), n = Math.hypot(x, y) || 1;
+    P.mx = x / n; P.my = y / n; P.run = !!(keys.ShiftLeft || keys.ShiftRight || keys.dash); P.jump = !!keys.Space || !!keys.tap;
+    if(stick){ P.mx = stick.x; P.my = -stick.y; P.run = Math.hypot(stick.x, stick.y) > .92; }
+  }
+  // Where you stopped, kept on this device, so the next game goes on from there.
+  function keep(){
+    if(!on) return; saved = performance.now(); var r3 = function(v){ return Math.round(v * 1e3) / 1e3; }, o = P.room ? P.out : P;
+    store(SAVE, { x: r3(o.x), y: r3(o.y), z: r3(o.z), yaw: r3(o.yaw), pitch: r3(P.pitch), first: P.first, ride: P.ride, bike: P.bike, room: P.room, at: P.room ? { x: r3(P.x), y: r3(P.y), z: r3(P.z), yaw: r3(P.yaw) } : null });
+  }
+  // What the one action button (or E) does here: through a door, on to a cycle, or back off.
+  function act(){
+    if(P.room) return { t: 'Go outside', f: function(){ map3.exit(); } };
+    if(P.ride) return { t: 'Get off', f: function(){ map3.ride(false); } };
+    var st = map3.stairs() || [], rooms = map3.rooms() || {}, door = P.y > .8 && st.length && Math.hypot(P.x - st[2], P.z - st[3]) < 2 ? 'lhc1' : ['lhc', 'aud', 'lib', 'sab'].filter(function(id){ return P.y < .8 && places[id] && Math.hypot(P.x - places[id][3], P.z - places[id][4]) < 2.5; })[0];
+    if(door && rooms[door]) return { t: 'Go inside', f: function(){ map3.enter(door); title(rooms[door].name); } };
+    var near = P.bike && Math.hypot(P.x - P.bike.x, P.z - P.bike.z) < .8; if(!near && P.y < .5) for(var c = map3.cycles(), i = 0; i < c.length && !near; i += 3) near = Math.hypot(P.x - c[i], P.z - c[i + 1]) < .8;
+    return near ? { t: 'Ride', f: function(){ map3.ride(true); } } : null;
+  }
+  function doIt(){ if(!on || !todo) return; var f = todo.f; todo = null; f(); push(); keep(); }
+  function title(s){ var t = el('gameName'); t.textContent = s; t.classList.add('show'); clearTimeout(hereOff); hereOff = setTimeout(function(){ t.classList.remove('show'); }, 3500); }
+
+  /* ---- teleport ---- */
+  // A picture of every place; a tap drops you outside its door. On a keyboard / opens it with the command begun, so "/tp library" and Enter does it all.
+  var tpAt = 0, tpBest = '', tpAll = null, tpLeft = [], tpWhen = '';
+  function tpOpen(){ return !el('gameTp').hidden; }
+  function busy(){ return tpOpen() || !el('gameCard').hidden; }
+  function tp(show, words){
+    var box = el('gameTp'), q = el('gameTpQ'); clearTimeout(tpAt); if(!show){ if(box.hidden) return; box.hidden = true; q.blur(); map3.freeze(false); if(on && !touch){ el('game').focus({ preventScroll: true }); grab(); } return; }
+    keys = {}; stick = look = null; knob(); push(); el('gameHint').classList.remove('show'); el('gameCard').hidden = true; box.hidden = false; box.scrollTop = 0; map3.freeze(true); if(document.pointerLockElement) document.exitPointerLock();
+    if(!tpAll){
+      tpAll = []; var by = {}; Object.keys(places).forEach(function(k){ var s = SORT[k] || 'Around campus'; (by[s] = by[s] || []).push(k); });
+      el('gameTpList').innerHTML = ['Hostels', 'Eat', 'Study', 'Play', 'Around campus'].map(function(s){ var l = by[s].sort(function(a, b){ return places[a][0] < places[b][0] ? -1 : 1; }); tpAll = tpAll.concat(l); return '<section><h2>' + s + '</h2><div>' + l.map(function(k){ return '<button data-tp="' + k + '"><span class="pic" aria-hidden="true"></span><b>' + esc(places[k][0]) + '</b></button>'; }).join('') + '</div></section>'; }).join('');
+    }
+    var when = [view.iso, Math.floor(nowT() / 15), air.name].join(); if(when !== tpWhen){ tpWhen = when; tpLeft = tpAll.slice(); el('gameTpList').style.setProperty('--sky', 'linear-gradient(' + lit.sky[0] + ',' + lit.sky[1] + ')'); }   // the pictures are in the light and weather of now, and are taken again when that has changed
+    q.value = words || ''; sift(); if(!touch){ q.focus({ preventScroll: true }); q.setSelectionRange(q.value.length, q.value.length); } tpAt = setTimeout(tpPics, 60);
+  }
+  function tpPics(){   // a few at a time, so the menu can already be used
+    if(!on || !tpOpen() || !tpLeft.length) return; var l = tpLeft.splice(0, 3);
+    try { map3.shots(l.map(function(id){ var p = places[id], v = SORT[id] === 'Eat' && p[5] > 1 && id !== 'duc' ? [21, facingDoor(p) * 180 / Math.PI, .36] : aimAt(id); return { x: v[3] || p[1], z: v[4] || p[2], d: v[0], yaw: v[1] * Math.PI / 180, pitch: v[2] || .42 }; }), lit, 260, 170, false, air).forEach(function(c, i){ el('gameTpList').querySelector('[data-tp="' + l[i] + '"] .pic').replaceChildren(c); }); } catch(e){ console.warn(e); }
+    tpAt = setTimeout(tpPics, 30);
+  }
+  function sift(){   // the names that fit what is typed; the best one is gold, and Enter goes there
+    var q = el('gameTpQ').value.toLowerCase().replace(/^\s*\/?\s*(tp\b)?/, '').replace(/[^a-z0-9]+/g, ' ').trim(), top = 0; tpBest = '';
+    el('gameTpList').querySelectorAll('button').forEach(function(b){
+      var k = b.dataset.tp, l = [k, places[k][0], places[k][6]].map(function(s){ return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }), s = !q ? 0 : Math.max.apply(null, l.map(function(n){ return n === q ? 4 : n.indexOf(q) === 0 ? 3 : (' ' + n).indexOf(' ' + q) >= 0 ? 2 : n.indexOf(q) >= 0 ? 1 : 0; }));
+      b.hidden = !!q && !s; b.classList.remove('best'); if(s > top){ top = s; tpBest = k; }
+    });
+    el('gameTpList').querySelectorAll('section').forEach(function(s){ s.hidden = !s.querySelector('button:not([hidden])'); }); el('gameTpNo').hidden = !q || !!tpBest;
+    if(tpBest) el('gameTpList').querySelector('[data-tp="' + tpBest + '"]').classList.add('best');
+  }
+  function jumpTo(id){ var p = places[id]; if(!on || !p) return; map3.tp(p[3], p[4], p[1], p[2]); tp(false); push(); here = p[0]; title(p[0]); keep(); }
+
+  /* ---- playing together ---- */
+  // Only for people who press Join, signed in with their institute account. While they play, /walk/{uid} = { e: entry number, p: 'x,z,y,angle,riding,room' }
+  // is live for the others who joined, and it is removed the moment they leave or lose connection. database.rules.json guards it.
+  var T = null, net = null, joined = false, joining = false, mates = {}, offs = [], sent = '', sentAt = 0, was = 0, SHIRTS = [['kblue', '#3b8fe4'], ['kgreen', '#35b468'], ['kred', '#ef4038'], ['teal', '#2aa79c'], ['lilac', '#a884e6'], ['pink', '#f0639c'], ['lines', '#ffffff']];
+  function first(e){ var s = D.roster[e]; return s ? S.titleCaseFirstName(s.name) : e; }
+  function where(){ return [P.x.toFixed(2), P.z.toFixed(2), P.y.toFixed(2), P.a.toFixed(1), P.ride ? 1 : 0, P.room || ''].join(); }
+  function card(show){ el('gameCard').hidden = !show; if(show){ keys = {}; stick = look = null; knob(); push(); if(document.pointerLockElement) document.exitPointerLock(); say(); } else if(on && !touch) grab(); }
+  function say(err){
+    var w = net && net.who(), n = Object.keys(mates).length, b = el('gameJoin');
+    el('gameCardP').textContent = err || (joined ? (n ? n + (n === 1 ? ' other is' : ' others are') + ' on campus with you.' : 'No one else is on campus right now.') + ' They can see your first name and where you are.' : 'You see the others who are playing, and they see your first name and where you are, until you leave.');
+    b.textContent = joined ? 'Leave the group' : joining ? 'Connecting' : w ? 'Join as ' + first(w) : 'Sign in and join'; b.disabled = joining; el('gameAlone').textContent = joined ? 'Keep playing' : 'Not now';
+  }
+  function team(){ var n = Object.keys(mates).length, b = el('gameTeam'); b.setAttribute('aria-pressed', joined); el('gameBar').hidden = !joined; el('game').classList.toggle('together', joined); b.textContent = joined ? (n + 1) + ' here' : 'Together'; if(!el('gameCard').hidden) say(); }
+  function reach(){ return net ? Promise.resolve(net) : NATIVE.live().then(function(n){ net = n; return n; }); }
+  function join(){
+    var w = net.who(); if(!w){ joining = false; return say('Choose your @iitrpr.ac.in account to play together.'); }
+    var R = net.R, id = net.auth.currentUser.uid, mine = R.ref(net.db, 'walk/' + id), all = R.query(R.ref(net.db, 'walk'), R.limitToFirst(60));
+    joining = false; joined = true; mates = {}; store('thirty_together', true); T = { set: function(p){ R.set(R.child(mine, 'p'), p).catch(function(){}); }, end: function(){ R.remove(mine).catch(function(){}); R.goOffline(net.db); } }; R.goOnline(net.db);
+    var put = function(s){ if(s.key === id) return; var v = s.val() || {}, q = String(v.p || '').split(','), n = q.slice(0, 4).map(Number); if(n.length < 4 || n.some(isNaN)) return;
+      var m = mates[s.key], room = q[5] || null; if(!m || m.room !== room || Math.hypot(m.tx - n[0], m.tz - n[1]) > 12) m = mates[s.key] = { e: String(v.e), name: first(String(v.e)), x: n[0], z: n[1], y: n[2], a: n[3], pace: 0, step: 0, room: room }, m.look = SHIRTS[(String(v.e).split('').reduce(function(a, c){ return a * 31 + c.charCodeAt(0) | 0; }, 7) >>> 0) % SHIRTS.length], m.shirt = map3.shirt(m.look[0]);
+      m.tx = n[0]; m.tz = n[1]; m.ty = n[2]; m.ta = n[3]; m.ride = q[4] === '1'; team(); };
+    var fail = function(){ quit(); say('Could not connect. Try again in a moment.'); };
+    offs = [R.onValue(R.ref(net.db, '.info/connected'), function(s){ if(!s.val() || !joined) return; R.onDisconnect(mine).remove(); sent = where(); R.set(mine, { e: w, p: sent }).catch(fail); }),
+      R.onChildAdded(all, put, fail), R.onChildChanged(all, put), R.onChildRemoved(all, function(s){ delete mates[s.key]; team(); })];
+    team(); say();
+  }
+  function quit(){ offs.forEach(function(f){ f(); }); offs = []; if(T) T.end(); T = null; joined = joining = false; mates = {}; map3.others([]); el('gameMates').textContent = ''; team(); }
+  function ask(){ card(true); if(!net){ joining = true; say(); reach().then(function(){ joining = false; say(); }).catch(function(){ joining = false; say('Could not connect. Try again in a moment.'); }); } }
+  function press(){   // the Join button. The sign-in window has to open straight from the tap, so everything it needs is loaded when the card opens
+    if(joined){ store('thirty_together', false); quit(); return card(false); } if(!net) return ask(); joining = true; say();
+    if(net.who()) return join(); full = false;   // the sign-in window closes full screen; the game stays
+    net.signIn().then(function(){ if(on) join(); }).catch(function(e){ joining = false; say(/popup-closed|cancelled/.test(e.code) ? '' : 'Sign-in did not go through. Try again.'); });
+  }
+  function group(){   // move the others smoothly between the few places a second that arrive, and write their names over their heads
+    var now = performance.now(), dt = Math.min(.1, (now - was) / 1000); was = now; if(!joined) return;
+    if(now - sentAt > 400){ sentAt = now; var p = where(); if(p !== sent){ sent = p; T.set(p); } }
+    var box = el('gameMates'), L = Object.keys(mates).map(function(k){ return mates[k]; }), k = 1 - Math.exp(-dt * 5); map3.others(L);
+    L.forEach(function(m, i){
+      var x = m.x, z = m.z, t = m.ta - m.a; m.x += (m.tx - m.x) * k; m.z += (m.tz - m.z) * k; m.y += (m.ty - m.y) * k; m.a += Math.atan2(Math.sin(t), Math.cos(t)) * k; var v = dt ? Math.hypot(m.x - x, m.z - z) / dt : 0; m.pace += (v - m.pace) * Math.min(1, dt * 10); if(m.pace < .05) m.pace = 0; m.step += Math.min(m.pace, m.ride ? 3 : 1.75) * (m.ride ? 3 : 8.5) * dt;
+      var b = box.children[i] || box.appendChild(document.createElement('b')), far = Math.hypot(m.x - P.x, m.z - P.z), q = m.room === (P.room || null) && far < 45 && map3.over(m, .66); b.textContent = m.name; b.style.display = q && q.x > -80 && q.x < W + 80 && q.y > 0 && q.y < H ? '' : 'none'; if(q) b.style.transform = 'translate(' + q.x.toFixed(1) + 'px,' + q.y.toFixed(1) + 'px) translate(-50%,-100%)';
+    });
+    while(box.children.length > L.length) box.lastChild.remove();
+    // The bar holds what is within 75 degrees of where you look. Someone in another building is shown at its door.
+    var bar = el('gameBar'), wide = bar.clientWidth, out = function(q){ var p = q.room ? places[q.room === 'lhc1' ? 'lhc' : q.room] : null; return p ? [p[3], p[4]] : [q.x, q.z]; };
+    L.forEach(function(m, i){
+      var d = bar.children[i] || bar.appendChild(document.createElement('i')), one = m.room === (P.room || null), a = one ? [m.x, m.z] : out(m), c = one ? [P.x, P.z] : out(P), dx = a[0] - c[0], dz = a[1] - c[1], r = Math.hypot(dx, dz) * (one && P.room ? .2 : 1), w = P.yaw - Math.atan2(-dx, -dz); w = Math.atan2(Math.sin(w), Math.cos(w)) / 1.31;
+      var s = r < 8 ? 18 : r < 25 ? 14 : r < 70 ? 10 : 6; d.style.display = Math.abs(w) < 1 && r > .05 ? '' : 'none'; d.style.width = d.style.height = s + 'px'; d.style.background = m.look[1]; d.style.transform = 'translate(' + ((w + 1) / 2 * wide - s / 2).toFixed(1) + 'px,-50%)';
+    });
+    while(bar.children.length > L.length) bar.lastChild.remove();
+  }
+
+  function start(){
+    if(on || !map3) return; if(indoors) leaveRoom();
+    touch = matchMedia('(pointer:coarse)').matches; keys = {}; stick = look = null; here = ''; aim = places[spot] || null;
+    var h = places[hostel()] || places.mess1, p = map3.me.on ? [map3.me.x, map3.me.z] : aim ? [aim[3], aim[4]] : [h[3], h[4]], from = aim || h;
+    var o = load(SAVE, null); if(!o || ![o.x, o.y, o.z, o.yaw].every(isFinite)) o = null; P = o ? map3.play(o.x, o.z, o.yaw, o.y) : map3.play(p[0], p[1], map3.me.on ? map3.cam.yaw : Math.atan2(p[0] - from[1], p[1] - from[2])); if(!P) return;
+    if(o){ P.pitch = +o.pitch || 0; P.first = !!o.first; if(o.bike && isFinite(o.bike.x + o.bike.y + o.bike.z + o.bike.a)) P.bike = o.bike; if(o.ride) map3.ride(true); else if(/^(lhc1?|aud|lib|sab)$/.test(o.room)) map3.enter(o.room, o.at); }
+    on = true; todo = null; was = performance.now(); team(); document.body.classList.add('playing'); el('game').hidden = false; el('game').classList.toggle('touch', touch); el('gameView').setAttribute('aria-pressed', P.first); el('gameCard').hidden = el('gameTp').hidden = true;
+    wide();
+    if(!touch) grab(); plan = plan || map3.plan();
+    hint(touch ? 'Left thumb walks, push it far to run. Right thumb looks around.' : 'W A S D to walk, W W or Shift to run, Space to jump, E for doors and cycles, V changes the view, T plays together, / teleports, Esc frees the mouse, Esc again leaves');
+    fit(); el('game').focus({ preventScroll: true });
+    if(load('thirty_together', false)) reach().then(function(n){ if(on && !joined && n.who()) join(); }).catch(function(){});
+  }
+  function wide(){   // full screen; where the browser allows, Esc is ours there, so freeing the mouse doesn't close it
+    var root = document.documentElement, ask = root.requestFullscreen || root.webkitRequestFullscreen; full = shut = false;
+    if(ask) try { Promise.resolve(ask.call(root, { navigationUI: 'hide' })).then(function(){ if(!on) return leave(); full = !!(document.fullscreenElement || document.webkitFullscreenElement); if(full && !touch && navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).catch(function(){}); if(touch && screen.orientation && screen.orientation.lock) return screen.orientation.lock('landscape'); }).catch(function(){}); } catch(e){}
+  }
+  function hint(s){ var t = el('gameHint'); t.textContent = s; t.classList.add('show'); clearTimeout(hintOff); hintOff = setTimeout(function(){ t.classList.remove('show'); }, 7000); }
+  function grab(){ var g = el('game'); if(g.requestPointerLock) try { var r = g.requestPointerLock(); if(r && r.catch) r.catch(function(){}); } catch(e){} }
+  function leave(){ if(navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock(); if(document.fullscreenElement) document.exitFullscreen().catch(function(){}); else if(document.webkitFullscreenElement) document.webkitExitFullscreen(); }
+  function stop(){
+    if(!on) return; tp(false); keep(); if(joined || joining) quit(); on = false; clearTimeout(hintOff); clearTimeout(hereOff); if(document.pointerLockElement) document.exitPointerLock();
+    try { if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch(e){} leave();
+    document.body.classList.remove('playing', 'turned'); turned = false; el('game').hidden = true; map3.play(null); P = null; map3.size(innerWidth, innerHeight); roomUi(); showNames(); goTo(); reframe(0);
+  }
+  function chart(){   // the little map turns with you; ahead is always up
+    var c = el('gameMap'), r = Math.min(window.devicePixelRatio || 1, 2), n = c.clientWidth, g = c.getContext('2d'), k = n / 62 * r; if(!n) return; if(c.width !== Math.round(n * r)) c.width = c.height = Math.round(n * r); var m = c.width / 2;
+    var C = P.out || P;   // indoors the map stays at the door
+    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#8fae5e'; g.fillRect(0, 0, c.width, c.height); g.translate(m, m); g.rotate(P.yaw); g.scale(k, k); g.translate(-C.x, -C.z); g.imageSmoothingEnabled = false; g.drawImage(plan, 0, 0);
+    var dot = function(x, y, s, a, b){ g.fillStyle = a; g.fillRect(x - s, y - s, s * 2, s * 2); g.fillStyle = b; s *= .6; g.fillRect(x - s, y - s, s * 2, s * 2); };
+    Object.keys(mates).forEach(function(q){ q = mates[q]; if(q.room) return; var a = q.x - C.x, b = q.z - C.z, c = Math.cos(P.yaw), s = Math.sin(P.yaw); g.setTransform(1, 0, 0, 1, m, m); dot((a * c - b * s) * k, (a * s + b * c) * k, 4 * r, '#1c1b3a', q.look[1]); });
+    if(aim){ var dx = aim[3] - C.x, dz = aim[4] - C.z, co = Math.cos(P.yaw), si = Math.sin(P.yaw), x = (dx * co - dz * si) * k, y = (dx * si + dz * co) * k, f = Math.min(1, (m - 6 * r) / Math.max(Math.abs(x), Math.abs(y), 1)); g.setTransform(1, 0, 0, 1, m, m); dot(x * f, y * f, 5 * r, '#1c1b3a', '#ffd21f'); }
+    g.setTransform(1, 0, 0, 1, m, m); g.rotate(P.yaw - P.a + Math.PI); g.beginPath(); g.moveTo(0, -8 * r); g.lineTo(6 * r, 6 * r); g.lineTo(0, 3 * r); g.lineTo(-6 * r, 6 * r); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 4 * r; g.strokeStyle = '#1c1b3a'; g.stroke(); g.fillStyle = '#e8362f'; g.fill();
+  }
+  function frame(){   // after every picture
+    if(!on) return; chart(); group(); if(performance.now() - saved > 2000) keep();
+    todo = act(); var u = el('gameDo'); u.hidden = !todo || busy(); if(todo) u.textContent = todo.t; el('game').classList.toggle('riding', P.ride);
+    if(P.room){ el('gameGoal').style.visibility = 'hidden'; return; }
+    var best = '', bd = 7; Object.keys(places).forEach(function(k){ var p = places[k], d = Math.min(Math.hypot(p[3] - P.x, p[4] - P.z), Math.hypot(p[1] - P.x, p[2] - P.z) + 2); if(d < bd){ bd = d; best = p[0]; } });
+    if(best && best !== here){ here = best; title(best); }
+    var g = el('gameGoal'), far = aim ? Math.hypot(aim[3] - P.x, aim[4] - P.z) : 0, q = aim && far > 3 && map3.project(aim[3], 1.6, aim[4]); g.style.visibility = q && q.x > 0 && q.x < W && q.y > 0 && q.y < H ? '' : 'hidden';
+    if(q){ setHtml(g, esc(aim[6] || aim[0]) + '<span>' + Math.round(far * 3.07 / 10) * 10 + ' m</span>'); g.style.transform = 'translate(' + q.x.toFixed(1) + 'px,' + q.y.toFixed(1) + 'px) translate(-50%,-100%)'; }
+  }
+  function view(){ P.first = !P.first; el('gameView').setAttribute('aria-pressed', P.first); }
+  function turn(dx, dy, k){ P.yaw -= dx * k; P.pitch = Math.max(-1.1, Math.min(1.2, P.pitch + dy * k)); }
+  function knob(){ var s = el('gameStick'), i = s.firstElementChild; if(!stick){ s.classList.remove('held'); s.style.transform = i.style.transform = ''; return; } s.classList.add('held'); s.style.transform = 'translate(' + stick.dx + 'px,' + stick.dy + 'px)'; i.style.transform = 'translate(' + stick.x * 44 + 'px,' + stick.y * 44 + 'px)'; }
+  document.addEventListener('DOMContentLoaded', function(){
+    var g = el('game'), R = 52;
+    el('gameTpBtn').addEventListener('click', function(){ tp(true); }); el('gameTpX').addEventListener('click', function(){ tp(false); }); el('gameTpQ').addEventListener('input', sift);
+    el('gameTpList').addEventListener('click', function(e){ var b = e.target.closest('[data-tp]'); if(b) jumpTo(b.dataset.tp); });
+    el('gameExit').addEventListener('click', stop); el('gameView').addEventListener('click', view);
+    el('gameDo').addEventListener('click', doIt); el('gameTeam').addEventListener('click', ask); el('gameAlone').addEventListener('click', function(){ card(false); }); el('gameJoin').addEventListener('click', press);
+    addEventListener('pagehide', keep); document.addEventListener('visibilitychange', function(){ if(document.hidden) keep(); });
+    var jump = el('gameJump'), up = function(){ keys.tap = false; if(on) push(); };
+    jump.addEventListener('pointerdown', function(e){ e.stopPropagation(); keys.tap = true; push(); }); jump.addEventListener('pointerup', up); jump.addEventListener('pointercancel', up); jump.addEventListener('pointerleave', up);
+    g.addEventListener('pointerdown', function(e){
+      if(e.target.closest('button, #gameCard, #gameTp')) return; var p = at(e);
+      if(e.pointerType === 'mouse'){ if(shut) wide(); if(!document.pointerLockElement) grab(); look = { id: e.pointerId, x: p.x, y: p.y }; }
+      else {
+        if(e.isPrimary){ stick = look = null; }   // the first finger down: anything still held was lost by the phone
+        if(p.x < W * .42 && !stick){ var b = el('gameStick'), bx = b.offsetLeft + b.offsetWidth / 2, by = b.offsetTop + b.offsetHeight / 2; stick = { id: e.pointerId, ox: p.x, oy: p.y, dx: p.x - bx, dy: p.y - by, x: 0, y: 0 }; knob(); push(); }
+        else if(!look) look = { id: e.pointerId, x: p.x, y: p.y };
+      }
+      try { g.setPointerCapture(e.pointerId); } catch(x){}
+    });
+    g.addEventListener('pointermove', function(e){
+      if(!on) return; if(document.pointerLockElement) return turn(e.movementX, e.movementY, .0024);
+      var p = at(e);
+      if(stick && stick.id === e.pointerId){ var x = (p.x - stick.ox) / R, y = (p.y - stick.oy) / R, n = Math.max(1, Math.hypot(x, y)); stick.x = x / n; stick.y = y / n; knob(); push(); }
+      else if(look && look.id === e.pointerId){ turn(p.x - look.x, p.y - look.y, e.pointerType === 'mouse' ? .004 : .0062); look.x = p.x; look.y = p.y; }
+    });
+    var end = function(e){ if(stick && stick.id === e.pointerId){ stick = null; knob(); if(on) push(); } if(look && look.id === e.pointerId) look = null; };
+    g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end); g.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+    g.addEventListener('touchmove', function(e){ if(!e.target.closest('#gameTp')) e.preventDefault(); }, { passive: false });
+    g.addEventListener('wheel', function(e){ if(e.target.closest('#gameTp')) return; e.preventDefault(); if(on) P.dist = Math.max(.6, Math.min(4, P.dist * Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * .003))); }, { passive: false });
+    addEventListener('keydown', function(e){
+      if(!on || e.metaKey || e.altKey) return;
+      if(e.code === 'Escape'){   // first the mouse, then the game; one press never does both, even when the browser frees the mouse by itself
+        e.preventDefault(); if(tpOpen()) return tp(false); if(!el('gameCard').hidden) return card(false); if(document.pointerLockElement) return document.exitPointerLock();
+        return e.repeat || performance.now() - freed < 250 ? undefined : stop();
+      }
+      if(tpOpen()){ if(e.key === 'Enter' && e.target.id === 'gameTpQ'){ e.preventDefault(); if(tpBest) jumpTo(tpBest); } return; }
+      if(!el('gameCard').hidden){ if(e.code === 'KeyT'){ e.preventDefault(); card(false); } return; } if(e.key === '/' && !e.repeat){ e.preventDefault(); return tp(true, '/tp '); } if(e.code === 'KeyV' && !e.repeat) view(); if(e.code === 'KeyE' && !e.repeat){ e.preventDefault(); return doIt(); } if(e.code === 'KeyT' && !e.repeat){ e.preventDefault(); return ask(); } if(e.code === 'Space' && e.target.closest('button')) e.target.blur();
+      if(/^(Key[WASDV]|Arrow|Space|Shift)/.test(e.code)){ e.preventDefault(); if(AHEAD.test(e.code) && !e.repeat){ if(tapped.k === e.code && e.timeStamp - tapped.t < 300) keys.dash = true; tapped = { k: e.code, t: e.timeStamp }; } keys[e.code] = true; push(); }
+    });
+    addEventListener('keyup', function(e){ if(!on) return; delete keys[e.code]; if(AHEAD.test(e.code)) delete keys.dash; push(); });
+    addEventListener('blur', function(){ keys = {}; stick = look = null; knob(); if(on) push(); });
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach(function(n){ document.addEventListener(n, function(){ if(on && full && !document.fullscreenElement && !document.webkitFullscreenElement){ if(document.pointerLockElement || performance.now() - freed < 1500 || busy()){ full = false; shut = true; } else stop(); } fit(); }); });   // the Esc that freed the mouse may close full screen too: the game goes on, and the next click brings it back
+    document.addEventListener('pointerlockchange', function(){ if(document.pointerLockElement){ if(freed > 0) el('gameHint').classList.remove('show'); return; } freed = performance.now(); if(on && !busy()) hint('Click to look around again. Esc leaves the game.'); });
+    addEventListener('resize', fit); addEventListener('hashchange', stop);
+  });
+  return { start: start, on: function(){ return on; }, frame: frame, fit: fit, stop: stop, back: function(){ if(tpOpen()) tp(false); else if(!el('gameCard').hidden) card(false); else stop(); }, aim: function(p){ aim = p || null; } };
+})();
+
+// The Android app (android/) draws its own screens and shows this page's campus behind them. This is all the two say to each other:
+// the page sends what is on (ThirtyApp.state) and pictures of buildings (ThirtyApp.picture); the app calls PHONE's functions. In a browser it does nothing.
+var PHONE = (function(){
+  var A = window.ThirtyApp, root = document.documentElement; if(!A) return { on: false, planning: false, push: function(){}, picture: function(){}, free: function(){ return null; } };
+  root.classList.add('in-app');
+  var gap = { t: 90, b: 420 }, last = '', wait = 0, probe = document.createElement('i'), hexes = {}, CAN = (A.screens ? A.screens() : 'timetable').split(',');   // an older app draws fewer screens itself
+  if(can('ask')) root.classList.add('own-ask');
+  function can(id){ return CAN.indexOf(id) >= 0; }
+  function own(id){ return can(id) && (!!me || !BY_ID[id].me || (id === 'timetable' && !!seeing)); }
+  function hex(c){
+    var k = root.getAttribute('data-look') + c; if(hexes[k]) return hexes[k];
+    if(!probe.parentNode){ probe.hidden = true; document.body.appendChild(probe); } probe.style.color = ''; probe.style.color = c;
+    var m = (getComputedStyle(probe).color.match(/[\d.]+/g) || [138, 144, 168]).map(Number); return (hexes[k] = '#' + m.slice(0, 3).map(function(v){ return ('0' + Math.round(v).toString(16)).slice(-2); }).join(''));
+  }
+  function lines(p){ var c = p.cloneNode(true); c.querySelectorAll('br').forEach(function(b){ b.replaceWith('\n'); }); return c.textContent; }
+  function buttons(){ return Array.prototype.slice.call($('nowText').querySelectorAll('.btn, a')); }
+  function row(it, t, today){
+    var st = !today ? '' : it.eMin <= t ? 'past' : it.sMin <= t ? 'on' : '', at = viewOf(it.venue), k = noteKey(it, view.iso), el = document.createElement('i'); el.innerHTML = it.venue ? ven(it.venue) : '';
+    return { k: k, s: it.sMin, e: it.eMin, title: String(it.title).replace(/^[A-Z]{2,3}\d{3} \u2014 /, ''), who: whoTeaches(it), where: el.textContent, desc: roomDesc(it.venue), moved: it.venueMovedFrom || '', c: hex(it.color), st: st, note: notes().c[k] || '', link: meetOf(it), pic: at ? viewKey(at, st === 'on' ? Math.floor(t / 15) * 15 : (it.sMin + it.eMin) / 2).k : '' };
+  }
+  function state(){
+    var t = nowT(), today = view.iso === E.todayISO() || !!(D.debug && view.t != null), other = openId === 'timetable' && seeing, day = function(iso){ return !other ? timed(iso) : needsLive(iso) ? [] : E.studentDay(other, iso).items.filter(function(i){ return i.sMin != null; }); }, l = day(view.iso), h = $('nowText').querySelector('h2'), off = (E.isoToDate(view.iso).getDay() + 6) % 7, wx = $('wx').cloneNode(true), wind = wx.querySelector('span'), w = [], x = me && !other && !l.length && nextDayWith(), ctx = E.dayContext(view.iso), sent = GAME.on() ? 'game' : $('calPop').open || ($('hostels').open && !can('ask')) ? 'web' : openId ? (own(openId) ? openId : 'web') : 'home';
+    if(wind) wind.remove();
+    for(var i = 0; i < 7; i++){ var iso = E.addDaysISO(view.iso, i - off); w.push({ iso: iso, n: +iso.slice(8), today: iso === E.todayISO(), c: day(iso).slice(0, 8).map(function(q){ return hex(q.color); }) }); }
+    return { screen: sent, ready: !!map3, me: me ? me.entry : '', hello: $('hello').textContent, t: t, from: FROM, to: TO, clock: T(t), iso: view.iso, today: E.todayISO(), day: longDay(view.iso), dayName: $('dayName').textContent, live: isLive(), up: lit ? !!lit.up : true, dark: root.getAttribute('data-look') === 'dark', sky: lit ? lit.sky : [], wx: $('wx').hidden ? '' : wx.textContent.trim(), wind: wind ? wind.textContent : '',
+      title: h ? h.textContent : '', lines: Array.prototype.map.call($('nowText').querySelectorAll('p:not(:has(a))'), lines), acts: buttons().map(function(b){ return b.textContent; }),
+      whose: other ? nameOf(other) : '', deep: !!openId && trail.length > 0,
+      items: l.map(function(i){ var r = row(i, t, today); if(other) r.note = ''; return r; }), week: w, wait: (me || other) && needsLive(view.iso) ? (live === 'fail' ? 'Can\'t check for live changes right now, so the timetable stays hidden. Check your connection.' : 'Checking for live changes\u2026') : '', saved: live === 'saved' ? savedLine() : '',
+      rest: me && !other && !l.length ? viewKey(restView().id, restView().t).k : '', note: ctx.note ? ctx.note.replace(/ \u2014 no class.*$/, '') : '', empty: !TT ? NO_TT : x ? 'Next is ' + x.items[0].title + ', ' + longDay(x.iso) + ' at ' + T(x.items[0].sMin) + '.' : '', next: x ? x.iso : '', free: TT || !D.dates ? [] : D.dates.map(leaf), pane: openId && PANES[openId] && own(openId) ? { id: openId, d: PANES[openId]() } : null, ask: asking(),
+      tiles: APPS.filter(function(a){ return !a.off; }).map(function(a){ return { id: a.id, name: a.name, c: a.c, badge: a.badge && (me || !a.me) ? a.badge() : '' }; }), names: namesOn, room: $('roomBtn').hidden ? '' : $('roomBtn').textContent };
+  }
+  // Pictures of buildings the screens ask for, two at a time and never in the way of something moving.
+  var need = {}, shooting = 0;
+  function pic(id, t, iso){ if(!map3 || (!places[id] && !VIEWS[id])) return ''; var v = viewKey(id, t, iso); if(!(v.k in seen)) need[v.k] = { k: v.k, id: id, t: t, iso: iso, sky: v.sky }; return v.k; }
+  function shoot(){ if(shooting || !Object.keys(need).length) return; shooting = setTimeout(function(){ shooting = 0; var l = Object.keys(need).slice(0, 2).map(function(k){ return need[k]; }); l.forEach(function(n){ delete need[n.k]; }); if(!openId) return void (need = {}); shootViews(l, map3.graphics.state() === 'on'); shoot(); }, 420); }
+  function place(v){ if(!v) return ''; var el = document.createElement('i'); el.innerHTML = ven(v); return el.textContent; }
+  function wait_(){ return live === 'fail' ? 'Can\'t check for live changes right now. Check your connection.' : 'Checking for live changes\u2026'; }
+  // What each of the app's own screens needs, worked out by the same functions that draw the page's.
+  var PANES = {
+    mess: function(){
+      var m = menuFor(view.iso), wd = E.weekdayNameOf(view.iso), last = D.mess.menus[D.mess.menus.length - 1], t = nowT(), today = view.iso === E.todayISO() || view.t != null, w = E.mealWindows(view.iso), id = map3 ? mess() : '', next = false;
+      return { iso: view.iso, name: id && places[id] ? places[id][6] : '', text: m ? (m.assumed && m.note ? lines(Object.assign(document.createElement('p'), { innerHTML: m.note })) : '') : 'There is no menu for this day yet, so these are only the timings. ' + (last && view.iso > last.validTo ? 'The last menu ran until ' + longDay(last.validTo).replace(/^\w+,? /, '') + '. If you have the new one, send it in the group.' : 'If you have the new menu, send it in the group.'),
+        meals: w.map(function(x){ var st = !today ? '' : t >= x.e ? 'past' : t >= x.s ? 'on' : next ? '' : (next = true, 'next'); return { name: x.label[0].toUpperCase() + x.label.slice(1), s: x.s, e: x.e, st: st, food: m ? m[x.label][wd] || [] : [], pic: id ? pic(id, st === 'on' ? Math.floor(t / 15) * 15 : Math.round((x.s + x.e) / 2)) : '' }; }), shown: !!me && S.messItemsOn() };
+    },
+    exams: function(){
+      var today = E.todayISO(), one = function(x){ var at = viewOf(x.it.venue); return { iso: x.iso, title: x.it.title, s: x.it.sMin == null ? -1 : x.it.sMin, e: x.it.eMin == null ? -1 : x.it.eMin, where: place(x.it.venue), note: /^Venue TBC/.test(x.it.venue || '') && x.iso >= today ? NO_HALL : '', c: hex(x.it.color || '#ea3f2e'), in: daysTo(x.iso), pic: x.iso >= today && at ? pic(at, x.it.sMin == null ? 720 : x.it.sMin, x.iso) : '' }; }, all = exams();
+      return { up: all.filter(function(x){ return x.iso >= today; }).map(one), past: all.filter(function(x){ return x.iso < today; }).reverse().map(one), dates: (D.dates || []).filter(function(d){ return d.exam; }).map(leaf) };
+    },
+    attendance: function(){
+      if(!TT) return { text: NO_TT + ' Classes start on ' + longDay(D.calendar.classesStart) + ', and you can mark them here once it is.' };
+      if(live !== 'ok') return { text: wait_() };
+      var all = sessions(), m = marks(), saw = autos(), today = E.todayISO(), by = {}, days = []; all.forEach(function(s){ (by[s.iso] = by[s.iso] || []).push(s); });
+      if(!att.iso){ var past = Object.keys(by).filter(function(d){ return d <= today; }); att.iso = past[past.length - 1] || all[0].iso; att.month = att.iso.slice(0, 7); }
+      for(var d = att.month + '-01'; d.slice(0, 7) === att.month; d = E.addDaysISO(d, 1)) days.push((by[d] || []).map(function(s){ return m[s.key] || '-'; }).join(''));
+      var l = attendance(all, m, today, E.nowMinutes()), colour = {}; all.forEach(function(s){ colour[s.code] = colour[s.code] || hex((E.studentDay(me, s.iso).items.filter(function(i){ return i.sMin === s.s; })[0] || {}).color || '#8a90a8'); });
+      return { month: att.month, first: D.calendar.classesStart.slice(0, 7), last: D.calendar.classesEnd.slice(0, 7), days: days, iso: att.iso, today: today, long: longDay(att.iso), undo: !!undo, unmarked: l.reduce(function(n, c){ return n + c.unmarked; }, 0) - all.filter(function(s){ return !m[s.key] && (saw[s.key] || {}).v === 'n'; }).length,
+        day: (by[att.iso] || []).map(function(s){ return { k: s.key, title: s.title, s: s.s, where: place(s.venue), v: m[s.key] || '', by: autoSays(saw[s.key], m[s.key]), c: colour[s.code] }; }),
+        courses: l.map(function(c){ var ok = c.canMiss >= 0; return { name: E.courseName(c.code) || c.code, c: colour[c.code], a: c.a, m: c.m, un: c.unmarked, ahead: c.ahead, total: c.total, ok: ok, say: !c.ahead ? (ok ? (c.unmarked ? 'Fine if you attended the rest' : 'Above 75%') : 'Below 75%') : ok ? (c.canMiss ? 'Can miss ' + Math.min(c.canMiss, c.ahead + c.unmarked) + ' more' : 'Can\'t miss any more') : '75% is out of reach' }; }) };
+    },
+    squads: function(){
+      var all = S.loadGroups(), g = squad(), o = { list: all.map(function(x){ return { id: x.id, name: x.name, n: x.members.length }; }), cur: g ? g.id : '', iso: view.iso, t: nowT(), text: '', members: [], notes: [], free: [], day: [] }; if(!g) return o;
+      var names = S.groupShortNames(g.members), skip = !TT || needsLive(view.iso), tl = skip ? null : S.groupTimeline(g.members, view.iso), who = function(l){ return l.length === g.members.length && l.length > 1 ? 'Everyone' : l.map(function(e){ return names[e]; }).join(', '); };
+      o.text = !TT ? NO_TT + ' The squad\'s day shows here once it is.' : skip ? wait_() : ''; o.members = g.members.map(function(e){ return { e: e, name: names[e], busy: [] }; });
+      if(tl){ o.notes = tl.notes; o.free = tl.together; tl.timeline.forEach(function(x){ x.rows.forEach(function(r){ r.who.forEach(function(e){ o.members[g.members.indexOf(e)].busy.push({ s: x.sMin, e: r.eMin, c: hex(r.color || '#8a90a8'), title: r.title, where: place(r.venue) }); }); }); });
+        o.day = tl.timeline.map(function(x){ return { s: x.sMin, rows: x.rows.map(function(r){ return { title: r.title, who: who(r.who), where: place(r.venue), e: r.eMin, c: hex(r.color || '#8a90a8') }; }), free: x.free.length && x.free.length < g.members.length ? who(x.free) : '' }; }).concat(tl.untimed.map(function(r){ return { s: -1, rows: [{ title: r.title, who: who(r.who), where: r.t || place(r.venue), e: -1, c: '#8a90a8' }], free: '' }; })); }
+      return o;
+    },
+    map: function(){
+      if(!map3) return { all: [], from: '', to: '', far: '', say: '' }; if(!walk.a) walk.a = hostel() || '';
+      var m = walkFar(), a = walkEnd(walk.a), b = walkEnd(walk.b);
+      return { all: Object.keys(places).map(function(k){ return { id: k, name: places[k][0], also: places[k][6] || '', kind: SORT[k] || 'Around campus' }; }).sort(function(x, y){ return x.name < y.name ? -1 : 1; }), from: a ? a[0] : '', to: b ? b[0] : '', a: walk.a, b: walk.b,
+        far: !a || !b ? '' : walk.a === walk.b ? 'You\'re starting there' : m == null ? 'I can\'t find a path between those two' : farWords(m), ok: m != null, here: !!here, say: hereSay };
+    },
+    settings: function(){
+      var x = S.settings;
+      return { look: load(LOOK, 'sun'), full: me ? nameOf(me) : '', alias: me ? S.currentNameAliases[me.entry] || '' : '', first: me ? S.titleCaseFirstName(me.name) : '', hostel: hostel() ? places[hostel()][6] : '', mess: map3 ? mess() : '', messes: map3 ? MESSES.map(function(m){ return { id: m, name: places[m][6].replace(' Mess', '') }; }) : [], gfx: map3 ? load(GFX, 'auto') : '', gfxNote: gfxNote(),
+        elective: me && me.pickedElective ? me.hsElective : '', electives: me && me.pickedElective ? D.electives.map(function(e){ return e.code; }) : [], meals: !!me && S.messItemsOn(), arrive: x.arrive, prep: x.prep, buffer: x.buffer, sleep: x.sleepTarget, winddown: x.winddown, about: ABOUT };
+    }
+  };
+  /* ---- a group of students, picked for Spectate and Find a time together ---- */
+  var ops = [], was = [], kept = {}, len = { dur: 60, days: 14, all: false };
+  function once(id, key, make){ key = E.overlayVersion() + '|' + key; if(!kept[id] || kept[id].key !== key) kept[id] = { key: key, v: make() }; return kept[id].v; }   // worked out again only when what it is about changes
+  function chosen(){ return once('sel', JSON.stringify(ops), function(){ return E.evalSelection(ops, null); }); }
+  function distinct(l){ var had = {}; return l.filter(function(u){ var k = u.idxs.join(); return u.idxs.length && !had[k] && (had[k] = 1); }).map(function(u){ return { id: u.id, name: u.label, n: u.idxs.length }; }); }
+  function whoIs(){
+    return once('who', JSON.stringify(ops), function(){
+      var x = chosen(), m = E.maskOf(x), on = [], part = [];
+      if(x.length) E.UNITS.forEach(function(u){ var n = 0; u.idxs.forEach(function(i){ if(m[i]) n++; }); if(n && n === u.idxs.length) on.push(u.id); else if(n) part.push(u.id); });
+      return { n: x.length, name: x.length ? E.describe(x, null).join(' + ') : '', on: on, part: part, undo: was.length > 0, more: x.length ? distinct(E.supersetsOf(x, null)).slice(0, 5) : [], less: x.length ? distinct(E.subsetsOf(x, null)).slice(0, 14) : [] };
+    });
+  }
+  function sets(){
+    var by = function(l){ return E.UNITS.filter(function(u){ return u.level === l; }); }, fam = {}, put = function(t, h, l){ return { title: t, hint: h, all: l.filter(function(u){ return u.idxs.length; }).map(function(u){ return { id: u.id, name: u.label, sub: u.level === 'branch' || u.level === 'atom' ? '' : u.sub || '', n: u.idxs.length }; }) }; };
+    E.KINDS.forEach(function(k){ (fam[k.family] = fam[k.family] || []).push(k); });
+    return [put('', '', [E.UNIT_BY_ID.all]), put('Divisions', '', by('division')), put('Groups', 'Some are shared by two branches', by('group')), put('Branches', '', by('branch')), put('One branch of a shared group', '', by('bgroup'))].concat(Object.keys(fam).map(function(f){ return put(f, '', fam[f]); }), [put('Smallest blocks', 'As finely as the timetable splits students', E.ATOMS)]).filter(function(x){ return x.all.length; });
+  }
+  function names(l){ var s = l.join(' + '); return s === 'everyone selected' ? 'Everyone' : s; }
+  function line(r, many){ var i = r.item; return { title: i.title, code: i.code && i.code !== i.title && String(i.title).indexOf(i.code) !== 0 ? i.code : '', who: many ? names(r.label) : '', where: i.sMin == null && i.rawTime ? i.rawTime : place(i.venue), e: i.eMin == null ? -1 : i.eMin, c: hex(i.color || '#8a90a8'), moved: i.venueMovedFrom || '', live: i.source === 'overlay', seats: r.seats && r.who.length > 1 ? r.seats.length : 0, room: i.venue ? E.venueNameFor(i.venue) : '' }; }
+  function cohort(){ return once('day', view.iso + JSON.stringify(ops), function(){ return E.cohortDay(chosen(), view.iso); }); }
+  PANES.spectate = function(){
+    if(!TT) return { text: NO_TT + ' ' + WAITS.day }; var x = chosen(), o = { text: '', who: whoIs() }; if(!x.length) return o; if(needsLive(view.iso)) return o.text = wait_(), o;
+    return Object.assign(o, once('spectate', view.iso + JSON.stringify(ops), function(){
+      var d = cohort(), c = E.contactsFor(x), many = x.length > 1, of = function(b){ return E.bshort(b.branch) + (b.group ? '/' + b.group : ''); };
+      return { notes: d.notes, free: d.together, contacts: [c.brs.length && c.brs.length <= 8 ? 'Branch reps: ' + c.brs.map(function(b){ return b.reps.map(function(r){ return r.name; }).join(', ') + ' (' + of(b) + ')'; }).join(', ') : '', c.verifiers.length && c.verifiers.length <= 6 ? 'Timetable checked by ' + c.verifiers.map(function(v){ return v.name + ' (' + of(v) + ')'; }).join(', ') : ''].filter(Boolean),
+        day: d.timeline.map(function(s){ return { s: s.sMin, rows: s.rows.map(function(r){ return line(r, many); }), free: s.free.length && s.free.length < x.length ? names(s.freeLabel) + ' (' + s.free.length + ')' : '' }; }).concat(d.untimed.length ? [{ s: -1, rows: d.untimed.map(function(r){ return line(r, many); }), free: '' }] : []) };
+    }));
+  };
+  function from(){ return D.debug ? view.iso : E.todayISO(); }
+  function busyIn(l, iso, a, b){ return l.reduce(function(n, s){ return n + (E.overlaps(E.busyIntervals(s, iso), a, b) ? 1 : 0); }, 0); }
+  PANES.findtime = function(){
+    if(!TT) return { text: NO_TT + ' ' + WAITS.time }; var x = chosen(), o = { text: '', who: whoIs(), dur: len.dur, days: len.days, all: len.all }; if(!x.length) return o; if(needsLive(from())) return o.text = wait_(), o;
+    var now = D.debug ? 0 : Math.ceil(E.nowMinutes() / 15) * 15;
+    return Object.assign(o, once('time', from() + now + JSON.stringify([ops, len]), function(){
+      var l = x.map(function(i){ return E.ROSTER[i]; }), days = [], meal = function(iso, a, b){ return E.mealWindows(iso).some(function(w){ return Math.max(w.s, a) < Math.min(w.e, b); }); }; for(var i = 0; i < len.days; i++) days.push(E.addDaysISO(from(), i));
+      var r = E.findSlots(l, days, len.dur, 480, 1260, 15).filter(function(s){ return s.iso !== from() || s.ws >= now; }); r.forEach(function(s){ s.meal = meal(s.iso, s.ws, s.we) ? 1 : 0; });
+      r.sort(function(a, b){ return (b.pct - a.pct) || (a.meal - b.meal) || (a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : a.ws - b.ws); }); if(len.all) r = r.filter(function(s){ return s.free === s.total; });
+      return { h0: E.HOUR_START, strip: days.map(function(iso){ var v = [], m = []; for(var h = E.HOUR_START; h < E.HOUR_END; h++){ v.push(Math.round(busyIn(l, iso, h * 60, h * 60 + 60) / l.length * 100)); m.push(E.mealTagForHour(iso, h) ? 1 : 0); } return { iso: iso, day: shortDay(iso), v: v, m: m }; }),
+        slots: E.diversifySlots(r, 10, 2).map(function(s){ return { iso: s.iso, day: longDay(s.iso), s: s.ws, e: s.we, free: s.free, of: s.total }; }),
+        best: days.filter(function(iso){ return !l.some(function(s){ return E.busyIntervals(s, iso).length; }); }).map(function(iso){ var c = D.calendar; return { day: longDay(iso), why: (c.holidays && c.holidays[iso]) || (c.noClassDays && c.noClassDays[iso]) || 'Nothing scheduled' }; }) };
+    }));
+  };
+  PANES.rooms = function(){
+    if(!TT) return { text: NO_TT + ' ' + WAITS.rooms }; var today = E.todayISO();
+    return { text: '', wait: needsLive(view.iso) ? wait_() : '', q: openArg, halls: !S.selfStudyIsActive() ? null : { till: shortDay(D.selfStudy.validTo), all: D.selfStudy.rooms.map(function(r){ var st = S.roomStatusNow(r); return { name: r.name, open: st.open, say: (st.open ? 'Open' : 'Closed') + (st.changeAt ? (st.open ? ' till ' : ', opens ') + st.changeAt : ''), week: [0, 1, 2, 3, 4, 5, 6].map(function(k){ var d = E.addDaysISO(today, k); return { day: k ? shortDay(d) : 'Today', say: S.formatDaySegments(S.dayWindowSegments(r, d)) }; }) }; }) },
+      all: once('rooms', view.iso, function(){ return E.ALL_VENUES.map(function(v){ var at = placeOf(v.name); return { k: v.key, name: v.name, sub: [hallName(v.name) && 'Also called ' + hallName(v.name), v.desc || place(v.name).slice(v.name.length).replace(/[()]/g, '').trim()].filter(Boolean).join(', '), at: at && places[at] ? at : '', b: blocks(v.key, view.iso) }; }).sort(function(a, b){ return a.name.localeCompare(b.name, 'en', { numeric: true }); }); }) };
+  };
+  function blocks(k, iso){ return E.venueBlocks(k, iso).map(function(b){ return { s: b.s, e: b.e, l: b.bookings.map(function(x){ return { s: x.s, e: x.e, code: x.code, title: x.title !== x.code ? x.title : '', who: x.who, moved: x.movedFrom || '' }; }) }; }); }
+  function inDays(iso){ var d = daysTo(iso); return d === 0 ? 'today' : d === 1 ? 'tomorrow' : shortDay(iso); }
+  function nextOf(c){ var x = E.nextCourseSession(c.code, E.todayISO(), E.nowMinutes(), 14), s = x && x.session; return { on: !!x && x.ongoing, say: !x ? 'Nothing in the next two weeks' + (c.floated ? '' : ', not running this semester') : (x.ongoing ? 'On now till ' + T(s.e) : 'Next ' + inDays(x.iso) + ' at ' + T(s.s)) + (s.venue ? ', ' + place(s.venue) : ''), key: !x ? 1e9 : x.ongoing ? -1 : daysTo(x.iso) * 1440 + s.s }; }
+  function by(c){ return (c.instructor || '').split(' | ').map(function(n){ return n === n.toUpperCase() ? E.titleCase(n) : n; }).join(', '); }
+  PANES.courses = function(){
+    if(!TT) return { text: NO_TT + ' ' + WAITS.courses }; var at = E.COURSE_BY_CODE[openArg.toUpperCase()], when = E.todayISO() + Math.floor(E.nowMinutes() / 10), tag = function(c){ return c.fresher && c.other ? '2026 and others' : c.fresher ? '2026 batch' : 'Other batches'; }, c_ = function(c){ return hex(E.subjectColor(c.code)); };
+    if(!at) return { text: '', at: '', all: once('courses', when, function(){ return E.COURSES.map(function(c){ var n = nextOf(c); return { code: c.code, title: c.title || '', by: by(c), tag: tag(c), fresh: c.fresher, on: n.on, say: n.say, key: n.key, c: c_(c) }; }).sort(function(a, b){ return a.key - b.key || (a.code < b.code ? -1 : 1); }); }) };
+    return once('course', at.code + when, function(){
+      var n = nextOf(at), days = []; for(var i = 0; i < 7; i++){ var iso = E.addDaysISO(E.todayISO(), i), l = E.courseSessions(at.code, iso); if(l.length) days.push({ day: i ? longDay(iso) : 'Today', iso: iso, l: l.map(function(s){ return { s: s.s, e: s.e == null ? s.s + 50 : s.e, title: s.title && s.title !== at.title ? s.title : '', where: s.venue ? place(s.venue) : '', room: s.venue ? E.venueNameFor(s.venue.split(',')[0]) : '', who: s.label || '', tag: s.source === 'override' ? 'One-off' : s.source === 'overlay' ? 'Live change' : '', moved: s.movedFrom || '', note: s.note || '' }; }) }); }
+      return { text: '', at: at.code, title: at.title || '', by: by(at), n: at.students || 0, tag: tag(at), c: c_(at), on: n.on, say: n.say, takers: at.fresher ? E.courseTakers(at.code).length : 0, days: days, week: E.courseWeekPattern(at.code).map(function(p){ return { day: p.wd.slice(0, 3), s: p.s, kind: p.kind, where: p.venues.slice(0, 3).join(', ') + (p.venues.length > 3 ? ' and ' + (p.venues.length - 3) + ' more' : '') }; }) };
+    });
+  };
+  PANES.person = function(){
+    var e = openArg.toUpperCase(), s = D.roster[e], o = { e: e, name: '', say: '', facts: [], squads: [], people: [], see: '' }, one = function(x){ return { e: x, name: D.roster[x] ? nameOf(D.roster[x]) : x }; }, fact = function(k, v, l){ if(v || (l && l.length)) o.facts.push({ k: k, v: v || '', l: l || [] }); };
+    if(!s){
+      var of = Object.keys(D.roster).map(function(k){ return D.roster[k]; }).filter(function(x){ return x.mentorEntry === e; }); if(!of.length){ o.say = 'No one here has that entry number.'; return o; }
+      o.name = E.titleCase(of[0].mentor); o.say = 'Mentor of ' + of.length + (of.length === 1 ? ' student' : ' students') + ' in the 2026 batch'; fact('Entry number', e); fact('Branch', S.branchNameFromEntry(e)); o.people = of.map(function(x){ return one(x.entry); }); return o;
+    }
+    var roles = S.personRolesFor(e), did_ = S.contributionSummaryFor(e), v = S.verifierForStudent(s), br = S.brsForStudent(s), t = nowT(), head = S.personCardHeading(roles).replace(/^\W+/, ''), on = !TT || needsLive(view.iso) ? null : E.studentDay(s, view.iso).items.filter(function(i){ return i.sMin != null && t >= i.sMin && t < i.eMin; })[0];
+    o.name = nameOf(s); o.say = [head === 'Student' ? '' : head, did_].filter(Boolean).map(function(x){ return x + '.'; }).join(' '); o.see = s === me ? 'your' : 'their';
+    if(TT && !needsLive(view.iso)) fact(isLive() ? 'Right now' : shortDay(view.iso) + ', ' + T(t), on ? on.title + (on.venue ? ', ' + place(on.venue) : '') + ' until ' + T(on.eMin) : 'Free');
+    fact('Entry number', s.entry); fact('Branch', D.branchNames[s.branch] || s.branch); fact('Group', [s.academicGroup, s.division].filter(Boolean).join(', ')); fact(br.length > 1 ? 'Branch reps' : 'Branch rep', '', br.map(function(b){ return one(b.entry); }));
+    if(s.mentorEntry) fact('Mentor', '', [{ e: s.mentorEntry, name: E.titleCase(s.mentor) }]); if(v) fact('Timetable checked by', '', [one(v)]);
+    o.squads = S.loadGroups().map(function(q){ return { id: q.id, name: q.name, on: q.members.indexOf(e) >= 0 }; }); return o;
+  };
+  PANES.team = function(){ return { people: TEAM.people.map(function(p){ return { name: p.name, did: p.did, links: (p.github ? [{ name: 'GitHub', url: 'https://github.com/' + p.github }] : []).concat(p.link ? [{ name: p.link.label, url: new URL(p.link.href, location.origin).href }] : []) }; }), data: TEAM.data.map(function(p){ return { name: p[0], branch: p[1] }; }) }; };
+  PANES.resources = function(){
+    var r = NATIVE.res, n = {}, codes = courseList().map(function(c){ return c.code; }), c_ = function(c){ return c ? hex(E.subjectColor(c)) : '#c9d0e4'; }; if(!r.list) return { text: r.fail ? 'Couldn\'t load the links. Check your connection and open this again.' : 'Loading the shared links\u2026', at: openArg };
+    r.list.forEach(function(x){ var c = x.course || ''; n[c] = (n[c] || 0) + 1; if(c && codes.indexOf(c) < 0) codes.push(c); }); codes.sort(function(a, b){ return !n[a] - !n[b] || (a < b ? -1 : 1); }); codes.push('');
+    return { text: '', at: openArg, all: r.list.map(function(x){ var k = kindOf(x.url); return { title: x.title, url: x.url, note: x.note || '', course: x.course || '', cname: x.course ? courseTitle(x.course) : '', by: x.createdByName || '', when: x.createdAt && x.createdAt.toDate ? x.createdAt.toDate().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '', kind: k[0], c: k[1] }; }),
+      shelf: codes.map(function(c){ return { id: c || 'general', code: c, name: c || 'General', title: c ? courseTitle(c) : 'Everything else', n: n[c] || 0, c: c_(c) }; }) };
+  };
+  function leaf(d){ return { iso: d.from, till: d.to || '', text: d.text, exam: !!d.exam, in: daysTo(d.from) }; }
+  // Presses one of the page's own buttons, so what it does is written once.
+  function tap(a, key){ var w = document.createElement('div'), b = document.createElement('button'); if(key) w.setAttribute('data-key', key); Object.keys(a).forEach(function(k){ b.setAttribute('data-' + k, a[k]); }); w.appendChild(b); $('appBody').appendChild(w); b.click(); w.remove(); push(); }
+  function change(id, v, rhythm, min, max){ appChange({ id: id, value: v, min: min, max: max, blur: function(){}, getAttribute: function(){ return rhythm || null; }, hasAttribute: function(){ return false; } }); push(); }
+  function asking(){
+    var b = $('hostels'); if(!b.open || !can('ask')) return null; var m = !!b.querySelector('[data-mess]'), at = m ? 'mess' : 'hostel';
+    return { kind: at, title: b.querySelector('h1').textContent, text: b.querySelector('p').textContent, skip: b.querySelector('.link').textContent, all: Array.prototype.map.call(b.querySelectorAll('.hostels button'), function(x){ var id = x.getAttribute('data-' + at), c = x.querySelector('canvas'), k = 'ask:' + id; if(c && !(k in seen)){ seen[k] = ''; A.picture(k, c.toDataURL('image/png')); } return { id: id, name: x.textContent.trim(), pic: k }; }) };
+  }
+  var WHERE = {"lhc":{"name":"Lecture Hall Complex","at":[30.96767,76.47165,30.96786,76.47168,30.96789,76.47171,30.968,76.4719,30.968,76.47194,30.96786,76.47216,30.96767,76.47239,30.96761,76.47239,30.96759,76.47235,30.96753,76.47226,30.96748,76.47213,30.96745,76.47187,30.96745,76.47184,30.96759,76.47168,30.96764,76.47165]},"aud":{"name":"Auditorium","at":[30.96786,76.47297,30.968,76.47309,30.968,76.47338,30.96786,76.47351,30.96767,76.47351,30.96723,76.47348,30.96706,76.47345,30.96706,76.473,30.96745,76.47297]},"cse":{"name":"CS Block","at":[30.96905,76.47541,30.96905,76.47602,30.96866,76.47606,30.96861,76.47606,30.96858,76.47599,30.96858,76.47596,30.96866,76.47541]},"ee":{"name":"Electrical Block","at":[30.96839,76.47429,30.9688,76.47432,30.96883,76.47438,30.96883,76.47509,30.96872,76.47509,30.96839,76.47503,30.9683,76.47441,30.9683,76.47429]},"me":{"name":"Mechanical Block","at":[30.96877,76.47126,30.96877,76.472,30.96833,76.47206,30.96828,76.47206,30.96828,76.4719,30.96833,76.47136,30.96839,76.47132,30.96866,76.47126]},"chem":{"name":"Chemistry Block","at":[30.96861,76.4702,30.96897,76.47023,30.96899,76.47026,30.96899,76.47103,30.96894,76.47103,30.96855,76.47091,30.96847,76.47033,30.96847,76.4702]},"sab":{"name":"Super Academic Block","at":[30.96775,76.47377,30.96781,76.47383,30.96797,76.47493,30.96797,76.47512,30.96795,76.47515,30.96775,76.47532,30.96748,76.47532,30.96681,76.47519,30.96679,76.47496,30.96679,76.474,30.9669,76.47387,30.9672,76.4738,30.96759,76.47377]},"senate":{"name":"Senate Hall","at":[30.96872,76.47235,30.96872,76.47297,30.96853,76.47297,30.96853,76.47235]},"tink":{"name":"Tinkering Lab","at":[30.96775,76.47377,30.96781,76.47383,30.96797,76.47493,30.96797,76.47512,30.96795,76.47515,30.96775,76.47532,30.96748,76.47532,30.96681,76.47519,30.96679,76.47496,30.96679,76.474,30.9669,76.47387,30.9672,76.4738,30.96759,76.47377]}};   // outlines of the buildings classes are held in (build/where.py)
+  // The classes of the next two weeks, for the app's reminders. Said again whenever they change, and never before the live changes are known.
+  var told = '', placed = false;   // placed: the app has said which part of the screen is free, so the camera can start in its place
+  function plan(){
+    if(!A.plan) return; var from = E.todayISO(), k = [from, me ? me.entry : '', me && me.hsElective, E.overlayVersion(), live].join(); if(k === told) return;
+    if(me && TT && live !== 'ok' && live !== 'saved') return; told = k; var all = [];
+    if(me && TT) for(var i = 0; i < 14; i++){ var iso = E.addDaysISO(from, i), at = Date.parse(iso + 'T00:00:00+05:30'); timed(iso).forEach(function(c){ var r = row(c, 0, false), o = { s: at + r.s * 6e4, e: at + r.e * 6e4, title: r.title, where: r.where }, p = placeOf(c.venue); if(WHERE[p] && counts(c) && iso >= D.calendar.classesStart && iso <= D.calendar.classesEnd){ o.k = sessionKey(iso, c); o.p = p; } all.push(o); }); }
+    A.plan(JSON.stringify({ at: live === 'saved' ? savedAt : Date.now(), known: !!TT, me: me ? me.entry : '', all: all, where: WHERE }));
+  }
+  // Classes the phone settled by itself. A mark you made is never changed, and one you change stays changed: each is taken once.
+  function take(){
+    if(!A.seen || !me || !TT || live !== 'ok' && live !== 'saved') return; var l = JSON.parse(A.seen()).filter(function(x){ return x.me === me.entry; }); if(!l.length) return;
+    var m = marks(), all = load(AUTO_KEY, {}), a = all[me.entry] || (all[me.entry] = {}); l.forEach(function(x){ a[x.k] = { v: x.v, n: x.n, own: x.own, place: x.place }; if(x.v === 'a' && !m[x.k]) m[x.k] = 'a'; });
+    store(AUTO_KEY, all); saveMarks(m); undo = null; A.took(JSON.stringify(l.map(function(x){ return x.k; })));
+  }
+  // Once the home page has settled, one picture of it: the app opens on that next time, while the campus is being built.
+  function cover(){ if(!A.cover) return; if(!map3 || openId || GAME.on() || indoors || $('hostels').open || !isLive() || document.hidden || map3.running()) return void setTimeout(cover, 4000); var p = map3.still(); if(p) A.cover(!!lit.up, p); }
+  setTimeout(cover, 7000);
+  function push(){ if(!started || wait) return; wait = setTimeout(function(){ wait = 0; root.classList.toggle('own-screen', !!openId && own(openId)); var s, o; try { if(!PHONE.planning) take(); plan(); o = state(); s = JSON.stringify(o); } catch(e){ return console.warn('app state', e); } if(s !== last){ last = s; A.state(s); if(openId === 'timetable' && o.items.some(function(i){ return i.st !== 'past' && i.pic && !(i.pic in seen); })) renderApp(); shoot(); } }, 30); }
+  addEventListener('DOMContentLoaded', function(){ ['game', 'hostels', 'calPop', 'roomBtn', 'wx'].forEach(function(id){ new MutationObserver(push).observe($(id), { attributes: true, attributeFilter: ['hidden', 'open'], childList: true }); }); });
+  window.PHONE = {
+    open: function(id){ location.hash = id; }, home: function(){ location.hash = ''; },
+    back: function(){ if(GAME.on()) GAME.back(); else if($('calPop').open) $('calPop').close(); else if($('hostels').open) $('hostels').dispatchEvent(new Event('cancel', { cancelable: true })); else if(openId) location.hash = trail[trail.length - 1] || ''; else if(indoors) $('roomBtn').click(); },
+    day: function(iso){ toDay(iso); }, now: function(){ view = { iso: E.todayISO(), t: null }; renderAll(); }, time: slideTo, timed: letGo,
+    act: function(i){ var b = buttons()[i]; if(b) b.click(); }, note: function(k, v){ saveNote('c', k, v); renderAll(); }, login: function(v){ return login(v); }, sky: function(){ $('wx').click(); },
+    hold: function(on){ if(map3) map3.freeze(on); },
+    tap: tap, pane: function(id){ var d = PANES[id] && own(id) ? PANES[id]() : null; return d; },
+    set: function(k, v){
+      if(k === 'look') tap({ look: v }); else if(k === 'alias'){ S.setNameAlias(v); hello(); push(); } else if(k === 'mess') change('myMess', v); else if(k === 'elective') change('myElective', v);
+      else if(k === 'gfx'){ change('gfx', v); setTimeout(push, 1500); setTimeout(push, 4000); } else if(k === 'arrive') change('', v, k); else change('', String(v), k, 0, 1e3);
+    },
+    find: function(q){ var g = squad(); return q.trim() && g ? S.searchRoster(q).filter(function(s){ return g.members.indexOf(s.entry) < 0; }).slice(0, 6).map(function(s){ return { e: s.entry, name: nameOf(s) }; }) : []; },
+    squad: function(n){ n = n.trim(); if(!n) return; var g = S.loadGroups(); sq.id = 'g' + Date.now().toString(36); sq.make = false; g.push({ id: sq.id, name: n.slice(0, 30), members: me ? [me.entry] : [] }); S.saveGroups(g); renderAll(); },
+    unsquad: function(){ var g = squad(); if(!g) return; S.saveGroups(S.loadGroups().filter(function(x){ return x.id !== g.id; })); sq.id = null; renderAll(); },
+    sets: sets, seek: foundList,
+    who: function(op, id){ if(op === 'undo') ops = was.pop() || []; else { was.push(ops.slice()); if(op === 'clear') ops = []; else if(op === 'set') ops = [{ op: 'add', id: id }]; else ops.push({ op: op, id: id }); } push(); return true; },
+    span: function(k, v){ len[k] = v; push(); },
+    hour: function(iso, h){ var l = chosen().map(function(i){ return E.ROSTER[i]; }), a = h * 60, r = E.ALL_VENUES.filter(function(v){ var st = E.venueStatus(v.key, iso, a); return st.free && (st.until == null || st.until >= a + 60); }); return { day: longDay(iso), free: l.length - busyIn(l, iso, a, a + 60), of: l.length, meal: E.mealTagForHour(iso, h) || '', n: r.length, rooms: r.slice(0, 8).map(function(v){ return v.name; }) }; },
+    seats: function(s, i){ var x = s < 0 ? cohort().untimed : (cohort().timeline.filter(function(y){ return y.sMin === s; })[0] || { rows: [] }).rows, r = x[i]; return r && r.seats ? r.seats.map(function(z){ var p = E.ROSTER[z.i]; return { name: E.titleCase(p.name), e: p.entry, room: z.room || '', seat: z.seat || '' }; }).sort(function(a, b){ return a.e < b.e ? -1 : 1; }) : []; },
+    week: function(k){ return [1, 2, 3, 4, 5, 6].map(function(i){ var iso = E.addDaysISO(view.iso, i); return { day: shortDay(iso), b: E.venueBlocks(k, iso).map(function(b){ return { s: b.s, e: b.e }; }) }; }); },
+    busiest: function(){ var l = []; for(var i = 0; i < 7; i++) l.push(E.addDaysISO(view.iso, i)); return E.venueLoadLeaderboard(l).slice(0, 10).map(function(b){ return { name: b.venue.name, m: b.minutes }; }); },
+    rooms: function(name, iso, t){ view = { iso: iso, t: t }; location.hash = 'rooms' + (name ? '/' + encodeURIComponent(name) : ''); route(); moveTime(); push(); },
+    takers: function(code){ var l = E.courseTakers(code), id = 'course:' + code, n = E.nextCourseSession(code, E.todayISO(), 0, 14); E.UNIT_BY_ID[id] = { id: id, idxs: l, mask: E.maskOf(l), size: l.length, label: code + ' students' }; was.push(ops); ops = [{ op: 'add', id: id }]; if(n) toDay(n.iso); location.hash = 'spectate'; },
+    show: function(id){ if(!places[id]) return; location.hash = 'map'; route(); window.PHONE.place(id); },
+    place: function(id){ var p = places[id]; if(!p){ walk.b = ''; if(map3) map3.glow(null); return push(); } if(map3) map3.glow(id); walk.b = id; lookAt(id, 1000, { d: 150 }); showSign(p[0], p[1], map3.roof(p[1], p[2]) + 1, p[2]); push(); },
+    from: function(id){ walk.a = id; push(); },
+    only: function(kind){ nameOnly = kind ? function(k){ return SORT[k] === kind || k === walk.b; } : null; if(map3 && kind) lookAt(null, 800, WHOLE); else if(map3) map3.redraw(); },
+    pick: function(id){ if($('hostels').querySelector('[data-mess]')) pickMess(id); else pickHostel(id); push(); },
+    game: function(){ GAME.start(); }, names: function(){ $('namesBtn').click(); }, room: function(){ $('roomBtn').click(); },
+    free: function(t, b){ var first = !placed; placed = true; gap = { t: t, b: b }; if(started && map3 && (!openId || openId === 'map')) reframe(first ? 0 : 400); }, again: function(){ last = ''; push(); }
+  };
+  return { on: true, planning: /[?&]plan\b/.test(location.search), own: own, push: push, picture: function(k, url){ A.picture(k, url); }, free: function(){ var w = innerWidth, h = innerHeight, t = gap.t, b = Math.max(t + 60, gap.b); return { x: 0, y: 1 - (t + b) / h, w: w, h: b - t }; } };
+})();
+
+document.addEventListener('DOMContentLoaded', init);
+})();

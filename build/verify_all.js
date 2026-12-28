@@ -172,6 +172,12 @@ function assert(cond, msg) {
 // ==================== Scenarios ====================
 // Add new scenarios below as features are added/changed. Keep each one self-contained.
 
+// The home page as one text again: splice.py moves its big parts into public/home/.
+function homePage(){
+  const fs = require('fs'), pub = require('path').join(__dirname, '../public'), part = (u) => () => fs.readFileSync(pub + u, 'utf8');
+  return fs.readFileSync(pub + '/home-draft-1.html', 'utf8').replace(/<script src="(\/home\/\w+\.js)\?v=\w+"><\/script>/g, (m, u) => '<script>\n' + part(u)() + '</script>').replace(/<link rel="stylesheet" href="(\/home\/\w+\.css)\?v=\w+">/g, (m, u) => '<style>\n' + part(u)() + '</style>');
+}
+
 allPass &= runScenario('sanity: boot as a normal AIDE student, greeting shows their name', '2026AIB1001', {}, (win, doc) => {
   const dbg = win.__debug;
   assert(dbg.state.student.entry === '2026AIB1001', 'booted as the right student');
@@ -1801,7 +1807,7 @@ allPass &= (function(){
 allPass &= (function(){
   const name = 'Home draft: same timetable, meals, study blocks and squads as the dashboard, with live changes too';
   try {
-    const page = fs.readFileSync(path.join(BASE, '../public/home-draft-1.html'), 'utf8');
+    const page = homePage();
     const shared = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((t) => t.includes('var SHARED = '));
     const A = makeSandbox(), B = makeSandbox();
     const seed = (sb) => { sb.localStorage.setItem('thirtyatrpr_mess_items', 'on'); };
@@ -1882,7 +1888,7 @@ allPass &= (function(){
 allPass &= (function(){
   const name = 'Home draft: semester 2 data only, with the official dates and nobody\'s personal courses';
   try {
-    const page = fs.readFileSync(path.join(BASE, '../public/home-draft-1.html'), 'utf8'), all = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+    const page = homePage(), all = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
     const sb = makeSandbox(); vm.runInContext(all.find((t) => t.includes('var THIRTY_DATA = ')) + '\n' + fs.readFileSync(path.join(BASE, 'engine.js'), 'utf8') + '\n' + fs.readFileSync(path.join(BASE, 'home.js'), 'utf8').replace("typeof document === 'undefined'", 'true'), sb);
     const D = sb.__home.DATA, E = sb.__home.ENGINE;
     assert(!D.debug && D.sequentialCourses.length === 0 && !/CS229|CS50|2026-(0[7-9]|1[01])-/.test(JSON.stringify(Object.assign({}, D, { meta: 0, mess: 0 }))), 'semester 1 or personal data is left in');
@@ -1917,11 +1923,25 @@ allPass &= (function(){
   } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 800)); return false; }
 })();
 
+// The home page fetches only what changed: a small page, and big parts a phone keeps until their fingerprint changes.
+allPass &= (function(){
+  const name = 'Home page: small on every opening, with parts a phone keeps until they change';
+  try {
+    const fs = require('fs'), path = require('path'), pub = path.join(__dirname, '../public/'), p = fs.readFileSync(pub + 'home-draft-1.html', 'utf8'), fb = JSON.parse(fs.readFileSync(path.join(__dirname, '../firebase.json'), 'utf8')).hosting.headers;
+    assert(require('zlib').gzipSync(p).length < 15000, 'the page is big again: ' + p.length); const l = [...p.matchAll(/(?:src|href)="\/home\/([\w.]+)\?v=(\w+)"/g)].filter((m) => !/json/.test(m[1])); assert(l.length === 7, 'parts: ' + l.length);
+    const keep = new RegExp(fb.find((h) => /look\.css/.test(h.source)).source.replace('/home/@', '^').replace(/\./g, '\\.') + '$');
+    l.forEach((m) => { assert(require('crypto').createHash('sha1').update(fs.readFileSync(pub + 'home/' + m[1])).digest('hex').slice(0, 10) === m[2], m[1] + ' does not match its address'); assert(keep.test(m[1]), m[1] + ' is not kept'); });
+    [...homePage().matchAll(/<script>([\s\S]*?)<\/script>/g)].forEach((m) => new vm.Script(m[1])); assert(!keep.test('sem1.js'), 'sem1.js has no fingerprint, so it must not be kept for good');
+const sw = fs.readFileSync(pub + 'sw.js', 'utf8'); new vm.Script(sw); assert(/if\(stays && !response\.ok\) return response;/.test(sw), 'an error would be kept in a file\'s place');
+    console.log('PASS', name); return true;
+  } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 800)); return false; }
+})();
+
 // Opening the page: one read of the shared document, however many changes there are. (Its saving side: build/test_rules.js.)
 const liveRead = (async function(){
   const name = 'Live changes: an opening asks for one document, and understands it, an empty one and a refusal';
   try {
-    const p = require('fs').readFileSync(require('path').join(__dirname, '../public/home-draft-1.html'), 'utf8'), a = p.indexOf('window.__overlayFast = (function(){'), code = p.slice(a, p.indexOf('\n})();', a) + 6);
+    const p = homePage(), a = p.indexOf('window.__overlayFast = (function(){'), code = p.slice(a, p.indexOf('\n})();', a) + 6);
     const run = async (status, body, search) => { const asked = [], win = { Promise, fetch: (u) => { asked.push(u); return Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(body) }); } }; vm.runInNewContext(code, { window: win, fetch: win.fetch, Promise, atob, location: { search: search || '' }, encodeURIComponent }); return { docs: JSON.parse(JSON.stringify(await win.__overlayFast)), asked }; };
     const s = (x) => ({ stringValue: x }), one = { mapValue: { fields: { hide: { nullValue: null }, show: { mapValue: { fields: { subject: s('MA102'), startMin: { integerValue: '540' }, scope: { mapValue: { fields: { type: s('entries'), entries: { arrayValue: { values: [s('E1'), s('E2')] } } } } } } } }, updatedAt: { timestampValue: '2027-01-05T00:00:00Z' } } } };
     let r = await run(200, { name: 'x/scheduleNow/now', fields: { last: s('9ab'), docs: { mapValue: { fields: { '9ab': one, b: one } } } } });
@@ -1960,7 +1980,7 @@ allPass &= (function(){
       let inside = false, best = 1e9; p.forEach((b, i) => { const a = p[(i + n - 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, -(a[0] * dx + a[1] * dy) / (dx * dx + dy * dy || 1))); if((a[1] > 0) !== (b[1] > 0) && 0 < dx * -a[1] / dy + a[0]) inside = !inside; best = Math.min(best, Math.hypot(a[0] + t * dx, a[1] + t * dy)); }); return inside ? 0 : best; };
     ['lhc', 'aud', 'cse', 'ee', 'me', 'chem', 'sab', 'senate', 'tink'].forEach((k) => { const p = D.places[k]; assert(far(W[k].at, p[1], p[2]) === 0, k + ' is not inside its own outline');
       ['satluj', 'beas', 'chenab', 'brahma', 'raavi', 'chint', 'mess1', 'mess2'].forEach((h) => assert(far(W[k].at, D.places[h][1], D.places[h][2]) > 150, h + ' is too near ' + k)); });
-    const page = fs.readFileSync(path.join(__dirname, '../public/home-draft-1.html'), 'utf8'); assert(!page.includes('/*__WHERE__*/') && page.includes(JSON.stringify(W.lhc.at)), 'the page has no outlines');
+    const page = homePage(); assert(!page.includes('/*__WHERE__*/') && page.includes(JSON.stringify(W.lhc.at)), 'the page has no outlines');
     console.log('PASS', name); return true;
   } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 800)); return false; }
 })();

@@ -369,6 +369,19 @@ if LAUNCH:
                    ('A draft of the new THIRTY@RPR home page: the campus', 'Your classes at IIT Ropar: the campus')]:
         if home_out.count(_a) != 1: raise SystemExit('splice.py: launching, but the page has no single ' + _a)
         home_out = home_out.replace(_a, _b)
+# The page itself is fetched on every opening, so it stays small: its big parts are files of their own, with their fingerprint in the
+# address like the campus, and a phone fetches one again only when it has changed. To read the page whole again: homePage() in verify_all.js.
+_parts = ['look.css', 'data.js', 'engine.js', 'shared.js', 'embed.js', 'world.js', 'app.js']; _left = list(_parts)
+def _own_file(m):
+    if len(m[2]) < 20000: return m[0]
+    if not _left: raise SystemExit('splice.py: the home page has a big part without a file name')
+    f = _left.pop(0); code = m[2].strip('\n') + '\n'
+    if f.endswith('.css') != (m[1] == 'style'): raise SystemExit('splice.py: the parts of the home page moved: ' + f)
+    with open(PUB + '/home/' + f, 'w', encoding='utf-8') as out_: out_.write(code)
+    a = '/home/' + f + '?v=' + __import__('hashlib').sha1(code.encode('utf-8')).hexdigest()[:10]
+    return '<link rel="stylesheet" href="' + a + '">' if f.endswith('.css') else '<script src="' + a + '"></script>'
+home_out = re.sub(r'<(style|script)>(.*?)</\1>', _own_file, home_out, flags=re.S)
+if _left: raise SystemExit('splice.py: the home page has no ' + ', '.join(_left))
 for target in [PUB + '/home-draft-1.html'] + ([PUB + '/index.html'] if LAUNCH else []):   # the draft's address keeps working
     with open(target, 'w', encoding='utf-8') as f:
         f.write(home_out)
