@@ -912,6 +912,7 @@ var API = {
   freeze: function(on){ held = on; if(!on) kick(); },   // the Android app is moving something: keep the last picture until it stops
   rest: function(on){ resting = on; },   // an app covers most of the scene: draw it less often
   glow: function(id){ var g = id ? D.kinds.findIndex(function(k){ return k[0] === id; }) : -1; if(g !== glow){ glow = g; touch(); } },
+  far: function(){ return fly ? fly.b.d : cam.d; },   // how far back the camera is, or will be once it arrives
   // to: {x,z,d,yaw,pitch,follow}, o: where the middle of the free part of the screen is (-1..1)
   look: function(to, o, ms){
     var b = { x: to.x == null ? cam.x : to.x, z: to.z == null ? cam.z : to.z, d: to.d || cam.d, yaw: to.yaw == null ? cam.yaw : to.yaw, pitch: to.pitch == null ? cam.pitch : to.pitch, ox: o.x, oy: o.y, follow: to.follow };

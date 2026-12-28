@@ -136,7 +136,7 @@ function reframe(ms){
   if(GAME.on()) return;
   if(!map3 || (openId && openId !== 'map') || indoors || !(mine || map3.running())) return lookAt(openId ? openPlace() : ownSpot(), ms);
   var f = freeSpace(), k = framed && map3.cam.pitch > .12 ? Math.max(.5, Math.min(2, Math.sqrt(framed.h / f.h))) : 1; framed = f;
-  map3.look({ d: Math.max(22, Math.min(900, map3.cam.d * k)), follow: map3.following() }, f, ms);
+  map3.look({ d: Math.max(22, Math.min(900, map3.far() * k)), follow: map3.following() }, f, ms);
 }
 function lookAt(id, ms, extra){
   if(GAME.on()) return;
@@ -146,7 +146,7 @@ function lookAt(id, ms, extra){
   var p = places[id], f = freeSpace(), wide = !p, to = p ? { x: p[1], z: p[2] } : { x: 421, z: 170 };
   var tall = innerWidth / innerHeight < .8, room = Math.min(f.h / innerHeight / (tall ? .36 : .8), 1.1);
   if(wide && tall){ to.x = 410; to.z = down ? 178 : 208; }   // the buildings, not the fields beyond them, in the middle
-  to.d = (wide ? (tall ? 330 : 310) : tall ? 215 : 185) / Math.max(.75, room); to.yaw = wide ? .3 : facingDoor(p); to.pitch = wide ? (tall ? .5 : .18) : TILT;
+  to.d = (wide ? (tall ? (PHONE.on && f.h < innerHeight * .6 ? 225 : 330) : 310) : tall ? 215 : 185) / Math.max(.75, room); to.yaw = wide ? .3 : facingDoor(p); to.pitch = wide ? (tall ? .5 : .18) : TILT;
   var n = wide ? nazaara() : null; if(n != null){ to.yaw = -n; if(!tall) to.pitch = Math.max(.1, .17 - Math.max(0, (lit.alt > -6 ? lit.alt : lit.moonAlt) - 2) * .012); to.d *= 1.1; }
   if(wide && !tall) f = { x: f.x, y: f.y - .12 };   // room for the sky; a phone's strip is too short for it, so the campus gets the middle
   for(var k in extra) to[k] = extra[k];
@@ -327,7 +327,8 @@ function startMap(){
   got.then(function(d){
     places = d.places; map3 = WORLD; if(PHONE.on) WORLD.lean(); d.kinds.forEach(function(k){ looks[k[0]] = looks[k[0]] || k; });
     if(!WORLD.init($('world'), d, { calm: calm, onframe: onFrame })){ map3 = null; return; }
-    WORLD.graphics(load(GFX, 'auto'), function(){ var n = $('gfxNote'); if(n) n.textContent = gfxNote(); }); starNames(); WORLD.stars(starSet); WORLD.size(innerWidth, innerHeight); moveTime(); $('world').classList.add('in'); goTo(true); showNames(); if(openId) lookAt(openPlace(), 0); setTimeout(firstAsk, 900);
+    WORLD.graphics(load(GFX, 'auto'), function(){ var n = $('gfxNote'); if(n) n.textContent = gfxNote(); }); starNames(); WORLD.stars(starSet); WORLD.size(innerWidth, innerHeight); moveTime(); if(PHONE.on){ $('world').style.transition = 'none'; setTimeout(function(){ $('world').style.transition = ''; }, 900); } $('world').classList.add('in'); goTo(true);   // the app fades its own picture out over it
+     showNames(); if(openId) lookAt(openPlace(), 0); setTimeout(firstAsk, 900);
     setTimeout(function(){ fetch('/home/around.json').then(function(r){ return r.ok ? r.json() : null; }).then(function(l){ if(l) WORLD.land(l); }).catch(function(){}); }, PHONE.on ? 1100 : 0);   // in the app, after the opening has cleared
   }).catch(function(e){ map3 = null; if(e) console.warn(e); });
   // Fingers work as in Google Maps: one moves the map; two pinch, twist to turn it, and slide up or down together to tilt it. A finger that

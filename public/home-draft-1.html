@@ -6654,6 +6654,7 @@ var API = {
   freeze: function(on){ held = on; if(!on) kick(); },   // the Android app is moving something: keep the last picture until it stops
   rest: function(on){ resting = on; },   // an app covers most of the scene: draw it less often
   glow: function(id){ var g = id ? D.kinds.findIndex(function(k){ return k[0] === id; }) : -1; if(g !== glow){ glow = g; touch(); } },
+  far: function(){ return fly ? fly.b.d : cam.d; },   // how far back the camera is, or will be once it arrives
   // to: {x,z,d,yaw,pitch,follow}, o: where the middle of the free part of the screen is (-1..1)
   look: function(to, o, ms){
     var b = { x: to.x == null ? cam.x : to.x, z: to.z == null ? cam.z : to.z, d: to.d || cam.d, yaw: to.yaw == null ? cam.yaw : to.yaw, pitch: to.pitch == null ? cam.pitch : to.pitch, ox: o.x, oy: o.y, follow: to.follow };
@@ -6978,7 +6979,7 @@ function reframe(ms){
   if(GAME.on()) return;
   if(!map3 || (openId && openId !== 'map') || indoors || !(mine || map3.running())) return lookAt(openId ? openPlace() : ownSpot(), ms);
   var f = freeSpace(), k = framed && map3.cam.pitch > .12 ? Math.max(.5, Math.min(2, Math.sqrt(framed.h / f.h))) : 1; framed = f;
-  map3.look({ d: Math.max(22, Math.min(900, map3.cam.d * k)), follow: map3.following() }, f, ms);
+  map3.look({ d: Math.max(22, Math.min(900, map3.far() * k)), follow: map3.following() }, f, ms);
 }
 function lookAt(id, ms, extra){
   if(GAME.on()) return;
@@ -6988,7 +6989,7 @@ function lookAt(id, ms, extra){
   var p = places[id], f = freeSpace(), wide = !p, to = p ? { x: p[1], z: p[2] } : { x: 421, z: 170 };
   var tall = innerWidth / innerHeight < .8, room = Math.min(f.h / innerHeight / (tall ? .36 : .8), 1.1);
   if(wide && tall){ to.x = 410; to.z = down ? 178 : 208; }   // the buildings, not the fields beyond them, in the middle
-  to.d = (wide ? (tall ? 330 : 310) : tall ? 215 : 185) / Math.max(.75, room); to.yaw = wide ? .3 : facingDoor(p); to.pitch = wide ? (tall ? .5 : .18) : TILT;
+  to.d = (wide ? (tall ? (PHONE.on && f.h < innerHeight * .6 ? 225 : 330) : 310) : tall ? 215 : 185) / Math.max(.75, room); to.yaw = wide ? .3 : facingDoor(p); to.pitch = wide ? (tall ? .5 : .18) : TILT;
   var n = wide ? nazaara() : null; if(n != null){ to.yaw = -n; if(!tall) to.pitch = Math.max(.1, .17 - Math.max(0, (lit.alt > -6 ? lit.alt : lit.moonAlt) - 2) * .012); to.d *= 1.1; }
   if(wide && !tall) f = { x: f.x, y: f.y - .12 };   // room for the sky; a phone's strip is too short for it, so the campus gets the middle
   for(var k in extra) to[k] = extra[k];
@@ -7169,7 +7170,8 @@ function startMap(){
   got.then(function(d){
     places = d.places; map3 = WORLD; if(PHONE.on) WORLD.lean(); d.kinds.forEach(function(k){ looks[k[0]] = looks[k[0]] || k; });
     if(!WORLD.init($('world'), d, { calm: calm, onframe: onFrame })){ map3 = null; return; }
-    WORLD.graphics(load(GFX, 'auto'), function(){ var n = $('gfxNote'); if(n) n.textContent = gfxNote(); }); starNames(); WORLD.stars(starSet); WORLD.size(innerWidth, innerHeight); moveTime(); $('world').classList.add('in'); goTo(true); showNames(); if(openId) lookAt(openPlace(), 0); setTimeout(firstAsk, 900);
+    WORLD.graphics(load(GFX, 'auto'), function(){ var n = $('gfxNote'); if(n) n.textContent = gfxNote(); }); starNames(); WORLD.stars(starSet); WORLD.size(innerWidth, innerHeight); moveTime(); if(PHONE.on){ $('world').style.transition = 'none'; setTimeout(function(){ $('world').style.transition = ''; }, 900); } $('world').classList.add('in'); goTo(true);   // the app fades its own picture out over it
+     showNames(); if(openId) lookAt(openPlace(), 0); setTimeout(firstAsk, 900);
     setTimeout(function(){ fetch('/home/around.json?v=f40b044582').then(function(r){ return r.ok ? r.json() : null; }).then(function(l){ if(l) WORLD.land(l); }).catch(function(){}); }, PHONE.on ? 1100 : 0);   // in the app, after the opening has cleared
   }).catch(function(e){ map3 = null; if(e) console.warn(e); });
   // Fingers work as in Google Maps: one moves the map; two pinch, twist to turn it, and slide up or down together to tilt it. A finger that
@@ -8299,7 +8301,7 @@ var PHONE = (function(){
     return { kind: at, title: b.querySelector('h1').textContent, text: b.querySelector('p').textContent, skip: b.querySelector('.link').textContent, all: Array.prototype.map.call(b.querySelectorAll('.hostels button'), function(x){ var id = x.getAttribute('data-' + at), c = x.querySelector('canvas'), k = 'ask:' + id; if(c && !(k in seen)){ seen[k] = ''; A.picture(k, c.toDataURL('image/png')); } return { id: id, name: x.textContent.trim(), pic: k }; }) };
   }
   // The classes of the next two weeks, for the app's reminders. Said again whenever they change, and never before the live changes are known.
-  var told = '';
+  var told = '', placed = false;   // placed: the app has said which part of the screen is free, so the camera can start in its place
   function plan(){
     if(!A.plan) return; var from = E.todayISO(), k = [from, me ? me.entry : '', me && me.hsElective, E.overlayVersion(), live].join(); if(k === told) return;
     if(me && TT && live !== 'ok' && live !== 'saved') return; told = k; var all = [];
@@ -8340,7 +8342,7 @@ var PHONE = (function(){
     only: function(kind){ nameOnly = kind ? function(k){ return SORT[k] === kind || k === walk.b; } : null; if(map3 && kind) lookAt(null, 800, WHOLE); else if(map3) map3.redraw(); },
     pick: function(id){ if($('hostels').querySelector('[data-mess]')) pickMess(id); else pickHostel(id); push(); },
     game: function(){ GAME.start(); }, names: function(){ $('namesBtn').click(); }, room: function(){ $('roomBtn').click(); },
-    free: function(t, b){ gap = { t: t, b: b }; if(started && map3 && (!openId || openId === 'map')) reframe(400); }, again: function(){ last = ''; push(); }
+    free: function(t, b){ var first = !placed; placed = true; gap = { t: t, b: b }; if(started && map3 && (!openId || openId === 'map')) reframe(first ? 0 : 400); }, again: function(){ last = ''; push(); }
   };
   return { on: true, planning: /[?&]plan\b/.test(location.search), own: own, push: push, picture: function(k, url){ A.picture(k, url); }, free: function(){ var w = innerWidth, h = innerHeight, t = gap.t, b = Math.max(t + 60, gap.b); return { x: 0, y: 1 - (t + b) / h, w: w, h: b - t }; } };
 })();

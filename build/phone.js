@@ -165,7 +165,7 @@ var PHONE = (function(){
     return { kind: at, title: b.querySelector('h1').textContent, text: b.querySelector('p').textContent, skip: b.querySelector('.link').textContent, all: Array.prototype.map.call(b.querySelectorAll('.hostels button'), function(x){ var id = x.getAttribute('data-' + at), c = x.querySelector('canvas'), k = 'ask:' + id; if(c && !(k in seen)){ seen[k] = ''; A.picture(k, c.toDataURL('image/png')); } return { id: id, name: x.textContent.trim(), pic: k }; }) };
   }
   // The classes of the next two weeks, for the app's reminders. Said again whenever they change, and never before the live changes are known.
-  var told = '';
+  var told = '', placed = false;   // placed: the app has said which part of the screen is free, so the camera can start in its place
   function plan(){
     if(!A.plan) return; var from = E.todayISO(), k = [from, me ? me.entry : '', me && me.hsElective, E.overlayVersion(), live].join(); if(k === told) return;
     if(me && TT && live !== 'ok' && live !== 'saved') return; told = k; var all = [];
@@ -206,7 +206,7 @@ var PHONE = (function(){
     only: function(kind){ nameOnly = kind ? function(k){ return SORT[k] === kind || k === walk.b; } : null; if(map3 && kind) lookAt(null, 800, WHOLE); else if(map3) map3.redraw(); },
     pick: function(id){ if($('hostels').querySelector('[data-mess]')) pickMess(id); else pickHostel(id); push(); },
     game: function(){ GAME.start(); }, names: function(){ $('namesBtn').click(); }, room: function(){ $('roomBtn').click(); },
-    free: function(t, b){ gap = { t: t, b: b }; if(started && map3 && (!openId || openId === 'map')) reframe(400); }, again: function(){ last = ''; push(); }
+    free: function(t, b){ var first = !placed; placed = true; gap = { t: t, b: b }; if(started && map3 && (!openId || openId === 'map')) reframe(first ? 0 : 400); }, again: function(){ last = ''; push(); }
   };
   return { on: true, planning: /[?&]plan\b/.test(location.search), own: own, push: push, picture: function(k, url){ A.picture(k, url); }, free: function(){ var w = innerWidth, h = innerHeight, t = gap.t, b = Math.max(t + 60, gap.b); return { x: 0, y: 1 - (t + b) / h, w: w, h: b - t }; } };
 })();

@@ -112,7 +112,7 @@ private val NEEDS_ME = listOf("timetable", "attendance", "exams", "squads")
 
 /** A picture of the campus until the living one is drawn. */
 @Composable private fun Cover(act: MainActivity, day: Day) {
-    val a by animateFloatAsState(if (day.ready) 0f else 1f, tween(700), label = "cover"); if (a == 0f) return
+    val a by animateFloatAsState(if (day.ready) 0f else 1f, tween(500, 150), label = "cover"); if (a == 0f) return
     val last = remember(day.sunUp, day.told) { if (!day.told) null else runCatching { android.graphics.BitmapFactory.decodeFile(act.coverFile(day.sunUp).path)?.asImageBitmap() }.getOrNull() }
     if (last != null) Image(last, null, Modifier.fillMaxSize().alpha(a), contentScale = ContentScale.Crop)
     else Image(painterResource(R.drawable.campus), null, Modifier.fillMaxSize().alpha(a), contentScale = ContentScale.Crop, colorFilter = if (day.sunUp) null else androidx.compose.ui.graphics.ColorFilter.tint(Color(0xFF6A68A8), BlendMode.Modulate))
@@ -151,7 +151,7 @@ private val NEEDS_ME = listOf("timetable", "attendance", "exams", "squads")
     val d = LocalDensity.current; val hap = LocalHapticFeedback.current; val go = rememberCoroutineScope(); val drop = remember { Animatable(0f) }; var tall by remember { mutableIntStateOf(0) }; var top by remember { mutableFloatStateOf(0f) }
     val bar = WindowInsets.navigationBars.getBottom(d); val far = (tall - with(d) { 62.dp.toPx() } - bar).coerceAtLeast(0f); var down by remember { mutableStateOf(false) }; var still by remember { mutableIntStateOf(0) }; val screenH = act.resources.displayMetrics
     fun settle(to: Boolean, v: Float = 0f) { if (to != down) hap.performHapticFeedback(HapticFeedbackType.LongPress); down = to; act.hold("card", true); go.launch { drop.animateTo(if (to) far else 0f, spring(.78f, Spring.StiffnessMediumLow), v); act.hold("card", false); still++ } }
-    LaunchedEffect(still, tall, day.ready, top, up) { if (up && day.ready && tall > 0) act.js("free(${(with(d) { WindowInsets_top(act) } / d.density + 56).roundToInt()},${((top + if (down) far else 0f) / d.density).roundToInt()})") }
+    LaunchedEffect(still, tall, day.told, day.ready, top, up) { if (up && day.told && tall > 0) act.js("free(${(with(d) { WindowInsets_top(act) } / d.density + 56).roundToInt()},${((top + if (down) far else 0f) / d.density).roundToInt()})") }
     BackHandler(down && up) { settle(false) }
     val drag = rememberDraggableState { dy -> go.launch { drop.snapTo((drop.value + dy).coerceIn(-40f, far)) } }
     Column(Modifier.fillMaxWidth().onSizeChanged { tall = it.height }.onGloballyPositioned { if (drop.value == 0f) top = it.boundsInRoot().top }.graphicsLayer { translationY = drop.value }
