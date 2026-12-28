@@ -1,0 +1,245 @@
+@file:OptIn(ExperimentalLayoutApi::class)
+
+package com.thirtyatrpr.app
+
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+import androidx.compose.foundation.horizontalScroll
+
+/* ================= mess ================= */
+private val MEAL = mapOf("Breakfast" to Color(0xFFE07A1F), "Lunch" to Color(0xFF2F9A44), "Dinner" to Color(0xFF6A4FD0))
+
+@Composable fun Mess(act: MainActivity, day: Day, link: NestedScrollConnection, box: ColumnScope, calendar: () -> Unit) = with(box) {
+    val p = act.panes["mess"]; val look = LocalLook.current
+    Column(Modifier.weight(1f).nestedScroll(link)) {
+        Column(Modifier.padding(14.dp, 14.dp, 14.dp, 0.dp)) { DayBar(act, day, 1, calendar) }
+        if (p != null) Turning(act, p.d.getString("iso"), p, Modifier.weight(1f)) { q ->
+            val d = q.d
+            Rows(act, Modifier) {
+                if (d.getString("text").isNotEmpty()) item { Plain(d.getString("text"), 13.sp, look.soft, modifier = Modifier.padding(bottom = 12.dp)) }
+                itemsIndexed(d.list("meals")) { i, m -> Drop(i) { Meal(act, day, m) } }
+                if (day.me.isNotEmpty()) item { Spacer(Modifier.height(6.dp)); Setting("Show meals in my timetable", "Fits 30 min to eat and 15 to wind down between your classes") { Flip(d.getBoolean("shown"), "Show meals in my timetable") { act.js("tap({flip:'mess'})") } } }
+            }
+        }
+    }
+}
+
+@Composable private fun Meal(act: MainActivity, day: Day, m: JSONObject) {
+    val look = LocalLook.current; val name = m.getString("name"); val s = m.getInt("s"); val e = m.getInt("e"); val st = m.getString("st"); val c = MEAL[name] ?: Color(0xFFE07A1F); val food = m.words("food")
+    val face = if (st == "past") deepen(lerp(Color(0xFF7D7A96), c, .45f), .72f) else deepen(c, if (look.dark) .6f else .8f)
+    Column(Modifier.fillMaxWidth().padding(bottom = 14.dp).clip(rememberNotch(5.dp)).background(look.well2)) {
+        Box(Modifier.fillMaxWidth().height(IntrinsicSize.Min).background(face)) {
+            Side(act.pictures[m.getString("pic")], .56f, 5.dp)
+            Column(Modifier.fillMaxWidth(.66f).heightIn(min = 104.dp).padding(14.dp, 12.dp, 8.dp, 15.dp)) {
+                Pixel(name, 28.sp, Color.White); Plain(time(s) + " to " + time(e), 14.sp, Color.White, 600)
+                if (st == "on" || st == "next") { Spacer(Modifier.height(8.dp)); Tag(if (st == "on") "Open, ${long(e - day.t)} left" else "In ${long(s - day.t)}", if (st == "on") Gold else Color(0xCC14132E), if (st == "on") Deep else Color.White) }
+            }
+            Box(Modifier.matchParentSize().lit(Color(0x55FFFFFF), Color(0x44000000), 4.dp, 5.dp))
+        }
+        if (food.isNotEmpty()) FlowRow(Modifier.padding(12.dp, 12.dp, 12.dp, 14.dp), Arrangement.spacedBy(6.dp), Arrangement.spacedBy(6.dp)) { food.forEach { Box(Modifier.clip(rememberNotch(3.dp)).background(look.well).padding(9.dp, 5.dp)) { Plain(it, 13.5.sp, weight = 600) } } }
+    }
+}
+
+/* ================= exams ================= */
+@Composable fun Exams(act: MainActivity, link: NestedScrollConnection, box: ColumnScope) = with(box) {
+    val d = act.panes["exams"]?.d; val look = LocalLook.current
+    SheetList(act, link) {
+        if (d == null) return@SheetList
+        val up = d.list("up"); val past = d.list("past"); val dates = d.list("dates").map { it.leaf() }
+        if (up.isNotEmpty()) itemsIndexed(up) { i, x -> Drop(i) { Exam(act, x, i == 0) } }
+        else {
+            item { Drop(0) { Column(Modifier.fillMaxWidth().padding(bottom = 14.dp).clip(rememberNotch(5.dp)).background(look.well2).padding(16.dp)) { Pixel(if (dates.isEmpty()) "Nothing scheduled yet" else "No datesheet yet", 27.sp); if (dates.isNotEmpty()) Plain("Your halls and seats show here once it's out. These are the exam weeks.", color = look.soft, modifier = Modifier.padding(top = 4.dp)) } } }
+            val soon = dates.indexOfFirst { it.inDays >= 0 }; itemsIndexed(dates) { i, x -> Drop(i + 1) { LeafRow(x, i == soon) } }
+        }
+        if (past.isNotEmpty()) { item { Heading("Done") }; itemsIndexed(past) { _, x -> Done(x) } }
+    }
+}
+private fun hours(x: JSONObject): String { val s = x.getInt("s"); val e = x.getInt("e"); return if (s < 0) "" else if (e < 0) time(s) else time(s) + " to " + time(e) }
+private val SHORT = DateTimeFormatter.ofPattern("d MMM", Locale.UK)
+
+@Composable private fun Exam(act: MainActivity, x: JSONObject, first: Boolean) {
+    val look = LocalLook.current; val date = LocalDate.parse(x.getString("iso")); val away = x.getInt("in"); val on = first && away <= 14
+    Row(Modifier.fillMaxWidth().padding(bottom = 11.dp).height(IntrinsicSize.Min), Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.width(52.dp).clip(rememberNotch(4.dp)).background(look.well).lit(Color.Transparent, Color(0x22000000), 0.dp, 4.dp).padding(bottom = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.fillMaxWidth().background(Color(0xFFBE2E20)).padding(2.dp), Alignment.Center) { Plain(date.format(DateTimeFormatter.ofPattern("MMM", Locale.UK)), 11.5.sp, Color.White, 700) }; Pixel(date.dayOfMonth.toString(), 26.sp); Plain(date.format(DateTimeFormatter.ofPattern("EEE", Locale.UK)), 12.sp, look.soft)
+        }
+        Box(Modifier.weight(1f).clip(rememberNotch(5.dp)).background(deepen(hex(x.getString("c")), if (look.dark) .56f else .76f)).heightIn(min = 96.dp)) {
+            Side(act.pictures[x.getString("pic")], .46f)
+            Column(Modifier.fillMaxWidth(.76f).padding(13.dp, 11.dp, 8.dp, 15.dp)) {
+                Pixel(x.getString("title"), 22.sp, Color.White); if (hours(x).isNotEmpty()) Plain(hours(x), 13.sp, Color.White, 600)
+                Spacer(Modifier.height(7.dp)); FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (x.getString("where").isNotEmpty()) Box(Modifier.clip(rememberNotch(3.dp)).background(Color(0xCC14132E)).padding(9.dp, 3.dp, 9.dp, 4.dp)) { Plain(x.getString("where"), 13.sp, Color.White, 700) }
+                    Tag(when (away) { 0 -> "Today"; 1 -> "Tomorrow"; else -> "In $away days" }, if (on) Gold else Color(0x33FFFFFF), if (on) Deep else Color.White)
+                }
+                if (x.getString("note").isNotEmpty()) Plain(x.getString("note"), 13.sp, Color.White, modifier = Modifier.padding(top = 7.dp))
+            }
+            Box(Modifier.matchParentSize().lit(Color(0x55FFFFFF), Color(0x55000000), 4.dp, 5.dp, Color(0x22FFFFFF)))
+        }
+    }
+}
+@Composable private fun Done(x: JSONObject) {
+    val look = LocalLook.current
+    Row(Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(rememberNotch(4.dp)).background(look.well2).padding(12.dp, 9.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Pixel(LocalDate.parse(x.getString("iso")).format(SHORT), 19.sp, look.soft, Modifier.width(54.dp), 1); Column(Modifier.weight(1f)) { Plain(x.getString("title"), 14.sp, weight = 700); val w = listOf(hours(x), x.getString("where")).filter { it.isNotEmpty() }.joinToString(", "); if (w.isNotEmpty()) Plain(w, 13.sp, look.soft) }
+    }
+}
+
+/* ================= attendance ================= */
+private val HERE = Color(0xFF2F9A44); private val GONE = Color(0xFFD13220); private val OFF = Color(0xFF6B6A8C)
+private fun colorOf(v: String) = when (v) { "a" -> HERE; "m" -> GONE; else -> OFF }
+
+@Composable fun Attendance(act: MainActivity, link: NestedScrollConnection, box: ColumnScope) = with(box) {
+    val d = act.panes["attendance"]?.d; val look = LocalLook.current
+    SheetList(act, link) {
+        if (d == null) return@SheetList
+        if (d.has("text")) { item { Column(Modifier.fillMaxWidth().clip(rememberNotch(5.dp)).background(look.well2).padding(16.dp)) { Pixel("Not yet", 27.sp); Plain(d.getString("text"), color = look.soft, modifier = Modifier.padding(top = 4.dp)) } }; return@SheetList }
+        item(key = "month") { Month(act, d) }
+        item(key = "long") { Row(Modifier.padding(top = 18.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) { Pixel(d.getString("long"), 24.sp, modifier = Modifier.weight(1f)); if (d.list("day").any { it.getString("v") != "a" }) BlockButton("All attended", size = 18.sp) { act.js("tap({act:'allday'})") } } }
+        val l = d.list("day"); if (l.isEmpty()) item { Plain("No classes on this day.", color = look.soft) }
+        itemsIndexed(l, key = { _, x -> x.getString("k") }) { i, x -> Drop(i) { Mark(act, x) } }
+        val n = d.getInt("unmarked")
+        if (d.getBoolean("undo")) item(key = "undo") { Spacer(Modifier.height(6.dp)); BlockButton("Undo", fill = look.trayFrame) { act.js("tap({act:'undo'})") } }
+        else if (n > 0) item(key = "past") { Spacer(Modifier.height(6.dp)); BlockButton(if (n == 1) "Mark the last one attended" else "Mark all $n unmarked as attended") { act.js("tap({act:'allpast'})") } }
+        item { Heading("Courses") }
+        itemsIndexed(d.list("courses"), key = { _, x -> x.getString("name") }) { _, x -> Course(x) }
+        item { Plain("The handbook asks for 75% of the classes held in each course, with lectures, tutorials and labs counted together. Classes you haven't marked count as attended when working out how many you can miss. Your marks stay on this device, and the course coordinator's record is the one that counts.", 13.sp, look.soft, modifier = Modifier.padding(top = 8.dp)) }
+    }
+}
+
+@Composable private fun Month(act: MainActivity, d: JSONObject) {
+    val look = LocalLook.current; val m = YearMonth.parse(d.getString("month")); val days = d.words("days"); val cur = d.getString("iso"); val lead = m.atDay(1).dayOfWeek.value - 1
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CompositionLocalProvider(LocalLook provides look.copy(headBtn = look.well, headInk = look.ink)) {
+                @Composable fun step(s: String, l: String, ok: Boolean, by: Int) = Box(Modifier.graphicsLayer { alpha = if (ok) 1f else .3f }) { Step(s, l) { if (ok) act.js("tap({month:$by})") } }
+                step("\u2039", "Previous month", d.getString("month") > d.getString("first"), -1)
+                Box(Modifier.weight(1f), Alignment.Center) { Pixel(m.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.UK)), 23.sp) }
+                step("\u203a", "Next month", d.getString("month") < d.getString("last"), 1)
+            }
+        }
+        Spacer(Modifier.height(10.dp)); Row(Modifier.fillMaxWidth()) { "MTWTFSS".forEach { Plain(it.toString(), 12.sp, look.soft, 600, Modifier.weight(1f), align = TextAlign.Center) } }; Spacer(Modifier.height(5.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (r in 0 until (lead + days.size + 6) / 7) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
+                for (c in 0 until 7) {
+                    val n = r * 7 + c - lead; val l = days.getOrNull(n)
+                    if (l == null) Spacer(Modifier.weight(1f)) else {
+                        val iso = m.atDay(n + 1).toString(); val on = iso == cur; val any = l.isNotEmpty(); val today = iso == d.getString("today")
+                        val tap = if (any) Modifier.press(label = iso) { act.js("tap({att:'$iso'})") } else Modifier
+                        Column(Modifier.weight(1f).then(tap).clip(rememberNotch(3.dp)).background(if (on) Gold else if (any) look.well else look.well2).height(43.dp).padding(top = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Pixel((n + 1).toString(), 19.sp, if (on) Deep else if (today) look.rose else if (any) look.ink else look.soft.copy(alpha = .55f))
+                            Spacer(Modifier.height(1.dp)); l.toList().chunked(4).take(2).forEach { q -> Row(Modifier.padding(bottom = 2.dp), Arrangement.spacedBy(2.dp)) { q.forEach { Box(Modifier.size(6.dp).background(if (it == '-') (if (on) Color(0x661C1B3A) else look.soft.copy(alpha = .5f)) else colorOf(it.toString()))) } } }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable private fun Mark(act: MainActivity, x: JSONObject) {
+    val look = LocalLook.current; val k = x.getString("k"); val c = hex(x.getString("c"))
+    Column(Modifier.fillMaxWidth().padding(bottom = 9.dp).clip(rememberNotch(5.dp)).background(look.well2).drawBehind { drawRect(deepen(c, .8f), size = Size(6.dp.toPx(), size.height)) }.padding(18.dp, 11.dp, 12.dp, 13.dp)) {
+        Pixel(x.getString("title"), 21.sp); Plain(listOf(time(x.getInt("s")), x.getString("where")).filter { it.isNotEmpty() }.joinToString(", "), 13.sp, look.soft); Spacer(Modifier.height(9.dp))
+        Choice(listOf("a" to "Attended", "m" to "Missed", "x" to "Not held"), x.getString("v"), Modifier.fillMaxWidth(), ::colorOf) { act.js("tap({v:'$it'},${JSONObject.quote(k)})") }
+    }
+}
+
+/** Attended, missed, and what is left, with a post at three quarters. */
+@Composable private fun Course(x: JSONObject) {
+    val look = LocalLook.current; val a = x.getInt("a"); val m = x.getInt("m"); val un = x.getInt("un"); val all = x.getInt("total").coerceAtLeast(1); val ahead = x.getInt("ahead"); val ok = x.getBoolean("ok")
+    val here by animateFloatAsState(a / all.toFloat(), spring(.8f, 300f), label = "here"); val gone by animateFloatAsState(m / all.toFloat(), spring(.8f, 300f), label = "gone"); val c = deepen(hex(x.getString("c")), .8f)
+    Column(Modifier.fillMaxWidth().padding(bottom = 9.dp).clip(rememberNotch(5.dp)).background(look.well2).padding(14.dp, 11.dp, 14.dp, 13.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.width(62.dp).clip(rememberNotch(4.dp)).background(c).lit().padding(4.dp, 9.dp, 4.dp, 13.dp), Alignment.Center) { Pixel(if (a + m == 0) "\u2013" else "${a * 100 / (a + m)}%", 24.sp, Color.White, maxLines = 1) }
+            Column(Modifier.weight(1f)) { Plain(x.getString("name"), 15.sp, weight = 700); Plain(x.getString("say"), 14.sp, if (ok) (if (look.dark) Color(0xFF7FE096) else Color(0xFF1E7A33)) else look.rose, 700) }
+        }
+        Spacer(Modifier.height(11.dp)); Box(Modifier.fillMaxWidth().height(18.dp).drawBehind {
+            val h = 12.dp.toPx(); val y = 3.dp.toPx(); drawRect(look.rail, Offset(0f, y), Size(size.width, h)); drawRect(HERE, Offset(0f, y), Size(size.width * here, h)); drawRect(GONE, Offset(size.width * (1 - gone), y), Size(size.width * gone, h)); drawRect(look.ink, Offset(size.width * .75f - 1.5.dp.toPx(), 0f), Size(3.dp.toPx(), size.height))
+        })
+        Spacer(Modifier.height(5.dp)); Plain(listOfNotNull("$a attended", "$m missed", if (un > 0) "$un not marked" else null, if (ahead > 0) "$ahead to come" else null).joinToString(", "), 13.sp, look.soft)
+    }
+}

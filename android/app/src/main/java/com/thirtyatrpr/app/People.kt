@@ -1,0 +1,237 @@
+@file:OptIn(ExperimentalLayoutApi::class)
+
+package com.thirtyatrpr.app
+
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.focus.onFocusChanged
+
+/* ================= squads ================= */
+@Composable fun Squads(act: MainActivity, day: Day, link: NestedScrollConnection, box: ColumnScope, calendar: () -> Unit) = with(box) {
+    val d = act.panes["squads"]?.d; val look = LocalLook.current; var make by remember { mutableStateOf(false) }; var drop by remember { mutableStateOf(false) }; val cur = d?.optString("cur").orEmpty(); var edit by remember(cur) { mutableStateOf(false) }
+    val people = d?.list("members").orEmpty(); val name = d?.list("list")?.firstOrNull { it.getString("id") == cur }?.getString("name").orEmpty(); val adding = edit || people.size < 2; val list = rememberLazyListState(); val go = rememberCoroutineScope()
+    // With the keyboard up, the search goes to the top so the names under it can be seen.
+    fun lift() { go.launch { delay(320); list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "add" }?.let { list.animateScrollToItem(it.index) } } }
+    SheetList(act, link, list) {
+        if (d == null) return@SheetList
+        if (cur.isEmpty()) { item { Column(Modifier.fillMaxWidth().clip(rememberNotch(5.dp)).background(look.well2).padding(16.dp)) { Pixel("Make a squad", 27.sp); Plain("A squad is a group of friends whose timetables you see together. Squads stay on this device.", color = look.soft, modifier = Modifier.padding(top = 4.dp)); Spacer(Modifier.height(12.dp)); BlockButton("New squad") { make = true } } }; return@SheetList }
+        item(key = "squads") {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(7.dp)) {
+                d.list("list").forEach { x -> val on = x.getString("id") == cur; Box(Modifier.press { act.js("tap({sq:${JSONObject.quote(x.getString("id"))}})") }.clip(rememberNotch(4.dp)).background(if (on) Color(0xFFF0559B) else look.well).lit(Color(0x44FFFFFF), Color(0x33000000), 3.dp, 4.dp).padding(13.dp, 8.dp, 13.dp, 12.dp)) { Pixel(x.getString("name") + "  " + x.getInt("n"), 20.sp, if (on) Deep else look.ink, maxLines = 1) } }
+                Box(Modifier.press { make = true }.clip(rememberNotch(4.dp)).background(look.well2).padding(13.dp, 8.dp, 13.dp, 12.dp)) { Pixel("+ New", 20.sp, look.soft, maxLines = 1) }
+            }
+            Spacer(Modifier.height(14.dp))
+        }
+        item(key = "days") { DayBar(act, day, 1, calendar); Spacer(Modifier.height(14.dp)) }
+        val told = d.getString("text")
+        if (told.isNotEmpty()) item { Plain(told, color = look.soft, modifier = Modifier.padding(bottom = 12.dp)) }
+        d.words("notes").forEach { n -> item { Plain(n, color = look.soft, modifier = Modifier.padding(bottom = 10.dp)) } }
+        val free = d.optJSONArray("free").let { a -> (0 until (a?.length() ?: 0)).map { a!!.getJSONArray(it).let { w -> w.getInt(0) to w.getInt(1) } } }
+        if (told.isEmpty() && people.size > 1) item(key = "free") { Together(free) }
+        item(key = "head") { Row(Modifier.padding(top = 4.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) { Pixel(if (day.live) "Right now" else "At " + time(day.t), 27.sp, modifier = Modifier.weight(1f)); if (people.size > 1) BlockButton(if (edit) "Done" else "Edit", fill = if (edit) look.btn else look.trayFrame, size = 18.sp) { edit = !edit } } }
+        if (adding) item(key = "add") { Adder(act, ::lift) }
+        item(key = "people") { People(act, day, people, free, told.isEmpty(), edit) }
+        if (edit) item(key = "delete") { Spacer(Modifier.height(8.dp)); BlockButton("Delete this squad", fill = Color(0xFFC02414)) { drop = true } }
+        val l = d.list("day")
+        if (told.isEmpty() && people.isNotEmpty() && !edit) { item { Heading("The day together") }; if (l.isEmpty()) item { Plain("Nobody has anything scheduled.", color = look.soft) }; itemsIndexed(l) { _, x -> Slot(x) } }
+    }
+    Over(act, make) { NewSquad(act) { make = false } }
+    Over(act, drop) { Window({ drop = false }) { Pixel("Delete $name?", 28.sp); Plain("This only removes the squad from this device. It can't be undone.", color = look.soft, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)); Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { BlockButton("Delete", fill = Color(0xFFC02414)) { drop = false; act.js("unsquad()") }; BlockButton("Keep it", fill = look.trayFrame) { drop = false } } } }
+}
+
+@Composable private fun Together(free: List<Pair<Int, Int>>) = Column(Modifier.fillMaxWidth().padding(bottom = 14.dp).clip(rememberNotch(5.dp)).background(Gold).lit(Color(0x66FFFFFF), Color(0x33000000), 4.dp, 5.dp).padding(15.dp, 12.dp, 15.dp, 16.dp)) {
+    Pixel("Everyone free", 25.sp, Deep)
+    if (free.isEmpty()) Plain("No common gap of 30 minutes or more between 8 AM and 9 PM", color = Deep) else FlowRow(Modifier.padding(top = 6.dp), Arrangement.spacedBy(6.dp), Arrangement.spacedBy(6.dp)) { free.forEach { (a, b) -> Box(Modifier.clip(rememberNotch(3.dp)).background(Deep).padding(9.dp, 4.dp, 9.dp, 5.dp)) { Plain(time(a) + " to " + time(b), 13.5.sp, Color.White, 700) } } }
+}
+
+/** Everyone's day, one bar each. The gold bands are when all of them are free. */
+@Composable private fun People(act: MainActivity, day: Day, people: List<JSONObject>, free: List<Pair<Int, Int>>, known: Boolean, edit: Boolean) {
+    val look = LocalLook.current; val busy = remember(people) { people.map { p -> p.list("busy").map { Busy(it.getInt("s"), it.getInt("e"), hex(it.getString("c")), it.getString("title"), it.getString("where")) } } }
+    val from = minOf(480, busy.flatten().minOfOrNull { it.s } ?: 480) / 60 * 60; val to = (maxOf(1260, busy.flatten().maxOfOrNull { it.e } ?: 1260) + 59) / 60 * 60; val span = (to - from).toFloat()
+    Column(Modifier.fillMaxWidth().clip(rememberNotch(5.dp)).background(look.well2).padding(13.dp, 12.dp, 13.dp, 6.dp)) {
+        people.forEachIndexed { i, p ->
+            val e = p.getString("e"); val now = busy[i].firstOrNull { day.t >= it.s && day.t < it.e }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.weight(1f, edit).press(sink = 1.dp, label = "Open their page") { act.js("open('person/$e')") }) { Plain(p.getString("name"), 15.sp, weight = 700, maxLines = 1) }
+                if (edit) { Box(Modifier.press(label = "Remove") { act.js("tap({kick:'$e'})") }.clip(rememberNotch(3.dp)).background(Color(0xFFC02414)).padding(11.dp, 3.dp, 11.dp, 6.dp).semantics { contentDescription = "Remove " + p.getString("name") }) { Pixel("Remove", 17.sp, Color.White) } }
+                else if (known) { if (now == null) Tag("Free", Color(0xFF2F9A44), Color.White) else Plain(listOf(now.title, now.where).filter { it.isNotEmpty() }.joinToString(", "), 13.sp, look.soft, modifier = Modifier.weight(1f, false), maxLines = 1) }
+            }
+            if (known) Box(Modifier.padding(top = 6.dp, bottom = 11.dp).fillMaxWidth().height(17.dp).clip(rememberNotch(3.dp)).background(look.rail).drawBehind {
+                fun x(m: Int) = (m - from) / span * size.width
+                free.forEach { (a, b) -> drawRect(Gold, Offset(x(a), 0f), Size(x(b) - x(a), size.height)) }
+                busy[i].forEach { drawRect(deepen(it.c, .85f), Offset(x(it.s) + 1f, 0f), Size(x(it.e) - x(it.s) - 2f, size.height)); drawRect(Color(0x44FFFFFF), Offset(x(it.s) + 1f, 0f), Size(x(it.e) - x(it.s) - 2f, 3.dp.toPx())) }
+                if (day.t in from..to) drawRect(look.rose, Offset(x(day.t) - 1.5.dp.toPx(), 0f), Size(3.dp.toPx(), size.height))
+            }) else Spacer(Modifier.height(9.dp))
+        }
+        if (known && people.isNotEmpty()) BoxWithConstraints(Modifier.fillMaxWidth().height(20.dp)) { val w = maxWidth; for (h in from / 60 + 1 until to / 60 step 3) Plain(clock(h * 60).let { it.first.substringBefore(":") + " " + it.second }, 11.5.sp, look.soft, 600, Modifier.width(44.dp).offset(x = w * ((h * 60 - from) / span) - 22.dp), align = TextAlign.Center) }
+    }
+}
+private class Busy(val s: Int, val e: Int, val c: Color, val title: String, val where: String)
+
+@Composable private fun Adder(act: MainActivity, lift: () -> Unit) {
+    val look = LocalLook.current; var q by remember { mutableStateOf("") }; var found by remember { mutableStateOf<List<Pair<String, String>>?>(null) }
+    LaunchedEffect(q) { if (q.isBlank()) found = null else { delay(160); act.js("find(${JSONObject.quote(q)})") { s -> lift(); found = runCatching { val a = org.json.JSONArray(s); (0 until a.length()).map { a.getJSONObject(it).let { o -> o.getString("e") to o.getString("name") } } }.getOrNull() } } }
+    Column(Modifier.padding(bottom = 12.dp), Arrangement.spacedBy(6.dp)) {
+        Field(q, "Add someone by name or entry number", Modifier.onFocusChanged { if (it.isFocused) lift() }, one = true, plain = true) { q = it }
+        found?.let { l -> if (l.isEmpty()) Plain("Nobody by that name.", 13.sp, look.soft); l.forEach { (e, n) -> Row(Modifier.fillMaxWidth().press { act.js("tap({add:'$e'})"); q = "" }.clip(rememberNotch(4.dp)).background(look.well).padding(13.dp, 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Plain(n, 15.sp, weight = 700, maxLines = 1); Plain(e, 13.sp, look.soft) }; Pixel("+", 26.sp) } } }
+    }
+}
+
+@Composable private fun Slot(x: JSONObject) {
+    val look = LocalLook.current; val s = x.getInt("s")
+    Row(Modifier.fillMaxWidth().padding(bottom = 9.dp)) {
+        Column(Modifier.width(52.dp).padding(top = 7.dp)) { if (s >= 0) { val (h, ap) = clock(s); Pixel(h, 22.sp); Plain(ap, 12.sp, look.soft) } else Plain("No time", 12.sp, look.soft) }
+        Spacer(Modifier.width(6.dp)); Column(Modifier.weight(1f), Arrangement.spacedBy(5.dp)) {
+            x.list("rows").forEach { r -> Column(Modifier.fillMaxWidth().clip(rememberNotch(4.dp)).background(deepen(hex(r.getString("c")), if (look.dark) .5f else .6f)).lit(Color(0x44FFFFFF), Color(0x44000000), 3.dp, 4.dp).padding(12.dp, 8.dp, 12.dp, 12.dp)) { Pixel(r.getString("title"), 20.sp, Color.White); Plain(r.getString("who"), 13.5.sp, Color.White, 700); val w = listOf(r.getString("where"), if (r.getInt("e") >= 0) "till " + time(r.getInt("e")) else "").filter { it.isNotEmpty() }.joinToString("  "); if (w.isNotEmpty()) Plain(w, 13.sp, Color.White) } }
+            if (x.getString("free").isNotEmpty()) Plain("Free: " + x.getString("free"), 13.sp, look.soft, 600)
+        }
+    }
+}
+
+@Composable private fun NewSquad(act: MainActivity, close: () -> Unit) = Window(close) {
+    var text by remember { mutableStateOf("") }; val focus = remember { FocusRequester() }; fun send() { if (text.isNotBlank()) { act.js("squad(${JSONObject.quote(text)})"); close() } }
+    LaunchedEffect(Unit) { delay(200); runCatching { focus.requestFocus() } }
+    Pixel("New squad", 30.sp); Spacer(Modifier.height(12.dp)); Field(text, "Squad name", Modifier.focusRequester(focus), true, ::send, plain = true) { text = it.take(30) }
+    Spacer(Modifier.height(16.dp)); Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { BlockButton("Create") { send() }; BlockButton("Cancel", fill = LocalLook.current.trayFrame, onClick = close) }
+}
+
+/* ================= settings ================= */
+val GEAR = Tile("settings", "Settings", Color(0xFFC9D0E4), "")
+
+@Composable fun Settings(act: MainActivity, day: Day, link: NestedScrollConnection, box: ColumnScope, login: () -> Unit) = with(box) {
+    val d = act.panes["settings"]?.d; val look = LocalLook.current; var out by remember { mutableStateOf(false) }; var said by remember { mutableStateOf("") }; fun set(k: String, v: String) = act.js("set('$k',${JSONObject.quote(v)})")
+    SheetList(act, link) {
+        if (d == null) return@SheetList
+        item { Setting("Theme", "With the sun turns dark after sunset on campus", true) { Choice(listOf("light" to "Light", "dark" to "Dark", "sun" to "With the sun"), d.getString("look"), Modifier.fillMaxWidth()) { set("look", it) } } }
+        if (day.me.isEmpty()) item { Setting("Your entry number", "Add it to see your own schedule") { BlockButton("Add", size = 18.sp, onClick = login) } }
+        else {
+            item { Heading("You") }
+            item { Setting(d.getString("full"), day.me) { BlockButton("My page", size = 18.sp) { act.js("open('person/${day.me}')") } } }
+            item { var name by remember { mutableStateOf(d.getString("alias")) }; Setting("What to call you", "Only you see this", true) { Field(name, d.getString("first"), one = true, plain = true) { name = it.take(30); set("alias", name) } } }
+            item { Setting("My hostel", if (d.getString("hostel").isEmpty()) "Pick it and the walk starts there" else "The walk around campus starts here") { BlockButton(d.getString("hostel").ifEmpty { "Choose" }, size = 18.sp) { act.js("tap({act:'hostel'})") } } }
+            val messes = d.list("messes"); if (messes.isNotEmpty()) item { Setting("My mess", "Where the walk goes at meal times", true) { Choice(messes.map { it.getString("id") to it.getString("name") }, d.getString("mess"), Modifier.fillMaxWidth()) { set("mess", it) } } }
+            val picks = d.words("electives"); if (picks.isNotEmpty()) item { Setting("My elective", "You picked this. The college's list will replace it", true) { FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { picks.forEach { c -> val on = c == d.getString("elective"); Box(Modifier.press { set("elective", c) }.clip(rememberNotch(3.dp)).background(if (on) Gold else look.well).padding(11.dp, 7.dp, 11.dp, 9.dp)) { Pixel(c, 18.sp, if (on) Deep else look.ink) } } } } }
+            item { Setting("Meals in my timetable", "30 min to eat and 15 to wind down, fitted between classes") { Flip(d.getBoolean("meals"), "Meals in my timetable") { act.js("tap({flip:'mess'})") } } }
+        }
+        if (d.getString("gfx").isNotEmpty()) item { Setting("High graphics", d.getString("gfxNote"), true) { Choice(listOf("auto" to "If smooth", "on" to "Always", "off" to "Never"), d.getString("gfx"), Modifier.fillMaxWidth()) { set("gfx", it) } } }
+        item { Heading("Your rhythm") }
+        item { Plain("Used to work out when to sleep.", color = look.soft, modifier = Modifier.padding(bottom = 10.dp)) }
+        item { val m = d.getString("arrive").split(":").let { it[0].toInt() * 60 + it[1].toInt() }; fun go(v: Int) = set("arrive", "%02d:%02d".format(v / 60, v % 60))
+            Setting("At breakfast by", "When you like to reach the mess") { Stepper(time(m), "At breakfast by", if (m > 360) ({ go(m - 15) }) else null, if (m < 660) ({ go(m + 15) }) else null) } }
+        fun number(k: String, label: String, hint: String, min: Double, max: Double, by: Double, unit: (Double) -> String) = item { val v = d.getDouble(k); fun go(x: Double) = set(if (k == "sleep") "sleepTarget" else k, x.coerceIn(min, max).toString())
+            Setting(label, hint) { Stepper(unit(v), label, if (v > min) ({ go(v - by) }) else null, if (v < max) ({ go(v + by) }) else null) } }
+        val mins = { v: Double -> long(v.toInt()) }
+        number("prep", "Getting ready", "From waking to leaving", 15.0, 180.0, 5.0, mins); number("buffer", "Extra before that", "For slow mornings", 0.0, 60.0, 5.0, mins)
+        number("sleep", "Sleep you want", "A night", 5.0, 10.0, .5) { long((it * 60).toInt()) }; number("winddown", "Winding down", "After the day's last thing", 0.0, 90.0, 5.0, mins)
+        item { Spacer(Modifier.height(4.dp)); BlockButton("Reset my rhythm", size = 18.sp, fill = look.trayFrame) { act.js("tap({act:'rhythm'})") } }
+        item { Heading("The app") }
+        item { Setting("Version ${BuildConfig.VERSION_NAME}", said.ifEmpty { "It looks for a newer one each time it opens" }) { BlockButton("Check", size = 18.sp) { said = "Looking\u2026"; lookForUpdate(act) { said = it } } } }
+        item { Heading("Where this comes from") }
+        d.words("about").forEach { t -> item { Plain(t, color = look.soft, modifier = Modifier.padding(bottom = 10.dp)) } }
+        if (day.me.isNotEmpty()) item { Spacer(Modifier.height(6.dp)); BlockButton("Log out", fill = Color(0xFFC02414)) { out = true } }
+    }
+    Over(act, out) { Window({ out = false }) { Pixel("Log out?", 28.sp); Plain("Your notes, marks and squads stay on this device, for when you log in again.", color = look.soft, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)); Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { BlockButton("Log out", fill = Color(0xFFC02414)) { out = false; act.panes.clear(); act.js("tap({act:'logout'})") }; BlockButton("Stay", fill = look.trayFrame) { out = false } } } }
+}
+
+/* ================= which hostel, which mess ================= */
+@Composable fun AskCard(act: MainActivity, a: Ask) {
+    var done by remember(a.kind) { mutableStateOf(false) }   // answered once, however fast it is tapped
+    fun once(call: String) { if (!done) { done = true; act.js(call) } }
+    Window({ once("back()") }) { AskBody(act, a, ::once) }
+}
+@Composable private fun AskBody(act: MainActivity, a: Ask, once: (String) -> Unit) {
+    val look = LocalLook.current
+    Pixel(a.title, 29.sp); Plain(a.text, color = look.soft, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
+    a.all.chunked(2).forEach { r -> Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), Arrangement.spacedBy(10.dp)) { r.forEach { (id, name, pic) ->
+        Column(Modifier.weight(1f).press { once("pick('$id')") }.clip(rememberNotch(4.dp)).background(Color(0xFF6FBF45)).lit(Color.Transparent, Color(0x44000000), 0.dp, 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.fillMaxWidth().aspectRatio(1.53f).background(Color(0xFF9FD0F2))) { act.pictures[pic]?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }
+            Pixel(name, 20.sp, Deep, Modifier.padding(6.dp, 7.dp, 6.dp, 12.dp), 1)
+        }
+    } } }
+    Spacer(Modifier.height(4.dp)); Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { if (a.kind == "hostel") BlockButton("Somewhere else", size = 18.sp) { once("pick('away')") }; BlockButton(a.skip, size = 18.sp, fill = look.trayFrame) { once("pick('')") } }
+}

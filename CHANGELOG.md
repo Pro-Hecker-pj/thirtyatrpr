@@ -30,7 +30,7 @@ It is an easter egg: nothing on the page mentions it, so please keep it a surpri
 
 ### An Android app has begun
 
-- The home screen and the timetable are native: tiles press like blocks and grow into their screens, cards can be pulled down, and Android's back gesture works. The living campus runs behind them.
+- The home screen, timetable, attendance, mess, exams, squads and settings are native: tiles press like blocks and grow into their screens, cards can be pulled down, and Android's back gesture works. The living campus runs behind them.
 - The other screens still come from the website, and will be made native one by one.
 - When a new version is out, the app offers it. It isn't out for download yet.
 

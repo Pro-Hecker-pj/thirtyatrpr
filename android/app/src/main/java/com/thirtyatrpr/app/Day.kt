@@ -15,7 +15,7 @@ import org.json.JSONObject
     val screen: String = "home", val ready: Boolean = false, val told: Boolean = false, val me: String = "", val hello: String = "", val t: Int = 0, val from: Int = 420, val to: Int = 1320, val clock: String = "", val iso: String = "", val today: String = "",
     val long: String = "", val name: String = "", val live: Boolean = true, val sunUp: Boolean = true, val dark: Boolean = false, val weather: String = "", val wind: String = "", val title: String = "Opening the campus", val lines: List<String> = emptyList(),
     val acts: List<String> = emptyList(), val items: List<Lesson> = emptyList(), val week: List<WeekDay> = emptyList(), val wait: String = "", val saved: String = "", val note: String = "", val empty: String = "", val next: String = "", val rest: String = "", val dates: List<Leaf> = emptyList(),
-    val tiles: List<Tile> = STARTERS, val names: Boolean = false, val room: String = "") {
+    val tiles: List<Tile> = STARTERS, val names: Boolean = false, val room: String = "", val pane: Pane? = null, val ask: Ask? = null) {
     companion object {
         /** The tiles before the page has loaded. */
         val STARTERS = listOf("timetable" to "Timetable", "map" to "Campus map", "attendance" to "Attendance", "mess" to "Mess", "exams" to "Exams", "squads" to "Squads", "rooms" to "Free rooms", "findtime" to "Find a time", "spectate" to "Spectate", "resources" to "Resources", "team" to "Team", "find" to "Find")
@@ -30,9 +30,18 @@ import org.json.JSONObject
             o.optJSONArray("week").each { w -> WeekDay(w.getString("iso"), w.getInt("n"), w.getBoolean("today"), w.optJSONArray("c").words().map(::hex)) },
             o.getString("wait"), o.getString("saved"), o.getString("note"), o.getString("empty"), o.getString("next"), o.optString("rest"),
             o.optJSONArray("free").each { Leaf(it.getString("iso"), it.getString("till"), it.getString("text"), it.getBoolean("exam"), it.getInt("in")) },
-            o.optJSONArray("tiles").each { Tile(it.getString("id"), it.getString("name"), hex(it.getString("c")), it.getString("badge")) }, o.getBoolean("names"), o.getString("room"))
+            o.optJSONArray("tiles").each { Tile(it.getString("id"), it.getString("name"), hex(it.getString("c")), it.getString("badge")) }, o.getBoolean("names"), o.getString("room"),
+            o.optJSONObject("pane")?.let { Pane(it.getString("id"), it.getJSONObject("d").toString()) },
+            o.optJSONObject("ask")?.let { a -> Ask(a.getString("kind"), a.getString("title"), a.getString("text"), a.getString("skip"), a.list("all").map { Triple(it.getString("id"), it.getString("name"), it.getString("pic")) }) })
     }
 }
+
+/** What one screen needs, as the page worked it out. Two are the same when their words are. */
+@Immutable data class Pane(val id: String, val raw: String) { val d: JSONObject by lazy { JSONObject(raw) } }
+@Immutable data class Ask(val kind: String, val title: String, val text: String, val skip: String, val all: List<Triple<String, String, String>>)
+fun JSONObject.list(k: String): List<JSONObject> = optJSONArray(k)?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } } ?: emptyList()
+fun JSONObject.words(k: String): List<String> = optJSONArray(k)?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
+fun JSONObject.leaf() = Leaf(getString("iso"), getString("till"), getString("text"), getBoolean("exam"), getInt("in"))
 
 fun clock(m: Int): Pair<String, String> { val h = (m / 60) % 24; return "%d:%02d".format(if (h % 12 == 0) 12 else h % 12, m % 60) to if (h < 12) "AM" else "PM" }
 fun time(m: Int) = clock(m).let { it.first + "\u00a0" + it.second }

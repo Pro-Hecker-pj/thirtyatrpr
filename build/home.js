@@ -464,9 +464,9 @@ function brick(it, own, st, t){
 // How far off, and from which side nothing hides them. They are drawn a few at a time, once the blocks have landed, and kept.
 var VIEWS = { lhc: [37, 255, .32], sab: [80, 315], aud: [44, 315], tink: [42, 180], senate: [42, 315], cse: [46, 45], ee: [46, 225], me: [46, 135], chem: [46, 45], sac: [36, 45], lhc1: [5.5, 297, .36, 392.95, 187] }, seen = {}, viewing = 0;
 function viewOf(venue){ var id = placeOf(venue); return id === 'lhc' && /(SRC|LHC)[- ]?1\d\d/i.test(venue) ? 'lhc1' : id; }   // a first floor lecture hall shows the open stairs that lead up to it
-function aimAt(id){ var h = HOSTEL_VIEW[id]; return h ? [h[2], h[3], h[4], (h[0] + 1100) / 6, (h[1] + 160) / 6] : VIEWS[id] || [50, 45]; }
+function aimAt(id){ var h = HOSTEL_VIEW[id], p = places[id]; if(MESSES.indexOf(id) >= 0) return [50, facingDoor(p) * 180 / Math.PI, .34, p[1], p[2]]; return h ? [h[2], h[3], h[4], (h[0] + 1100) / 6, (h[1] + 160) / 6] : VIEWS[id] || [50, 45]; }
 function restView(){ return { id: hostel() || 'sac', t: view.iso === E.todayISO() ? Math.floor(nowT() / 15) * 15 : 720 }; }   // a day off shows your own hostel, in the light it has now
-function viewKey(id, t){ var sky = SKY.at(view.iso, t, isLive() && Math.abs(t - nowT()) < 30); return { sky: sky, k: [id, view.iso, t, sky.name, Math.round(sky.cloud * 5), !!map3 && map3.graphics.state() === 'on'].join() }; }
+function viewKey(id, t, iso){ iso = iso || view.iso; var sky = SKY.at(iso, t, iso === E.todayISO() && isLive() && Math.abs(t - nowT()) < 30); return { sky: sky, k: [id, iso, t, sky.name, Math.round(sky.cloud * 5), !!map3 && map3.graphics.state() === 'on'].join() }; }
 function fillViews(){
   if(!map3) return; var need = [], high = map3.graphics.state() === 'on';
   $('appBody').querySelectorAll('[data-view]').forEach(function(e){
@@ -478,7 +478,7 @@ function fillViews(){
 function shootViews(need, high){
   if(Object.keys(seen).length > 60) seen = {};
   try {
-    var l = need.map(function(n){ return SKY.light(view.iso, n.t, n.sky); });
+    var l = need.map(function(n){ return SKY.light(n.iso || view.iso, n.t, n.sky); });
     map3.shots(need.map(function(n, i){ var p = places[n.id], v = aimAt(n.id), d = v[0], w = v[1] * Math.PI / 180, k = n.id === 'sac' || v[3] ? 0 : d * .05; return { x: (v[3] || p[1]) - Math.cos(w) * k, z: (v[4] || p[2]) + Math.sin(w) * k, d: d, yaw: w, pitch: v[2] || .24, light: l[i], sky: n.sky }; }), l[0], 320, 208, high, need[0].sky).forEach(function(c, i){
       var o = document.createElement('canvas'), g = o.getContext('2d'), f; o.width = c.width; o.height = c.height; f = g.createLinearGradient(0, 0, 0, o.height); f.addColorStop(0, l[i].sky[0]); f.addColorStop(1, l[i].sky[1]); g.fillStyle = f; g.fillRect(0, 0, o.width, o.height); g.drawImage(c, 0, 0);
       var url = o.toDataURL('image/jpeg', .94); seen[need[i].k] = 'url(' + url + ')'; PHONE.picture(need[i].k, url); });
@@ -675,6 +675,7 @@ function squadBody(){
   var names = S.groupShortNames(g.members), t = nowT();
   h += '<div class="chips">' + g.members.map(function(e){ return '<span class="member">' + person(e, names[e]) + '<button data-kick="' + e + '" aria-label="Remove ' + esc(names[e]) + '">&times;</button></span>'; }).join('') + '</div>' +
     '<input class="input" id="sqAdd" type="search" autocomplete="off" placeholder="Add someone by name or entry number" aria-label="Add someone by name or entry number"><div id="sqRes"></div><div style="height:16px"></div>' + dayBar();
+  if(!TT) return h + '<p>' + NO_TT + ' The squad\'s day shows here once it is.</p>' + delSquad();
   if(needsLive(view.iso)) return h + waiting();
   if(!g.members.length) return h + '<p>Add people to see the squad\'s day.</p>' + delSquad();
   var tl = S.groupTimeline(g.members, view.iso), people = function(l){ return l.length === g.members.length && l.length > 1 ? 'Everyone' : l.map(function(e){ return esc(names[e]); }).join(', '); };
@@ -756,6 +757,7 @@ function gfxNote(){
   var s = map3 ? map3.graphics.state() : '', w = load(GFX, 'auto');
   return s === 'testing' ? 'Trying them on this device\u2026' : s === 'on' ? (w === 'auto' ? 'This device runs them smoothly' : 'Soft shadows, sunbeams and reflections') : s === 'cannot' ? 'This device can\'t draw them' : s === 'plain' ? 'Left off so this device stays smooth' : 'Soft shadows, sunbeams and reflections';
 }
+var ABOUT = ['The Academic Section\'s timetable, division and group lists, exam datesheets and seating plans, the NSO schedule, self-study hall notices and department emails, checked against the Handbook of Information and corrected by students from every branch.', 'This is a student project. It isn\'t run or endorsed by IIT Ropar, and it can be wrong, so check official notices for anything that matters.'];
 function setBody(){
   var x = S.settings, row = function(label, hint, control){ return '<div class="set"><div><b>' + label + '</b><small>' + hint + '</small></div>' + control + '</div>'; }, num = function(k, min, max, step){ return '<input class="input" type="number" data-rhythm="' + k + '" value="' + x[k] + '" min="' + min + '" max="' + max + '" step="' + step + '">'; };
   var look = '<div class="set"><div><b>Theme</b><small>With the sun turns dark after sunset on campus</small></div><span class="chips" id="look">' + [['light', 'Light'], ['dark', 'Dark'], ['sun', 'With the sun']].map(function(o){ return '<button class="chip" data-look="' + o[0] + '" aria-pressed="' + (load(LOOK, 'sun') === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</span></div>';
@@ -771,7 +773,7 @@ function setBody(){
       row('At breakfast by', 'When you like to reach the mess', '<input class="input" type="time" data-rhythm="arrive" value="' + esc(x.arrive) + '">') + row('Getting ready', 'Minutes from waking to leaving', num('prep', 15, 180, 5)) + row('Extra time before that', 'Minutes for slow mornings', num('buffer', 0, 60, 5)) + row('Sleep you want', 'Hours a night', num('sleepTarget', 5, 10, .5)) + row('Winding down', 'Minutes after the day\'s last thing', num('winddown', 0, 90, 5)) +
       '<div class="acts"><button class="btn" data-act="rhythm">Reset my rhythm</button></div>' +
     '<h2>Having trouble with this page?</h2><p>The <a href="__CLASSIC__">classic dashboard</a> is lighter and shows the same timetable with the same live changes, so you can use either one.</p>' +
-    '<h2>Where this comes from</h2><p>The Academic Section\'s timetable, division and group lists, exam datesheets and seating plans, the NSO schedule, self-study hall notices and department emails, checked against the Handbook of Information and corrected by students from every branch. The <a href="#team">Team</a> app names them.</p><p>This is a student project. It isn\'t run or endorsed by IIT Ropar, and it can be wrong, so check official notices for anything that matters.</p>' +
+    '<h2>Where this comes from</h2><p>' + ABOUT[0] + ' The <a href="#team">Team</a> app names them.</p><p>' + ABOUT[1] + '</p>' +
     (me ? '<div class="acts"><button class="btn red" data-act="logout">Log out</button></div>' : '');
 }
 

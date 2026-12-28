@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.util.Base64
 import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -20,6 +21,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -33,13 +35,17 @@ import org.json.JSONObject
 
 const val HOME = "https://thirtyatrpr.web.app/home-draft-1"
 
+/** The screens drawn here. The page still draws the rest. */
+val OWN = listOf("timetable", "attendance", "mess", "exams", "squads", "settings")
+
 /** What the page and the app say to each other. The page's side is build/phone.js. */
 class Bridge(private val act: MainActivity) {
-    @JavascriptInterface fun state(json: String) = act.runOnUiThread { act.day = Day.of(JSONObject(json)); act.failed = false }
+    @JavascriptInterface fun state(json: String) = act.runOnUiThread { act.day = Day.of(JSONObject(json)); act.day.pane?.let { act.panes[it.id] = it }; act.failed = false }
+    @JavascriptInterface fun screens() = OWN.joinToString(",") + ",ask"
     @JavascriptInterface fun picture(key: String, url: String) {
         val b = Base64.decode(url.substringAfter(','), Base64.DEFAULT)
         val img: Bitmap = BitmapFactory.decodeByteArray(b, 0, b.size) ?: return
-        act.runOnUiThread { if (act.pictures.size > 60) act.pictures.clear(); act.pictures[key] = img.asImageBitmap() }
+        act.runOnUiThread { if (act.pictures.size > 150) act.pictures.clear(); act.pictures[key] = img.asImageBitmap() }
     }
 }
 
@@ -47,6 +53,9 @@ class MainActivity : ComponentActivity() {
     var day by mutableStateOf(Day())
     var failed by mutableStateOf(false)
     val pictures = mutableStateMapOf<String, ImageBitmap>()
+    val panes = mutableStateMapOf<String, Pane>()
+    /** A question a screen asks, drawn over everything. */
+    var over by mutableStateOf<(@Composable () -> Unit)?>(null)
     var update by mutableStateOf<Update?>(null)
     lateinit var web: WebView
     private lateinit var home: String
@@ -55,6 +64,8 @@ class MainActivity : ComponentActivity() {
     /** While something native moves, the campus keeps its last picture, so the phone's graphics are all ours. */
     private val moving = mutableSetOf<String>()
     fun hold(who: String, on: Boolean) { val was = moving.isNotEmpty(); if (on) moving.add(who) else moving.remove(who); if (moving.isNotEmpty() != was) js("hold(${!was})") }
+    /** Asks for a screen's words while it is still growing out of its tile. */
+    fun peek(id: String?) { if (id != null) js("pane('$id')") { if (it.startsWith("{")) panes[id] = Pane(id, it) } }
     fun reload() { failed = false; web.loadUrl(home) }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -74,9 +85,10 @@ class MainActivity : ComponentActivity() {
             settings.allowFileAccess = false
             settings.allowContentAccess = false
             addJavascriptInterface(Bridge(this@MainActivity), "ThirtyApp")
+            webChromeClient = WebChromeClient()   // without one, the page's "Are you sure?" boxes answer no by themselves
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
-                    if (!r.isForMainFrame || r.url.host == host) return false
+                    if (!r.isForMainFrame || r.url.host == host && r.url.path == Uri.parse(home).path) return false   // the site's other pages open in the browser: they know nothing of this app
                     if (r.url.path.orEmpty().startsWith("/__/auth")) Toast.makeText(this@MainActivity, "Signing in with Google isn't in the app yet. Use the website for now.", Toast.LENGTH_LONG).show()
                     else if (r.url.scheme == "https" || r.url.scheme == "http") runCatching { startActivity(Intent(Intent.ACTION_VIEW, r.url)) }
                     return true

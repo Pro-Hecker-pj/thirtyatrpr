@@ -83,60 +83,29 @@ fun shift(iso: String, days: Long): String = if (iso.isEmpty()) iso else LocalDa
 fun Modifier.clickableTile(touch: MutableInteractionSource, onClick: () -> Unit) = clickable(touch, null, role = Role.Button, onClick = onClick)
 @Composable fun MutableInteractionSource.collectIsPressed() = collectIsPressedAsState()
 
-/** The timetable: a sheet that grows out of its tile, rests under the campus, and goes full when you scroll. */
-@Composable fun Timetable(act: MainActivity, day: Day, o: Opened, calendar: () -> Unit, gone: () -> Unit) {
-    val look = LocalLook.current; val d = LocalDensity.current; val go = rememberCoroutineScope(); val hap = LocalHapticFeedback.current; val grow = remember { Animatable(0f) }; val back = remember { Animatable(0f) }; val done by rememberUpdatedState(gone); var leaving by remember { mutableStateOf(false) }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat(); val full = WindowInsets.statusBars.getTop(d) + with(d) { 6.dp.toPx() }; val rest = h * .24f; val y = remember { Animatable(rest) }
-        fun close() { if (leaving) return; leaving = true; act.js("home()"); go.launch { launch { back.animateTo(0f) }; grow.animateTo(0f, spring(1f, 520f)); done() } }
-        fun settle(v: Float) { val to = when { v > 1800 && y.value > rest * .8f || y.value > rest + h * .16f -> null; v < -700 || (y.value < (rest + full) / 2 && v < 700) -> full; else -> rest }; if (to == null) close() else go.launch { y.animateTo(to, spring(.84f, 420f), v) } }
-        LaunchedEffect(Unit) { hap.performHapticFeedback(HapticFeedbackType.TextHandleMove); act.hold("sheet", true); grow.animateTo(1f, spring(.84f, 380f)); act.hold("sheet", false); if (!leaving) act.js("open('timetable')") }
-        LaunchedEffect(Unit) { snapshotFlow { y.isRunning || y.value < rest * .5f || leaving }.collect { act.hold("pull", it) } }
-        DisposableEffect(Unit) { onDispose { act.hold("sheet", false); act.hold("pull", false); act.hold("list", false) } }
-        var reached by remember { mutableStateOf(false) }
-        LaunchedEffect(day.screen) { if (day.screen == "timetable") reached = true; if (day.screen == "home" && reached) { delay(250); if (act.day.screen == "home") close() } }
-        PredictiveBackHandler(!leaving) { moves -> try { moves.collect { back.snapTo(it.progress) }; close() } catch (e: CancellationException) { go.launch { back.animateTo(0f) }; throw e } }
-        val link = remember(full, rest) {
-            object : NestedScrollConnection {
-                override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset { if (available.y >= 0 || y.value <= full) return Offset.Zero; val to = (y.value + available.y).coerceAtLeast(full); val used = to - y.value; go.launch { y.snapTo(to) }; return Offset(0f, used) }
-                override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset { if (available.y <= 0 || source != NestedScrollSource.Drag) return Offset.Zero; go.launch { y.snapTo(y.value + available.y) }; return Offset(0f, available.y) }
-                override suspend fun onPreFling(available: Velocity): Velocity { if (y.value <= full + 1 || abs(y.value - rest) < 1) return Velocity.Zero; settle(available.y); return available }
-            }
-        }
-        val k = grow.value; val b = back.value
-        fun m(a: Float, z: Float) = a + (z - a) * k
-        val f = if (o.from.width == 0f) androidx.compose.ui.geometry.Rect(0f, h, w, h + 10) else o.from
-        val left = m(f.left, b * 22 * d.density); val top = m(f.top, y.value + b * 60 * d.density); val right = m(f.right, w - b * 22 * d.density); val bottom = m(f.bottom, h - b * 40 * d.density)
-        Box(Modifier.graphicsLayer { translationX = left; translationY = top }.size(with(d) { (right - left).coerceAtLeast(1f).toDp() }, with(d) { (bottom - top).coerceAtLeast(1f).toDp() }).clip(rememberNotch(6.dp)).background(lerp(o.tile.color, look.card, (k * 1.6f - .4f).coerceIn(0f, 1f)))) {
-            Column(Modifier.fillMaxSize().graphicsLayer { alpha = ((k - .45f) / .55f).coerceIn(0f, 1f) }) {
-                val pull = rememberDraggableState { dy -> go.launch { y.snapTo((y.value + dy).coerceAtLeast(full)) } }
-                Row(Modifier.fillMaxWidth().background(look.bar).draggable(pull, Orientation.Vertical, onDragStopped = { settle(it) }).padding(14.dp, 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-                    Box(Modifier.size(38.dp).clip(rememberNotch(4.dp)).background(o.tile.color).padding(6.dp)) { PixelIcon("timetable", Modifier.fillMaxSize()) }
-                    Pixel("Timetable", 30.sp, modifier = Modifier.weight(1f), maxLines = 1); BlockButton("Close", fill = look.trayFrame) { close() }
-                }
-                Body(act, day, Modifier.weight(1f).nestedScroll(link), calendar)
-            }
-        }
-    }
+/** The timetable, in the sheet every screen shares. */
+@Composable fun Timetable(act: MainActivity, day: Day, o: Opened, calendar: () -> Unit, gone: () -> Unit) = Sheet(act, day, o, gone) { Body(act, day, Modifier.weight(1f).nestedScroll(it), calendar) }
+
+@Composable private fun Body(act: MainActivity, day: Day, modifier: Modifier, calendar: () -> Unit) = Column(modifier) {
+    Column(Modifier.padding(14.dp, 14.dp, 14.dp, 0.dp)) { DayBar(act, day, 7, calendar); Spacer(Modifier.height(12.dp)); Week(act, day); Spacer(Modifier.height(14.dp)) }
+    Turning(act, day.iso, day, Modifier.weight(1f)) { DayList(act, it) }
 }
 
-@Composable private fun Body(act: MainActivity, day: Day, modifier: Modifier, calendar: () -> Unit) {
-    val hap = LocalHapticFeedback.current; val go = rememberCoroutineScope(); val x = remember { Animatable(0f) }; val now by rememberUpdatedState(day)
-    Column(modifier) {
-        Column(Modifier.padding(14.dp, 14.dp, 14.dp, 0.dp)) { DayBar(act, day, calendar); Spacer(Modifier.height(12.dp)); Week(act, day); Spacer(Modifier.height(14.dp)) }
-        AnimatedContent(day, Modifier.weight(1f).fillMaxWidth().graphicsLayer { translationX = x.value }.pointerInput(Unit) {   // a swipe across the day turns it
-            var far = 0f
-            detectHorizontalDragGestures({ far = 0f }, onDragEnd = { if (abs(far) > 70.dp.toPx()) { hap.performHapticFeedback(HapticFeedbackType.LongPress); act.js("day('${shift(now.iso, if (far < 0) 1 else -1)}')") }; go.launch { x.animateTo(0f, spring(.7f, 500f)) } }, onDragCancel = { go.launch { x.animateTo(0f) } }) { c, dx -> far += dx; c.consume(); go.launch { x.snapTo(far * .35f) } }
-        }, transitionSpec = { val s = if (targetState.iso >= initialState.iso) 1 else -1; (slideInHorizontally(spring(.9f, 420f)) { s * it } + fadeIn()) togetherWith (slideOutHorizontally(spring(1f, 520f)) { -s * it / 2 } + fadeOut(tween(140))) }, contentKey = { it.iso }, label = "day") { DayList(act, it) }
-    }
+/** A swipe across the day turns it, and the new day slides in from that side. */
+@Composable fun <T> Turning(act: MainActivity, iso: String, value: T, modifier: Modifier, content: @Composable (T) -> Unit) {
+    val hap = LocalHapticFeedback.current; val go = rememberCoroutineScope(); val x = remember { Animatable(0f) }; val now by rememberUpdatedState(iso)
+    AnimatedContent(iso to value, modifier.fillMaxWidth().graphicsLayer { translationX = x.value }.pointerInput(Unit) {
+        var far = 0f
+        detectHorizontalDragGestures({ far = 0f }, onDragEnd = { if (abs(far) > 70.dp.toPx()) { hap.performHapticFeedback(HapticFeedbackType.LongPress); act.js("day('${shift(now, if (far < 0) 1 else -1)}')") }; go.launch { x.animateTo(0f, spring(.7f, 500f)) } }, onDragCancel = { go.launch { x.animateTo(0f) } }) { c, dx -> far += dx; c.consume(); go.launch { x.snapTo(far * .35f) } }
+    }, transitionSpec = { val s = if (targetState.first >= initialState.first) 1 else -1; (slideInHorizontally(spring(.9f, 420f)) { s * it } + fadeIn()) togetherWith (slideOutHorizontally(spring(1f, 520f)) { -s * it / 2 } + fadeOut(tween(140))) }, contentKey = { it.first }, label = "day") { content(it.second) }
 }
 
-@Composable private fun DayBar(act: MainActivity, day: Day, calendar: () -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+@Composable fun DayBar(act: MainActivity, day: Day, step: Long, calendar: () -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
     val look = LocalLook.current
     CompositionLocalProvider(LocalLook provides look.copy(headBtn = look.well, headInk = look.ink)) {
-        Step("\u2039", "Previous week") { act.js("day('${shift(day.iso, -7)}')") }
+        Step("\u2039", if (step == 7L) "Previous week" else "Previous day") { act.js("day('${shift(day.iso, -step)}')") }
         Box(Modifier.weight(1f).press(sink = 1.dp, label = "Pick a date", onClick = calendar).padding(4.dp, 8.dp), Alignment.Center) { Pixel(day.long + "  \u25be", 21.sp, maxLines = 1) }
-        Step("\u203a", "Next week") { act.js("day('${shift(day.iso, 7)}')") }
+        Step("\u203a", if (step == 7L) "Next week" else "Next day") { act.js("day('${shift(day.iso, step)}')") }
         AnimatedVisibility(day.iso != day.today) { Box(Modifier.press(label = "Today") { act.js("day('${day.today}')") }.clip(rememberNotch(4.dp)).background(look.well).padding(11.dp, 9.dp)) { Plain("Today", 13.5.sp, weight = 700) } }
     }
 }
@@ -172,7 +141,7 @@ fun Modifier.clickableTile(touch: MutableInteractionSource, onClick: () -> Unit)
 }
 
 /** Blocks land one after another when a day opens. */
-@Composable private fun Drop(i: Int, content: @Composable () -> Unit) {
+@Composable fun Drop(i: Int, content: @Composable () -> Unit) {
     val k = remember { Animatable(0f) }; LaunchedEffect(Unit) { delay(minOf(i, 9) * 34L); k.animateTo(1f, spring(.68f, 360f)) }
     Box(Modifier.graphicsLayer { alpha = (k.value * 1.6f).coerceIn(0f, 1f); translationY = (k.value - 1) * 30.dp.toPx() }) { content() }
 }
@@ -211,7 +180,7 @@ fun Modifier.clickableTile(touch: MutableInteractionSource, onClick: () -> Unit)
         AnimatedVisibility(open) { Note(act, x) }
     }
 }
-@Composable private fun Fade(content: @Composable (Float) -> Unit) { val a = remember { Animatable(0f) }; LaunchedEffect(Unit) { a.animateTo(1f, tween(400)) }; content(a.value) }
+@Composable fun Fade(content: @Composable (Float) -> Unit) { val a = remember { Animatable(0f) }; LaunchedEffect(Unit) { a.animateTo(1f, tween(400)) }; content(a.value) }
 @Composable private fun rememberSaveableKey(k: String) = androidx.compose.runtime.saveable.rememberSaveable(k) { mutableStateOf(false) }
 
 @Composable private fun Note(act: MainActivity, x: Lesson) {
@@ -226,13 +195,13 @@ fun Modifier.clickableTile(touch: MutableInteractionSource, onClick: () -> Unit)
     }
 }
 
-@Composable private fun Field(value: String, hint: String, modifier: Modifier = Modifier, one: Boolean, onDone: () -> Unit = {}, set: (String) -> Unit) {
+@Composable fun Field(value: String, hint: String, modifier: Modifier = Modifier, one: Boolean, onDone: () -> Unit = {}, plain: Boolean = false, set: (String) -> Unit) {
     val look = LocalLook.current
     BasicTextField(value, set, modifier.fillMaxWidth().clip(rememberNotch(4.dp)).background(look.well).padding(13.dp, 11.dp), textStyle = TextStyle(look.ink, 16.sp, fontFamily = Fig), singleLine = one, cursorBrush = SolidColor(look.ink),
-        keyboardOptions = KeyboardOptions(if (one) KeyboardCapitalization.Characters else KeyboardCapitalization.Sentences, autoCorrect = !one, imeAction = if (one) ImeAction.Done else ImeAction.Default), keyboardActions = KeyboardActions(onDone = { onDone() })) { inner -> Box { if (value.isEmpty()) BasicText(hint, style = TextStyle(look.soft, 16.sp, fontFamily = Fig)); inner() } }
+        keyboardOptions = KeyboardOptions(if (one && !plain) KeyboardCapitalization.Characters else if (plain) KeyboardCapitalization.Words else KeyboardCapitalization.Sentences, autoCorrect = !one, imeAction = if (one) ImeAction.Done else ImeAction.Default), keyboardActions = KeyboardActions(onDone = { onDone() })) { inner -> Box { if (value.isEmpty()) BasicText(hint, style = TextStyle(look.soft, 16.sp, fontFamily = Fig)); inner() } }
 }
 
-@Composable private fun LeafRow(x: Leaf, next: Boolean) {
+@Composable fun LeafRow(x: Leaf, next: Boolean) {
     val look = LocalLook.current; val date = LocalDate.parse(x.iso); val c = if (x.exam) Color(0xFFD13220) else if (x.text.contains("no classes", true)) Color(0xFF1F8A3B) else Color(0xFF2F86E0); val f = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)
     Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).graphicsLayer { alpha = if (x.inDays < 0) .55f else 1f }, Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         Column(Modifier.width(52.dp).clip(rememberNotch(4.dp)).background(look.well).lit(Color.Transparent, Color(0x22000000), 0.dp, 4.dp).padding(bottom = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.fillMaxWidth().background(deepen(c, .86f)).padding(2.dp), Alignment.Center) { Plain(date.format(DateTimeFormatter.ofPattern("MMM", Locale.UK)), 11.5.sp, Color.White, 700) }; Pixel(date.dayOfMonth.toString(), 26.sp) }
@@ -242,7 +211,7 @@ fun Modifier.clickableTile(touch: MutableInteractionSource, onClick: () -> Unit)
 }
 
 /* ---- small windows over everything ---- */
-@Composable private fun Window(close: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+@Composable fun Window(close: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val k = remember { Animatable(0f) }; LaunchedEffect(Unit) { k.animateTo(1f, spring(.7f, 480f)) }
     androidx.activity.compose.BackHandler(onBack = close)
     Box(Modifier.fillMaxSize().background(Color(0xFF141430).copy(alpha = .6f * k.value.coerceIn(0f, 1f))).clickable(remember { MutableInteractionSource() }, null, onClick = close).systemBarsPadding().imePadding().padding(16.dp), Alignment.Center) {

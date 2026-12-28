@@ -62,24 +62,32 @@ import kotlin.math.roundToInt
 /** A tile that was tapped: where it was, so its app can grow out of it. */
 data class Opened(val tile: Tile, val from: Rect)
 
+private val NEEDS_ME = listOf("timetable", "attendance", "exams", "squads")
+
 @Composable fun App(act: MainActivity) {
     val day = act.day; val look = lookFor(day.dark)
     var opened by remember { mutableStateOf<Opened?>(null) }
     var asking by remember { mutableStateOf(false) }; var calendar by remember { mutableStateOf(false) }
-    val open = { t: Tile, r: Rect -> if (t.id == "timetable" && day.me.isEmpty()) asking = true else { opened = Opened(t, r) } }
+    val open = { t: Tile, r: Rect -> if (t.id in NEEDS_ME && act.day.me.isEmpty()) asking = true else { act.peek(t.id.takeIf { it in OWN && it != "timetable" }); opened = Opened(t, r) } }
+    var left by remember { mutableStateOf("") }   // the screen just closed here, until the page has closed it too
     LaunchedEffect(day.screen) { act.wide(day.screen == "game") }
     BackHandler(day.screen == "web" || day.screen == "game" || day.room == "Go outside") { act.js("back()") }
     CompositionLocalProvider(LocalLook provides look) {
         Box(Modifier.fillMaxSize()) {
             AndroidView({ act.web.apply { layoutParams = android.view.ViewGroup.LayoutParams(-1, -1) } }, Modifier.fillMaxSize())   // without a fixed size the page's vh is 0
             Cover(day.ready)
-            AnimatedVisibility(day.screen == "home" && opened == null || !day.told, enter = fadeIn(tween(220)), exit = fadeOut(tween(160))) { TopBar(act, day) }
+            AnimatedVisibility(day.screen == "home" && opened == null || !day.told, enter = fadeIn(tween(220)), exit = fadeOut(tween(160))) { TopBar(act, day) { open(GEAR, it) } }
             AnimatedVisibility(day.screen == "home" && opened == null || !day.told, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(spring(.82f, 380f)) { it / 2 } + fadeIn(), exit = slideOutVertically(tween(200)) { it / 3 } + fadeOut(tween(160))) {
                 Bottom(act, day, open, { asking = true }, { calendar = true })
             }
-            opened?.let { o -> if (o.tile.id == "timetable") Timetable(act, day, o, { calendar = true }) { opened = null } else Grow(act, o, day.screen) { opened = null } }
-            if (day.screen == "timetable" && opened == null) LaunchedEffect(Unit) { opened = Opened(day.tiles.first { it.id == "timetable" }, Rect.Zero) }   // the page led there itself
+            opened?.let { o -> val gone = { if (act.day.screen == o.tile.id) left = o.tile.id; opened = null }
+                if (o.tile.id == "timetable") Timetable(act, day, o, { calendar = true }, gone) else if (o.tile.id in OWN) Sheet(act, day, o, gone) { link ->
+                    when (o.tile.id) { "mess" -> Mess(act, day, link, this) { calendar = true }; "exams" -> Exams(act, link, this); "attendance" -> Attendance(act, link, this); "squads" -> Squads(act, day, link, this) { calendar = true }; else -> Settings(act, day, link, this) { asking = true } }
+                } else Grow(act, o, day.screen) { opened = null } }
+            LaunchedEffect(day.screen, opened == null) { if (day.screen != left) left = ""; if (day.screen in OWN && day.screen != left && opened == null) opened = Opened(day.tiles.firstOrNull { it.id == day.screen } ?: GEAR, Rect.Zero) }   // the page led there itself
             act.update?.let { u -> if (day.screen == "home" && opened == null) UpdateCard(act, u) }
+            act.over?.invoke()
+            day.ask?.let { AskCard(act, it) }
             if (asking) Login(act) { asking = false }
             if (calendar) Calendar(day, { calendar = false }) { act.js("day('$it')"); calendar = false }
         }
@@ -105,7 +113,8 @@ data class Opened(val tile: Tile, val from: Rect)
     }
 }
 
-@Composable private fun TopBar(act: MainActivity, day: Day) {
+@Composable private fun TopBar(act: MainActivity, day: Day, settings: (Rect) -> Unit) {
+    var gear by remember { mutableStateOf(Rect.Zero) }
     Row(Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp, 8.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
         val name = buildAnnotatedString { append("THIRTY"); withStyle(SpanStyle(Gold)) { append("@") }; append("RPR") }
         Box(Modifier.press(sink = 2.dp, label = "THIRTY@RPR") { act.js("game()") }) {
@@ -115,7 +124,7 @@ data class Opened(val tile: Tile, val from: Rect)
         Spacer(Modifier.weight(1f))
         if (day.room.isNotEmpty()) BlockButton(day.room, fill = LocalLook.current.trayFrame, size = 18.sp, pad = PaddingValues(11.dp, 8.dp, 11.dp, 12.dp)) { act.js("room()") }
         else BlockButton("Names", fill = if (day.names) Gold else LocalLook.current.trayFrame, ink = if (day.names) Deep else Color.White, size = 18.sp, pad = PaddingValues(11.dp, 8.dp, 11.dp, 12.dp)) { act.js("names()") }
-        Box(Modifier.press(label = "Settings") { act.js("open('settings')") }.clip(rememberNotch(4.dp)).background(Color(0xFFC9D0E4)).lit().padding(8.dp, 8.dp, 8.dp, 11.dp).semantics { contentDescription = "Settings" }) { PixelIcon("settings", Modifier.size(24.dp)) }
+        Box(Modifier.onGloballyPositioned { gear = it.boundsInRoot() }.press(label = "Settings") { settings(gear) }.clip(rememberNotch(4.dp)).background(Color(0xFFC9D0E4)).lit().padding(8.dp, 8.dp, 8.dp, 11.dp).semantics { contentDescription = "Settings" }) { PixelIcon("settings", Modifier.size(24.dp)) }
     }
 }
 
