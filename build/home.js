@@ -13,12 +13,14 @@ function inTerm(iso){ var x = D.calendar.examWeeks; return iso >= D.calendar.cla
    counted together, one unit each. */
 var NEED = 0.75, ATT_KEY = 'thirtyatrpr_attendance';
 var NOT_A_CLASS = /exam|quiz|deadline|evaluation|viva|presentation|project|nss|ismp/i;
+function counts(it){ return !(it.sMin == null || !it.subject || NOT_A_CLASS.test(it.category || '') || /-(MID|END)SEM$|QUIZ/.test(it.subject)); }
+function sessionKey(iso, it){ return iso + '|' + it.subject + '|' + it.sMin; }
 function sessionsOf(student){
   var out = [], cal = D.calendar;
   for(var iso = cal.classesStart; iso <= cal.classesEnd; iso = E.addDaysISO(iso, 1)){
     E.studentDay(student, iso).items.forEach(function(it){
-      if(it.sMin == null || !it.subject || NOT_A_CLASS.test(it.category || '') || /-(MID|END)SEM$|QUIZ/.test(it.subject)) return;
-      out.push({ key: iso + '|' + it.subject + '|' + it.sMin, iso: iso, s: it.sMin, e: it.eMin, code: E.baseCode(it.subject) || it.subject, title: it.title, venue: it.venue });
+      if(!counts(it)) return;
+      out.push({ key: sessionKey(iso, it), iso: iso, s: it.sMin, e: it.eMin, code: E.baseCode(it.subject) || it.subject, title: it.title, venue: it.venue });
     });
   }
   return out;
@@ -88,6 +90,13 @@ function daysTo(iso){ return Math.round((E.isoToDate(iso) - E.isoToDate(E.todayI
 function needsLive(iso){ return TT && live !== 'ok' && live !== 'saved' && E.dayContext(iso).baseClasses; }
 function timed(iso){ return me && !needsLive(iso) ? E.studentDay(me, iso).items.filter(function(i){ return i.sMin != null; }) : []; }
 function sessions(){ if(!sessCache || sessCache.v !== E.overlayVersion() || sessCache.e !== me.entry) sessCache = { v: E.overlayVersion(), e: me.entry, list: sessionsOf(me) }; return sessCache.list; }
+// What the Android app saw by itself: { key: { v: 'a' there | 'n' elsewhere, n: classmates' phones heard, own: by its own location, place } }
+var AUTO_KEY = 'thirtyatrpr_attendance_auto';
+function autos(){ return load(AUTO_KEY, {})[me.entry] || {}; }
+function autoSays(x, v){
+  if(!x) return ''; if(x.v === 'n') return v ? '' : 'Your phone seemed to be somewhere else. Were you there?'; if(v !== 'a') return '';
+  return 'Marked by your phone: ' + (x.own ? 'at the ' + x.place + (x.n ? ', with ' + x.n + (x.n === 1 ? ' classmate\'s phone' : ' classmates\' phones') + ' nearby' : '') : 'next to ' + x.n + (x.n === 1 ? ' classmate\'s phone' : ' classmates\' phones') + ' in class');
+}
 function marks(){ return load(ATT_KEY, {})[me.entry] || {}; }
 function saveMarks(m){ var all = load(ATT_KEY, {}); all[me.entry] = m; store(ATT_KEY, all); }
 
@@ -264,7 +273,7 @@ function roomHere(){ return !openId && map3 && places[spot] && !map3.running() &
 // As large as the free part of the screen allows. The numbers are how wide and tall a room looks from its own camera.
 function fitRoom(){
   var f = freeSpace(), m = Math.min(1, innerWidth / innerHeight / .8), low = f.h < 260 && innerWidth < 760;
-  if(low){ var b = $('now').getBoundingClientRect().top; f = { x: 0, y: 1 - (50 + b) / innerHeight, w: innerWidth, h: b - 50 }; }   // a phone's strip: the card already says what the pin does, so the room gets its space
+  if(low){ var b = PHONE.on ? ((1 - f.y) * innerHeight + f.h) / 2 : $('now').getBoundingClientRect().top; f = { x: 0, y: 1 - (50 + b) / innerHeight, w: innerWidth, h: b - 50 }; }   // a phone's strip: the card already says what the pin does, so the room gets its space
   $('pin').hidden = low; map3.room(roomOf(indoors), Math.max(1.11 * m * innerHeight / (.96 * f.w), (low ? .52 : .6) * m * innerHeight / f.h), f, low ? .45 : 0);
 }
 function enterRoom(id){
@@ -1015,7 +1024,7 @@ function init(){
     else if(b.hasAttribute('data-v')){ m = marks(); k = b.parentNode.getAttribute('data-key'); if(m[k] === b.getAttribute('data-v')) delete m[k]; else m[k] = b.getAttribute('data-v'); undo = null; saveMarks(m); renderApp(); }
     else if(act === 'allday' || act === 'allpast'){
       m = marks(); undo = JSON.stringify(m); var today = E.todayISO(), min = E.nowMinutes();
-      sessions().forEach(function(s){ if(act === 'allday' ? s.iso === att.iso : !m[s.key] && (s.iso < today || (s.iso === today && s.e <= min))) m[s.key] = 'a'; });
+      sessions().forEach(function(s){ if(act === 'allday' ? s.iso === att.iso : !m[s.key] && (autos()[s.key] || {}).v !== 'n' && (s.iso < today || (s.iso === today && s.e <= min))) m[s.key] = 'a'; });
       saveMarks(m); renderApp();
     }
     else if(act === 'undo'){ saveMarks(JSON.parse(undo)); undo = null; renderApp(); }

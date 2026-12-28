@@ -49,12 +49,12 @@ var PHONE = (function(){
     attendance: function(){
       if(!TT) return { text: NO_TT + ' Classes start on ' + longDay(D.calendar.classesStart) + ', and you can mark them here once it is.' };
       if(live !== 'ok') return { text: wait_() };
-      var all = sessions(), m = marks(), today = E.todayISO(), by = {}, days = []; all.forEach(function(s){ (by[s.iso] = by[s.iso] || []).push(s); });
+      var all = sessions(), m = marks(), saw = autos(), today = E.todayISO(), by = {}, days = []; all.forEach(function(s){ (by[s.iso] = by[s.iso] || []).push(s); });
       if(!att.iso){ var past = Object.keys(by).filter(function(d){ return d <= today; }); att.iso = past[past.length - 1] || all[0].iso; att.month = att.iso.slice(0, 7); }
       for(var d = att.month + '-01'; d.slice(0, 7) === att.month; d = E.addDaysISO(d, 1)) days.push((by[d] || []).map(function(s){ return m[s.key] || '-'; }).join(''));
       var l = attendance(all, m, today, E.nowMinutes()), colour = {}; all.forEach(function(s){ colour[s.code] = colour[s.code] || hex((E.studentDay(me, s.iso).items.filter(function(i){ return i.sMin === s.s; })[0] || {}).color || '#8a90a8'); });
-      return { month: att.month, first: D.calendar.classesStart.slice(0, 7), last: D.calendar.classesEnd.slice(0, 7), days: days, iso: att.iso, today: today, long: longDay(att.iso), undo: !!undo, unmarked: l.reduce(function(n, c){ return n + c.unmarked; }, 0),
-        day: (by[att.iso] || []).map(function(s){ return { k: s.key, title: s.title, s: s.s, where: place(s.venue), v: m[s.key] || '', c: colour[s.code] }; }),
+      return { month: att.month, first: D.calendar.classesStart.slice(0, 7), last: D.calendar.classesEnd.slice(0, 7), days: days, iso: att.iso, today: today, long: longDay(att.iso), undo: !!undo, unmarked: l.reduce(function(n, c){ return n + c.unmarked; }, 0) - all.filter(function(s){ return !m[s.key] && (saw[s.key] || {}).v === 'n'; }).length,
+        day: (by[att.iso] || []).map(function(s){ return { k: s.key, title: s.title, s: s.s, where: place(s.venue), v: m[s.key] || '', by: autoSays(saw[s.key], m[s.key]), c: colour[s.code] }; }),
         courses: l.map(function(c){ var ok = c.canMiss >= 0; return { name: E.courseName(c.code) || c.code, c: colour[c.code], a: c.a, m: c.m, un: c.unmarked, ahead: c.ahead, total: c.total, ok: ok, say: !c.ahead ? (ok ? (c.unmarked ? 'Fine if you attended the rest' : 'Above 75%') : 'Below 75%') : ok ? (c.canMiss ? 'Can miss ' + Math.min(c.canMiss, c.ahead + c.unmarked) + ' more' : 'Can\'t miss any more') : '75% is out of reach' }; }) };
     },
     squads: function(){
@@ -164,18 +164,25 @@ var PHONE = (function(){
     var b = $('hostels'); if(!b.open || !can('ask')) return null; var m = !!b.querySelector('[data-mess]'), at = m ? 'mess' : 'hostel';
     return { kind: at, title: b.querySelector('h1').textContent, text: b.querySelector('p').textContent, skip: b.querySelector('.link').textContent, all: Array.prototype.map.call(b.querySelectorAll('.hostels button'), function(x){ var id = x.getAttribute('data-' + at), c = x.querySelector('canvas'), k = 'ask:' + id; if(c && !(k in seen)){ seen[k] = ''; A.picture(k, c.toDataURL('image/png')); } return { id: id, name: x.textContent.trim(), pic: k }; }) };
   }
+  var WHERE = /*__WHERE__*/{};   // outlines of the buildings classes are held in (build/where.py)
   // The classes of the next two weeks, for the app's reminders. Said again whenever they change, and never before the live changes are known.
   var told = '', placed = false;   // placed: the app has said which part of the screen is free, so the camera can start in its place
   function plan(){
     if(!A.plan) return; var from = E.todayISO(), k = [from, me ? me.entry : '', me && me.hsElective, E.overlayVersion(), live].join(); if(k === told) return;
     if(me && TT && live !== 'ok' && live !== 'saved') return; told = k; var all = [];
-    if(me && TT) for(var i = 0; i < 14; i++){ var iso = E.addDaysISO(from, i), at = Date.parse(iso + 'T00:00:00+05:30'); timed(iso).forEach(function(c){ var r = row(c, 0, false); all.push({ s: at + r.s * 6e4, e: at + r.e * 6e4, title: r.title, where: r.where }); }); }
-    A.plan(JSON.stringify({ at: live === 'saved' ? savedAt : Date.now(), known: !!TT, me: me ? me.entry : '', all: all }));
+    if(me && TT) for(var i = 0; i < 14; i++){ var iso = E.addDaysISO(from, i), at = Date.parse(iso + 'T00:00:00+05:30'); timed(iso).forEach(function(c){ var r = row(c, 0, false), o = { s: at + r.s * 6e4, e: at + r.e * 6e4, title: r.title, where: r.where }, p = placeOf(c.venue); if(WHERE[p] && counts(c) && iso >= D.calendar.classesStart && iso <= D.calendar.classesEnd){ o.k = sessionKey(iso, c); o.p = p; } all.push(o); }); }
+    A.plan(JSON.stringify({ at: live === 'saved' ? savedAt : Date.now(), known: !!TT, me: me ? me.entry : '', all: all, where: WHERE }));
+  }
+  // Classes the phone settled by itself. A mark you made is never changed, and one you change stays changed: each is taken once.
+  function take(){
+    if(!A.seen || !me || !TT || live !== 'ok' && live !== 'saved') return; var l = JSON.parse(A.seen()).filter(function(x){ return x.me === me.entry; }); if(!l.length) return;
+    var m = marks(), all = load(AUTO_KEY, {}), a = all[me.entry] || (all[me.entry] = {}); l.forEach(function(x){ a[x.k] = { v: x.v, n: x.n, own: x.own, place: x.place }; if(x.v === 'a' && !m[x.k]) m[x.k] = 'a'; });
+    store(AUTO_KEY, all); saveMarks(m); undo = null; A.took(JSON.stringify(l.map(function(x){ return x.k; })));
   }
   // Once the home page has settled, one picture of it: the app opens on that next time, while the campus is being built.
   function cover(){ if(!A.cover) return; if(!map3 || openId || GAME.on() || indoors || $('hostels').open || !isLive() || document.hidden || map3.running()) return void setTimeout(cover, 4000); var p = map3.still(); if(p) A.cover(!!lit.up, p); }
   setTimeout(cover, 7000);
-  function push(){ if(!started || wait) return; wait = setTimeout(function(){ wait = 0; root.classList.toggle('own-screen', !!openId && own(openId)); var s, o; try { plan(); o = state(); s = JSON.stringify(o); } catch(e){ return console.warn('app state', e); } if(s !== last){ last = s; A.state(s); if(openId === 'timetable' && o.items.some(function(i){ return i.st !== 'past' && i.pic && !(i.pic in seen); })) renderApp(); shoot(); } }, 30); }
+  function push(){ if(!started || wait) return; wait = setTimeout(function(){ wait = 0; root.classList.toggle('own-screen', !!openId && own(openId)); var s, o; try { if(!PHONE.planning) take(); plan(); o = state(); s = JSON.stringify(o); } catch(e){ return console.warn('app state', e); } if(s !== last){ last = s; A.state(s); if(openId === 'timetable' && o.items.some(function(i){ return i.st !== 'past' && i.pic && !(i.pic in seen); })) renderApp(); shoot(); } }, 30); }
   addEventListener('DOMContentLoaded', function(){ ['game', 'hostels', 'calPop', 'roomBtn', 'wx'].forEach(function(id){ new MutationObserver(push).observe($(id), { attributes: true, attributeFilter: ['hidden', 'open'], childList: true }); }); });
   window.PHONE = {
     open: function(id){ location.hash = id; }, home: function(){ location.hash = ''; },

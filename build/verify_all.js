@@ -1901,5 +1901,19 @@ allPass &= (function(){
   try { const r = require('./test_walk.js')(); assert(r.places > 50 && !r.bad.length, r.bad.join('; ')); console.log('PASS', name); return true; } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 800)); return false; }
 })();
 
+// Attendance by itself: the outlines the app measures against. A building's own middle is in it, and nowhere people live or eat is close to one.
+allPass &= (function(){
+  const name = 'Automatic attendance: every class building is where the campus has it, and far from every hostel';
+  try {
+    const fs = require('fs'), path = require('path'), W = require('./where.json'), D = JSON.parse(fs.readFileSync(path.join(__dirname, '../public/home/campus.json'), 'utf8')), N = 256 * Math.pow(2, 18), xy = (a, o) => [(o + 180) / 360 * N, (1 - Math.asinh(Math.tan(a * Math.PI / 180)) / Math.PI) / 2 * N], o = xy(30.9735, 76.4590).map(Math.floor);
+    const far = (at, x, y) => { const n = at.length / 2, p = []; for(let i = 0; i < n; i++){ const q = xy(at[2 * i], at[2 * i + 1]); p.push([((q[0] - o[0]) / 6 - x) * 3.07, ((q[1] - o[1] - 140) / 6 - y) * 3.07]); }
+      let inside = false, best = 1e9; p.forEach((b, i) => { const a = p[(i + n - 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, -(a[0] * dx + a[1] * dy) / (dx * dx + dy * dy || 1))); if((a[1] > 0) !== (b[1] > 0) && 0 < dx * -a[1] / dy + a[0]) inside = !inside; best = Math.min(best, Math.hypot(a[0] + t * dx, a[1] + t * dy)); }); return inside ? 0 : best; };
+    ['lhc', 'aud', 'cse', 'ee', 'me', 'chem', 'sab', 'senate', 'tink'].forEach((k) => { const p = D.places[k]; assert(far(W[k].at, p[1], p[2]) === 0, k + ' is not inside its own outline');
+      ['satluj', 'beas', 'chenab', 'brahma', 'raavi', 'chint', 'mess1', 'mess2'].forEach((h) => assert(far(W[k].at, D.places[h][1], D.places[h][2]) > 150, h + ' is too near ' + k)); });
+    const page = fs.readFileSync(path.join(__dirname, '../public/home-draft-1.html'), 'utf8'); assert(!page.includes('/*__WHERE__*/') && page.includes(JSON.stringify(W.lhc.at)), 'the page has no outlines');
+    console.log('PASS', name); return true;
+  } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 800)); return false; }
+})();
+
 console.log(allPass ? '\nALL SCENARIOS PASSED' : '\nSOME SCENARIOS FAILED');
 process.exit(allPass ? 0 : 1);

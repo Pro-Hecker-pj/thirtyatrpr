@@ -6856,12 +6856,14 @@ function inTerm(iso){ var x = D.calendar.examWeeks; return iso >= D.calendar.cla
    counted together, one unit each. */
 var NEED = 0.75, ATT_KEY = 'thirtyatrpr_attendance';
 var NOT_A_CLASS = /exam|quiz|deadline|evaluation|viva|presentation|project|nss|ismp/i;
+function counts(it){ return !(it.sMin == null || !it.subject || NOT_A_CLASS.test(it.category || '') || /-(MID|END)SEM$|QUIZ/.test(it.subject)); }
+function sessionKey(iso, it){ return iso + '|' + it.subject + '|' + it.sMin; }
 function sessionsOf(student){
   var out = [], cal = D.calendar;
   for(var iso = cal.classesStart; iso <= cal.classesEnd; iso = E.addDaysISO(iso, 1)){
     E.studentDay(student, iso).items.forEach(function(it){
-      if(it.sMin == null || !it.subject || NOT_A_CLASS.test(it.category || '') || /-(MID|END)SEM$|QUIZ/.test(it.subject)) return;
-      out.push({ key: iso + '|' + it.subject + '|' + it.sMin, iso: iso, s: it.sMin, e: it.eMin, code: E.baseCode(it.subject) || it.subject, title: it.title, venue: it.venue });
+      if(!counts(it)) return;
+      out.push({ key: sessionKey(iso, it), iso: iso, s: it.sMin, e: it.eMin, code: E.baseCode(it.subject) || it.subject, title: it.title, venue: it.venue });
     });
   }
   return out;
@@ -6931,6 +6933,13 @@ function daysTo(iso){ return Math.round((E.isoToDate(iso) - E.isoToDate(E.todayI
 function needsLive(iso){ return TT && live !== 'ok' && live !== 'saved' && E.dayContext(iso).baseClasses; }
 function timed(iso){ return me && !needsLive(iso) ? E.studentDay(me, iso).items.filter(function(i){ return i.sMin != null; }) : []; }
 function sessions(){ if(!sessCache || sessCache.v !== E.overlayVersion() || sessCache.e !== me.entry) sessCache = { v: E.overlayVersion(), e: me.entry, list: sessionsOf(me) }; return sessCache.list; }
+// What the Android app saw by itself: { key: { v: 'a' there | 'n' elsewhere, n: classmates' phones heard, own: by its own location, place } }
+var AUTO_KEY = 'thirtyatrpr_attendance_auto';
+function autos(){ return load(AUTO_KEY, {})[me.entry] || {}; }
+function autoSays(x, v){
+  if(!x) return ''; if(x.v === 'n') return v ? '' : 'Your phone seemed to be somewhere else. Were you there?'; if(v !== 'a') return '';
+  return 'Marked by your phone: ' + (x.own ? 'at the ' + x.place + (x.n ? ', with ' + x.n + (x.n === 1 ? ' classmate\'s phone' : ' classmates\' phones') + ' nearby' : '') : 'next to ' + x.n + (x.n === 1 ? ' classmate\'s phone' : ' classmates\' phones') + ' in class');
+}
 function marks(){ return load(ATT_KEY, {})[me.entry] || {}; }
 function saveMarks(m){ var all = load(ATT_KEY, {}); all[me.entry] = m; store(ATT_KEY, all); }
 
@@ -7107,7 +7116,7 @@ function roomHere(){ return !openId && map3 && places[spot] && !map3.running() &
 // As large as the free part of the screen allows. The numbers are how wide and tall a room looks from its own camera.
 function fitRoom(){
   var f = freeSpace(), m = Math.min(1, innerWidth / innerHeight / .8), low = f.h < 260 && innerWidth < 760;
-  if(low){ var b = $('now').getBoundingClientRect().top; f = { x: 0, y: 1 - (50 + b) / innerHeight, w: innerWidth, h: b - 50 }; }   // a phone's strip: the card already says what the pin does, so the room gets its space
+  if(low){ var b = PHONE.on ? ((1 - f.y) * innerHeight + f.h) / 2 : $('now').getBoundingClientRect().top; f = { x: 0, y: 1 - (50 + b) / innerHeight, w: innerWidth, h: b - 50 }; }   // a phone's strip: the card already says what the pin does, so the room gets its space
   $('pin').hidden = low; map3.room(roomOf(indoors), Math.max(1.11 * m * innerHeight / (.96 * f.w), (low ? .52 : .6) * m * innerHeight / f.h), f, low ? .45 : 0);
 }
 function enterRoom(id){
@@ -7858,7 +7867,7 @@ function init(){
     else if(b.hasAttribute('data-v')){ m = marks(); k = b.parentNode.getAttribute('data-key'); if(m[k] === b.getAttribute('data-v')) delete m[k]; else m[k] = b.getAttribute('data-v'); undo = null; saveMarks(m); renderApp(); }
     else if(act === 'allday' || act === 'allpast'){
       m = marks(); undo = JSON.stringify(m); var today = E.todayISO(), min = E.nowMinutes();
-      sessions().forEach(function(s){ if(act === 'allday' ? s.iso === att.iso : !m[s.key] && (s.iso < today || (s.iso === today && s.e <= min))) m[s.key] = 'a'; });
+      sessions().forEach(function(s){ if(act === 'allday' ? s.iso === att.iso : !m[s.key] && (autos()[s.key] || {}).v !== 'n' && (s.iso < today || (s.iso === today && s.e <= min))) m[s.key] = 'a'; });
       saveMarks(m); renderApp();
     }
     else if(act === 'undo'){ saveMarks(JSON.parse(undo)); undo = null; renderApp(); }
@@ -8185,12 +8194,12 @@ var PHONE = (function(){
     attendance: function(){
       if(!TT) return { text: NO_TT + ' Classes start on ' + longDay(D.calendar.classesStart) + ', and you can mark them here once it is.' };
       if(live !== 'ok') return { text: wait_() };
-      var all = sessions(), m = marks(), today = E.todayISO(), by = {}, days = []; all.forEach(function(s){ (by[s.iso] = by[s.iso] || []).push(s); });
+      var all = sessions(), m = marks(), saw = autos(), today = E.todayISO(), by = {}, days = []; all.forEach(function(s){ (by[s.iso] = by[s.iso] || []).push(s); });
       if(!att.iso){ var past = Object.keys(by).filter(function(d){ return d <= today; }); att.iso = past[past.length - 1] || all[0].iso; att.month = att.iso.slice(0, 7); }
       for(var d = att.month + '-01'; d.slice(0, 7) === att.month; d = E.addDaysISO(d, 1)) days.push((by[d] || []).map(function(s){ return m[s.key] || '-'; }).join(''));
       var l = attendance(all, m, today, E.nowMinutes()), colour = {}; all.forEach(function(s){ colour[s.code] = colour[s.code] || hex((E.studentDay(me, s.iso).items.filter(function(i){ return i.sMin === s.s; })[0] || {}).color || '#8a90a8'); });
-      return { month: att.month, first: D.calendar.classesStart.slice(0, 7), last: D.calendar.classesEnd.slice(0, 7), days: days, iso: att.iso, today: today, long: longDay(att.iso), undo: !!undo, unmarked: l.reduce(function(n, c){ return n + c.unmarked; }, 0),
-        day: (by[att.iso] || []).map(function(s){ return { k: s.key, title: s.title, s: s.s, where: place(s.venue), v: m[s.key] || '', c: colour[s.code] }; }),
+      return { month: att.month, first: D.calendar.classesStart.slice(0, 7), last: D.calendar.classesEnd.slice(0, 7), days: days, iso: att.iso, today: today, long: longDay(att.iso), undo: !!undo, unmarked: l.reduce(function(n, c){ return n + c.unmarked; }, 0) - all.filter(function(s){ return !m[s.key] && (saw[s.key] || {}).v === 'n'; }).length,
+        day: (by[att.iso] || []).map(function(s){ return { k: s.key, title: s.title, s: s.s, where: place(s.venue), v: m[s.key] || '', by: autoSays(saw[s.key], m[s.key]), c: colour[s.code] }; }),
         courses: l.map(function(c){ var ok = c.canMiss >= 0; return { name: E.courseName(c.code) || c.code, c: colour[c.code], a: c.a, m: c.m, un: c.unmarked, ahead: c.ahead, total: c.total, ok: ok, say: !c.ahead ? (ok ? (c.unmarked ? 'Fine if you attended the rest' : 'Above 75%') : 'Below 75%') : ok ? (c.canMiss ? 'Can miss ' + Math.min(c.canMiss, c.ahead + c.unmarked) + ' more' : 'Can\'t miss any more') : '75% is out of reach' }; }) };
     },
     squads: function(){
@@ -8300,18 +8309,25 @@ var PHONE = (function(){
     var b = $('hostels'); if(!b.open || !can('ask')) return null; var m = !!b.querySelector('[data-mess]'), at = m ? 'mess' : 'hostel';
     return { kind: at, title: b.querySelector('h1').textContent, text: b.querySelector('p').textContent, skip: b.querySelector('.link').textContent, all: Array.prototype.map.call(b.querySelectorAll('.hostels button'), function(x){ var id = x.getAttribute('data-' + at), c = x.querySelector('canvas'), k = 'ask:' + id; if(c && !(k in seen)){ seen[k] = ''; A.picture(k, c.toDataURL('image/png')); } return { id: id, name: x.textContent.trim(), pic: k }; }) };
   }
+  var WHERE = {"lhc":{"name":"Lecture Hall Complex","at":[30.96767,76.47165,30.96786,76.47168,30.96789,76.47171,30.968,76.4719,30.968,76.47194,30.96786,76.47216,30.96767,76.47239,30.96761,76.47239,30.96759,76.47235,30.96753,76.47226,30.96748,76.47213,30.96745,76.47187,30.96745,76.47184,30.96759,76.47168,30.96764,76.47165]},"aud":{"name":"Auditorium","at":[30.96786,76.47297,30.968,76.47309,30.968,76.47338,30.96786,76.47351,30.96767,76.47351,30.96723,76.47348,30.96706,76.47345,30.96706,76.473,30.96745,76.47297]},"cse":{"name":"CS Block","at":[30.96905,76.47541,30.96905,76.47602,30.96866,76.47606,30.96861,76.47606,30.96858,76.47599,30.96858,76.47596,30.96866,76.47541]},"ee":{"name":"Electrical Block","at":[30.96839,76.47429,30.9688,76.47432,30.96883,76.47438,30.96883,76.47509,30.96872,76.47509,30.96839,76.47503,30.9683,76.47441,30.9683,76.47429]},"me":{"name":"Mechanical Block","at":[30.96877,76.47126,30.96877,76.472,30.96833,76.47206,30.96828,76.47206,30.96828,76.4719,30.96833,76.47136,30.96839,76.47132,30.96866,76.47126]},"chem":{"name":"Chemistry Block","at":[30.96861,76.4702,30.96897,76.47023,30.96899,76.47026,30.96899,76.47103,30.96894,76.47103,30.96855,76.47091,30.96847,76.47033,30.96847,76.4702]},"sab":{"name":"Super Academic Block","at":[30.96775,76.47377,30.96781,76.47383,30.96797,76.47493,30.96797,76.47512,30.96795,76.47515,30.96775,76.47532,30.96748,76.47532,30.96681,76.47519,30.96679,76.47496,30.96679,76.474,30.9669,76.47387,30.9672,76.4738,30.96759,76.47377]},"senate":{"name":"Senate Hall","at":[30.96872,76.47235,30.96872,76.47297,30.96853,76.47297,30.96853,76.47235]},"tink":{"name":"Tinkering Lab","at":[30.96775,76.47377,30.96781,76.47383,30.96797,76.47493,30.96797,76.47512,30.96795,76.47515,30.96775,76.47532,30.96748,76.47532,30.96681,76.47519,30.96679,76.47496,30.96679,76.474,30.9669,76.47387,30.9672,76.4738,30.96759,76.47377]}};   // outlines of the buildings classes are held in (build/where.py)
   // The classes of the next two weeks, for the app's reminders. Said again whenever they change, and never before the live changes are known.
   var told = '', placed = false;   // placed: the app has said which part of the screen is free, so the camera can start in its place
   function plan(){
     if(!A.plan) return; var from = E.todayISO(), k = [from, me ? me.entry : '', me && me.hsElective, E.overlayVersion(), live].join(); if(k === told) return;
     if(me && TT && live !== 'ok' && live !== 'saved') return; told = k; var all = [];
-    if(me && TT) for(var i = 0; i < 14; i++){ var iso = E.addDaysISO(from, i), at = Date.parse(iso + 'T00:00:00+05:30'); timed(iso).forEach(function(c){ var r = row(c, 0, false); all.push({ s: at + r.s * 6e4, e: at + r.e * 6e4, title: r.title, where: r.where }); }); }
-    A.plan(JSON.stringify({ at: live === 'saved' ? savedAt : Date.now(), known: !!TT, me: me ? me.entry : '', all: all }));
+    if(me && TT) for(var i = 0; i < 14; i++){ var iso = E.addDaysISO(from, i), at = Date.parse(iso + 'T00:00:00+05:30'); timed(iso).forEach(function(c){ var r = row(c, 0, false), o = { s: at + r.s * 6e4, e: at + r.e * 6e4, title: r.title, where: r.where }, p = placeOf(c.venue); if(WHERE[p] && counts(c) && iso >= D.calendar.classesStart && iso <= D.calendar.classesEnd){ o.k = sessionKey(iso, c); o.p = p; } all.push(o); }); }
+    A.plan(JSON.stringify({ at: live === 'saved' ? savedAt : Date.now(), known: !!TT, me: me ? me.entry : '', all: all, where: WHERE }));
+  }
+  // Classes the phone settled by itself. A mark you made is never changed, and one you change stays changed: each is taken once.
+  function take(){
+    if(!A.seen || !me || !TT || live !== 'ok' && live !== 'saved') return; var l = JSON.parse(A.seen()).filter(function(x){ return x.me === me.entry; }); if(!l.length) return;
+    var m = marks(), all = load(AUTO_KEY, {}), a = all[me.entry] || (all[me.entry] = {}); l.forEach(function(x){ a[x.k] = { v: x.v, n: x.n, own: x.own, place: x.place }; if(x.v === 'a' && !m[x.k]) m[x.k] = 'a'; });
+    store(AUTO_KEY, all); saveMarks(m); undo = null; A.took(JSON.stringify(l.map(function(x){ return x.k; })));
   }
   // Once the home page has settled, one picture of it: the app opens on that next time, while the campus is being built.
   function cover(){ if(!A.cover) return; if(!map3 || openId || GAME.on() || indoors || $('hostels').open || !isLive() || document.hidden || map3.running()) return void setTimeout(cover, 4000); var p = map3.still(); if(p) A.cover(!!lit.up, p); }
   setTimeout(cover, 7000);
-  function push(){ if(!started || wait) return; wait = setTimeout(function(){ wait = 0; root.classList.toggle('own-screen', !!openId && own(openId)); var s, o; try { plan(); o = state(); s = JSON.stringify(o); } catch(e){ return console.warn('app state', e); } if(s !== last){ last = s; A.state(s); if(openId === 'timetable' && o.items.some(function(i){ return i.st !== 'past' && i.pic && !(i.pic in seen); })) renderApp(); shoot(); } }, 30); }
+  function push(){ if(!started || wait) return; wait = setTimeout(function(){ wait = 0; root.classList.toggle('own-screen', !!openId && own(openId)); var s, o; try { if(!PHONE.planning) take(); plan(); o = state(); s = JSON.stringify(o); } catch(e){ return console.warn('app state', e); } if(s !== last){ last = s; A.state(s); if(openId === 'timetable' && o.items.some(function(i){ return i.st !== 'past' && i.pic && !(i.pic in seen); })) renderApp(); shoot(); } }, 30); }
   addEventListener('DOMContentLoaded', function(){ ['game', 'hostels', 'calPop', 'roomBtn', 'wx'].forEach(function(id){ new MutationObserver(push).observe($(id), { attributes: true, attributeFilter: ['hidden', 'open'], childList: true }); }); });
   window.PHONE = {
     open: function(id){ location.hash = id; }, home: function(){ location.hash = ''; },

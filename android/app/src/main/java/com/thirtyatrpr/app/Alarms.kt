@@ -39,11 +39,11 @@ object Alarms {
     fun lead(c: Context) = kept(c).getInt("lead", 0)
     fun lead(c: Context, m: Int) { kept(c).edit().putInt("lead", m).putLong("done", System.currentTimeMillis()).apply(); plan(c); watch(c) }
     fun known(c: Context) = said(c)?.optBoolean("known") ?: false
-    fun save(c: Context, plan: String) { kept(c).edit().putString("plan", plan).apply(); plan(c) }
+    fun save(c: Context, plan: String) { kept(c).edit().putString("plan", plan).commit(); plan(c); Attend.plan(c) }
     fun page(c: Context, url: String?) = kept(c).edit().putString("page", url).apply()
     fun page(c: Context) = (if (BuildConfig.TEST) kept(c).getString("page", null) else null) ?: HOME
 
-    private fun said(c: Context) = runCatching { JSONObject(kept(c).getString("plan", null)!!) }.getOrNull()
+    fun said(c: Context) = runCatching { JSONObject(kept(c).getString("plan", null)!!) }.getOrNull()
     fun coming(c: Context) = said(c)?.list("all").orEmpty().map { Coming(it.getLong("s"), it.getLong("e"), it.getString("title"), it.getString("where")) }.sortedBy { it.start }
     /** The next reminder, for the settings. */
     fun next(c: Context): Coming? { val l = lead(c) * MIN; val now = System.currentTimeMillis(); return if (l == 0L) null else coming(c).firstOrNull { it.start - l > now } }
@@ -72,16 +72,16 @@ object Alarms {
             .setStyle(Notification.BigTextStyle().bigText(words + old)).setCategory(Notification.CATEGORY_REMINDER).setVisibility(Notification.VISIBILITY_PUBLIC).setShowWhen(false).setAutoCancel(true).setTimeoutAfter((x.end - now).coerceAtLeast(MIN)).setContentIntent(open).build())
     }
 
-    /** Looks for changes to the timetable every three hours, while reminders are on. */
+    /** Looks for changes to the timetable every three hours, while reminders or automatic attendance are on. */
     fun watch(c: Context) {
-        val js = c.getSystemService(JobScheduler::class.java); if (lead(c) == 0) return js.cancel(JOB)
+        val js = c.getSystemService(JobScheduler::class.java); if (lead(c) == 0 && !Attend.on(c)) return js.cancel(JOB)
         if (js.getPendingJob(JOB) == null) js.schedule(JobInfo.Builder(JOB, ComponentName(c, Checker::class.java)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(180 * MIN).setPersisted(true).build())
     }
 }
 
 /** The alarm itself, and everything that would lose it: a restart, an update of the app, a changed clock. */
 class Bell : BroadcastReceiver() {
-    override fun onReceive(c: Context, i: Intent) { if (i.action in listOf(RING, Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED)) { Alarms.ringNow(c.applicationContext); Alarms.watch(c.applicationContext) } }
+    override fun onReceive(c: Context, i: Intent) { if (i.action in listOf(RING, Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED)) { Alarms.ringNow(c.applicationContext); Attend.plan(c.applicationContext); Alarms.watch(c.applicationContext) } }
     companion object { const val RING = "com.thirtyatrpr.app.RING" }
 }
 
@@ -90,7 +90,7 @@ class Checker : JobService() {
     private var web: WebView? = null; private val main = Handler(Looper.getMainLooper())
     @SuppressLint("SetJavaScriptEnabled")
     override fun onStartJob(p: JobParameters): Boolean {
-        if (Alarms.lead(this) == 0) return false
+        if (Alarms.lead(this) == 0 && !Attend.on(this)) return false
         val end = Runnable { shut(); jobFinished(p, false) }
         val w = runCatching { WebView(applicationContext) }.getOrNull() ?: return false; web = w
         w.settings.javaScriptEnabled = true; w.settings.domStorageEnabled = true; w.settings.allowFileAccess = false; w.settings.allowContentAccess = false

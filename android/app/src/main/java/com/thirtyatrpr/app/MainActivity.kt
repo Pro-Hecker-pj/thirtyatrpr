@@ -49,6 +49,9 @@ class Bridge(private val act: MainActivity) {
     @JavascriptInterface fun state(json: String) = act.runOnUiThread { act.day = Day.of(JSONObject(json)); act.day.pane?.let { act.panes[it.id] = it }; act.failed = false }
     @JavascriptInterface fun screens() = OWN.joinToString(",") + ",ask"
     @JavascriptInterface fun plan(json: String) = act.runOnUiThread { Alarms.save(act, json); act.planned++ }
+    /** The classes this phone settled by itself, and the ones the page has now taken. */
+    @JavascriptInterface fun seen(): String = Attend.tell(act.applicationContext)
+    @JavascriptInterface fun took(keys: String) = Attend.told(act.applicationContext, keys)
     @JavascriptInterface fun cover(day: Boolean, url: String) { val b = Base64.decode(url.substringAfter(','), Base64.DEFAULT); runCatching { val f = act.coverFile(day); val t = java.io.File(f.path + ".new"); t.writeBytes(b); t.renameTo(f) } }
     @JavascriptInterface fun picture(key: String, url: String) {
         val b = Base64.decode(url.substringAfter(','), Base64.DEFAULT)
@@ -88,11 +91,27 @@ class MainActivity : ComponentActivity() {
         if (m > 0 && !mayRemind()) { wanted = m; if (android.os.Build.VERSION.SDK_INT >= 33) mayNotify.launch(android.Manifest.permission.POST_NOTIFICATIONS) else notifySettings(); return }
         Alarms.lead(this, m); lead = m
     }
+    /** Attendance by itself: on only once Android has allowed everything it needs. */
+    var attending by mutableStateOf(false)
+    private val mayLook = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { attend(true, 1) }
+    private val mayAlways = registerForActivityResult(ActivityResultContracts.RequestPermission()) { attend(true, 2) }
+    private val mayBlue = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { planned++ }
+    fun attend(on: Boolean, asked: Int = 0) {
+        if (on) {
+            val first = Attend.FIRST.all { Attend.has(this, it) }
+            if (!first && asked == 0) return mayLook.launch(Attend.FIRST.toTypedArray())
+            if (first && !Attend.has(this, Attend.ALWAYS) && asked < 2) return mayAlways.launch(Attend.ALWAYS!!)
+            if (!Attend.allowed(this)) { Toast.makeText(this, if (first) "Location has to be allowed all the time for this." else "Precise location and nearby devices have to be allowed for this.", Toast.LENGTH_LONG).show()
+                runCatching { startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) }; return }
+            if (!Attend.blue(this)) runCatching { mayBlue.launch(Intent(android.bluetooth.BluetoothAdapter.ACTION_REQUEST_ENABLE)) }
+        }
+        Attend.on(this, on); attending = on
+    }
     /** The campus as it last looked, by day and by night: what the app opens on. */
     fun coverFile(day: Boolean) = java.io.File(filesDir, if (day) "cover_day.jpg" else "cover_night.jpg")
     /** A reminder was tapped: its screen opens as soon as the page can. */
     var asksFor by mutableStateOf<String?>(null)
-    override fun onNewIntent(i: Intent) { super.onNewIntent(i); if (i.getStringExtra("open") == "timetable") asksFor = "timetable" }
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i); i.getStringExtra("open")?.takeIf { it == "timetable" || it == "attendance" }?.let { asksFor = it } }
     lateinit var web: WebView
     private lateinit var home: String
 
@@ -114,7 +133,7 @@ class MainActivity : ComponentActivity() {
         if (android.os.Build.VERSION.SDK_INT >= 31) splashScreen.setOnExitAnimationListener { it.remove() }   // ours starts from the same picture
         enableEdgeToEdge(SystemBarStyle.dark(AColor.TRANSPARENT), SystemBarStyle.dark(AColor.TRANSPARENT))
         home = (if (BuildConfig.TEST) intent.getStringExtra("page") else null) ?: Alarms.page(this)
-        val host = Uri.parse(home).host; if (BuildConfig.TEST) Alarms.page(this, home); lead = Alarms.lead(this); Alarms.plan(this); Alarms.watch(this); if (saved == null) onNewIntent(intent)
+        val host = Uri.parse(home).host; if (BuildConfig.TEST) Alarms.page(this, home); lead = Alarms.lead(this); Alarms.plan(this); attending = Attend.on(this); Attend.plan(this); Alarms.watch(this); if (saved == null) onNewIntent(intent)
         if (BuildConfig.TEST) WebView.setWebContentsDebuggingEnabled(true)
         web = WebView(this).apply {
             setBackgroundColor(AColor.rgb(27, 26, 56))
@@ -160,6 +179,9 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onPause() { super.onPause(); web.onPause() }
-    override fun onResume() { super.onResume(); web.onResume(); moving.clear(); js("hold(false)") }
+    override fun onResume() { super.onResume(); planned++; open = java.lang.ref.WeakReference(this); web.onResume(); moving.clear(); js("hold(false)") }
     override fun onDestroy() { web.destroy(); super.onDestroy() }
+    companion object { private var open: java.lang.ref.WeakReference<MainActivity>? = null
+        /** A class was looked at while the app may be open: the page takes the news. */
+        fun tell() { open?.get()?.let { it.planned++; it.js("again()") } } }
 }

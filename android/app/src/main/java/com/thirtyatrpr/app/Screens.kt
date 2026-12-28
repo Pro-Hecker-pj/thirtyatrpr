@@ -170,12 +170,25 @@ private val SHORT = DateTimeFormatter.ofPattern("d MMM", Locale.UK)
 
 /* ================= attendance ================= */
 private val HERE = Color(0xFF2F9A44); private val GONE = Color(0xFFD13220); private val OFF = Color(0xFF6B6A8C)
+/** The switch for marking by itself, and what it is about to do before Android asks. */
+@Composable fun AutoMark(act: MainActivity) {
+    var ask by remember { mutableStateOf(false) }; val look = LocalLook.current; val no = remember(act.attending, act.planned) { if (act.attending) Attend.trouble(act) else null }
+    Setting("Mark it by itself", no ?: if (act.attending) "On. Your phone looks three times in each class" else "By your location and your classmates' phones") { Flip(act.attending, "Mark attendance by itself") { if (act.attending) act.attend(false) else if (Attend.allowed(act)) act.attend(true) else ask = true } }
+    Over(act, ask) { Window({ ask = false }) {
+        Pixel("Attendance by itself", 28.sp)
+        listOf("Three times in each class, for a minute, your phone checks two things: whether you are at the class's building, and which classmates' phones with this app are around you over Bluetooth.",
+            "A phone that can't find its own location is vouched for by the ones near it.", "Your location stays on this phone. Classmates' phones only learn that someone in the same class is near, not who.",
+            "It never marks you absent. If you seem to be elsewhere, it asks you.").forEach { Plain(it, color = look.soft, modifier = Modifier.padding(top = 8.dp)) }
+        Plain("Android will now ask for your precise location and nearby devices, and then for location again: choose \u201cAllow all the time\u201d, or it can't check while the app is closed.", weight = 600, modifier = Modifier.padding(top = 12.dp, bottom = 16.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { BlockButton("Continue") { ask = false; act.attend(true) }; BlockButton("Not now", fill = look.trayFrame) { ask = false } } } }
+}
 private fun colorOf(v: String) = when (v) { "a" -> HERE; "m" -> GONE; else -> OFF }
 
 @Composable fun Attendance(act: MainActivity, link: NestedScrollConnection, box: ColumnScope) = with(box) {
     val d = act.panes["attendance"]?.d; val look = LocalLook.current
     SheetList(act, link) {
         if (d == null) return@SheetList
+        item(key = "auto") { AutoMark(act) }
         if (d.has("text")) { item { Column(Modifier.fillMaxWidth().clip(rememberNotch(5.dp)).background(look.well2).padding(16.dp)) { Pixel("Not yet", 27.sp); Plain(d.getString("text"), color = look.soft, modifier = Modifier.padding(top = 4.dp)) } }; return@SheetList }
         item(key = "month") { Month(act, d) }
         item(key = "long") { Row(Modifier.padding(top = 18.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) { Pixel(d.getString("long"), 24.sp, modifier = Modifier.weight(1f)); if (d.list("day").any { it.getString("v") != "a" }) BlockButton("All attended", size = 18.sp) { act.js("tap({act:'allday'})") } } }
@@ -186,7 +199,7 @@ private fun colorOf(v: String) = when (v) { "a" -> HERE; "m" -> GONE; else -> OF
         else if (n > 0) item(key = "past") { Spacer(Modifier.height(6.dp)); BlockButton(if (n == 1) "Mark the last one attended" else "Mark all $n unmarked as attended") { act.js("tap({act:'allpast'})") } }
         item { Heading("Courses") }
         itemsIndexed(d.list("courses"), key = { _, x -> x.getString("name") }) { _, x -> Course(x) }
-        item { Plain("The handbook asks for 75% of the classes held in each course, with lectures, tutorials and labs counted together. Classes you haven't marked count as attended when working out how many you can miss. Your marks stay on this device, and the course coordinator's record is the one that counts.", 13.sp, look.soft, modifier = Modifier.padding(top = 8.dp)) }
+        item { Plain("The handbook asks for 75% of the classes held in each course, with lectures, tutorials and labs counted together. Your phone can mark the ones held in a building it knows; the rest are yours to mark. Classes you haven't marked count as attended when working out how many you can miss. Your marks stay on this device, and the course coordinator's record is the one that counts.", 13.sp, look.soft, modifier = Modifier.padding(top = 8.dp)) }
     }
 }
 
@@ -223,7 +236,7 @@ private fun colorOf(v: String) = when (v) { "a" -> HERE; "m" -> GONE; else -> OF
 @Composable private fun Mark(act: MainActivity, x: JSONObject) {
     val look = LocalLook.current; val k = x.getString("k"); val c = hex(x.getString("c"))
     Column(Modifier.fillMaxWidth().padding(bottom = 9.dp).clip(rememberNotch(5.dp)).background(look.well2).drawBehind { drawRect(deepen(c, .8f), size = Size(6.dp.toPx(), size.height)) }.padding(18.dp, 11.dp, 12.dp, 13.dp)) {
-        Pixel(x.getString("title"), 21.sp); Plain(listOf(time(x.getInt("s")), x.getString("where")).filter { it.isNotEmpty() }.joinToString(", "), 13.sp, look.soft); Spacer(Modifier.height(9.dp))
+        Pixel(x.getString("title"), 21.sp); Plain(listOf(time(x.getInt("s")), x.getString("where")).filter { it.isNotEmpty() }.joinToString(", "), 13.sp, look.soft); x.optString("by").let { if (it.isNotEmpty()) Plain(it, 13.sp, if (x.getString("v").isEmpty()) look.rose else look.soft, 600) }; Spacer(Modifier.height(9.dp))
         Choice(listOf("a" to "Attended", "m" to "Missed", "x" to "Not held"), x.getString("v"), Modifier.fillMaxWidth(), ::colorOf) { act.js("tap({v:'$it'},${JSONObject.quote(k)})") }
     }
 }
