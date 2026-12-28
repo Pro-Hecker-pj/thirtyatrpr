@@ -583,12 +583,32 @@ for x, y in ((1469, 199), (1469, 233), (1614, 199), (1614, 233)):   # 13 m wide 
 for x0, x1 in ((1519, 1537), (1552, 1570)): fine(x0, 213, x1, 222, 0, 1.05, 'canteen'); fine(x0 - 1, 212, x1 + 1, 223, 1.05, 1.2, 'lines')
 for x in np.arange(1537.5, 1552, 1): fine(x, 217, x + .3, 217.4, 0, .5, 'lines')
 for v in (.1, .45): fine(1537, 217, 1552, 217.4, v, v + .06, 'lines')
-# The Spiral: five steel boxes stacked in a zigzag on a dark base, about 9 m tall, each leaning the other way.
-fine(1545, 477, 1553, 485, 0, .16, 'kdark')
-for n in range(5):
-    for q in range(6): e = (q - 2.5) * .42 * (1 if n % 2 else -1); o_ = (.5, -.4, .3, -.5, .2)[n]; fine(1546.9 + e + o_, 479 - e * .5, 1551.1 + e + o_, 483 - e * .5, .16 + n * .56 + q * .094, .16 + n * .56 + (q + 1) * .094, 'steel' if n % 2 else 'bronze')
-i, j = int((1549 - X0) / C) * 4, int((481 - Y0) / C) * 4
-mat[j // 4, i // 4] = PLAZA
+# The Spiral, from a photo of 2020 on Wikimedia Commons and a campus tour of 2024: one square tube of polished steel climbing in a square
+# corkscrew, three turns, its last piece lifted to the sky, on a block of black granite. Sizes: the granite's top is level with the eye in both
+# pictures (1.6 m), which makes the steel 15 m tall, 6 m wide and 2.1 m thick; the satellite gives the path round it, 25 m a side.
+SPX, SPY, M = 1549, 481, 1 / .512; SKEW = []
+fine(SPX - 4.3 * M, SPY - 4.3 * M, SPX + 4.3 * M, SPY + 4.3 * M, 0, .5, 'kdark'); fine(SPX - 4.5 * M, SPY - 4.5 * M, SPX + 4.5 * M, SPY + 4.5 * M, .4375, .53125, 'slate')
+for q in ((-12.3, -9.2, -11, 12.3), (11, -9.2, 12.3, 12.3), (-11, 11, 11, 12.3)): fine(SPX + q[0] * M, SPY + q[1] * M, SPX + q[2] * M, SPY + q[3] * M, 0, .03125, 'slab')
+for n in range(28):   # clipped shrubs round the granite, some of them tall cones
+    t = n / 28 * 8; side_, along = int(t) // 2, (t % 2 - 1) * 6.2; px_, py_ = [(along, -6.2), (6.2, along), (-along, 6.2), (-6.2, -along)][side_]; tall_ = n % 3 == 0; px_, py_ = SPX + px_ * M, SPY + py_ * M
+    for r_, lo_, hi_ in ((1.1, 0, .28), (.85, .28, .5), (.5, .5, .68)) if tall_ else ((1.2, 0, .2), (.8, .2, .28)): fine(px_ - r_, py_ - r_, px_ + r_, py_ + r_, lo_, hi_, 'hedge')
+for q in (-1, 1):
+    for r_ in (-1, 1): fine(SPX + q * 5.2 * M - .4, SPY + r_ * 5.2 * M - .4, SPX + q * 5.2 * M + .4, SPY + r_ * 5.2 * M + .4, 0, .09, 'bulb')
+def corkscrew():   # a square section pushed along the path, cut on the slant at every corner so that each face stays flat
+    side_, up_, thick, pts = 3.7, .98, 2.1, []; turn_ = math.radians(18)
+    for n in range(14): c = [(-1, 1), (1, 1), (1, -1), (-1, -1)][n % 4]; pts.append(np.array([c[0] * side_ / 2, .75 + n * up_, c[1] * side_ / 2]))
+    pts[-1] = pts[-2] + (pts[-1] - pts[-2]) * .55 + np.array([0, 3.2, 0]); pts = [np.array([p[0] * math.cos(turn_) - p[2] * math.sin(turn_), p[1], p[0] * math.sin(turn_) + p[2] * math.cos(turn_)]) for p in pts]
+    d_ = [(b - a) / np.linalg.norm(b - a) for a, b in zip(pts, pts[1:])]; u = np.cross([0, 1, 0], d_[0]); u /= np.linalg.norm(u); v = np.cross(d_[0], u)
+    ring = [pts[0] + (u * a + v * b) * thick / 2 for a, b in ((1, 1), (1, -1), (-1, -1), (-1, 1))]; out_ = []
+    for n in range(len(d_)):
+        cut_ = d_[n] + d_[n + 1] if n + 1 < len(d_) else d_[n]; nxt = [p + d_[n] * np.dot(pts[n + 1] - p, cut_) / np.dot(d_[n], cut_) for p in ring]
+        mid = sum(ring + nxt) / 8
+        for i in range(4): out_.append(([ring[i], nxt[i], nxt[(i + 1) % 4], ring[(i + 1) % 4]], mid))
+        ring = nxt
+    out_.append((ring, pts[-2])); return out_
+for q, mid in corkscrew():
+    if np.dot(np.cross(q[1] - q[0], q[2] - q[0]), sum(q) / 4 - mid) < 0: q = q[::-1]
+    SKEW += [kind('steel')] + [round(float(v), 4) for p in q for v in ((SPX - X0) / C + p[0] / 3.072, .53 + max(0, p[1]) / 3.072, (SPY - Y0) / C + p[2] / 3.072)]
 # Shiv Mandir, from the user's photo inside it: an open shed of white corrugated sheets under a grey sloping tin roof, on black granite. The
 # back wall has two small windows, a framed picture and garlands; the right wall is open in the middle. In front of the picture the murti in
 # red on a steel table; to its right the shivling on its granite block, under a copper pot on a tall stand, with Nandi beside it.
@@ -1094,7 +1114,7 @@ def balconies(ids, d=.3):
 balconies(('satluj', 'beas', 'chenab'))
 decks = apart(decks, (mat2, hgt2)); inside = rooms.build(kind)
 for r_ in inside.values(): r_['r'] = [v for d in apart([r_['r'][k:k + 7] for k in range(0, len(r_['r']), 7)]) for v in d]
-out = dict(lamps=[round(v, 1) for x, y in lamps for v in ((x - X0) / C, (y - Y0) / C)], mat2=rle(mat2), hgt2=rle(hgt2), rooms=inside, nx=NX, ny=NY, kinds=names, mat=rle(mat), hgt=rle(hgt), decks=[v for t in decks for v in t], trees=[v for t in trees for v in t], places=places, tent=cell(1802, 1040), hall=cell(1549, 964), mess=[round(v, 4) for v in MESS], rise=RISE, fenced=sorted(FENCED), clear=[round(v, 3) for a, b, c, d, lo, hi in CLEAR for v in ((a - X0) / C, (b - Y0) / C, (c - X0) / C, (d - Y0) / C, lo, hi)], slant=SLANT, signs=SIGNS)
+out = dict(skew=SKEW, lamps=[round(v, 1) for x, y in lamps for v in ((x - X0) / C, (y - Y0) / C)], mat2=rle(mat2), hgt2=rle(hgt2), rooms=inside, nx=NX, ny=NY, kinds=names, mat=rle(mat), hgt=rle(hgt), decks=[v for t in decks for v in t], trees=[v for t in trees for v in t], places=places, tent=cell(1802, 1040), hall=cell(1549, 964), mess=[round(v, 4) for v in MESS], rise=RISE, fenced=sorted(FENCED), clear=[round(v, 3) for a, b, c, d, lo, hi in CLEAR for v in ((a - X0) / C, (b - Y0) / C, (c - X0) / C, (d - Y0) / C, lo, hi)], slant=SLANT, signs=SIGNS)
 missing = [p[0] for p in geo.PL if p[0] not in places]; print('places', len(places), 'of', len(geo.PL), 'missing', missing); assert not missing
 os.makedirs(ROOT + '/public/home', exist_ok=True)
 json.dump(out, open(ROOT + '/public/home/campus.json', 'w'), separators=(',', ':'), ensure_ascii=False)

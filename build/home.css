@@ -202,3 +202,17 @@ a{ color:inherit; } button, input, textarea{ font:inherit; }
 /* what else a class row says: who teaches it, and what the room is */
 .row2 .by{ display:block; font-size:12.5px; font-weight:500; color:var(--ink-soft); } .where .desc{ max-width:250px; } .desc-in{ display:none; } .picks{ display:grid; gap:6px; margin-top:8px; }
 @media (max-width:760px){ .where .desc{ display:none; } .edit .desc-in{ display:block; } }
+
+/* ---- the game ---- */
+.play{ position:fixed; z-index:2; top:66px; right:16px; background-color:#e8362f; font-size:24px; padding:10px 16px 15px 12px; } .play svg{ width:18px; height:18px; margin-right:8px; vertical-align:-2px; }
+#game{ position:fixed; inset:0; z-index:5; outline:0; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; font-family:var(--pix); --edge:max(16px, env(safe-area-inset-left), env(safe-area-inset-right)); }
+body.playing > :not(#game):not(#world):not(#sky){ display:none !important; } body.playing #world{ transition:none; }
+body.turned #game, body.turned #world, body.turned #sky{ inset:auto; left:0; top:0; width:var(--gw); height:var(--gh); transform-origin:0 0; transform:rotate(90deg) translateY(-100%); } body.turned #game{ --edge:max(16px, env(safe-area-inset-top), env(safe-area-inset-bottom)); }
+#gameMap{ position:absolute; left:var(--edge); top:14px; width:128px; height:128px; --n:5px; clip-path:var(--notch); }
+#gameGoal{ position:absolute; z-index:-1; font-size:20px; text-align:center; } #gameGoal::before{ background:#ffd21f; } #gameGoal:not(:empty){ color:var(--deep); } #gameGoal span{ display:block; font-size:16px; }
+#gameName, #gameHint{ position:absolute; left:0; right:0; margin:0; text-align:center; pointer-events:none; color:#fff; opacity:0; transition:opacity .4s; text-shadow:0 2px 0 var(--deep), 2px 0 0 var(--deep), -2px 0 0 var(--deep), 0 -2px 0 var(--deep), 0 3px 6px #0006; } #gameName{ top:16px; font-size:34px; padding:0 160px; } #gameHint{ bottom:18px; font-size:19px; padding:0 190px; } #gameName.show, #gameHint.show{ opacity:1; }
+.game-top{ position:absolute; right:var(--edge); top:14px; display:flex; gap:10px; } .game-top .btn{ background-color:var(--chrome); } #gameView[aria-pressed="true"]{ background-color:#ffd21f; color:var(--deep); }
+#gameStick, #gameJump{ display:none; position:absolute; bottom:max(26px, env(safe-area-inset-bottom)); } .touch #gameStick, .touch #gameJump{ display:block; }
+#gameStick{ left:calc(var(--edge) + 14px); width:124px; height:124px; border-radius:50%; background:#1c1b3a55; pointer-events:none; } #gameStick i{ position:absolute; inset:34px; border-radius:50%; background:#fff; opacity:.75; box-shadow:0 4px 10px #0004; } #gameStick.held i{ opacity:1; }
+#gameJump{ right:calc(var(--edge) + 14px); width:88px; height:88px; font-size:23px; touch-action:none; }
+@media (max-width:760px) and (orientation:portrait){ .play{ top:62px; } .touch #gameHint{ padding:0 170px; font-size:17px; } }

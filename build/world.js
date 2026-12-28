@@ -58,8 +58,8 @@ var RV = '#version 300 es\nprecision highp float;uniform mat4 uVP;uniform vec2 u
 'float wd=clamp(46./A.w,.9,2.6);vec2 S=mix(P,Q,q.y)+nn*(q.x-.5)*2.*wd/uPx*1.6;v=vec2(q.x*2.-1.,q.y);a=smoothstep(3.,12.,A.w)*(1.-smoothstep(46.,74.,A.w))*(.35+.65*z)*min(1.,L/6.);gl_Position=vec4(S+uOff,0,1);}';
 var RF = '#version 300 es\nprecision highp float;in vec2 v;in float a;out vec4 o;uniform vec3 uS1,uS2;uniform float uNight,uRain;void main(){float e=(1.-v.x*v.x)*smoothstep(0.,.55,v.y)*(1.-smoothstep(.86,1.,v.y));o=vec4(mix(uS1*.4+uS2*.6,vec3(.93,.97,1.),.62-.3*uNight),1.)*e*a*(.2+.22*uRain)*(1.-.35*uNight);}';
 var VS = '#version 300 es\nprecision highp float;layout(location=0) in vec3 p;layout(location=1) in uvec2 k;\n#ifdef HI\nuniform int uMir;\n#endif\nuniform mat4 uVP,uM;uniform int uMat;uniform vec2 uOff,uWind,uBlow;uniform float uTime;out vec3 w;flat out vec3 n;flat out int m;' +
-'const vec3 N[6]=vec3[6](vec3(0,1,0),vec3(1,0,0),vec3(-1,0,0),vec3(0,0,1),vec3(0,0,-1),vec3(0,-1,0));' +
-'void main(){vec4 q=uM*vec4(p*.03125,1);w=q.xyz;n=normalize(mat3(uM)*N[k.x]);m=uMat<0?int(k.y):uMat;if(m>=8&&m<15){float a=length(uWind),L=min(.4,.008*a+.001*a*a);vec2 dr=uWind/max(a,.01),g=q.xz-uBlow;float ph=q.x*.1+q.z*.07;q.xz+=(dr*(.5+.32*sin(dot(g,dr)*.09)+.22*sin(uTime*1.7+ph))+vec2(dr.y,-dr.x)*.3*sin(uTime*2.3+ph*1.3))*L*q.y;}gl_Position=uVP*q;gl_Position.xy+=uOff*gl_Position.w;\n#ifdef HI\nif(uMir>0&&k.x==0u&&q.y<.3)gl_Position=vec4(2.,2.,2.,1.);\n#endif\n}';
+'const vec3 N[7]=vec3[7](vec3(0,1,0),vec3(1,0,0),vec3(-1,0,0),vec3(0,0,1),vec3(0,0,-1),vec3(0,-1,0),vec3(0));' +
+'void main(){vec4 q=uM*vec4(p*.03125,1);w=q.xyz;n=k.x==6u?vec3(0):normalize(mat3(uM)*N[k.x]);m=uMat<0?int(k.y):uMat;if(m>=8&&m<15){float a=length(uWind),L=min(.4,.008*a+.001*a*a);vec2 dr=uWind/max(a,.01),g=q.xz-uBlow;float ph=q.x*.1+q.z*.07;q.xz+=(dr*(.5+.32*sin(dot(g,dr)*.09)+.22*sin(uTime*1.7+ph))+vec2(dr.y,-dr.x)*.3*sin(uTime*2.3+ph*1.3))*L*q.y;}gl_Position=uVP*q;gl_Position.xy+=uOff*gl_Position.w;\n#ifdef HI\nif(uMir>0&&k.x==0u&&q.y<.3)gl_Position=vec4(2.,2.,2.,1.);\n#endif\n}';
 var FS = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;\n#ifdef HI\nprecision highp sampler2DShadow;uniform sampler2DShadow uSh;uniform sampler2D uMi;uniform mat4 uLV;uniform vec4 uLp;uniform vec2 uPx;uniform int uMir;\n#endif\nin vec3 w;flat in vec3 n;flat in int m;out vec4 o;' +
 'uniform sampler2D uH,uS;uniform vec3 uSun,uSunC,uAmb;uniform sampler2D uL;uniform vec2 uTent;uniform int uGlow,uMat;uniform float uNight,uTime;uniform vec3 uEye;uniform vec2 uDrift;uniform float uRoom;uniform sampler2D uLm;uniform vec2 uHall;uniform vec4 uMs[2];uniform vec2 uSl[5];' + SKYF + HAZE +
 'float h1(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}' +
@@ -155,7 +155,7 @@ var FS = '#version 300 es\nprecision highp float;precision highp int;precision h
 'if(uRoom<.5&&uCl>.12&&uCl<.93)lit*=1.-.6*smoothstep(.62-uCl*.3,.72-uCl*.3,cl(floor(w.xz/2.)*.16+uDrift*.5));' +
 'float wet=0.;if(uRain>0.&&!dyn){col*=1.-.24*uRain;if(n.y>.5&&w.y<.3){wet=smoothstep(.6,.68,ns(floor(w.xz*2.)*.11))*uRain*((m>1&&m<7)?.55:.16);float near=clamp(1.5-length(fwidth(w.xz))*9.,0.,1.);if(near>0.){vec2 u=w.xz*1.6,i=floor(u);float t=fract(uTime*1.3+h1(vec3(i,1.)));vec2 e=fract(u)-.5-.25*(vec2(h1(vec3(i,2.)),h1(vec3(i,3.)))-.5);float d=length(e),on=step(h1(vec3(i,floor(uTime*1.3+h1(vec3(i,1.))))),.25+.6*uRain);' +
 'col+=on*near*((1.-smoothstep(0.,.05,abs(d-t*.42)))*(1.-t)*(.1+wet*.6)+(1.-smoothstep(.03,.07,d))*step(t,.12)*.4);}}}' +
-'float d=max(dot(nn,uSun),0.);float side=n.y>.5?1.:n.y<-.5?.5:mix(.9,.8,nn.x*nn.x);vec3 L=uAmb*side*ao+uSunC*d*lit;' +
+'bool sk=dot(n,n)<.1;if(sk){nn=normalize(cross(dFdx(w),dFdy(w)));if(dot(nn,w-uEye)>0.)nn=-nn;col=vec3(.56,.57,.6);ao=1.;}float d=max(dot(nn,uSun),0.);float side=n.y>.5?1.:n.y<-.5?.5:mix(.9,.8,nn.x*nn.x);vec3 L=uAmb*side*ao+uSunC*d*lit;' +
 '\n#ifdef HI\n' +
 'if(m>=8&&m<14)L+=uSunC*vec3(.75,1.,.35)*lit*.5*pow(max(dot(normalize(w-uEye),uSun),0.),3.);if(uMir==0)L*=1.03;' +   // leaves glow when the sun is behind them
 '\n#endif\n' +
@@ -167,6 +167,8 @@ var FS = '#version 300 es\nprecision highp float;precision highp int;precision h
 'if(uMir==0&&uRain>0.&&!dyn&&n.y>.5&&w.y<.3&&uRoom<.5){float wt=max(wet,uRain*((m>1&&m<7)||m>=16?.85:.1)*(.45+.55*smoothstep(.3,.7,ns(w.xz*.9))));vec2 sc=gl_FragCoord.xy*uPx+(vec2(ns(w.xz*7.+uTime*2.),ns(w.xz*7.-uTime*2.+9.))-.5)*.012;vec4 M=texture(uMi,sc);float fr=.5+.5*pow(1.-abs(normalize(V).y),2.);vec3 sk=base(reflect(normalize(V),vec3(0,1,0)));c3=mix(mix(col*L,col,em),mix(sk,M.rgb,M.a),clamp(wt*fr*1.15,0.,.85));}' +
 '\n#endif\n' +
 // Glass mirrors the sky across from it, clouds and all; each pane sits a hair off its neighbour, and a low sun flares in it.
+// Polished steel at any slant (the Spiral): it mirrors the sky, the sun and the lawn, a little wavy from the hand-beaten sheets.
+'if(sk){vec2 bw=vec2(ns(w.xy*1.7+w.z),ns(w.zy*1.7+w.x+9.))-.5;vec3 e=reflect(normalize(V),normalize(nn+vec3(bw.x,bw.y*.6,bw.y)*.11));vec3 up=base(normalize(vec3(e.x,max(e.y,.02),e.z)));vec3 e0=reflect(normalize(V),nn);vec2 p=e0.xz/(max(e0.y,0.)+.075)*9.+uDrift;float t=.74-uCl*.52;up=mix(up,uS2*1.02+uSunC*.3,.7*smoothstep(t-.05,t+.1,cl(p))*smoothstep(.02,.2,e0.y));vec3 dn=vec3(.33,.34,.33)*(uAmb+uSunC*.4);vec3 e2=mix(dn,up,smoothstep(-.12,.06,e.y));c3=mix(c3,e2,.6)+uSunC*vec3(1.,.8,.55)*(pow(max(dot(e,uSd),0.),60.)*.9+pow(max(dot(e,uSd),0.),7.)*.22)*step(0.,uSd.y)*(1.-uCl*.8);}' +
 'if(gs>0.&&uRoom<.5&&!dyn){vec3 D=normalize(V),e3=reflect(D,n);e3.y=abs(e3.y)*.75+.03;e3=normalize(e3+(vec3(pj,fract(pj*7.),fract(pj*13.))-.5)*.05);vec3 e=base(e3);vec2 p=floor(e3.xz/(e3.y+.075)*9.+uDrift);float t=.74-uCl*.52;e=mix(e,uS2*1.02+uSunC*.3,.8*smoothstep(t,t+.06,cl(p)));float fr=.26+.55*pow(1.-abs(dot(D,n)),2.5);c3=mix(c3,e*.92,fr*gs*(.55+.45*lit))+vec3(1.,.84,.58)*(pow(max(dot(e3,uSd),0.),240.)*1.8+pow(max(dot(e3,uSd),0.),24.)*.16)*gs*lit*(1.-uCl*.8)*(1.-uFog)*step(0.,uSd.y);}float hzz=haze(V,w,uDrift);o=vec4(uRoom>.5?c3:mix(c3,hz,hzz),1);' +
 '\n#ifdef HI\n' +
 'if(uMir==0)o.a=1.-clamp(gw*.42+gs*lit*pow(max(dot(reflect(normalize(V),n),uSd),0.),90.),0.,1.)*(1.-hzz);' +   // what is left of the alpha tells the bloom how much this spot shines
@@ -288,6 +290,7 @@ function treeSizes(T){
   return out;
 }
 
+function span(q){ var x = [q[0], q[3], q[6], q[9]], y = [q[1], q[4], q[7], q[10]], z = [q[2], q[5], q[8], q[11]], lo = Math.min, hi = Math.max; return [lo.apply(0, x), lo.apply(0, z), hi.apply(0, x), hi.apply(0, z), lo.apply(0, y), hi.apply(0, y)]; }   // x0, z0, x1, z1, y0, y1
 /* ---- the mesh: equal neighbours merge into one big face ---- */
 function mesh(){
   var nx = D.nx * 2, ny = D.ny * 2, cap = 1 << 17, vb = new ArrayBuffer(cap * 8), pi = new Int16Array(vb), by = new Uint8Array(vb), nv = 0;
@@ -334,6 +337,7 @@ function mesh(){
   }
   // Things that hang in the air: bridges, the SAB canopy, the frames on the gate.
   for(k = 0; k < D.decks.length; k += 7){ var d = D.decks.slice(k, k + 7).map(function(v, q){ return q < 6 ? v / 4 : v; }); box(d[0], d[4], d[1], d[2], d[5], d[3], 16 + d[6]); if(d[5] > .3 && !/lattice|slats/.test(D.kinds[d[6]][0])) tall(d[0], d[1], d[2], d[3], d[5]); }
+  for(k = 0; k < (D.skew || []).length; k += 13){ var sk = D.skew.slice(k + 1, k + 13), sb = span(sk); face(6, 16 + D.skew[k], sk); tall(sb[0], sb[1], sb[2], sb[3], sb[5]); }   // flat faces at any slant
   // The person: round-numbered little boxes are drawn one by one from this unit cube.
   var cubeAt = nv / 4; box(-.5, 0, -.5, .5, 1, .5, 0);
   sheets = [0, nv / 4 * 24]; for(k = 0; k < (D.clear || []).length; k += 6){ var g = D.clear, gk = D.kinds.findIndex(function(q){ return q[0] === 'glass'; }); box(g[k], g[k + 4], g[k + 1], g[k + 2], g[k + 5], g[k + 3], 16 + Math.max(0, gk)); face(5, 16 + Math.max(0, gk), [g[k],g[k + 4],g[k + 1], g[k + 2],g[k + 4],g[k + 1], g[k + 2],g[k + 4],g[k + 3], g[k],g[k + 4],g[k + 3]]); sheets[0] += 36; }   // see-through roofs
@@ -366,17 +370,63 @@ function shade(s){
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texS); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, nx, ny, gl.RED, gl.UNSIGNED_BYTE, out);
 }
 
+/* ---- on foot: the campus at its real size (a block is 3.07 m, the student 1.8 m) ---- */
+var play = null, solids = null, TALL = .5, STEP = .2, GIRTH = .09;
+function solidGrid(){   // every wall, rail, step and trunk, listed under the blocks of ground it stands over
+  if(solids) return solids; solids = { at: {}, b: [] };
+  var add = function(x0, z0, x1, z1, y0, y1){ var n = solids.b.push([x0, z0, x1, z1, y0, y1]) - 1; for(var j = Math.floor(z0); j <= Math.floor(z1); j++) for(var i = Math.floor(x0); i <= Math.floor(x1); i++){ var k = j * D.nx + i; (solids.at[k] = solids.at[k] || []).push(n); } };
+  for(var k = 0; k < D.decks.length; k += 7){ var d = D.decks; add(d[k] / 4, d[k + 1] / 4, d[k + 2] / 4, d[k + 3] / 4, d[k + 4] / 4, d[k + 5] / 4); }
+  for(k = 0; k < D.trees.length; k += 3){ var w = [.13, .17, .21][D.trees[k + 2]], x = D.trees[k] + .5, z = D.trees[k + 1] + .5; add(x - w, z - w, x + w, z + w, 0, 1.6); }
+  for(k = 0; k < (D.skew || []).length; k += 13) add.apply(null, span(D.skew.slice(k + 1, k + 13)));
+  var g = D.clear || []; for(k = 0; k < g.length; k += 6) add(g[k], g[k + 1], g[k + 2], g[k + 3], g[k + 4], g[k + 5]);
+  return solids;
+}
+// What a body this wide meets around (x, z): is anything between y0 and y1, and the highest floor not above `y0`.
+function meet(x, z, r, y0, y1){
+  var x0 = x - r, x1 = x + r, z0 = z - r, z1 = z + r, o = { hit: false, floor: 0 }, S = solidGrid(), i, j;
+  if(x0 < 1 || z0 < 1 || x1 > D.nx - 1 || z1 > D.ny - 1){ o.hit = true; return o; }
+  for(j = Math.floor(z0 * 2); j <= Math.floor(z1 * 2); j++) for(i = Math.floor(x0 * 2); i <= Math.floor(x1 * 2); i++){ var h = H2[j * D.nx * 2 + i]; if(h > y0) o.hit = true; else if(h > o.floor) o.floor = h; }
+  for(j = Math.floor(z0); j <= Math.floor(z1); j++) for(i = Math.floor(x0); i <= Math.floor(x1); i++){ var L = S.at[j * D.nx + i]; if(L) for(var q = 0; q < L.length; q++){ var b = S.b[L[q]]; if(b[0] >= x1 || b[2] <= x0 || b[1] >= z1 || b[3] <= z0) continue; if(b[5] <= y0){ if(b[5] > o.floor) o.floor = b[5]; } else if(b[4] < y1) o.hit = true; } }
+  return o;
+}
+function walk(dt){
+  var P = play, s = Math.min(.05, dt / 1000), c = Math.cos(P.yaw), n = Math.sin(P.yaw), top = P.run ? 2.75 : 1.3, k = 1 - Math.exp(-s * (P.air ? 3 : 11));   // an easy jog of 4 m/s, a sprint of 8.5
+  P.vx += ((c * P.mx - n * P.my) * top - P.vx) * k; P.vz += ((-n * P.mx - c * P.my) * top - P.vz) * k;
+  if(P.jump && !P.air){ P.vy = 2.6; P.air = true; }
+  var go = Math.hypot(P.vx, P.vz) * s, parts = Math.max(1, Math.ceil(go / .05)), dx = P.vx * s / parts, dz = P.vz * s / parts, lift = P.air ? .06 : STEP;
+  for(var i = 0; i < parts; i++){   // each way on its own, so you slide along a wall and don't stick to it
+    if(!meet(P.x + dx, P.z, GIRTH, P.y + lift, P.y + TALL).hit) P.x += dx; else P.vx = 0;
+    if(!meet(P.x, P.z + dz, GIRTH, P.y + lift, P.y + TALL).hit) P.z += dz; else P.vz = 0;
+  }
+  var floor = meet(P.x, P.z, GIRTH * .8, P.y + lift, P.y + TALL).floor;
+  if(P.air || floor < P.y - STEP * 1.1){ P.air = true; P.vy -= 7.2 * s; var y = P.y + P.vy * s; if(P.vy > 0 && meet(P.x, P.z, GIRTH * .8, P.y + lift, y + TALL).hit){ P.vy = 0; y = P.y; } if(y <= floor && P.vy <= 0){ y = floor; P.vy = 0; P.air = false; } P.y = y; } else P.y = floor;
+  P.eyeY += (P.y - P.eyeY) * (1 - Math.exp(-s * (P.air ? 30 : 14)));
+  P.pace = Math.hypot(P.vx, P.vz); P.step += Math.min(P.pace, 1.75) * 8.5 * s;
+  if(P.pace > .08){ var t = Math.atan2(P.vx, P.vz) - P.a; t = Math.atan2(Math.sin(t), Math.cos(t)); P.a += t * (1 - Math.exp(-s * 12)); }
+  P.wide += ((P.run && P.pace > 1.6 ? 1 : 0) - P.wide) * (1 - Math.exp(-s * 5)); P.dt = s;
+}
+// Over the right shoulder. The camera is a small ball pushed out from the head; a wall in its way keeps it nearer.
+function follow(){
+  var P = play, cp = Math.cos(P.pitch), sp = Math.sin(P.pitch), cy = Math.cos(P.yaw), sy = Math.sin(P.yaw), at = [P.x, P.eyeY + (P.first ? .52 : .54), P.z];
+  cam.x = P.x; cam.z = P.z; cam.yaw = P.yaw; cam.pitch = P.pitch; cam.d = 26;
+  if(P.first) return at;
+  var free = function(d, m){ for(var t = 0; t < m; t += .05){ var u = Math.min(m, t + .05), y = at[1] + d[1] * u; if(y < .09 || meet(at[0] + d[0] * u, at[2] + d[2] * u, .085, y - .085, y + .085).hit) return t; } return m; };
+  var s = free([cy, 0, -sy], .36); at = [at[0] + cy * s, at[1], at[2] - sy * s];
+  var b = [sy * cp, sp, cy * cp], m = free(b, P.dist); P.gap = m < P.gap ? m : P.gap + (m - P.gap) * (1 - Math.exp(-(P.dt || .016) * 6)); return [at[0] + b[0] * P.gap, at[1] + b[1] * P.gap, at[2] + b[2] * P.gap];
+}
+
 /* ---- camera ---- */
 function mul(a, b){ var o = new Float32Array(16); for(var c = 0; c < 4; c++) for(var r = 0; r < 4; r++){ var s = 0; for(var k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; }
 var F = 1 / Math.tan(.26), VP, eye, B;
 function matrices(){
   var cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch), cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
   var f = [-sy * cp, -sp, -cy * cp], r = [cy, 0, -sy], u = [-sy * sp, cp, -cy * sp], low = Math.max(.1, cam.pitch), back = Math.cos(low) * cam.d;
-  eye = [cam.x + sy * back, 1.5 + Math.sin(low) * cam.d, cam.z + cy * back]; B = { f: f, r: r, u: u };   // below that the camera stays where it is and tilts up at the sky
-  var dot = function(a){ return a[0] * eye[0] + a[1] * eye[1] + a[2] * eye[2]; }, n = Math.max(2, cam.d * .2), z = cam.d * 4 + 2500, asp = Math.min(W / H, 1.5);
+  if(play){ eye = play.eye = follow(); cp = Math.cos(cam.pitch); } else eye = [cam.x + sy * back, 1.5 + Math.sin(low) * cam.d, cam.z + cy * back]; B = { f: f, r: r, u: u };   // below that the camera stays where it is and tilts up at the sky
+  var dot = function(a){ return a[0] * eye[0] + a[1] * eye[1] + a[2] * eye[2]; }, n = play ? .07 : Math.max(2, cam.d * .2), z = play ? 2600 : cam.d * 4 + 2500, asp = Math.min(W / H, 1.5);
   // On a wide screen the height sets the scale; on a tall one the width does, so a phone doesn't see only a sliver.
   // Looking up at the sky takes in twice as much of it, so a whole constellation fits.
-  var up = Math.max(0, Math.min(1, (.02 - cam.pitch) * 3)), fy = F * Math.min(1, W / H / .8) * (1 - .5 * up * up * (3 - 2 * up)), fx = fy * H / W;
+  var up = Math.max(0, Math.min(1, (.02 - cam.pitch) * 3)), fy = F * Math.min(1, W / H / .8) * (1 - .5 * up * up * (3 - 2 * up)), fx;
+  if(play) fy = 2.05 - .22 * play.wide; fx = fy * H / W;
   B.fx = fx; B.fy = fy;
   var V = new Float32Array([r[0],u[0],-f[0],0, r[1],u[1],-f[1],0, r[2],u[2],-f[2],0, -dot(r),-dot(u),dot(f),1]);
   lens = function(n, z){ return mul(new Float32Array([fx,0,0,0, 0,fy,0,0, 0,0,-(z + n) / (z - n),-1, 0,0,-2 * z * n / (z - n),0]), V); }; VP = lens(n, z);
@@ -414,6 +464,7 @@ function boxAt(m, sx, sy, sz, ox, oy, oz, base, piv, ang){   // a scaled cube at
 }
 function place(x, y, z, a, s){ var c = Math.cos(a) * s, n = Math.sin(a) * s; return new Float32Array([c,0,-n,0, 0,s,0,0, n,0,c,0, x,y,z,1]); }
 function person(at){
+  if(play){ var Q = play; if(Q.first || Q.gap < .22) return; var go = Math.min(1, Q.pace / 1.3), up = Q.air ? 0 : Math.abs(Math.sin(Q.step)) * .1 * go * .19; return body(place(Q.x, Q.y + up, Q.z, Q.a, .19), Q.air ? .5 : Math.sin(Q.step) * (.55 * go + .3 * Q.wide)); }
   if(at){ var P0 = place(at[0], at[1], at[2], at[3] + Math.sin(tick * .5) * .12, 1); return body(P0, 0); }
   // Life size close up (1.8 m), and never taller than the smallest hut. From far off a small red arrow over the head shows where to look.
   var s = Math.max(.19, Math.min(.34, cam.d * .0045)), y = (D.rise || []).reduce(function(h, q){ return me.x >= q[0] && me.x < q[2] && me.z >= q[1] && me.z < q[3] ? Math.max(h, q[4]) : h; }, H0[(me.z | 0) * D.nx + (me.x | 0)]), hop = run ? Math.abs(Math.sin(me.step)) * .7 * s : 0, sw = run ? Math.sin(me.step) * .9 : 0;
@@ -568,7 +619,7 @@ function hiMirror(){   // for wet ground: the campus upside down
   campusPass(M.p, u, mul(VP, new Float32Array([1,0,0,0, 0,-1,0,0, 0,0,1,0, 0,0,0,1]))); gl.frontFace(gl.CCW); gl.bindTexture(gl.TEXTURE_2D, T.t[0]); gl.activeTexture(gl.TEXTURE0);
 }
 function hiFinish(to){   // everything after the scene itself
-  var T = hi.T, quad = function(L, t, set){ gl.bindFramebuffer(gl.FRAMEBUFFER, t ? t.f : null); gl.viewport(0, 0, t ? t.w : cv.width, t ? t.h : cv.height); gl.useProgram(L.p); set(L.u); gl.drawArrays(gl.TRIANGLES, 0, 3); }, n = Math.max(2, cam.d * .2), z = cam.d * 4 + 2500, m = T.main;
+  var T = hi.T, quad = function(L, t, set){ gl.bindFramebuffer(gl.FRAMEBUFFER, t ? t.f : null); gl.viewport(0, 0, t ? t.w : cv.width, t ? t.h : cv.height); gl.useProgram(L.p); set(L.u); gl.drawArrays(gl.TRIANGLES, 0, 3); }, n = play ? .07 : Math.max(2, cam.d * .2), z = play ? 2600 : cam.d * 4 + 2500, m = T.main;
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER, T.ms.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, m.f); gl.blitFramebuffer(0, 0, m.w, m.h, 0, 0, m.w, m.h, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
   if(gl.invalidateFramebuffer) gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
   gl.bindVertexArray(bare); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
@@ -592,10 +643,10 @@ function hiSay(s){ if(s !== hi.state){ hi.state = s; if(hi.tell) hi.tell(s); } }
 function hiCost(){ var t = performance.now(), px = new Uint8Array(4); paint(true); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - t; }
 function hiTest(){
   if(hi.want !== 'auto' || hi.ok !== null || !ready || !light) return;
-  if(document.hidden || room || resting || fly || run){ hi.wait = setTimeout(hiTest, 1500); return; }
+  if(document.hidden || room || resting || fly || run || play){ hi.wait = setTimeout(hiTest, 1500); return; }
   var r = hiReady(); if(r === null){ hiSay('testing'); hi.wait = setTimeout(hiTest, 200); return; } if(r === false) return hiJudge(false, 0);
   hiSay('testing'); var cost = [], step = function(){
-    if(hi.want !== 'auto' || !ready) return; if(document.hidden || room || fly || run){ hi.wait = setTimeout(hiTest, 1500); return; }
+    if(hi.want !== 'auto' || !ready) return; if(document.hidden || room || fly || run || play){ hi.wait = setTimeout(hiTest, 1500); return; }
     try { cost.push(hiCost()); paint(false); } catch(e){ console.warn(e); return hiJudge(false, 0); }   // the plain picture goes back on top in the same instant
     if(cost.length >= 5 && cost[cost.length - 1] > 90) return hiJudge(false, cost[cost.length - 1]);   // clearly too much: stop early
     if(cost.length < 16) return requestAnimationFrame(step); var c = cost.slice(5).sort(function(a, b){ return a - b; }), ok = c[5] <= 15 && c[9] <= 28; if(!ok && hi.scale > .7 && c[5] < 60){ hi.scale = hi.scale > .8 ? .8 : .65; cost = []; return requestAnimationFrame(step); } hiJudge(ok, c[5]);
@@ -633,7 +684,7 @@ function scene(){
   gl.uniformMatrix4fv(U.uM, false, new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1])); gl.uniform1i(U.uMat, -1);
   gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0);
   var cs = Math.max(.24, Math.min(.42, cam.d * .004)); coins.forEach(function(c){ if(c.got) return; var P = place(c.x, .16, c.z, last / 260 + c.x, cs); boxAt(EX.coin, .8, 1, .22, 0, 0, 0, P); boxAt(EX.coin2, .3, .55, .26, 0, .22, 0, P); });
-  if(me.on) person();
+  if(me.on || play) person();
   drawSigns(); drawSheets();
   drawRain();
 }
@@ -647,6 +698,7 @@ function drawRoom(){
 function ease(t){ return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
 function frame(now){
   raf = 0; var dt = Math.max(0, Math.min(50, now - last)); last = now;
+  if(play){ fly = null; off.x = off.y = 0; walk(dt); }
   if(fly){
     var t = Math.max(0, Math.min(1, (now - fly.t0) / fly.ms)), e = ease(t), a = fly.a, b = fly.b;
     if(b.follow && run){ b.x = me.x; b.z = me.z; }
@@ -663,7 +715,7 @@ function frame(now){
     if(!fly && run.follow){ cam.x += (me.x - cam.x) * Math.min(1, dt * .006); cam.z += (me.z - cam.z) * Math.min(1, dt * .006); }
     if(run.s >= run.p.length - 1){ var d = run.done; run = null; coins = []; me.a = cam.yaw; if(d) d(); }
   }
-  var busy = fly || run, moved = dirty || busy;
+  var busy = fly || run || play, moved = dirty || busy;
   if(!calm){
     if(busy && hi.on && !document.hidden) hiWatch(now - (frame.was || now));
     var real = Math.min(200, now - (frame.was || now)) / 1000; frame.was = now; tick += real; // Wind in metres a second. It rises to the reported gusts and falls back; a cloud block is about 167 m, and the wind up there about twice as strong.
@@ -673,7 +725,7 @@ function frame(now){
     if(wx.rain && fast && !resting && !busy){ if(real > .03) frame.late = (frame.late || 0) + 1; else frame.late = Math.max(0, (frame.late || 0) - 1); if(frame.late > 25) fast = false; }   // rain runs at full speed only where the device keeps up
     if(!busy){ slow = real * 1000 > pace + 70 ? slow + 1 : Math.max(0, slow - 1); if(slow > 14){ if(hi.on && hi.want !== 'on'){ hi.ok = false; hiStore({ ok: false, at: Date.now() - 23 * 864e5 }); hiSwitch(); } else pace = 220; slow = 0; } }   // a phone that can't keep up gets a slower sky
   }
-  draw(!moved); if(fly || run) kick(); else if(!calm){ clearTimeout(timer); timer = setTimeout(kick, (wx.rain || Math.hypot(blow[0], blow[1]) > 6) && fast && !resting && pace < 100 ? 0 : pace > 100 ? pace : resting ? 90 : pace - 8); }
+  draw(!moved); if(fly || run || play) kick(); else if(!calm){ clearTimeout(timer); timer = setTimeout(kick, (wx.rain || Math.hypot(blow[0], blow[1]) > 6) && fast && !resting && pace < 100 ? 0 : pace > 100 ? pace : resting ? 90 : pace - 8); }
 }
 function kick(){ if(!raf && ready) raf = requestAnimationFrame(frame); }
 function touch(){ if(!dirty){ dirty = true; if(!fly && !run && ready) kick(); } }
@@ -783,6 +835,21 @@ var API = {
   front: function(x, z, yaw){ var free = 0; for(var s = 0; s < 60; s++){ var X = Math.floor(x + Math.sin(yaw) * s), Z = Math.floor(z + Math.cos(yaw) * s); if(X < 1 || Z < 1 || X >= D.nx - 1 || Z >= D.ny - 1) break; free = H0[Z * D.nx + X] ? 0 : free + 1; if(free === 5) return [X, Z]; } return [x, z]; },
   roof: function(x, z, r){ r = r || 4; var h = 0; for(var j = -r; j <= r; j++) for(var i = -r; i <= r; i++) h = Math.max(h, H0[Math.max(0, Math.min(D.ny - 1, (z + j) | 0)) * D.nx + Math.max(0, Math.min(D.nx - 1, (x + i) | 0))]); return h; },
   redraw: touch,
+  // On foot from (x, z), or back with null. What it returns is steered from outside: mx, my, run, jump, yaw, pitch, dist, first.
+  play: function(x, z, yaw){
+    if(x == null){ if(play){ Object.assign(cam, play.was.cam); Object.assign(off, play.was.off); glow = play.was.glow; play = null; touch(); } return null; }
+    if(!ready || room) return null; fly = null; run = null; coins = []; var p = route([x, z], [x, z]), g = p ? p[0] : [x, z];
+    for(var r = 0; r < 12 && meet(g[0], g[1], GIRTH, STEP, TALL).hit; r += .25) for(var a = 0; a < 6.28; a += .5){ var q = [g[0] + Math.cos(a) * r, g[1] + Math.sin(a) * r]; if(!meet(q[0], q[1], GIRTH, STEP, TALL).hit){ g = q; break; } }
+    var y = meet(g[0], g[1], GIRTH, STEP, TALL).floor;
+    play = { x: g[0], y: y, z: g[1], eyeY: y, vx: 0, vy: 0, vz: 0, a: yaw + Math.PI, yaw: yaw, pitch: .14, dist: 1.7, gap: 1.7, step: 0, pace: 0, wide: 0, air: false, mx: 0, my: 0, run: false, jump: false, first: false, was: { cam: Object.assign({}, cam), off: Object.assign({}, off), glow: glow } };
+    glow = -1; last = performance.now(); kick(); return play;
+  },
+  // The campus from above, one dot to a block.
+  plan: function(){
+    var c = document.createElement('canvas'), g, m, i, tone = ['#8fae5e', '#8bb35c', '#ecd9a8', '#d8d0c0', '#ecdcc0', '#e6d2b8', '#cf9a7c', '#a8a868'], hex = function(h){ var v = parseInt(h.slice(1), 16); return [v >> 16, v >> 8 & 255, v & 255]; }; c.width = D.nx; c.height = D.ny; g = c.getContext('2d'); m = g.createImageData(D.nx, D.ny);
+    for(i = 0; i < M0.length; i++){ var k = M0[i], t = hex(k < 16 ? tone[k] || tone[0] : D.kinds[k - 16][2].length > 6 ? D.kinds[k - 16][2] : '#ffffff'), s = H0[i] ? .86 : 1; m.data.set([t[0] * s, t[1] * s, t[2] * s, 255], i * 4); }
+    g.putImageData(m, 0, 0); g.fillStyle = '#5f9a4a'; for(i = 0; i < D.trees.length; i += 3) g.fillRect(D.trees[i], D.trees[i + 1], 1, 1); return c;
+  },
   // Pictures of places, drawn by the same scene in the same instant, so the visitor never sees the camera leave.
   shots: function(list, l, w, h, high, sky){
     if(!ready || !light) return []; hi.still = !high;

@@ -46,6 +46,18 @@
   <a class="btn gear" href="#settings" aria-label="Settings" title="Settings"><span id="gear"></span></a>
 </header>
 
+<button class="btn play" id="playBtn" hidden><svg viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 0h2v1h1v1h1v1h1v2h-1v1h-1v1h-1v1h-2z"/></svg>Play</button>
+
+<section id="game" tabindex="-1" aria-label="Walk around the campus" hidden>
+  <canvas id="gameMap" aria-hidden="true"></canvas>
+  <div id="gameGoal" class="sign" aria-hidden="true"></div>
+  <div id="gameName" role="status"></div>
+  <p id="gameHint"></p>
+  <div id="gameStick" aria-hidden="true"><i></i></div>
+  <button class="btn" id="gameJump">Jump</button>
+  <div class="game-top"><button class="btn" id="gameView" aria-pressed="false">View</button><button class="btn" id="gameExit">Leave</button></div>
+</section>
+
 <main id="home">
   <section class="box now" id="now" aria-label="Your day"><div class="in">
     <div class="now-head">

@@ -1895,5 +1895,11 @@ allPass &= (function(){
   } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 800)); return false; }
 })();
 
+// The game: on foot from the Main Gate to every place on the campus, with the real walls, steps and trees in the way.
+allPass &= (function(){
+  const name = 'The game: every place can be walked to from the Main Gate';
+  try { const r = require('./test_walk.js')(); assert(r.places > 50 && !r.bad.length, r.bad.join('; ')); console.log('PASS', name); return true; } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 800)); return false; }
+})();
+
 console.log(allPass ? '\nALL SCENARIOS PASSED' : '\nSOME SCENARIOS FAILED');
 process.exit(allPass ? 0 : 1);

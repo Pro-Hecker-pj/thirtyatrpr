@@ -130,11 +130,13 @@ var mine = false, framed = null;
 function ownSpot(){ return places[spot] ? spot : null; }
 // The same middle of the picture, put in the middle of the part of the screen that is free now: further back when there is less room, closer when there is more.
 function reframe(ms){
+  if(GAME.on()) return;
   if(!map3 || openId || indoors || !(mine || map3.running())) return lookAt(openId ? openPlace() : ownSpot(), ms);
   var f = freeSpace(), k = framed && map3.cam.pitch > .12 ? Math.max(.5, Math.min(2, Math.sqrt(framed.h / f.h))) : 1; framed = f;
   map3.look({ d: Math.max(22, Math.min(900, map3.cam.d * k)), follow: map3.following() }, f, ms);
 }
 function lookAt(id, ms, extra){
+  if(GAME.on()) return;
   if(indoors && !openId && !extra && indoors === spot && (id === spot || !id)) return fitRoom();   // the card moved or the window changed size
   if(indoors) leaveRoom();
   if(!map3 || (openId && innerWidth > 760 && $('app').offsetWidth > innerWidth * .8)) return;
@@ -168,7 +170,7 @@ function busySpot(){
   return { id: null, from: from };
 }
 function goTo(first){   // the student heads there by the entrances, and the camera goes along
-  if(!map3) return;
+  if(!map3) return; if(GAME.on()){ GAME.aim(places[busySpot().id]); return; }
   var b = busySpot(), key = b.id || 'none', h = places[hostel()], out = leaving && h; leaving = false;
   $('pin').hidden = !b.id || !!openId;
   if(b.id) setHtml($('pin'), '<b style="--c:' + b.color + '">' + esc(b.tag) + '<span>' + esc(b.sub) + '</span></b>');
@@ -249,6 +251,7 @@ function fitRoom(){
   $('pin').hidden = low; map3.room(roomOf(indoors), Math.max(1.11 * m * innerHeight / (.96 * f.w), (low ? .52 : .6) * m * innerHeight / f.h), f, low ? .45 : 0);
 }
 function enterRoom(id){
+  if(GAME.on()) return;
   if(!map3 || !(map3.rooms() || {})[id]) return; var c = $('world');
   c.classList.add('dip');
   setTimeout(function(){ if(openId || roomGo !== id){ c.classList.remove('dip'); return; } indoors = id; fitRoom(); c.classList.add('room'); c.classList.remove('dip'); $('names').hidden = true; roomUi(); }, calm ? 0 : 260);
@@ -261,7 +264,7 @@ function arrived(id){   // give the visitor a moment to see the door before step
 // The sun, moon and stars hang where they really are. Nothing on the page points them out: dragging the view up finds them, and only then
 // does a way back show.
 var skyward = false;
-function skyUi(){ $('skyBtn').hidden = !map3 || !!indoors || !!openId || !skyward; }
+function skyUi(){ $('playBtn').hidden = !map3 || !!openId; $('skyBtn').hidden = !map3 || !!indoors || !!openId || !skyward; }
 function lookDown(){ skyward = false; lookAt(places[spot] ? spot : null, 1200); skyUi(); }
 var starSet = null, starEls = null;
 function starNames(){ return (starSet = starSet || SKY.stars()).names; }
@@ -287,6 +290,7 @@ function drawNames(){
 }
 function showNames(){ $('namesBtn').hidden = !map3 || !!indoors; var on = !!map3 && !indoors && (namesOn || openId === 'map'); $('names').hidden = !on; $('namesBtn').setAttribute('aria-pressed', namesOn); if(on) map3.redraw(); }
 function onFrame(){
+  if(GAME.on()) return GAME.frame();
   if(indoors){ var m = map3.rooms()[roomOf(indoors)].me; if(!$('pin').hidden) pinTo($('pin'), m[0], m[1] + 3.4, m[2], innerHeight < 700 && innerWidth < 760 ? 122 : 156); return; }
   drawNames(); drawStarNames(); if((map3.cam.pitch < .06) !== skyward){ skyward = !skyward; skyUi(); }
   if(spot && places[spot]) pinTo($('pin'), places[spot][1], map3.roof(places[spot][1], places[spot][2]) + 2, places[spot][2], innerHeight < 700 && innerWidth < 760 ? 122 : 156); if(sign) pinTo($('sign'), sign.x, sign.y, sign.z); }
@@ -945,7 +949,7 @@ function init(){
   $('appBody').addEventListener('input', function(e){ appInput(e.target); if(e.target.id === 'find') $('found').innerHTML = foundHtml(e.target.value); });
   $('appBody').addEventListener('keydown', function(e){ if(e.target.id === 'find' && e.key === 'Enter'){ var f = $('found').querySelector('.hit'); e.preventDefault(); if(f && e.target.value.trim()) f.click(); } });
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && openId && !$('calPop').open && !e.target.closest('.embed')) location.hash = ''; });
-  var w = 0; addEventListener('resize', function(){ cancelAnimationFrame(w); w = requestAnimationFrame(function(){ if(!map3) return; map3.size(innerWidth, innerHeight); if(down) $('home').style.transform = 'translateY(' + dropBy() + 'px)'; reframe(0); }); });
+  var w = 0; addEventListener('resize', function(){ cancelAnimationFrame(w); w = requestAnimationFrame(function(){ if(!map3 || GAME.on()) return; map3.size(innerWidth, innerHeight); if(down) $('home').style.transform = 'translateY(' + dropBy() + 'px)'; reframe(0); }); });
   addEventListener('hashchange', function(){ route(); });
   $('mark').addEventListener('click', function(e){ if(!location.hash) e.preventDefault(); });
   SKY.load(moveTime); setInterval(function(){ if(document.hidden) return; SKY.load(moveTime); if(isLive()){ moveTime(); renderTiles(); } }, 30000);
@@ -984,5 +988,6 @@ document.addEventListener('thirty:overlay', function(){
 });
 document.addEventListener('thirty:overlay-failed', noLive);
 if(window.__overlayFast && window.__overlayFast.then) window.__overlayFast.then(function(docs){ if(docs && !window.__liveOverlaySdk){ window.__liveOverlay = docs; document.dispatchEvent(new CustomEvent('thirty:overlay')); } });
+/*__GAME_JS__*/
 document.addEventListener('DOMContentLoaded', init);
 })();
