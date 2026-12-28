@@ -155,7 +155,7 @@ a{ color:inherit; } button, input, textarea{ font:inherit; }
 .says{ position:relative; min-width:0; flex:1; padding-right:92px; } .says .what{ display:block; font:400 24px/1.02 var(--pix); text-wrap:balance; } .says small{ display:block; margin-top:3px; font-size:13px; } .says .spot{ display:flex; flex-wrap:wrap; align-items:center; gap:5px 9px; margin-top:8px; font-size:13px; } .spot b{ background:#14132ecc; font:700 13px/1.2 Figtree, sans-serif; padding:4px 9px 5px; --n:3px; clip-path:var(--notch); } .spot i{ font-style:normal; }
 .says .moved{ font-weight:700; } .memo{ margin:9px 0 0 !important; padding:7px 10px; background:var(--note); color:var(--note-ink); font-size:13px; white-space:pre-line; overflow-wrap:anywhere; } .brick[open] .memo{ display:none; }
 .view{ background-size:cover; background-position:50% 50%; opacity:0; transition:opacity .4s; } .view.in{ opacity:1; } .face .view{ background-position:60% 55%; position:absolute; top:9px; right:5px; bottom:11px; width:44%; max-width:210px; -webkit-mask-image:linear-gradient(90deg, #0000 4%, #000 58%); mask-image:linear-gradient(90deg, #0000 4%, #000 58%); }
-.brick.past{ --face:color-mix(in srgb, color-mix(in srgb, var(--c) 45%, #7d7a96) 72%, #1c1b3a); } .brick.past:not([open]) .face{ min-height:0 !important; padding:8px 12px 11px; } .brick.past .view, .brick.past:not([open]) .says small{ display:none; } .brick.past .says{ padding:0; } .brick.past:not([open]) .says{ display:flex; flex-wrap:wrap; align-items:center; gap:3px 12px; } .brick.past .what{ font-size:20px; } .brick.past .spot{ margin:0; } .brick.past .spot b{ background:none; padding:0; font:500 13px/1.3 Figtree, sans-serif; clip-path:none; } .brick.past:not([open]) time small{ display:none; } .brick.past time b{ color:var(--ink-soft); } .brick.on .view{ bottom:17px; } .brick.on .face{ padding-bottom:26px; box-shadow:inset 0 0 0 4px #ffd21f; } .brick.on time b{ color:var(--rose); } .face em{ position:absolute; right:12px; bottom:20px; font:400 18px/1 var(--pix); background:#ffd21f; color:#1c1b3a; padding:4px 8px 6px; --n:3px; clip-path:var(--notch); } .gone-by{ position:absolute; left:4px; right:4px; bottom:4px; height:9px; background:#14132e; } .gone-by i{ display:block; height:100%; background:#ffd21f; }
+.brick.past{ --face:color-mix(in srgb, color-mix(in srgb, var(--c) 45%, #7d7a96) 72%, #1c1b3a); } .brick.past:not([open]) .face{ min-height:0 !important; padding:8px 12px 11px; } .brick.past .view, .brick.past:not([open]) .says small{ display:none; } .brick.past .says{ padding:0; } .brick.past:not([open]) .says{ display:flex; flex-wrap:wrap; align-items:center; gap:3px 12px; } .brick.past .what{ font-size:20px; } .brick.past .spot{ margin:0; } .brick.past .spot b{ background:none; padding:0; font:500 13px/1.3 Figtree, sans-serif; clip-path:none; } .brick.past:not([open]) time small{ display:none; } .brick.past time b{ color:var(--ink-soft); } .brick.on .view{ bottom:17px; } .brick.on .face{ padding-bottom:26px; box-shadow:inset 0 0 0 4px #ffd21f; } .brick.on time b{ color:var(--rose); } .face em{ flex:none; white-space:nowrap; font:400 18px/1 var(--pix); background:#ffd21f; color:#1c1b3a; padding:4px 8px 6px; --n:3px; clip-path:var(--notch); } .gone-by{ position:absolute; left:4px; right:4px; bottom:4px; height:9px; background:#14132e; } .gone-by i{ display:block; height:100%; background:#ffd21f; }
 .brick.extra{ --c:#8a90a8; } .brick.extra .face{ padding:8px 14px 12px; } .brick.extra .says{ display:flex; flex-wrap:wrap; align-items:center; gap:2px 12px; padding:0; } .brick.extra .says .what{ font-size:21px; } .brick.extra .spot{ margin:0; }
 .gap{ margin:0 0 9px 76px !important; height:30px; display:flex; align-items:center; gap:10px; color:var(--ink-soft); font-size:13px; } .gap::before, .gap::after{ content:''; flex:1; height:4px; background:repeating-linear-gradient(90deg, var(--rail) 0 8px, #0000 0 14px); } .gap::before{ flex:0 0 22px; } .gap.on span{ background:#ffd21f; color:#1c1b3a; font:400 18px/1 var(--pix); padding:5px 9px 7px; --n:3px; clip-path:var(--notch); }
 .none{ background:var(--well2); padding:0 18px 18px; margin-bottom:14px; } .none .view{ display:block; height:150px; margin:0 -18px 16px; } .none h2{ margin-top:0 !important; }
@@ -5744,7 +5744,8 @@ var WORLD = (function(){
 var gl, cv, cam = { x: 399, z: 140, d: 330, yaw: .42, pitch: .74 }, off = { x: 0, y: 0 }, W = 1, H = 1, dpr = 1, D = null, ready = false;
 var prog, U = {}, vao, count = 0, cube, texH, texS, H0, HT, M0, H2, M2, kinds = [], EX = {}, light = null, glow = -1, dirty = false, raf = 0, last = 0;
 var room = null, inner = {}, sheets = [0, 0], outside = null, fly = null, run = null, resting = false, me = { x: 0, z: 0, a: 0, step: 0, on: false }, coins = [], onframe = function(){}, calm = false;
-var tick = 0, wx = { cloud: 0, rain: 0, fog: 0, wind: [0, 0], gust: 0, storm: false }, blow = [0, 0], blown = [0, 0], drift = [0, 0], flash = 0, nextFlash = 0, pace = 40, slow = 0, timer = 0, skyP, rainP, landP, signP, board = {}, bare, rings = [], around = null, lens, fast = true;
+var held = false, lean = false,   // lean: native screens move over the campus (the Android app), so it leaves the graphics chip room
+   tick = 0, wx = { cloud: 0, rain: 0, fog: 0, wind: [0, 0], gust: 0, storm: false }, blow = [0, 0], blown = [0, 0], drift = [0, 0], flash = 0, nextFlash = 0, pace = 40, slow = 0, timer = 0, skyP, rainP, landP, signP, board = {}, bare, rings = [], around = null, lens, fast = true;
 var SKYF = 'uniform vec3 uS1,uS2,uHalo,uSd;uniform float uCl;' +
 'vec3 base(vec3 d){float e=clamp(d.y,0.,1.);vec3 c=mix(uS2,uS1,pow(min(1.,e*2.1),.62));float a=max(dot(normalize(d.xz+1e-5),normalize(uSd.xz+1e-5)),0.);return c+uHalo*(pow(a,5.)*exp(-e*4.5)*.42+pow(max(dot(d,uSd),0.),60.)*.32);}' +
 'float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}' +
@@ -6533,7 +6534,7 @@ function drawRoom(){
 }
 function ease(t){ return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
 function frame(now){
-  raf = 0; var dt = Math.max(0, Math.min(50, now - last)); last = now;
+  raf = 0; if(held) return; var dt = Math.max(0, Math.min(50, now - last)); last = now;
   if(play){ fly = null; off.x = off.y = 0; walk(dt); }
   if(fly){
     var t = Math.max(0, Math.min(1, (now - fly.t0) / fly.ms)), e = ease(t), a = fly.a, b = fly.b;
@@ -6561,9 +6562,9 @@ function frame(now){
     if(wx.rain && fast && !resting && !busy){ if(real > .03) frame.late = (frame.late || 0) + 1; else frame.late = Math.max(0, (frame.late || 0) - 1); if(frame.late > 25) fast = false; }   // rain runs at full speed only where the device keeps up
     if(!busy){ slow = real * 1000 > pace + 70 ? slow + 1 : Math.max(0, slow - 1); if(slow > 14){ if(hi.on && hi.want !== 'on'){ hi.ok = false; hiStore({ ok: false, at: Date.now() - 23 * 864e5 }); hiSwitch(); } else pace = 220; slow = 0; } }   // a phone that can't keep up gets a slower sky
   }
-  draw(!moved); if(fly || run || play) kick(); else if(!calm){ clearTimeout(timer); timer = setTimeout(kick, (wx.rain || Math.hypot(blow[0], blow[1]) > 6) && fast && !resting && pace < 100 ? 0 : pace > 100 ? pace : resting ? 90 : pace - 8); }
+  draw(!moved); if(fly || run || play) kick(); else if(!calm){ clearTimeout(timer); timer = setTimeout(kick, (wx.rain || Math.hypot(blow[0], blow[1]) > 6) && fast && !resting && !lean && pace < 100 ? 0 : pace > 100 ? pace : resting ? 90 : lean ? 46 : pace - 8); }
 }
-function kick(){ if(!raf && ready) raf = requestAnimationFrame(frame); }
+function kick(){ if(!raf && ready && !held) raf = requestAnimationFrame(frame); }
 function touch(){ if(!dirty){ dirty = true; if(!fly && !run && ready) kick(); } }
 
 /* ---- the way there: roads and paths are quick, grass is slow, walls are walls ---- */
@@ -6616,7 +6617,7 @@ var API = {
     cv.addEventListener('webglcontextrestored', function(){ rings = []; setup(); ready = true; setLand(around); if(light) shade(light.dir); hiSwitch(); kick(); });
     return true;
   },
-  size: function(w, h){ W = w; H = h; dpr = Math.min(window.devicePixelRatio || 1, 2); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); touch(); },
+  size: function(w, h){ W = w; H = h; dpr = Math.min(window.devicePixelRatio || 1, lean ? 1.6 : 2); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); touch(); },
   light: function(l, w){ light = l; wx = w; if(ready) shade(l.dir); touch(); },
   land: setLand,
   stars: function(s){ starList = s; if(ready){ night.pts = points(s.pts, 5); night.lines = points(s.lines, 5); touch(); } },
@@ -6624,6 +6625,8 @@ var API = {
   star: function(d){ var e = light.eq, v = [0, 1, 2].map(function(i){ return e[i] * d[0] + e[3 + i] * d[1] + e[6 + i] * d[2]; }), dot = function(a){ return a[0] * v[0] + a[1] * v[1] + a[2] * v[2]; }, f = dot(B.f); return f < .2 || v[1] < .08 || dot(light.moonAt) > .993 * Math.hypot(v[0], v[1], v[2]) ? null : { x: (dot(B.r) * B.fx / f + off.x + 1) / 2 * W, y: (1 - dot(B.u) * B.fy / f - off.y) / 2 * H, up: v[1], az: Math.atan2(v[0], -v[2]) }; },
   // 'auto' tests the device, 'on' and 'off' are the visitor's own choice. tell(state) hears: testing, on, plain, off, cannot.
   graphics: function(want, tell){ if(tell) hi.tell = tell; var o = hiLoad(); hi.want = want; hi.scale = want === 'auto' && o.scale || 1; hi.bad = 0; hi.ok = want === 'auto' && o.at > Date.now() - 30 * 864e5 ? o.ok : null; hiSwitch(); return hi; },
+  lean: function(){ lean = true; },
+  freeze: function(on){ held = on; if(!on) kick(); },   // the Android app is moving something: keep the last picture until it stops
   rest: function(on){ resting = on; },   // an app covers most of the scene: draw it less often
   glow: function(id){ var g = id ? D.kinds.findIndex(function(k){ return k[0] === id; }) : -1; if(g !== glow){ glow = g; touch(); } },
   // to: {x,z,d,yaw,pitch,follow}, o: where the middle of the free part of the screen is (-1..1)
@@ -7119,7 +7122,7 @@ function onFrame(){
   if(spot && places[spot]) pinTo($('pin'), places[spot][1], map3.roof(places[spot][1], places[spot][2]) + 2, places[spot][2], innerHeight < 700 && innerWidth < 760 ? 122 : 156); if(sign) pinTo($('sign'), sign.x, sign.y, sign.z); }
 function startMap(){
   fetch('/home/campus.json').then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(d){
-    places = d.places; map3 = WORLD; d.kinds.forEach(function(k){ looks[k[0]] = looks[k[0]] || k; });
+    places = d.places; map3 = WORLD; if(PHONE.on) WORLD.lean(); d.kinds.forEach(function(k){ looks[k[0]] = looks[k[0]] || k; });
     if(!WORLD.init($('world'), d, { calm: calm, onframe: onFrame })){ map3 = null; return; }
     WORLD.graphics(load(GFX, 'auto'), function(){ var n = $('gfxNote'); if(n) n.textContent = gfxNote(); }); starNames(); WORLD.stars(starSet); WORLD.size(innerWidth, innerHeight); moveTime(); $('world').classList.add('in'); goTo(true); showNames(); if(openId) lookAt(openPlace(), 0); setTimeout(firstAsk, 900);
     fetch('/home/around.json').then(function(r){ return r.ok ? r.json() : null; }).then(function(l){ if(l) WORLD.land(l); }).catch(function(){});
@@ -7248,11 +7251,11 @@ function squadNow(g){
 // A class is a block in its course's colour: when, what, who, where, and its building from our own campus. Longer classes are taller.
 function clock2(m){ var x = T(m).split(' '); return '<b>' + x[0] + '</b> ' + (x[1] || ''); }
 function brick(it, own, st, t){
-  var n = own ? notes() : null, k = noteKey(it, view.iso), at = placeOf(it.venue), long = it.eMin - it.sMin, desc = roomDesc(it.venue);
+  var n = own ? notes() : null, k = noteKey(it, view.iso), at = viewOf(it.venue), long = it.eMin - it.sMin, desc = roomDesc(it.venue);
   var face = '<time>' + clock2(it.sMin) + '<small>' + left(long) + '</small></time><div class="face" style="min-height:' + Math.round(Math.max(78, Math.min(168, long * 1.3))) + 'px">' + (at && st !== 'past' ? '<span class="view" data-view="' + at + '|' + (st === 'on' ? Math.floor(t / 15) * 15 : (it.sMin + it.eMin) / 2) + '"></span>' : '') + '<div class="says">' +
     '<b class="what">' + esc(it.title.replace(/^[A-Z]{2,3}\d{3} \u2014 /, '')) + '</b>' + (whoTeaches(it) ? '<small>' + esc(whoTeaches(it)) + '</small>' : '') +
-    '<span class="spot">' + (it.venue ? '<b>' + ven(it.venue) + '</b>' : '') + '<i>till ' + T(it.eMin) + '</i></span>' + (it.venueMovedFrom ? '<small class="moved">Moved from ' + esc(it.venueMovedFrom) + '</small>' : '') + (/^Venue TBC/.test(it.venue || '') ? '<small>' + NO_HALL + '</small>' : '') +
-    (own && n.c[k] ? '<p class="memo">' + esc(n.c[k]) + '</p>' : '') + '</div>' + (st === 'on' ? '<span class="gone-by"><i style="width:' + Math.round((t - it.sMin) / long * 100) + '%"></i></span><em>' + left(it.eMin - t) + ' left</em>' : '') + '</div>';
+    '<span class="spot">' + (it.venue ? '<b>' + ven(it.venue) + '</b>' : '') + '<i>till ' + T(it.eMin) + '</i>' + (st === 'on' ? '<em>' + left(it.eMin - t) + ' left</em>' : '') + '</span>' + (it.venueMovedFrom ? '<small class="moved">Moved from ' + esc(it.venueMovedFrom) + '</small>' : '') + (/^Venue TBC/.test(it.venue || '') ? '<small>' + NO_HALL + '</small>' : '') +
+    (own && n.c[k] ? '<p class="memo">' + esc(n.c[k]) + '</p>' : '') + '</div>' + (st === 'on' ? '<span class="gone-by"><i style="width:' + Math.round((t - it.sMin) / long * 100) + '%"></i></span>' : '') + '</div>';
   var cls = 'brick ' + st, look = ' style="--c:' + it.color + '"';
   if(!own) return '<div class="' + cls + '"' + look + '><div class="row3">' + face + '</div>' + (linkOf(it) ? '<div class="edit">' + linkOf(it) + '</div>' : '') + '</div>';
   return '<details class="' + cls + '"' + look + ' data-k="' + esc(k) + '"' + (openNote === k ? ' open' : '') + '><summary class="row3">' + face + '</summary><div class="edit">' + (desc ? '<small>' + esc(it.venue + ': ' + desc) + '</small>' : '') +
@@ -7261,12 +7264,15 @@ function brick(it, own, st, t){
 }
 // Pictures of the buildings from the campus itself, each in the sun and weather of its own class's hour, and in high graphics where the campus is.
 // How far off, and from which side nothing hides them. They are drawn a few at a time, once the blocks have landed, and kept.
-var VIEWS = { lhc: [37, 255, .32], sab: [80, 315], aud: [44, 315], tink: [42, 180], senate: [42, 315], cse: [46, 45], ee: [46, 225], me: [46, 135], chem: [46, 45], sac: [36, 45] }, seen = {}, viewing = 0;
+var VIEWS = { lhc: [37, 255, .32], sab: [80, 315], aud: [44, 315], tink: [42, 180], senate: [42, 315], cse: [46, 45], ee: [46, 225], me: [46, 135], chem: [46, 45], sac: [36, 45], lhc1: [5.5, 297, .36, 392.95, 187] }, seen = {}, viewing = 0;
+function viewOf(venue){ var id = placeOf(venue); return id === 'lhc' && /(SRC|LHC)[- ]?1\d\d/i.test(venue) ? 'lhc1' : id; }   // a first floor lecture hall shows the open stairs that lead up to it
+function aimAt(id){ var h = HOSTEL_VIEW[id]; return h ? [h[2], h[3], h[4], (h[0] + 1100) / 6, (h[1] + 160) / 6] : VIEWS[id] || [50, 45]; }
+function restView(){ return { id: hostel() || 'sac', t: view.iso === E.todayISO() ? Math.floor(nowT() / 15) * 15 : 720 }; }   // a day off shows your own hostel, in the light it has now
 function viewKey(id, t){ var sky = SKY.at(view.iso, t, isLive() && Math.abs(t - nowT()) < 30); return { sky: sky, k: [id, view.iso, t, sky.name, Math.round(sky.cloud * 5), !!map3 && map3.graphics.state() === 'on'].join() }; }
 function fillViews(){
   if(!map3) return; var need = [], high = map3.graphics.state() === 'on';
   $('appBody').querySelectorAll('[data-view]').forEach(function(e){
-    var x = e.getAttribute('data-view').split('|'), v = viewKey(x[0], +x[1]), k = v.k; if(!places[x[0]]) return;
+    var x = e.getAttribute('data-view').split('|'), v = viewKey(x[0], +x[1]), k = v.k; if(!places[x[0]] && !VIEWS[x[0]]) return;
     if(k in seen){ e.style.backgroundImage = seen[k]; e.classList.add('in'); } else if(need.length < 2 && !need.some(function(n){ return n.k === k; })) need.push({ k: k, id: x[0], t: +x[1], sky: v.sky });
   });
   clearTimeout(viewing); if(need.length) viewing = setTimeout(function(){ if(openId !== 'timetable') return; shootViews(need, high); fillViews(); }, dropping ? 450 : 40);
@@ -7275,7 +7281,7 @@ function shootViews(need, high){
   if(Object.keys(seen).length > 60) seen = {};
   try {
     var l = need.map(function(n){ return SKY.light(view.iso, n.t, n.sky); });
-    map3.shots(need.map(function(n, i){ var p = places[n.id], v = VIEWS[n.id] || [50, 45], d = v[0], w = v[1] * Math.PI / 180, k = n.id === 'sac' ? 0 : d * .05; return { x: p[1] - Math.cos(w) * k, z: p[2] + Math.sin(w) * k, d: d, yaw: w, pitch: v[2] || .24, light: l[i], sky: n.sky }; }), l[0], 320, 208, high, need[0].sky).forEach(function(c, i){
+    map3.shots(need.map(function(n, i){ var p = places[n.id], v = aimAt(n.id), d = v[0], w = v[1] * Math.PI / 180, k = n.id === 'sac' || v[3] ? 0 : d * .05; return { x: (v[3] || p[1]) - Math.cos(w) * k, z: (v[4] || p[2]) + Math.sin(w) * k, d: d, yaw: w, pitch: v[2] || .24, light: l[i], sky: n.sky }; }), l[0], 320, 208, high, need[0].sky).forEach(function(c, i){
       var o = document.createElement('canvas'), g = o.getContext('2d'), f; o.width = c.width; o.height = c.height; f = g.createLinearGradient(0, 0, 0, o.height); f.addColorStop(0, l[i].sky[0]); f.addColorStop(1, l[i].sky[1]); g.fillStyle = f; g.fillRect(0, 0, o.width, o.height); g.drawImage(c, 0, 0);
       var url = o.toDataURL('image/jpeg', .94); seen[need[i].k] = 'url(' + url + ')'; PHONE.picture(need[i].k, url); });
   } catch(e){ console.warn(e); }
@@ -7382,14 +7388,24 @@ function strayNotes(items){
   var c = notes().c, here = {}; items.forEach(function(i){ here[noteKey(i, view.iso)] = 1; });
   return Object.keys(c).filter(function(k){ return k.indexOf(view.iso + '|') === 0 && !here[k]; }).sort(function(a, b){ return a.split('|')[2] - b.split('|')[2]; });
 }
+// Everyone is named once, with all they do; people who do the same share a sentence.
+function creditLines(whose, checker, reps, mentor, mentorName){
+  var does = {}, order = [], same = {}, add = function(e, r){ if(!e) return; if(!does[e]){ does[e] = ''; order.push(e); } does[e] += r; };
+  reps.forEach(function(e){ add(e, 'r'); }); add(mentor, 'm'); add(checker, 'c'); order.forEach(function(e){ (same[does[e]] = same[does[e]] || []).push(e); });
+  return Object.keys(same).map(function(k){
+    var l = same[k], many = l.length > 1, s = many ? 's' : '', is = [], out = [];
+    if(k.indexOf('r') >= 0) is.push('branch rep' + s); if(k.indexOf('m') >= 0) is.push('mentor' + s); if(is.length) out.push((many ? 'are ' : 'is ') + whose + ' ' + is.join(' and ')); if(k.indexOf('c') >= 0) out.push('checked this timetable');
+    return andList(l.map(function(e){ return person(e, e === mentor ? mentorName : ''); })) + ' ' + out.join(' and ') + '.';
+  });
+}
 function strayHtml(items){
   var l = strayNotes(items), c = notes().c; if(!l.length) return '';
   return '<h2>Notes from classes no longer at this time</h2>' + l.map(function(k){ var x = k.split('|');
     return '<div class="stray"><label>' + esc(E.baseCode(x[1]) || x[1]) + ', was at ' + T(+x[2]) + '<textarea class="input" rows="2" maxlength="600" data-note="' + esc(k) + '">' + esc(c[k]) + '</textarea></label></div>'; }).join('');
 }
 function emptyDay(own, note){
-  var x = own && nextDayWith();
-  return '<div class="none"><span class="view" data-view="sac|720"></span><h2>No classes</h2>' + (note ? '<p>' + esc(note.replace(/ \u2014 no class.*$/, '')) + '</p>' : '') + (x ? '<p>Next is ' + esc(x.items[0].title) + ', ' + longDay(x.iso) + ' at ' + T(x.items[0].sMin) + '.</p><button class="btn" data-pick="' + x.iso + '">See that day</button>' : '') + '</div>';
+  var x = own && nextDayWith(), r = own ? restView() : { id: 'sac', t: 720 };
+  return '<div class="none"><span class="view" data-view="' + r.id + '|' + r.t + '"></span><h2>No classes</h2>' + (note ? '<p>' + esc(note.replace(/ \u2014 no class.*$/, '')) + '</p>' : '') + (x ? '<p>Next is ' + esc(x.items[0].title) + ', ' + longDay(x.iso) + ' at ' + T(x.items[0].sMin) + '.</p><button class="btn" data-pick="' + x.iso + '">See that day</button>' : '') + '</div>';
 }
 var shown = '', dropping = false;
 function dropIn(){   // the day's blocks fall into place when the day changes, not every time the page repaints
@@ -7428,9 +7444,7 @@ function ttBody(){
   var shared = {}; if(day) day.items.forEach(function(i){ if(i.contributedBy) shared[i.contributedBy] = 1; });
   var by = Object.keys(shared), v = S.verifierForStudent(s), br = S.brsForStudent(s), c = [];
   if(by.length) c.push('Some of this day was shared by ' + andList(by.map(function(e){ return person(e); })) + '.');
-  if(v) c.push('This timetable was checked by ' + person(v) + '.');
-  if(br.length) c.push((own ? 'Your' : 'Their') + ' branch rep' + (br.length > 1 ? 's are ' : ' is ') + andList(br.map(function(b){ return person(b.entry); })) + '.');
-  if(s.mentor && s.mentorEntry) c.push((own ? 'Your' : 'Their') + ' mentor is ' + person(s.mentorEntry, E.titleCase(s.mentor)) + '.');
+  c = c.concat(creditLines(own ? 'your' : 'their', v, br.map(function(b){ return b.entry; }), s.mentorEntry && s.mentor ? s.mentorEntry : '', s.mentor ? E.titleCase(s.mentor) : ''));
   if(D.ismpSchedule.length && s.ismpGroup && s.academicGroup && String(s.ismpGroup) !== s.academicGroup.replace('G', '')) c.push('Classes follow Academic Group ' + esc(s.academicGroup) + ', and orientation events ISMP Group ' + esc(s.ismpGroup) + '.');
   return head + h + (c.length ? '<p class="quiet credits">' + c.join(' ') + '</p>' : '');
 }
@@ -8044,7 +8058,7 @@ var PHONE = (function(){
   function lines(p){ var c = p.cloneNode(true); c.querySelectorAll('br').forEach(function(b){ b.replaceWith('\n'); }); return c.textContent; }
   function buttons(){ return Array.prototype.slice.call($('nowText').querySelectorAll('.btn, a')); }
   function row(it, t, today){
-    var st = !today ? '' : it.eMin <= t ? 'past' : it.sMin <= t ? 'on' : '', at = placeOf(it.venue), k = noteKey(it, view.iso), el = document.createElement('i'); el.innerHTML = it.venue ? ven(it.venue) : '';
+    var st = !today ? '' : it.eMin <= t ? 'past' : it.sMin <= t ? 'on' : '', at = viewOf(it.venue), k = noteKey(it, view.iso), el = document.createElement('i'); el.innerHTML = it.venue ? ven(it.venue) : '';
     return { k: k, s: it.sMin, e: it.eMin, title: String(it.title).replace(/^[A-Z]{2,3}\d{3} \u2014 /, ''), who: whoTeaches(it), where: el.textContent, desc: roomDesc(it.venue), moved: it.venueMovedFrom || '', c: hex(it.color), st: st, note: notes().c[k] || '', link: meetOf(it), pic: at ? viewKey(at, st === 'on' ? Math.floor(t / 15) * 15 : (it.sMin + it.eMin) / 2).k : '' };
   }
   function state(){
@@ -8054,16 +8068,17 @@ var PHONE = (function(){
     return { screen: sent, ready: !!map3, me: me ? me.entry : '', hello: $('hello').textContent, t: t, from: FROM, to: TO, clock: T(t), iso: view.iso, today: E.todayISO(), day: longDay(view.iso), dayName: $('dayName').textContent, live: isLive(), up: lit ? !!lit.up : true, dark: root.getAttribute('data-look') === 'dark', sky: lit ? lit.sky : [], wx: $('wx').hidden ? '' : wx.textContent.trim(), wind: wind ? wind.textContent : '',
       title: h ? h.textContent : '', lines: Array.prototype.map.call($('nowText').querySelectorAll('p:not(:has(a))'), lines), acts: buttons().map(function(b){ return b.textContent; }),
       items: l.map(function(i){ return row(i, t, today); }), week: w, wait: me && needsLive(view.iso) ? (live === 'fail' ? 'Can\'t check for live changes right now, so the timetable stays hidden. Check your connection.' : 'Checking for live changes\u2026') : '', saved: live === 'saved' ? savedLine() : '',
-      note: ctx.note ? ctx.note.replace(/ \u2014 no class.*$/, '') : '', empty: !TT ? NO_TT : x ? 'Next is ' + x.items[0].title + ', ' + longDay(x.iso) + ' at ' + T(x.items[0].sMin) + '.' : '', next: x ? x.iso : '', free: TT || !D.dates ? [] : (D.dates.map(function(d){ return { iso: d.from, till: d.to || '', text: d.text, exam: !!d.exam, in: daysTo(d.from) }; })),
+      rest: me && !l.length ? viewKey(restView().id, restView().t).k : '', note: ctx.note ? ctx.note.replace(/ \u2014 no class.*$/, '') : '', empty: !TT ? NO_TT : x ? 'Next is ' + x.items[0].title + ', ' + longDay(x.iso) + ' at ' + T(x.items[0].sMin) + '.' : '', next: x ? x.iso : '', free: TT || !D.dates ? [] : (D.dates.map(function(d){ return { iso: d.from, till: d.to || '', text: d.text, exam: !!d.exam, in: daysTo(d.from) }; })),
       tiles: APPS.filter(function(a){ return !a.off; }).map(function(a){ return { id: a.id, name: a.name, c: a.c, badge: a.badge && (me || !a.me) ? a.badge() : '' }; }), names: namesOn, room: $('roomBtn').hidden ? '' : $('roomBtn').textContent };
   }
-  function push(){ if(!started || wait) return; wait = setTimeout(function(){ wait = 0; root.classList.toggle('own-screen', openId === 'timetable' && !!me); var s; try { s = JSON.stringify(state()); } catch(e){ return console.warn('app state', e); } if(s !== last){ last = s; A.state(s); } }, 30); }
+  function push(){ if(!started || wait) return; wait = setTimeout(function(){ wait = 0; root.classList.toggle('own-screen', openId === 'timetable' && !!me); var s, o; try { o = state(); s = JSON.stringify(o); } catch(e){ return console.warn('app state', e); } if(s !== last){ last = s; A.state(s); if(openId === 'timetable' && o.items.some(function(i){ return i.st !== 'past' && i.pic && !(i.pic in seen); })) renderApp(); } }, 30); }
   addEventListener('DOMContentLoaded', function(){ ['game', 'hostels', 'calPop', 'roomBtn', 'wx'].forEach(function(id){ new MutationObserver(push).observe($(id), { attributes: true, attributeFilter: ['hidden', 'open'], childList: true }); }); });
   window.PHONE = {
     open: function(id){ location.hash = id; }, home: function(){ location.hash = ''; },
     back: function(){ if(GAME.on()) $('gameExit').click(); else if($('calPop').open) $('calPop').close(); else if($('hostels').open) $('hostels').dispatchEvent(new Event('cancel', { cancelable: true })); else if(openId) location.hash = trail[trail.length - 1] || ''; else if(indoors) $('roomBtn').click(); },
     day: function(iso){ toDay(iso); }, now: function(){ view = { iso: E.todayISO(), t: null }; renderAll(); }, time: function(m){ view.t = m; moveTime(); }, timed: renderTiles,
     act: function(i){ var b = buttons()[i]; if(b) b.click(); }, note: function(k, v){ saveNote('c', k, v); renderAll(); }, login: function(v){ return login(v); }, sky: function(){ $('wx').click(); },
+    hold: function(on){ if(map3) map3.freeze(on); },
     game: function(){ GAME.start(); }, names: function(){ $('namesBtn').click(); }, room: function(){ $('roomBtn').click(); },
     free: function(t, b){ gap = { t: t, b: b }; if(started && map3 && !openId) reframe(400); }, again: function(){ last = ''; push(); }
   };

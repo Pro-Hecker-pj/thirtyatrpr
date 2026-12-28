@@ -25,7 +25,14 @@ It is an easter egg: nothing on the page mentions it, so please keep it a surpri
 - The class that is on now is outlined in yellow and counts down. Finished classes shrink to a slim bar.
 - Free time between classes is shown, and the whole week sits on top as seven blocks.
 - Semester dates are now small calendar leaves, with a countdown to the next one.
+- First floor lecture halls show the stairs that lead up to them, and a day off shows your own hostel.
 - Kaizen is no longer part of the new version. Meals can still be shown in the timetable.
+
+### An Android app has begun
+
+- The home screen and the timetable are native: tiles press like blocks and grow into their screens, cards can be pulled down, and Android's back gesture works. The living campus runs behind them.
+- The other screens still come from the website, and will be made native one by one.
+- When a new version is out, the app offers it. It isn't out for download yet.
 
 ### The campus is now a game
 - Walk, run and jump around IIT Ropar on foot, at its real size, in full screen on a phone or a computer.

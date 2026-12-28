@@ -90,8 +90,11 @@ fun Modifier.clickableTile(touch: MutableInteractionSource, onClick: () -> Unit)
         val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat(); val full = WindowInsets.statusBars.getTop(d) + with(d) { 6.dp.toPx() }; val rest = h * .24f; val y = remember { Animatable(rest) }
         fun close() { if (leaving) return; leaving = true; act.js("home()"); go.launch { launch { back.animateTo(0f) }; grow.animateTo(0f, spring(1f, 520f)); done() } }
         fun settle(v: Float) { val to = when { v > 1800 && y.value > rest * .8f || y.value > rest + h * .16f -> null; v < -700 || (y.value < (rest + full) / 2 && v < 700) -> full; else -> rest }; if (to == null) close() else go.launch { y.animateTo(to, spring(.84f, 420f), v) } }
-        LaunchedEffect(Unit) { hap.performHapticFeedback(HapticFeedbackType.TextHandleMove); grow.animateTo(1f, spring(.84f, 380f)) }
-        LaunchedEffect(day.screen) { if (day.screen == "home" && grow.value > .9f) { delay(250); if (act.day.screen == "home") close() } }
+        LaunchedEffect(Unit) { hap.performHapticFeedback(HapticFeedbackType.TextHandleMove); act.hold("sheet", true); grow.animateTo(1f, spring(.84f, 380f)); act.hold("sheet", false); if (!leaving) act.js("open('timetable')") }
+        LaunchedEffect(Unit) { snapshotFlow { y.isRunning || y.value < rest * .5f || leaving }.collect { act.hold("pull", it) } }
+        DisposableEffect(Unit) { onDispose { act.hold("sheet", false); act.hold("pull", false); act.hold("list", false) } }
+        var reached by remember { mutableStateOf(false) }
+        LaunchedEffect(day.screen) { if (day.screen == "timetable") reached = true; if (day.screen == "home" && reached) { delay(250); if (act.day.screen == "home") close() } }
         PredictiveBackHandler(!leaving) { moves -> try { moves.collect { back.snapTo(it.progress) }; close() } catch (e: CancellationException) { go.launch { back.animateTo(0f) }; throw e } }
         val link = remember(full, rest) {
             object : NestedScrollConnection {
@@ -151,11 +154,12 @@ fun Modifier.clickableTile(touch: MutableInteractionSource, onClick: () -> Unit)
 
 @Composable private fun DayList(act: MainActivity, day: Day) {
     val look = LocalLook.current; val list = rememberLazyListState()
+    LaunchedEffect(list) { snapshotFlow { list.isScrollInProgress }.collect { act.hold("list", it) } }
     LazyColumn(Modifier.fillMaxSize().imePadding(), list, contentPadding = PaddingValues(14.dp, 0.dp, 14.dp, 14.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())) {
         if (day.saved.isNotEmpty()) item { Plain(day.saved, 13.sp, modifier = Modifier.padding(bottom = 10.dp)) }
         if (day.wait.isNotEmpty()) item { Plain(day.wait) }
         else if (day.items.isEmpty()) {
-            item { Drop(0) { Column(Modifier.fillMaxWidth().clip(rememberNotch(5.dp)).background(look.well2).padding(16.dp)) { Pixel("No classes", 27.sp); listOf(day.note, day.empty).filter { it.isNotEmpty() }.forEach { Plain(it, color = look.soft, modifier = Modifier.padding(top = 4.dp)) }; if (day.next.isNotEmpty()) { Spacer(Modifier.height(12.dp)); BlockButton("See that day") { act.js("day('${day.next}')") } } } } }
+            item { Drop(0) { Column(Modifier.fillMaxWidth().clip(rememberNotch(5.dp)).background(look.well2)) { act.pictures[day.rest]?.let { p -> Fade { a -> Image(p, null, Modifier.fillMaxWidth().height(170.dp).graphicsLayer { alpha = a }, contentScale = ContentScale.Crop) } }; Column(Modifier.padding(16.dp)) { Pixel("No classes", 27.sp); listOf(day.note, day.empty).filter { it.isNotEmpty() }.forEach { Plain(it, color = look.soft, modifier = Modifier.padding(top = 4.dp)) }; if (day.next.isNotEmpty()) { Spacer(Modifier.height(12.dp)); BlockButton("See that day") { act.js("day('${day.next}')") } } } } } }
             if (day.dates.isNotEmpty()) { item { Pixel("Semester 2 dates", 27.sp, modifier = Modifier.padding(top = 22.dp, bottom = 10.dp)) }; val soon = day.dates.indexOfFirst { it.inDays >= 0 }; itemsIndexed(day.dates) { i, x -> Drop(i + 1) { LeafRow(x, i == soon) } } }
         } else {
             item { val n = day.items.size; Pixel("$n ${if (n == 1) "class" else "classes"}, ${time(day.items.minOf { it.start })} to ${time(day.items.maxOf { it.end })}", 20.sp, look.soft, Modifier.padding(bottom = 10.dp)) }
@@ -193,7 +197,7 @@ fun Modifier.clickableTile(touch: MutableInteractionSource, onClick: () -> Unit)
                     Pixel(x.title, if (past) 20.sp else 22.sp, Color.White)
                     if (!past && x.who.isNotEmpty()) Plain(x.who, 13.sp, Color.White)
                     if (past) Plain(listOf(x.where, "till " + time(x.end)).filter { it.isNotEmpty() }.joinToString("  "), 13.sp, Color.White)
-                    else { Spacer(Modifier.height(7.dp)); if (x.where.isNotEmpty()) Box(Modifier.padding(bottom = 4.dp).clip(rememberNotch(3.dp)).background(Color(0xCC14132E)).padding(9.dp, 3.dp, 9.dp, 4.dp)) { Plain(x.where, 13.sp, Color.White, 700) }; Plain("till " + time(x.end), 13.sp, Color.White) }
+                    else { Spacer(Modifier.height(7.dp)); if (x.where.isNotEmpty()) Box(Modifier.padding(bottom = 4.dp).clip(rememberNotch(3.dp)).background(Color(0xCC14132E)).padding(9.dp, 3.dp, 9.dp, 4.dp)) { Plain(x.where, 13.sp, Color.White, 700) }; Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) { Plain("till " + time(x.end), 13.sp, Color.White); if (on) Box(Modifier.clip(rememberNotch(3.dp)).background(Gold).padding(8.dp, 2.dp, 8.dp, 4.dp)) { Pixel(long(x.end - day.t) + " left", 17.sp, Deep, maxLines = 1) } } }
                     if (x.moved.isNotEmpty()) Plain("Moved from " + x.moved, 13.sp, Color.White, 700)
                     if (x.note.isNotEmpty() && !open) Box(Modifier.padding(top = 8.dp).background(look.note).padding(10.dp, 6.dp)) { Plain(x.note, 13.sp, look.noteInk) }
                 }
@@ -201,7 +205,6 @@ fun Modifier.clickableTile(touch: MutableInteractionSource, onClick: () -> Unit)
                 if (on) {
                     val part by animateFloatAsState((day.t - x.start) / (x.end - x.start).toFloat(), tween(600), label = "part")
                     Box(Modifier.matchParentSize().drawBehind { val e = 4.dp.toPx(); drawRect(Color(0xFF14132E), Offset(e, size.height - e * 3.2f), Size(size.width - 2 * e, e * 2.2f)); drawRect(Gold, Offset(e, size.height - e * 3.2f), Size((size.width - 2 * e) * part, e * 2.2f)); drawRect(Gold, Offset(e / 2, e / 2), Size(size.width - e, size.height - e), style = androidx.compose.ui.graphics.drawscope.Stroke(e)) })
-                    Box(Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 20.dp).clip(rememberNotch(3.dp)).background(Gold).padding(8.dp, 3.dp, 8.dp, 5.dp)) { Pixel(long(x.end - day.t) + " left", 18.sp, Deep) }
                 }
             }
         }

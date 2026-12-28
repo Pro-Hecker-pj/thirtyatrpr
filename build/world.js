@@ -6,7 +6,8 @@ var WORLD = (function(){
 var gl, cv, cam = { x: 399, z: 140, d: 330, yaw: .42, pitch: .74 }, off = { x: 0, y: 0 }, W = 1, H = 1, dpr = 1, D = null, ready = false;
 var prog, U = {}, vao, count = 0, cube, texH, texS, H0, HT, M0, H2, M2, kinds = [], EX = {}, light = null, glow = -1, dirty = false, raf = 0, last = 0;
 var room = null, inner = {}, sheets = [0, 0], outside = null, fly = null, run = null, resting = false, me = { x: 0, z: 0, a: 0, step: 0, on: false }, coins = [], onframe = function(){}, calm = false;
-var tick = 0, wx = { cloud: 0, rain: 0, fog: 0, wind: [0, 0], gust: 0, storm: false }, blow = [0, 0], blown = [0, 0], drift = [0, 0], flash = 0, nextFlash = 0, pace = 40, slow = 0, timer = 0, skyP, rainP, landP, signP, board = {}, bare, rings = [], around = null, lens, fast = true;
+var held = false, lean = false,   // lean: native screens move over the campus (the Android app), so it leaves the graphics chip room
+   tick = 0, wx = { cloud: 0, rain: 0, fog: 0, wind: [0, 0], gust: 0, storm: false }, blow = [0, 0], blown = [0, 0], drift = [0, 0], flash = 0, nextFlash = 0, pace = 40, slow = 0, timer = 0, skyP, rainP, landP, signP, board = {}, bare, rings = [], around = null, lens, fast = true;
 var SKYF = 'uniform vec3 uS1,uS2,uHalo,uSd;uniform float uCl;' +
 'vec3 base(vec3 d){float e=clamp(d.y,0.,1.);vec3 c=mix(uS2,uS1,pow(min(1.,e*2.1),.62));float a=max(dot(normalize(d.xz+1e-5),normalize(uSd.xz+1e-5)),0.);return c+uHalo*(pow(a,5.)*exp(-e*4.5)*.42+pow(max(dot(d,uSd),0.),60.)*.32);}' +
 'float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}' +
@@ -795,7 +796,7 @@ function drawRoom(){
 }
 function ease(t){ return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
 function frame(now){
-  raf = 0; var dt = Math.max(0, Math.min(50, now - last)); last = now;
+  raf = 0; if(held) return; var dt = Math.max(0, Math.min(50, now - last)); last = now;
   if(play){ fly = null; off.x = off.y = 0; walk(dt); }
   if(fly){
     var t = Math.max(0, Math.min(1, (now - fly.t0) / fly.ms)), e = ease(t), a = fly.a, b = fly.b;
@@ -823,9 +824,9 @@ function frame(now){
     if(wx.rain && fast && !resting && !busy){ if(real > .03) frame.late = (frame.late || 0) + 1; else frame.late = Math.max(0, (frame.late || 0) - 1); if(frame.late > 25) fast = false; }   // rain runs at full speed only where the device keeps up
     if(!busy){ slow = real * 1000 > pace + 70 ? slow + 1 : Math.max(0, slow - 1); if(slow > 14){ if(hi.on && hi.want !== 'on'){ hi.ok = false; hiStore({ ok: false, at: Date.now() - 23 * 864e5 }); hiSwitch(); } else pace = 220; slow = 0; } }   // a phone that can't keep up gets a slower sky
   }
-  draw(!moved); if(fly || run || play) kick(); else if(!calm){ clearTimeout(timer); timer = setTimeout(kick, (wx.rain || Math.hypot(blow[0], blow[1]) > 6) && fast && !resting && pace < 100 ? 0 : pace > 100 ? pace : resting ? 90 : pace - 8); }
+  draw(!moved); if(fly || run || play) kick(); else if(!calm){ clearTimeout(timer); timer = setTimeout(kick, (wx.rain || Math.hypot(blow[0], blow[1]) > 6) && fast && !resting && !lean && pace < 100 ? 0 : pace > 100 ? pace : resting ? 90 : lean ? 46 : pace - 8); }
 }
-function kick(){ if(!raf && ready) raf = requestAnimationFrame(frame); }
+function kick(){ if(!raf && ready && !held) raf = requestAnimationFrame(frame); }
 function touch(){ if(!dirty){ dirty = true; if(!fly && !run && ready) kick(); } }
 
 /* ---- the way there: roads and paths are quick, grass is slow, walls are walls ---- */
@@ -878,7 +879,7 @@ var API = {
     cv.addEventListener('webglcontextrestored', function(){ rings = []; setup(); ready = true; setLand(around); if(light) shade(light.dir); hiSwitch(); kick(); });
     return true;
   },
-  size: function(w, h){ W = w; H = h; dpr = Math.min(window.devicePixelRatio || 1, 2); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); touch(); },
+  size: function(w, h){ W = w; H = h; dpr = Math.min(window.devicePixelRatio || 1, lean ? 1.6 : 2); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); touch(); },
   light: function(l, w){ light = l; wx = w; if(ready) shade(l.dir); touch(); },
   land: setLand,
   stars: function(s){ starList = s; if(ready){ night.pts = points(s.pts, 5); night.lines = points(s.lines, 5); touch(); } },
@@ -886,6 +887,8 @@ var API = {
   star: function(d){ var e = light.eq, v = [0, 1, 2].map(function(i){ return e[i] * d[0] + e[3 + i] * d[1] + e[6 + i] * d[2]; }), dot = function(a){ return a[0] * v[0] + a[1] * v[1] + a[2] * v[2]; }, f = dot(B.f); return f < .2 || v[1] < .08 || dot(light.moonAt) > .993 * Math.hypot(v[0], v[1], v[2]) ? null : { x: (dot(B.r) * B.fx / f + off.x + 1) / 2 * W, y: (1 - dot(B.u) * B.fy / f - off.y) / 2 * H, up: v[1], az: Math.atan2(v[0], -v[2]) }; },
   // 'auto' tests the device, 'on' and 'off' are the visitor's own choice. tell(state) hears: testing, on, plain, off, cannot.
   graphics: function(want, tell){ if(tell) hi.tell = tell; var o = hiLoad(); hi.want = want; hi.scale = want === 'auto' && o.scale || 1; hi.bad = 0; hi.ok = want === 'auto' && o.at > Date.now() - 30 * 864e5 ? o.ok : null; hiSwitch(); return hi; },
+  lean: function(){ lean = true; },
+  freeze: function(on){ held = on; if(!on) kick(); },   // the Android app is moving something: keep the last picture until it stops
   rest: function(on){ resting = on; },   // an app covers most of the scene: draw it less often
   glow: function(id){ var g = id ? D.kinds.findIndex(function(k){ return k[0] === id; }) : -1; if(g !== glow){ glow = g; touch(); } },
   // to: {x,z,d,yaw,pitch,follow}, o: where the middle of the free part of the screen is (-1..1)

@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
@@ -65,7 +66,7 @@ data class Opened(val tile: Tile, val from: Rect)
     val day = act.day; val look = lookFor(day.dark)
     var opened by remember { mutableStateOf<Opened?>(null) }
     var asking by remember { mutableStateOf(false) }; var calendar by remember { mutableStateOf(false) }
-    val open = { t: Tile, r: Rect -> if (t.id == "timetable" && day.me.isEmpty()) asking = true else { opened = Opened(t, r); if (t.id == "timetable") act.js("open('timetable')") } }
+    val open = { t: Tile, r: Rect -> if (t.id == "timetable" && day.me.isEmpty()) asking = true else { opened = Opened(t, r) } }
     LaunchedEffect(day.screen) { act.wide(day.screen == "game") }
     BackHandler(day.screen == "web" || day.screen == "game" || day.room == "Go outside") { act.js("back()") }
     CompositionLocalProvider(LocalLook provides look) {
@@ -94,6 +95,7 @@ data class Opened(val tile: Tile, val from: Rect)
 /** The tapped block swells into the page's app, then clears. */
 @Composable private fun Grow(act: MainActivity, o: Opened, screen: String, done: () -> Unit) {
     val k = remember { Animatable(0f) }; val clear = remember { Animatable(1f) }; val d = LocalDensity.current; val gone by rememberUpdatedState(done); val here by rememberUpdatedState(screen)
+    DisposableEffect(o) { act.hold("grow", true); onDispose { act.hold("grow", false) } }
     LaunchedEffect(o) { launch { delay(170); act.js("open('${o.tile.id}')") }; k.animateTo(1f, spring(.86f, 420f)); var n = 0; while (here != "web" && n++ < 20) delay(16); clear.animateTo(0f, tween(180)); gone() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val top = with(d) { 48.dp.toPx() }; val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat(); val v = k.value
@@ -120,16 +122,16 @@ data class Opened(val tile: Tile, val from: Rect)
 /** The day card and the tiles: one piece you can pull down to see the whole campus. */
 @Composable private fun Bottom(act: MainActivity, day: Day, open: (Tile, Rect) -> Unit, login: () -> Unit, calendar: () -> Unit) {
     val d = LocalDensity.current; val hap = LocalHapticFeedback.current; val go = rememberCoroutineScope(); val drop = remember { Animatable(0f) }; var tall by remember { mutableIntStateOf(0) }; var top by remember { mutableFloatStateOf(0f) }
-    val bar = WindowInsets.navigationBars.getBottom(d); val far = (tall - with(d) { 62.dp.toPx() } - bar).coerceAtLeast(0f); var down by remember { mutableStateOf(false) }; val screenH = act.resources.displayMetrics
-    fun settle(to: Boolean, v: Float = 0f) { if (to != down) hap.performHapticFeedback(HapticFeedbackType.LongPress); down = to; go.launch { drop.animateTo(if (to) far else 0f, spring(.78f, Spring.StiffnessMediumLow), v) } }
-    LaunchedEffect(down, tall, day.ready, top) { if (day.ready && tall > 0) act.js("free(${(with(d) { WindowInsets_top(act) } / d.density + 56).roundToInt()},${((top + if (down) far else 0f) / d.density).roundToInt()})") }
+    val bar = WindowInsets.navigationBars.getBottom(d); val far = (tall - with(d) { 62.dp.toPx() } - bar).coerceAtLeast(0f); var down by remember { mutableStateOf(false) }; var still by remember { mutableIntStateOf(0) }; val screenH = act.resources.displayMetrics
+    fun settle(to: Boolean, v: Float = 0f) { if (to != down) hap.performHapticFeedback(HapticFeedbackType.LongPress); down = to; act.hold("card", true); go.launch { drop.animateTo(if (to) far else 0f, spring(.78f, Spring.StiffnessMediumLow), v); act.hold("card", false); still++ } }
+    LaunchedEffect(still, tall, day.ready, top) { if (day.ready && tall > 0) act.js("free(${(with(d) { WindowInsets_top(act) } / d.density + 56).roundToInt()},${((top + if (down) far else 0f) / d.density).roundToInt()})") }
     BackHandler(down) { settle(false) }
     val drag = rememberDraggableState { dy -> go.launch { drop.snapTo((drop.value + dy).coerceIn(-40f, far)) } }
     Column(Modifier.fillMaxWidth().onSizeChanged { tall = it.height }.onGloballyPositioned { if (drop.value == 0f) top = it.boundsInRoot().top }.graphicsLayer { translationY = drop.value }
-        .draggable(drag, Orientation.Vertical, onDragStopped = { v -> settle(if (kotlin.math.abs(v) > 900) v > 0 else drop.value > far * .4f, v) })
+        .draggable(drag, Orientation.Vertical, onDragStarted = { act.hold("card", true) }, onDragStopped = { v -> settle(if (kotlin.math.abs(v) > 900) v > 0 else drop.value > far * .4f, v) })
         .padding(10.dp, 0.dp, 10.dp, 8.dp).navigationBarsPadding(), Arrangement.spacedBy(10.dp)) {
         Card(act, day, down, login, calendar) { settle(!down) }
-        Tray(day, open)
+        Box(Modifier.pointerInput(Unit) { awaitEachGesture { awaitFirstDown(false, PointerEventPass.Initial); act.hold("touch", true); try { do { val e = awaitPointerEvent(PointerEventPass.Final) } while (e.changes.any { it.pressed }) } finally { go.launch { delay(260); act.hold("touch", false) } } } }) { Tray(day, open) }
     }
 }
 private fun WindowInsets_top(act: MainActivity): Float = act.window.decorView.rootWindowInsets?.let { @Suppress("DEPRECATION") it.systemWindowInsetTop.toFloat() } ?: 0f

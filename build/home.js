@@ -320,7 +320,7 @@ function onFrame(){
   if(spot && places[spot]) pinTo($('pin'), places[spot][1], map3.roof(places[spot][1], places[spot][2]) + 2, places[spot][2], innerHeight < 700 && innerWidth < 760 ? 122 : 156); if(sign) pinTo($('sign'), sign.x, sign.y, sign.z); }
 function startMap(){
   fetch('/home/campus.json').then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(d){
-    places = d.places; map3 = WORLD; d.kinds.forEach(function(k){ looks[k[0]] = looks[k[0]] || k; });
+    places = d.places; map3 = WORLD; if(PHONE.on) WORLD.lean(); d.kinds.forEach(function(k){ looks[k[0]] = looks[k[0]] || k; });
     if(!WORLD.init($('world'), d, { calm: calm, onframe: onFrame })){ map3 = null; return; }
     WORLD.graphics(load(GFX, 'auto'), function(){ var n = $('gfxNote'); if(n) n.textContent = gfxNote(); }); starNames(); WORLD.stars(starSet); WORLD.size(innerWidth, innerHeight); moveTime(); $('world').classList.add('in'); goTo(true); showNames(); if(openId) lookAt(openPlace(), 0); setTimeout(firstAsk, 900);
     fetch('/home/around.json').then(function(r){ return r.ok ? r.json() : null; }).then(function(l){ if(l) WORLD.land(l); }).catch(function(){});
@@ -449,11 +449,11 @@ function squadNow(g){
 // A class is a block in its course's colour: when, what, who, where, and its building from our own campus. Longer classes are taller.
 function clock2(m){ var x = T(m).split(' '); return '<b>' + x[0] + '</b> ' + (x[1] || ''); }
 function brick(it, own, st, t){
-  var n = own ? notes() : null, k = noteKey(it, view.iso), at = placeOf(it.venue), long = it.eMin - it.sMin, desc = roomDesc(it.venue);
+  var n = own ? notes() : null, k = noteKey(it, view.iso), at = viewOf(it.venue), long = it.eMin - it.sMin, desc = roomDesc(it.venue);
   var face = '<time>' + clock2(it.sMin) + '<small>' + left(long) + '</small></time><div class="face" style="min-height:' + Math.round(Math.max(78, Math.min(168, long * 1.3))) + 'px">' + (at && st !== 'past' ? '<span class="view" data-view="' + at + '|' + (st === 'on' ? Math.floor(t / 15) * 15 : (it.sMin + it.eMin) / 2) + '"></span>' : '') + '<div class="says">' +
     '<b class="what">' + esc(it.title.replace(/^[A-Z]{2,3}\d{3} \u2014 /, '')) + '</b>' + (whoTeaches(it) ? '<small>' + esc(whoTeaches(it)) + '</small>' : '') +
-    '<span class="spot">' + (it.venue ? '<b>' + ven(it.venue) + '</b>' : '') + '<i>till ' + T(it.eMin) + '</i></span>' + (it.venueMovedFrom ? '<small class="moved">Moved from ' + esc(it.venueMovedFrom) + '</small>' : '') + (/^Venue TBC/.test(it.venue || '') ? '<small>' + NO_HALL + '</small>' : '') +
-    (own && n.c[k] ? '<p class="memo">' + esc(n.c[k]) + '</p>' : '') + '</div>' + (st === 'on' ? '<span class="gone-by"><i style="width:' + Math.round((t - it.sMin) / long * 100) + '%"></i></span><em>' + left(it.eMin - t) + ' left</em>' : '') + '</div>';
+    '<span class="spot">' + (it.venue ? '<b>' + ven(it.venue) + '</b>' : '') + '<i>till ' + T(it.eMin) + '</i>' + (st === 'on' ? '<em>' + left(it.eMin - t) + ' left</em>' : '') + '</span>' + (it.venueMovedFrom ? '<small class="moved">Moved from ' + esc(it.venueMovedFrom) + '</small>' : '') + (/^Venue TBC/.test(it.venue || '') ? '<small>' + NO_HALL + '</small>' : '') +
+    (own && n.c[k] ? '<p class="memo">' + esc(n.c[k]) + '</p>' : '') + '</div>' + (st === 'on' ? '<span class="gone-by"><i style="width:' + Math.round((t - it.sMin) / long * 100) + '%"></i></span>' : '') + '</div>';
   var cls = 'brick ' + st, look = ' style="--c:' + it.color + '"';
   if(!own) return '<div class="' + cls + '"' + look + '><div class="row3">' + face + '</div>' + (linkOf(it) ? '<div class="edit">' + linkOf(it) + '</div>' : '') + '</div>';
   return '<details class="' + cls + '"' + look + ' data-k="' + esc(k) + '"' + (openNote === k ? ' open' : '') + '><summary class="row3">' + face + '</summary><div class="edit">' + (desc ? '<small>' + esc(it.venue + ': ' + desc) + '</small>' : '') +
@@ -462,12 +462,15 @@ function brick(it, own, st, t){
 }
 // Pictures of the buildings from the campus itself, each in the sun and weather of its own class's hour, and in high graphics where the campus is.
 // How far off, and from which side nothing hides them. They are drawn a few at a time, once the blocks have landed, and kept.
-var VIEWS = { lhc: [37, 255, .32], sab: [80, 315], aud: [44, 315], tink: [42, 180], senate: [42, 315], cse: [46, 45], ee: [46, 225], me: [46, 135], chem: [46, 45], sac: [36, 45] }, seen = {}, viewing = 0;
+var VIEWS = { lhc: [37, 255, .32], sab: [80, 315], aud: [44, 315], tink: [42, 180], senate: [42, 315], cse: [46, 45], ee: [46, 225], me: [46, 135], chem: [46, 45], sac: [36, 45], lhc1: [5.5, 297, .36, 392.95, 187] }, seen = {}, viewing = 0;
+function viewOf(venue){ var id = placeOf(venue); return id === 'lhc' && /(SRC|LHC)[- ]?1\d\d/i.test(venue) ? 'lhc1' : id; }   // a first floor lecture hall shows the open stairs that lead up to it
+function aimAt(id){ var h = HOSTEL_VIEW[id]; return h ? [h[2], h[3], h[4], (h[0] + 1100) / 6, (h[1] + 160) / 6] : VIEWS[id] || [50, 45]; }
+function restView(){ return { id: hostel() || 'sac', t: view.iso === E.todayISO() ? Math.floor(nowT() / 15) * 15 : 720 }; }   // a day off shows your own hostel, in the light it has now
 function viewKey(id, t){ var sky = SKY.at(view.iso, t, isLive() && Math.abs(t - nowT()) < 30); return { sky: sky, k: [id, view.iso, t, sky.name, Math.round(sky.cloud * 5), !!map3 && map3.graphics.state() === 'on'].join() }; }
 function fillViews(){
   if(!map3) return; var need = [], high = map3.graphics.state() === 'on';
   $('appBody').querySelectorAll('[data-view]').forEach(function(e){
-    var x = e.getAttribute('data-view').split('|'), v = viewKey(x[0], +x[1]), k = v.k; if(!places[x[0]]) return;
+    var x = e.getAttribute('data-view').split('|'), v = viewKey(x[0], +x[1]), k = v.k; if(!places[x[0]] && !VIEWS[x[0]]) return;
     if(k in seen){ e.style.backgroundImage = seen[k]; e.classList.add('in'); } else if(need.length < 2 && !need.some(function(n){ return n.k === k; })) need.push({ k: k, id: x[0], t: +x[1], sky: v.sky });
   });
   clearTimeout(viewing); if(need.length) viewing = setTimeout(function(){ if(openId !== 'timetable') return; shootViews(need, high); fillViews(); }, dropping ? 450 : 40);
@@ -476,7 +479,7 @@ function shootViews(need, high){
   if(Object.keys(seen).length > 60) seen = {};
   try {
     var l = need.map(function(n){ return SKY.light(view.iso, n.t, n.sky); });
-    map3.shots(need.map(function(n, i){ var p = places[n.id], v = VIEWS[n.id] || [50, 45], d = v[0], w = v[1] * Math.PI / 180, k = n.id === 'sac' ? 0 : d * .05; return { x: p[1] - Math.cos(w) * k, z: p[2] + Math.sin(w) * k, d: d, yaw: w, pitch: v[2] || .24, light: l[i], sky: n.sky }; }), l[0], 320, 208, high, need[0].sky).forEach(function(c, i){
+    map3.shots(need.map(function(n, i){ var p = places[n.id], v = aimAt(n.id), d = v[0], w = v[1] * Math.PI / 180, k = n.id === 'sac' || v[3] ? 0 : d * .05; return { x: (v[3] || p[1]) - Math.cos(w) * k, z: (v[4] || p[2]) + Math.sin(w) * k, d: d, yaw: w, pitch: v[2] || .24, light: l[i], sky: n.sky }; }), l[0], 320, 208, high, need[0].sky).forEach(function(c, i){
       var o = document.createElement('canvas'), g = o.getContext('2d'), f; o.width = c.width; o.height = c.height; f = g.createLinearGradient(0, 0, 0, o.height); f.addColorStop(0, l[i].sky[0]); f.addColorStop(1, l[i].sky[1]); g.fillStyle = f; g.fillRect(0, 0, o.width, o.height); g.drawImage(c, 0, 0);
       var url = o.toDataURL('image/jpeg', .94); seen[need[i].k] = 'url(' + url + ')'; PHONE.picture(need[i].k, url); });
   } catch(e){ console.warn(e); }
@@ -583,14 +586,24 @@ function strayNotes(items){
   var c = notes().c, here = {}; items.forEach(function(i){ here[noteKey(i, view.iso)] = 1; });
   return Object.keys(c).filter(function(k){ return k.indexOf(view.iso + '|') === 0 && !here[k]; }).sort(function(a, b){ return a.split('|')[2] - b.split('|')[2]; });
 }
+// Everyone is named once, with all they do; people who do the same share a sentence.
+function creditLines(whose, checker, reps, mentor, mentorName){
+  var does = {}, order = [], same = {}, add = function(e, r){ if(!e) return; if(!does[e]){ does[e] = ''; order.push(e); } does[e] += r; };
+  reps.forEach(function(e){ add(e, 'r'); }); add(mentor, 'm'); add(checker, 'c'); order.forEach(function(e){ (same[does[e]] = same[does[e]] || []).push(e); });
+  return Object.keys(same).map(function(k){
+    var l = same[k], many = l.length > 1, s = many ? 's' : '', is = [], out = [];
+    if(k.indexOf('r') >= 0) is.push('branch rep' + s); if(k.indexOf('m') >= 0) is.push('mentor' + s); if(is.length) out.push((many ? 'are ' : 'is ') + whose + ' ' + is.join(' and ')); if(k.indexOf('c') >= 0) out.push('checked this timetable');
+    return andList(l.map(function(e){ return person(e, e === mentor ? mentorName : ''); })) + ' ' + out.join(' and ') + '.';
+  });
+}
 function strayHtml(items){
   var l = strayNotes(items), c = notes().c; if(!l.length) return '';
   return '<h2>Notes from classes no longer at this time</h2>' + l.map(function(k){ var x = k.split('|');
     return '<div class="stray"><label>' + esc(E.baseCode(x[1]) || x[1]) + ', was at ' + T(+x[2]) + '<textarea class="input" rows="2" maxlength="600" data-note="' + esc(k) + '">' + esc(c[k]) + '</textarea></label></div>'; }).join('');
 }
 function emptyDay(own, note){
-  var x = own && nextDayWith();
-  return '<div class="none"><span class="view" data-view="sac|720"></span><h2>No classes</h2>' + (note ? '<p>' + esc(note.replace(/ \u2014 no class.*$/, '')) + '</p>' : '') + (x ? '<p>Next is ' + esc(x.items[0].title) + ', ' + longDay(x.iso) + ' at ' + T(x.items[0].sMin) + '.</p><button class="btn" data-pick="' + x.iso + '">See that day</button>' : '') + '</div>';
+  var x = own && nextDayWith(), r = own ? restView() : { id: 'sac', t: 720 };
+  return '<div class="none"><span class="view" data-view="' + r.id + '|' + r.t + '"></span><h2>No classes</h2>' + (note ? '<p>' + esc(note.replace(/ \u2014 no class.*$/, '')) + '</p>' : '') + (x ? '<p>Next is ' + esc(x.items[0].title) + ', ' + longDay(x.iso) + ' at ' + T(x.items[0].sMin) + '.</p><button class="btn" data-pick="' + x.iso + '">See that day</button>' : '') + '</div>';
 }
 var shown = '', dropping = false;
 function dropIn(){   // the day's blocks fall into place when the day changes, not every time the page repaints
@@ -629,9 +642,7 @@ function ttBody(){
   var shared = {}; if(day) day.items.forEach(function(i){ if(i.contributedBy) shared[i.contributedBy] = 1; });
   var by = Object.keys(shared), v = S.verifierForStudent(s), br = S.brsForStudent(s), c = [];
   if(by.length) c.push('Some of this day was shared by ' + andList(by.map(function(e){ return person(e); })) + '.');
-  if(v) c.push('This timetable was checked by ' + person(v) + '.');
-  if(br.length) c.push((own ? 'Your' : 'Their') + ' branch rep' + (br.length > 1 ? 's are ' : ' is ') + andList(br.map(function(b){ return person(b.entry); })) + '.');
-  if(s.mentor && s.mentorEntry) c.push((own ? 'Your' : 'Their') + ' mentor is ' + person(s.mentorEntry, E.titleCase(s.mentor)) + '.');
+  c = c.concat(creditLines(own ? 'your' : 'their', v, br.map(function(b){ return b.entry; }), s.mentorEntry && s.mentor ? s.mentorEntry : '', s.mentor ? E.titleCase(s.mentor) : ''));
   if(D.ismpSchedule.length && s.ismpGroup && s.academicGroup && String(s.ismpGroup) !== s.academicGroup.replace('G', '')) c.push('Classes follow Academic Group ' + esc(s.academicGroup) + ', and orientation events ISMP Group ' + esc(s.ismpGroup) + '.');
   return head + h + (c.length ? '<p class="quiet credits">' + c.join(' ') + '</p>' : '');
 }

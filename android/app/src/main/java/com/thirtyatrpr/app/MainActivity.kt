@@ -52,15 +52,18 @@ class MainActivity : ComponentActivity() {
     private lateinit var home: String
 
     fun js(call: String, then: (String) -> Unit = {}) = web.evaluateJavascript("window.PHONE&&PHONE.$call") { then(it ?: "") }
+    /** While something native moves, the campus keeps its last picture, so the phone's graphics are all ours. */
+    private val moving = mutableSetOf<String>()
+    fun hold(who: String, on: Boolean) { val was = moving.isNotEmpty(); if (on) moving.add(who) else moving.remove(who); if (moving.isNotEmpty() != was) js("hold(${!was})") }
     fun reload() { failed = false; web.loadUrl(home) }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(saved: Bundle?) {
         super.onCreate(saved)
         enableEdgeToEdge(SystemBarStyle.dark(AColor.TRANSPARENT), SystemBarStyle.dark(AColor.TRANSPARENT))
-        home = (if (BuildConfig.DEBUG) intent.getStringExtra("page") else null) ?: HOME
+        home = (if (BuildConfig.TEST) intent.getStringExtra("page") else null) ?: HOME
         val host = Uri.parse(home).host
-        if (BuildConfig.DEBUG) WebView.setWebContentsDebuggingEnabled(true)
+        if (BuildConfig.TEST) WebView.setWebContentsDebuggingEnabled(true)
         web = WebView(this).apply {
             setBackgroundColor(AColor.rgb(111, 195, 255))
             overScrollMode = WebView.OVER_SCROLL_NEVER
@@ -97,6 +100,6 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onPause() { super.onPause(); web.onPause() }
-    override fun onResume() { super.onResume(); web.onResume() }
+    override fun onResume() { super.onResume(); web.onResume(); moving.clear(); js("hold(false)") }
     override fun onDestroy() { web.destroy(); super.onDestroy() }
 }

@@ -7,6 +7,8 @@ android {
     namespace = "com.thirtyatrpr.app"
     compileSdk = 34
     defaultConfig { applicationId = "com.thirtyatrpr.app"; minSdk = 26; targetSdk = 34; versionCode = (findProperty("code") as String?)?.toInt() ?: 1; versionName = "0.1" }
+    // -Ptest makes a finished build that can still be pointed at a local page, to time it; release.sh never does
+    buildTypes.all { buildConfigField("boolean", "TEST", "${name == "debug" || hasProperty("test")}") }
     signingConfigs { if (key.isNotEmpty()) create("ours") { storeFile = rootProject.file("signing/thirty.jks"); storePassword = key.getProperty("password"); keyAlias = "thirty"; keyPassword = key.getProperty("password") } }
     buildTypes {
         debug { signingConfigs.findByName("ours")?.let { signingConfig = it } }

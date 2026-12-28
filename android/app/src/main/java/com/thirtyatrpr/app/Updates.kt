@@ -24,7 +24,7 @@ data class Update(val code: Int, val name: String, val url: String, val news: St
 
 /** Our site says which version is the newest: /app/latest.json, written by android/release.sh. A test build can be pointed elsewhere. */
 fun lookForUpdate(act: MainActivity) = thread {
-    val test = if (BuildConfig.DEBUG) act.intent.getStringExtra("newest") else null
+    val test = if (BuildConfig.TEST) act.intent.getStringExtra("newest") else null
     runCatching {
         val c = URL(test ?: NEWEST).openConnection() as HttpURLConnection; c.connectTimeout = 8000; c.readTimeout = 8000; c.useCaches = false
         val o = JSONObject(c.inputStream.bufferedReader().readText()); val u = Update(o.getInt("code"), o.getString("name"), o.getString("url"), o.optString("news"))

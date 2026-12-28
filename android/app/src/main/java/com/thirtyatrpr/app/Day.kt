@@ -14,7 +14,7 @@ import org.json.JSONObject
 @Immutable data class Day(
     val screen: String = "home", val ready: Boolean = false, val told: Boolean = false, val me: String = "", val hello: String = "", val t: Int = 0, val from: Int = 420, val to: Int = 1320, val clock: String = "", val iso: String = "", val today: String = "",
     val long: String = "", val name: String = "", val live: Boolean = true, val sunUp: Boolean = true, val dark: Boolean = false, val weather: String = "", val wind: String = "", val title: String = "Opening the campus", val lines: List<String> = emptyList(),
-    val acts: List<String> = emptyList(), val items: List<Lesson> = emptyList(), val week: List<WeekDay> = emptyList(), val wait: String = "", val saved: String = "", val note: String = "", val empty: String = "", val next: String = "", val dates: List<Leaf> = emptyList(),
+    val acts: List<String> = emptyList(), val items: List<Lesson> = emptyList(), val week: List<WeekDay> = emptyList(), val wait: String = "", val saved: String = "", val note: String = "", val empty: String = "", val next: String = "", val rest: String = "", val dates: List<Leaf> = emptyList(),
     val tiles: List<Tile> = STARTERS, val names: Boolean = false, val room: String = "") {
     companion object {
         /** The tiles before the page has loaded. */
@@ -28,7 +28,7 @@ import org.json.JSONObject
             o.optJSONArray("acts").words(),
             o.optJSONArray("items").each { Lesson(it.getString("k"), it.getInt("s"), it.getInt("e"), it.getString("title"), it.getString("who"), it.getString("where"), it.getString("desc"), it.getString("moved"), hex(it.getString("c")), it.getString("st"), it.getString("note"), it.getString("link"), it.getString("pic")) },
             o.optJSONArray("week").each { w -> WeekDay(w.getString("iso"), w.getInt("n"), w.getBoolean("today"), w.optJSONArray("c").words().map(::hex)) },
-            o.getString("wait"), o.getString("saved"), o.getString("note"), o.getString("empty"), o.getString("next"),
+            o.getString("wait"), o.getString("saved"), o.getString("note"), o.getString("empty"), o.getString("next"), o.optString("rest"),
             o.optJSONArray("free").each { Leaf(it.getString("iso"), it.getString("till"), it.getString("text"), it.getBoolean("exam"), it.getInt("in")) },
             o.optJSONArray("tiles").each { Tile(it.getString("id"), it.getString("name"), hex(it.getString("c")), it.getString("badge")) }, o.getBoolean("names"), o.getString("room"))
     }
