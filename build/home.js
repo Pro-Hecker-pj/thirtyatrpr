@@ -112,6 +112,8 @@ function placeOf(v){
   if(/TINKER|\bB-?004\b/.test(v)) return 'tink';   // in SAB, but a door of its own, and nobody has shown us its inside
   return /SRC|LHC|\bM[1-6]\b/.test(v) ? 'lhc' : /SENATE/.test(v) ? 'senate' : /AUDI/.test(v) ? 'aud' : /^CS-?(\d|SH|LAB)/.test(v) ? 'cse' : /^EE-?(\d|SH)/.test(v) ? 'ee' : /^ME-?(\d|SH)/.test(v) ? 'me' : /^CY-?(\d|SH)/.test(v) ? 'chem' : /^S-?\d|SAB|KHORANA/.test(v) ? 'sab' : null;
 }
+// Which kind of place each one is; anything not named here is around campus.
+var SORT = {}; [['Hostels', 'satluj beas chenab brahma raavi chint'], ['Eat', 'mess1 mess2 kerala juice cafe burger maggi amul bake duc chai backyard'], ['Study', 'lhc sab saba sabb sabc lib cse ee me chem crf work tink aud'], ['Play', 'football cricket courts badm scourt hcourt fcourt hockey pav sac kids']].forEach(function(g){ g[1].split(' ').forEach(function(k){ SORT[k] = g[0]; }); });
 var KIND = { senate: 'admin' }, TILT = 'ontouchstart' in window ? .72 : .62;
 var map3 = null, places = {}, spot = null, sign = null, signOff = 0;
 var calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
@@ -292,17 +294,18 @@ function roomUi(){ skyUi(); var b = $('roomBtn'), id = indoors || roomHere(); b.
 function showSign(name, x, y, z){ sign = { x: x, y: y, z: z }; $('sign').textContent = name; $('sign').hidden = false; clearTimeout(signOff); signOff = setTimeout(function(){ sign = null; $('sign').hidden = true; }, 3200); map3.redraw(); }
 function pinTo(el, x, y, z, min){ var p = map3.project(x, y, z); if(p && min) p.y = Math.max(min, p.y); if(p) el.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px) scale(var(--pin, 1))'; }
 // Place names over the campus: the important ones first, and none on top of another.
-var namesOn = false, nameEls = null;
+var namesOn = false, nameEls = null, nameOnly = null;
 function drawNames(){
   var box = $('names'); if(box.hidden) return;
-  if(!nameEls){ nameEls = Object.keys(places).sort(function(a, b){ return places[a][5] - places[b][5]; }).map(function(k){ var el = document.createElement('span'), p = places[k]; el.textContent = p[6]; box.appendChild(el); return { el: el, x: p[1], y: map3.roof(p[1], p[2], 1) + 1.5, z: p[2], w: el.offsetWidth / 2 + 5 }; }); }
+  if(!nameEls){ nameEls = Object.keys(places).sort(function(a, b){ return places[a][5] - places[b][5]; }).map(function(k){ var el = document.createElement('span'), p = places[k]; el.textContent = p[6]; box.appendChild(el); return { id: k, el: el, x: p[1], y: map3.roof(p[1], p[2], 1) + 1.5, z: p[2], w: el.offsetWidth / 2 + 5 }; }); }
   var used = [], w = innerWidth, h = innerHeight;
   nameEls.forEach(function(n){
-    var p = map3.project(n.x, n.y, n.z), ok = p && !(sign && Math.hypot(sign.x - n.x, sign.z - n.z) < 1) && p.x > 0 && p.x < w && p.y > 60 && p.y < h && !used.some(function(u){ return Math.abs(u.x - p.x) < u.w + n.w && Math.abs(u.y - p.y) < 23; });
+    var p = map3.project(n.x, n.y, n.z), ok = p && !(nameOnly && !nameOnly(n.id)) && !(sign && Math.hypot(sign.x - n.x, sign.z - n.z) < 1) && p.x > 0 && p.x < w && p.y > 60 && p.y < h && !used.some(function(u){ return Math.abs(u.x - p.x) < u.w + n.w && Math.abs(u.y - p.y) < 23; });
     if(ok){ used.push({ x: p.x, y: p.y, w: n.w }); n.el.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px) translate(-50%,-100%)'; }
-    n.el.style.visibility = ok ? '' : 'hidden';
+    n.el.style.visibility = ok ? '' : 'hidden'; n.at = ok ? p : null;
   });
 }
+function nameAt(x, y){ var n = !$('names').hidden && nameEls && nameEls.filter(function(n){ return n.at && Math.abs(n.at.x - x) < n.w && y > n.at.y - 30 && y < n.at.y + 6; })[0]; return n ? { id: n.id, name: places[n.id][0], x: n.x, h: n.y - 1.5, z: n.z } : null; }
 function showNames(){ $('namesBtn').hidden = !map3 || !!indoors; var on = !!map3 && !indoors && (namesOn || openId === 'map'); $('names').hidden = !on; $('namesBtn').setAttribute('aria-pressed', namesOn); if(on) map3.redraw(); }
 // The student is easy to lose once the map has been moved: a small face waits at the edge nearest to them, and a tap brings them back.
 function finder(){
@@ -349,7 +352,7 @@ function startMap(){
     var dx = e.clientX - from.x, dy = e.clientY - from.y; moved += Math.abs(dx) + Math.abs(dy); var old = from; from = { x: e.clientX, y: e.clientY };
     if(moved > 6){ mine = true; cv.style.cursor = 'grabbing'; if(e.pointerType !== 'mouse' && !sky) map3.hold(old, from, 1, 0, 0); else if(e.shiftKey || e.buttons === 2) map3.pan(dx, dy); else map3.turn(-dx * .006, dy * .004); }   // with Shift or the right button a mouse slides it
   });
-  var up = function(e){ delete pts[e.pointerId]; if(moved <= 6 && e.type === 'pointerup' && map3){ var h = map3.pick(e.clientX, e.clientY); if(h && h.name) showSign(h.name, h.x, h.h + 1, h.z); } var l = Object.keys(pts)[0]; if(l) from = { x: pts[l].clientX, y: pts[l].clientY }; two = null; how = ''; if(l && map3) sky = !map3.ground(from.x, from.y); cv.style.cursor = 'grab'; };
+  var up = function(e){ delete pts[e.pointerId]; if(moved <= 6 && e.type === 'pointerup' && map3){ var h = nameAt(e.clientX, e.clientY) || map3.pick(e.clientX, e.clientY); if(h && h.name) showSign(h.name, h.x, h.h + 1, h.z); if(openId === 'map' && (PHONE.on || h && places[h.id])){ walk.b = h && places[h.id] ? h.id : ''; map3.glow(walk.b || null); tell(); } } var l = Object.keys(pts)[0]; if(l) from = { x: pts[l].clientX, y: pts[l].clientY }; two = null; how = ''; if(l && map3) sky = !map3.ground(from.x, from.y); cv.style.cursor = 'grab'; };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); addEventListener('blur', function(){ pts = {}; two = null; });
   // Two fingers on a touchpad slide the campus and pinching zooms it; a mouse wheel zooms. A wheel moves in whole notches (120), which a
   // touchpad reports as three times its pixels or not at all. The first event of a gesture decides for the rest of it.
@@ -535,17 +538,20 @@ var APPS = [
 ];
 function hallName(v){ var m = /^SRC-?00([1-6])$/i.exec(v); return m ? 'M' + m[1] : ''; }   // SRC-001 is M1, and so on to 6
 // Features by what they do, and places on the map by name.
-function foundHtml(q){
+function foundList(q){
   var words = q.toLowerCase().trim().split(/\s+/).filter(Boolean), hit = function(hay){ hay = hay.toLowerCase().split(/[^a-z0-9]+/); return words.every(function(w){ return hay.some(function(x){ return x.indexOf(w) === 0; }); }); };
   var a = APPS.filter(function(x){ return x.id !== 'find' && x.id !== 'person' && (!x.rep || isRep()) && hit(x.name + ' ' + x.words); }), p = words.length && map3 ? Object.keys(places).filter(function(k){ return hit(places[k][0]); }) : [];
   var long = q.trim().length > 1, ppl = long ? S.searchRoster(q).slice(0, 8) : [], crs = long ? (TT ? E.COURSES : courseList()).filter(function(c){ return hit(c.code + ' ' + (c.title || '')); }).slice(0, 6) : [], rms = long ? E.ALL_VENUES.filter(function(v){ return hit(v.name + ' ' + hallName(v.name)) || (q.replace(/[\s-]/g, '').toUpperCase() === hallName(v.name)) || v.name.toLowerCase().replace(/[^a-z0-9]/g, '').indexOf(q.toLowerCase().replace(/[^a-z0-9]/g, '') || '?') === 0; }).sort(function(a, b){ var x = q.replace(/[\s-]/g, '').toUpperCase(); return (hallName(b.name) === x) - (hallName(a.name) === x); }).slice(0, 6) : [];
-  if(!a.length && !p.length && !ppl.length && !crs.length && !rms.length) return '<p>Nothing here by that name.</p>';
-  var row = function(href, c, icon, name, sub){ return '<a class="hit" href="' + href + '"><span class="mini" style="--c:' + c + '">' + ICONS(icon) + '</span><span>' + esc(name) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span></a>'; };
-  return a.map(function(x){ return row('#' + x.id, x.c, x.id, x.name); }).join('') +
-    ppl.map(function(s){ return row('#person/' + s.entry, '#f0559b', 'squads', nameOf(s), s.entry); }).join('') +
-    crs.map(function(c){ return row((TT ? '#courses/' : '#resources/') + encodeURIComponent(c.code), '#2f86e0', TT ? 'courses' : 'resources', c.code, c.title); }).join('') +
-    rms.map(function(v){ return row('#rooms/' + encodeURIComponent(v.name), '#12a5a0', 'rooms', v.name, hallName(v.name) && 'Also called ' + hallName(v.name)); }).join('') +
-    p.slice(0, 12).map(function(k){ return '<button class="hit" data-place="' + k + '"><span class="mini" style="--c:#35b44a">' + ICONS('map') + '</span>' + esc(places[k][0]) + '</button>'; }).join('');
+  return a.map(function(x){ return { go: x.id, c: x.c, icon: x.id, name: x.name, sub: '' }; }).concat(
+    ppl.map(function(s){ return { go: 'person/' + s.entry, c: '#f0559b', icon: 'squads', name: nameOf(s), sub: s.entry }; }),
+    crs.map(function(c){ return { go: (TT ? 'courses/' : 'resources/') + encodeURIComponent(c.code), c: '#2f86e0', icon: TT ? 'courses' : 'resources', name: c.code, sub: c.title || '' }; }),
+    rms.map(function(v){ return { go: 'rooms/' + encodeURIComponent(v.name), c: '#12a5a0', icon: 'rooms', name: v.name, sub: hallName(v.name) && 'Also called ' + hallName(v.name) }; }),
+    p.slice(0, 12).map(function(k){ return { place: k, c: '#35b44a', icon: 'map', name: places[k][0], sub: '' }; }));
+}
+function foundHtml(q){
+  return foundList(q).map(function(x){
+    var face = '<span class="mini" style="--c:' + x.c + '">' + ICONS(x.icon) + '</span><span>' + esc(x.name) + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + '</span>';
+    return x.place ? '<button class="hit" data-place="' + x.place + '">' + face + '</button>' : '<a class="hit" href="#' + x.go + '">' + face + '</a>'; }).join('') || '<p>Nothing here by that name.</p>';
 }
 /* ================= the timetable app ================= */
 var calOpen = false, calMonth = null, altOn = false;
@@ -917,7 +923,7 @@ var openId = null, openArg = '', openNote = null, trail = [];
 function loginHtml(){ return '<p>Type your entry number. There is no password: it only looks up your schedule.</p><form class="login" id="login"><input class="input" id="entry" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="2026AIB1001" aria-label="Entry number"><button class="btn">Continue</button></form><div class="err" id="loginErr" role="alert"></div>'; }
 function renderApp(){
   var f = document.activeElement, a = BY_ID[openId], el = $('appBody');
-  if(!a || (f && f.matches('textarea, #appBody input, #appBody select') && el.contains(f))) return;
+  if(!a || (f && f.matches('textarea, #appBody input, #appBody select') && el.contains(f)) || (a.tab && PHONE.on && PHONE.own(openId))) return;
   if(!TT && (a.tab || a.id === 'br')) return setHtml(el, noTT(a.tab ? WAITS[a.tab] : 'There are no classes to change until it is.'));
   if(a.tab || a.id === 'br') return showBox(a, el);
   setHtml(el, a.me && !me && !(a.id === 'timetable' && seeing) ? loginHtml() : a.body());
@@ -947,7 +953,7 @@ function openPlace(){
   if(openId === 'exams' && me){ x = exams().filter(function(e){ return e.iso >= E.todayISO(); })[0]; return x && placeOf(x.it.venue) || 'aud'; }
   return null;
 }
-var homeY = 0;
+var homeY = 0, WHOLE = { x: 372, z: 196, d: 440, pitch: .72, yaw: .3 };
 function route(first){
   var h = location.hash.slice(1).split('/'), id = h[0], arg = ''; try { arg = decodeURIComponent(h[1] || ''); } catch(e){}
   if(!BY_ID[id] || (BY_ID[id].rep && !isRep())) id = null;
@@ -959,12 +965,12 @@ function route(first){
   openArg = arg; calOpen = false; $('backBtn').hidden = !trail.length;
   var tile = $('tiles').querySelector('[data-id="' + (id || from) + '"]'), box = tile && tile.firstChild.getBoundingClientRect();
   if(id && !from) homeY = scrollY;
-  openId = id; $('home').hidden = !!id; $('app').hidden = !id; $('pin').hidden = !!id || !places[spot]; undo = null;
-  document.title = 'Home (draft) — THIRTY@RPR'; if(id === 'resources') NATIVE.open(function(){ if(openId === 'resources') renderApp(); });
+  openId = id; if(id !== 'map') nameOnly = null; $('home').hidden = !!id; $('app').hidden = !id; $('pin').hidden = !!id || !places[spot]; undo = null;
+  document.title = 'Home (draft) — THIRTY@RPR'; if(id === 'resources') NATIVE.open(function(){ if(openId === 'resources') tell(); });
   if(id){ heading(BY_ID[id]); $('appBody').__h = null; }
   renderAll(); showNames(); if(map3) map3.rest(!!openId); if(id) $('appBody').scrollTop = 0; scrollTo(0, id ? 0 : homeY);
   if(first) return;
-  if(id) lookAt(openPlace(), 1000); else if(!map3 || !map3.running()){ lookAt(places[spot] ? spot : null, 900); arrived(spot); }
+  if(id) lookAt(openPlace(), 1000, id === 'map' && PHONE.on ? WHOLE : null);   // the app's map has the whole screen, so it starts with the whole campus else if(!map3 || !map3.running()){ lookAt(places[spot] ? spot : null, 900); arrived(spot); }
   if(id === 'find') $('find').focus(); else if(id && !$('panel').contains(document.activeElement)) $('appTitle').focus({ preventScroll: true }); else if(from){ tile = $('tiles').querySelector('[data-id="' + from + '"]'); if(tile) tile.focus({ preventScroll: true }); }
   if(id && !from && box && box.width && !calm){   // the block you hit grows into its app
     var p = $('panel').getBoundingClientRect(), s = box.width / p.width;

@@ -91,19 +91,20 @@ import androidx.compose.ui.unit.IntOffset
 
 /** A sheet that grows out of its tile, rests under the campus, and goes full when you scroll. */
 @Composable fun Sheet(act: MainActivity, day: Day, o: Opened, gone: () -> Unit, leave: () -> Unit = {}, sit: Float = .24f, body: @Composable ColumnScope.(NestedScrollConnection) -> Unit) {
-    val look = LocalLook.current; val d = LocalDensity.current; val go = rememberCoroutineScope(); val hap = LocalHapticFeedback.current; val grow = remember { Animatable(0f) }; val back = remember { Animatable(0f) }; val done by rememberUpdatedState(gone); var leaving by remember { mutableStateOf(false) }
+    val look = LocalLook.current; val d = LocalDensity.current; val go = rememberCoroutineScope(); val hap = LocalHapticFeedback.current; val grow = remember { Animatable(if (o.grown) 1f else 0f) }; val fresh = remember { Animatable(if (o.grown) 0f else 1f) }; val back = remember { Animatable(0f) }; val done by rememberUpdatedState(gone); var leaving by remember { mutableStateOf(false) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat(); val full = WindowInsets.statusBars.getTop(d) + with(d) { 6.dp.toPx() }; val rest = h * sit; val y = remember { Animatable(rest) }
+        val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat(); val full = WindowInsets.statusBars.getTop(d) + with(d) { 6.dp.toPx() }; val rest = h * sit; val y = remember { Animatable(if (o.grown && act.sheetY >= 0) act.sheetY else rest) }; SideEffect { act.sheetY = y.value }
         fun close() { if (leaving) return; leaving = true; leave(); act.js("home()"); go.launch { launch { back.animateTo(0f) }; grow.animateTo(0f, spring(1f, 520f)); done() } }
         fun settle(v: Float) { val to = when { v > 1800 && y.value > rest * .8f || y.value > rest + h * .16f -> null; v < -700 || (y.value < (rest + full) / 2 && v < 700) -> full; else -> rest }; if (to == null) close() else go.launch { y.animateTo(to, spring(.84f, 420f), v) } }
-        LaunchedEffect(Unit) { hap.performHapticFeedback(HapticFeedbackType.TextHandleMove); act.hold("sheet", true); grow.animateTo(1f, spring(.84f, 380f)); act.hold("sheet", false); if (!leaving) { act.js("free(${((full + 50 * d.density) / d.density).toInt()},${(rest / d.density).toInt()})"); act.js("open('${o.tile.id}')") } }
+        LaunchedEffect(Unit) { if (o.grown) { launch { fresh.animateTo(1f, tween(220)) }; if (y.value > rest) y.animateTo(rest, spring(.9f, 380f)); return@LaunchedEffect }; hap.performHapticFeedback(HapticFeedbackType.TextHandleMove); act.hold("sheet", true); grow.animateTo(1f, spring(.84f, 380f)); act.hold("sheet", false); if (!leaving) { act.js("free(${((full + 50 * d.density) / d.density).toInt()},${(rest / d.density).toInt()})"); if (act.day.screen != o.tile.id) act.js("open('${o.tile.id}')") } }
         LaunchedEffect(act.high) { if (grow.value == 1f && !leaving) y.animateTo(full, spring(.9f, 420f)) }
         LaunchedEffect(act.low) { if (grow.value == 1f && !leaving) y.animateTo(rest, spring(.9f, 380f)) }
         LaunchedEffect(Unit) { snapshotFlow { y.isRunning || y.value < rest * .5f || leaving }.collect { act.hold("pull", it) } }
         DisposableEffect(Unit) { onDispose { act.hold("sheet", false); act.hold("pull", false); act.hold("list", false) } }
         var reached by remember { mutableStateOf(false) }
-        LaunchedEffect(day.screen) { if (day.screen == o.tile.id) reached = true else if (reached && day.screen == "home") { delay(250); if (act.day.screen == "home") close() } else if (reached && !leaving) done() }
-        PredictiveBackHandler(!leaving) { moves -> try { moves.collect { back.snapTo(it.progress) }; close() } catch (e: CancellationException) { go.launch { back.animateTo(0f) }; throw e } }
+        LaunchedEffect(day.screen) { if (day.screen == o.tile.id) reached = true else if (reached && day.screen == "home") { delay(250); if (act.day.screen == "home") close() } else if (reached && !leaving && day.screen !in OWN) done() }
+        androidx.activity.compose.BackHandler(day.deep && !leaving) { act.js("back()") }
+        PredictiveBackHandler(!leaving && !day.deep) { moves -> try { moves.collect { back.snapTo(it.progress) }; close() } catch (e: CancellationException) { go.launch { back.animateTo(0f) }; throw e } }
         val link = remember(full, rest) {
             object : NestedScrollConnection {
                 override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset { if (available.y >= 0 || y.value <= full) return Offset.Zero; val to = (y.value + available.y).coerceAtLeast(full); val used = to - y.value; go.launch { y.snapTo(to) }; return Offset(0f, used) }
@@ -119,12 +120,13 @@ import androidx.compose.ui.unit.IntOffset
             Column(Modifier.fillMaxSize().graphicsLayer { alpha = ((k - .45f) / .55f).coerceIn(0f, 1f) }) {
                 val pull = rememberDraggableState { dy -> go.launch { y.snapTo((y.value + dy).coerceAtLeast(full)) } }
                 Row(Modifier.fillMaxWidth().background(look.bar).draggable(pull, Orientation.Vertical, onDragStopped = { settle(it) }).padding(14.dp, 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-                    Box(Modifier.size(38.dp).clip(rememberNotch(4.dp)).background(o.tile.color).padding(6.dp)) { PixelIcon(o.tile.id, Modifier.fillMaxSize()) }
-                    Pixel(o.tile.name, 30.sp, modifier = Modifier.weight(1f), maxLines = 1); BlockButton("Close", fill = look.trayFrame) { close() }
+                    if (day.deep) CompositionLocalProvider(LocalLook provides look.copy(headBtn = look.trayFrame, headInk = Color.White)) { Step("\u2039", "Back") { act.js("back()") } }
+                    else Box(Modifier.size(38.dp).clip(rememberNotch(4.dp)).background(o.tile.color).padding(6.dp)) { PixelIcon(iconOf(o.tile), Modifier.fillMaxSize()) }
+                    Pixel(if (o.tile.id == "timetable" && day.whose.isNotEmpty()) day.whose else o.tile.name, 30.sp, modifier = Modifier.weight(1f), maxLines = 1); BlockButton("Close", fill = look.trayFrame) { close() }
                 }
-                body(link)
+                Column(Modifier.fillMaxSize().graphicsLayer { alpha = fresh.value; translationY = (1 - fresh.value) * 18.dp.toPx() }) { body(link) }
             }
-            if (k < .5f) Box(Modifier.fillMaxSize().graphicsLayer { alpha = (1f - k * 2.2f).coerceIn(0f, 1f) }, Alignment.Center) { PixelIcon(o.tile.id, Modifier.offset(y = (-2.5f).dp).size(36.dp)) }   // it leaves and lands as its own tile
+            if (k < .5f) Box(Modifier.fillMaxSize().graphicsLayer { alpha = (1f - k * 2.2f).coerceIn(0f, 1f) }, Alignment.Center) { PixelIcon(iconOf(o.tile), Modifier.offset(y = (-2.5f).dp).size(36.dp)) }   // it leaves and lands as its own tile
         }
     }
 }

@@ -118,13 +118,13 @@ import androidx.compose.ui.focus.onFocusChanged
         item(key = "people") { People(act, day, people, free, told.isEmpty(), edit) }
         if (edit) item(key = "delete") { Spacer(Modifier.height(8.dp)); BlockButton("Delete this squad", fill = Color(0xFFC02414)) { drop = true } }
         val l = d.list("day")
-        if (told.isEmpty() && people.isNotEmpty() && !edit) { item { Heading("The day together") }; if (l.isEmpty()) item { Plain("Nobody has anything scheduled.", color = look.soft) }; itemsIndexed(l) { _, x -> Slot(x) } }
+        if (told.isEmpty() && people.isNotEmpty() && !edit) { item { Heading("The day together") }; if (l.isEmpty()) item { Plain("Nobody has anything scheduled.", color = look.soft) }; itemsIndexed(l) { _, x -> Slot(act, x) } }
     }
     Over(act, make) { NewSquad(act) { make = false } }
     Over(act, drop) { Window({ drop = false }) { Pixel("Delete $name?", 28.sp); Plain("This only removes the squad from this device. It can't be undone.", color = look.soft, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)); Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { BlockButton("Delete", fill = Color(0xFFC02414)) { drop = false; act.js("unsquad()") }; BlockButton("Keep it", fill = look.trayFrame) { drop = false } } } }
 }
 
-@Composable private fun Together(free: List<Pair<Int, Int>>) = Column(Modifier.fillMaxWidth().padding(bottom = 14.dp).clip(rememberNotch(5.dp)).background(Gold).lit(Color(0x66FFFFFF), Color(0x33000000), 4.dp, 5.dp).padding(15.dp, 12.dp, 15.dp, 16.dp)) {
+@Composable fun Together(free: List<Pair<Int, Int>>) = Column(Modifier.fillMaxWidth().padding(bottom = 14.dp).clip(rememberNotch(5.dp)).background(Gold).lit(Color(0x66FFFFFF), Color(0x33000000), 4.dp, 5.dp).padding(15.dp, 12.dp, 15.dp, 16.dp)) {
     Pixel("Everyone free", 25.sp, Deep)
     if (free.isEmpty()) Plain("No common gap of 30 minutes or more between 8 AM and 9 PM", color = Deep) else FlowRow(Modifier.padding(top = 6.dp), Arrangement.spacedBy(6.dp), Arrangement.spacedBy(6.dp)) { free.forEach { (a, b) -> Box(Modifier.clip(rememberNotch(3.dp)).background(Deep).padding(9.dp, 4.dp, 9.dp, 5.dp)) { Plain(time(a) + " to " + time(b), 13.5.sp, Color.White, 700) } } }
 }
@@ -162,12 +162,13 @@ private class Busy(val s: Int, val e: Int, val c: Color, val title: String, val 
     }
 }
 
-@Composable private fun Slot(x: JSONObject) {
+@Composable fun Slot(act: MainActivity, x: JSONObject, seats: (Int) -> Unit = {}) {
     val look = LocalLook.current; val s = x.getInt("s")
     Row(Modifier.fillMaxWidth().padding(bottom = 9.dp)) {
         Column(Modifier.width(52.dp).padding(top = 7.dp)) { if (s >= 0) { val (h, ap) = clock(s); Pixel(h, 22.sp); Plain(ap, 12.sp, look.soft) } else Plain("No time", 12.sp, look.soft) }
         Spacer(Modifier.width(6.dp)); Column(Modifier.weight(1f), Arrangement.spacedBy(5.dp)) {
-            x.list("rows").forEach { r -> Column(Modifier.fillMaxWidth().clip(rememberNotch(4.dp)).background(deepen(hex(r.getString("c")), if (look.dark) .5f else .6f)).lit(Color(0x44FFFFFF), Color(0x44000000), 3.dp, 4.dp).padding(12.dp, 8.dp, 12.dp, 12.dp)) { Pixel(r.getString("title"), 20.sp, Color.White); Plain(r.getString("who"), 13.5.sp, Color.White, 700); val w = listOf(r.getString("where"), if (r.getInt("e") >= 0) "till " + time(r.getInt("e")) else "").filter { it.isNotEmpty() }.joinToString("  "); if (w.isNotEmpty()) Plain(w, 13.sp, Color.White) } }
+            x.list("rows").forEachIndexed { i, r -> val room = r.optString("room"); Column(Modifier.fillMaxWidth().then(if (room.isEmpty()) Modifier else Modifier.press(sink = 2.dp, label = "Open $room") { act.js("rooms(${JSONObject.quote(room)},'${act.day.iso}',${maxOf(s, 480)})") }).clip(rememberNotch(4.dp)).background(deepen(hex(r.getString("c")), if (look.dark) .5f else .6f)).lit(Color(0x44FFFFFF), Color(0x44000000), 3.dp, 4.dp).padding(12.dp, 8.dp, 12.dp, 12.dp)) { Pixel(r.getString("title"), 20.sp, Color.White); val who = listOf(r.getString("who"), r.optString("code")).filter { it.isNotEmpty() }.joinToString("  "); if (who.isNotEmpty()) Plain(who, 13.5.sp, Color.White, 700); val w = listOf(r.getString("where"), if (r.getInt("e") >= 0) "till " + time(r.getInt("e")) else "").filter { it.isNotEmpty() }.joinToString("  "); if (w.isNotEmpty()) Plain(w, 13.sp, Color.White)
+                if (r.optString("moved").isNotEmpty()) Plain("Moved from " + r.getString("moved"), 13.sp, Color.White, 700); if (r.optBoolean("live")) Tag("Live change", modifier = Modifier.padding(top = 5.dp)); if (r.optInt("seats") > 0) { Spacer(Modifier.height(8.dp)); BlockButton("Halls and seats", size = 17.sp, fill = Deep) { seats(i) } } } }
             if (x.getString("free").isNotEmpty()) Plain("Free: " + x.getString("free"), 13.sp, look.soft, 600)
         }
     }

@@ -40,7 +40,7 @@ import org.json.JSONObject
 const val HOME = "https://thirtyatrpr.web.app/home-draft-1"
 
 /** The screens drawn here. The page still draws the rest. */
-val OWN = listOf("timetable", "attendance", "mess", "exams", "squads", "settings", "map")
+val OWN = listOf("timetable", "attendance", "mess", "exams", "squads", "settings", "map", "rooms", "findtime", "spectate", "resources", "team", "find", "courses", "person")
 
 private val PLACE = arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)
 
@@ -67,6 +67,14 @@ class MainActivity : ComponentActivity() {
     var low by mutableIntStateOf(0)
     /** And when it wants the whole height, because the keyboard takes half. */
     var high by mutableIntStateOf(0)
+    /** Where each tile last was, so a screen can land on its own whoever opened it. */
+    val spots = HashMap<String, androidx.compose.ui.geometry.Rect>()
+    /** How high the last sheet sat, for the one that takes its place. */
+    var sheetY = -1f
+    /** What was typed in Find, kept while you look at what it found. */
+    var asked by mutableStateOf("")
+    /** Opens a link in the browser. */
+    fun visit(url: String) { runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
     lateinit var web: WebView
     private lateinit var home: String
 

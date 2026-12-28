@@ -32,6 +32,36 @@ var GAME = (function(){
   function doIt(){ if(!on || !todo) return; var f = todo.f; todo = null; f(); push(); keep(); }
   function title(s){ var t = el('gameName'); t.textContent = s; t.classList.add('show'); clearTimeout(hereOff); hereOff = setTimeout(function(){ t.classList.remove('show'); }, 3500); }
 
+  /* ---- teleport ---- */
+  // A picture of every place; a tap drops you outside its door. On a keyboard / opens it with the command begun, so "/tp library" and Enter does it all.
+  var tpAt = 0, tpBest = '', tpLeft = null;
+  function tpOpen(){ return !el('gameTp').hidden; }
+  function busy(){ return tpOpen() || !el('gameCard').hidden; }
+  function tp(show, words){
+    var box = el('gameTp'), q = el('gameTpQ'); clearTimeout(tpAt); if(!show){ if(box.hidden) return; box.hidden = true; q.blur(); map3.freeze(false); if(on && !touch){ el('game').focus({ preventScroll: true }); grab(); } return; }
+    keys = {}; stick = look = null; knob(); push(); el('gameHint').classList.remove('show'); el('gameCard').hidden = true; box.hidden = false; box.scrollTop = 0; map3.freeze(true); if(document.pointerLockElement) document.exitPointerLock();
+    if(!tpLeft){
+      tpLeft = []; var by = {}; Object.keys(places).forEach(function(k){ var s = SORT[k] || 'Around campus'; (by[s] = by[s] || []).push(k); });
+      el('gameTpList').innerHTML = ['Hostels', 'Eat', 'Study', 'Play', 'Around campus'].map(function(s){ var l = by[s].sort(function(a, b){ return places[a][0] < places[b][0] ? -1 : 1; }); tpLeft = tpLeft.concat(l); return '<section><h2>' + s + '</h2><div>' + l.map(function(k){ return '<button data-tp="' + k + '"><span class="pic" aria-hidden="true"></span><b>' + esc(places[k][0]) + '</b></button>'; }).join('') + '</div></section>'; }).join('');
+    }
+    q.value = words || ''; sift(); if(!touch){ q.focus({ preventScroll: true }); q.setSelectionRange(q.value.length, q.value.length); } tpAt = setTimeout(tpPics, 60);
+  }
+  function tpPics(){   // a few at a time, so the menu can already be used
+    if(!on || !tpOpen() || !tpLeft.length) return; var l = tpLeft.splice(0, 3), day = Object.assign({}, SKY.light('2026-10-15', 720, { cloud: .1, rain: 0, fog: 0, storm: false }), { dir: [.5, .68, -.54] });
+    try { map3.shots(l.map(function(id){ var p = places[id], v = SORT[id] === 'Eat' && p[5] > 1 && id !== 'duc' ? [21, facingDoor(p) * 180 / Math.PI, .36] : aimAt(id); return { x: v[3] || p[1], z: v[4] || p[2], d: v[0], yaw: v[1] * Math.PI / 180, pitch: v[2] || .42 }; }), day, 260, 170).forEach(function(c, i){ el('gameTpList').querySelector('[data-tp="' + l[i] + '"] .pic').replaceChildren(c); }); } catch(e){ console.warn(e); }
+    tpAt = setTimeout(tpPics, 30);
+  }
+  function sift(){   // the names that fit what is typed; the best one is gold, and Enter goes there
+    var q = el('gameTpQ').value.toLowerCase().replace(/^\s*\/?\s*(tp\b)?/, '').replace(/[^a-z0-9]+/g, ' ').trim(), top = 0; tpBest = '';
+    el('gameTpList').querySelectorAll('button').forEach(function(b){
+      var k = b.dataset.tp, l = [k, places[k][0], places[k][6]].map(function(s){ return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }), s = !q ? 0 : Math.max.apply(null, l.map(function(n){ return n === q ? 4 : n.indexOf(q) === 0 ? 3 : (' ' + n).indexOf(' ' + q) >= 0 ? 2 : n.indexOf(q) >= 0 ? 1 : 0; }));
+      b.hidden = !!q && !s; b.classList.remove('best'); if(s > top){ top = s; tpBest = k; }
+    });
+    el('gameTpList').querySelectorAll('section').forEach(function(s){ s.hidden = !s.querySelector('button:not([hidden])'); }); el('gameTpNo').hidden = !q || !!tpBest;
+    if(tpBest) el('gameTpList').querySelector('[data-tp="' + tpBest + '"]').classList.add('best');
+  }
+  function jumpTo(id){ var p = places[id]; if(!on || !p) return; map3.tp(p[3], p[4], p[1], p[2]); tp(false); push(); here = p[0]; title(p[0]); keep(); }
+
   /* ---- playing together ---- */
   // Only for people who press Join, signed in with their institute account. While they play, /walk/{uid} = { e: entry number, p: 'x,z,y,angle,riding,room' }
   // is live for the others who joined, and it is removed the moment they leave or lose connection. database.rules.json guards it.
@@ -89,10 +119,10 @@ var GAME = (function(){
     var h = places[hostel()] || places.mess1, p = map3.me.on ? [map3.me.x, map3.me.z] : aim ? [aim[3], aim[4]] : [h[3], h[4]], from = aim || h;
     var o = load(SAVE, null); if(!o || ![o.x, o.y, o.z, o.yaw].every(isFinite)) o = null; P = o ? map3.play(o.x, o.z, o.yaw, o.y) : map3.play(p[0], p[1], map3.me.on ? map3.cam.yaw : Math.atan2(p[0] - from[1], p[1] - from[2])); if(!P) return;
     if(o){ P.pitch = +o.pitch || 0; P.first = !!o.first; if(o.bike && isFinite(o.bike.x + o.bike.y + o.bike.z + o.bike.a)) P.bike = o.bike; if(o.ride) map3.ride(true); else if(/^(lhc1?|aud|lib|sab)$/.test(o.room)) map3.enter(o.room, o.at); }
-    on = true; todo = null; was = performance.now(); team(); document.body.classList.add('playing'); el('game').hidden = false; el('game').classList.toggle('touch', touch); el('gameView').setAttribute('aria-pressed', P.first); el('gameCard').hidden = true;
+    on = true; todo = null; was = performance.now(); team(); document.body.classList.add('playing'); el('game').hidden = false; el('game').classList.toggle('touch', touch); el('gameView').setAttribute('aria-pressed', P.first); el('gameCard').hidden = el('gameTp').hidden = true;
     wide();
     if(!touch) grab(); plan = plan || map3.plan();
-    hint(touch ? 'Left thumb walks, push it far to run. Right thumb looks around.' : 'W A S D to walk, W W or Shift to run, Space to jump, E for doors and cycles, V changes the view, T plays together, Esc frees the mouse, Esc again leaves');
+    hint(touch ? 'Left thumb walks, push it far to run. Right thumb looks around.' : 'W A S D to walk, W W or Shift to run, Space to jump, E for doors and cycles, V changes the view, T plays together, / teleports, Esc frees the mouse, Esc again leaves');
     fit(); el('game').focus({ preventScroll: true });
     if(load('thirty_together', false)) reach().then(function(n){ if(on && !joined && n.who()) join(); }).catch(function(){});
   }
@@ -104,7 +134,7 @@ var GAME = (function(){
   function grab(){ var g = el('game'); if(g.requestPointerLock) try { var r = g.requestPointerLock(); if(r && r.catch) r.catch(function(){}); } catch(e){} }
   function leave(){ if(navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock(); if(document.fullscreenElement) document.exitFullscreen().catch(function(){}); else if(document.webkitFullscreenElement) document.webkitExitFullscreen(); }
   function stop(){
-    if(!on) return; keep(); if(joined || joining) quit(); on = false; clearTimeout(hintOff); clearTimeout(hereOff); if(document.pointerLockElement) document.exitPointerLock();
+    if(!on) return; tp(false); keep(); if(joined || joining) quit(); on = false; clearTimeout(hintOff); clearTimeout(hereOff); if(document.pointerLockElement) document.exitPointerLock();
     try { if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch(e){} leave();
     document.body.classList.remove('playing', 'turned'); turned = false; el('game').hidden = true; map3.play(null); P = null; map3.size(innerWidth, innerHeight); roomUi(); showNames(); goTo(); reframe(0);
   }
@@ -119,7 +149,7 @@ var GAME = (function(){
   }
   function frame(){   // after every picture
     if(!on) return; chart(); group(); if(performance.now() - saved > 2000) keep();
-    todo = act(); var u = el('gameDo'); u.hidden = !todo || !el('gameCard').hidden; if(todo) u.textContent = todo.t; el('game').classList.toggle('riding', P.ride);
+    todo = act(); var u = el('gameDo'); u.hidden = !todo || busy(); if(todo) u.textContent = todo.t; el('game').classList.toggle('riding', P.ride);
     if(P.room){ el('gameGoal').style.visibility = 'hidden'; return; }
     var best = '', bd = 7; Object.keys(places).forEach(function(k){ var p = places[k], d = Math.min(Math.hypot(p[3] - P.x, p[4] - P.z), Math.hypot(p[1] - P.x, p[2] - P.z) + 2); if(d < bd){ bd = d; best = p[0]; } });
     if(best && best !== here){ here = best; title(best); }
@@ -131,13 +161,15 @@ var GAME = (function(){
   function knob(){ var s = el('gameStick'), i = s.firstElementChild; if(!stick){ s.classList.remove('held'); s.style.transform = i.style.transform = ''; return; } s.classList.add('held'); s.style.transform = 'translate(' + stick.dx + 'px,' + stick.dy + 'px)'; i.style.transform = 'translate(' + stick.x * 44 + 'px,' + stick.y * 44 + 'px)'; }
   document.addEventListener('DOMContentLoaded', function(){
     var g = el('game'), R = 52;
+    el('gameTpBtn').addEventListener('click', function(){ tp(true); }); el('gameTpX').addEventListener('click', function(){ tp(false); }); el('gameTpQ').addEventListener('input', sift);
+    el('gameTpList').addEventListener('click', function(e){ var b = e.target.closest('[data-tp]'); if(b) jumpTo(b.dataset.tp); });
     el('gameExit').addEventListener('click', stop); el('gameView').addEventListener('click', view);
     el('gameDo').addEventListener('click', doIt); el('gameTeam').addEventListener('click', ask); el('gameAlone').addEventListener('click', function(){ card(false); }); el('gameJoin').addEventListener('click', press);
     addEventListener('pagehide', keep); document.addEventListener('visibilitychange', function(){ if(document.hidden) keep(); });
     var jump = el('gameJump'), up = function(){ keys.tap = false; if(on) push(); };
     jump.addEventListener('pointerdown', function(e){ e.stopPropagation(); keys.tap = true; push(); }); jump.addEventListener('pointerup', up); jump.addEventListener('pointercancel', up); jump.addEventListener('pointerleave', up);
     g.addEventListener('pointerdown', function(e){
-      if(e.target.closest('button, #gameCard')) return; var p = at(e);
+      if(e.target.closest('button, #gameCard, #gameTp')) return; var p = at(e);
       if(e.pointerType === 'mouse'){ if(shut) wide(); if(!document.pointerLockElement) grab(); look = { id: e.pointerId, x: p.x, y: p.y }; }
       else {
         if(e.isPrimary){ stick = look = null; }   // the first finger down: anything still held was lost by the phone
@@ -154,22 +186,23 @@ var GAME = (function(){
     });
     var end = function(e){ if(stick && stick.id === e.pointerId){ stick = null; knob(); if(on) push(); } if(look && look.id === e.pointerId) look = null; };
     g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end); g.addEventListener('contextmenu', function(e){ e.preventDefault(); });
-    g.addEventListener('touchmove', function(e){ e.preventDefault(); }, { passive: false });
-    g.addEventListener('wheel', function(e){ e.preventDefault(); if(on) P.dist = Math.max(.6, Math.min(4, P.dist * Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * .003))); }, { passive: false });
+    g.addEventListener('touchmove', function(e){ if(!e.target.closest('#gameTp')) e.preventDefault(); }, { passive: false });
+    g.addEventListener('wheel', function(e){ if(e.target.closest('#gameTp')) return; e.preventDefault(); if(on) P.dist = Math.max(.6, Math.min(4, P.dist * Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * .003))); }, { passive: false });
     addEventListener('keydown', function(e){
       if(!on || e.metaKey || e.altKey) return;
       if(e.code === 'Escape'){   // first the mouse, then the game; one press never does both, even when the browser frees the mouse by itself
-        e.preventDefault(); if(!el('gameCard').hidden) return card(false); if(document.pointerLockElement) return document.exitPointerLock();
+        e.preventDefault(); if(tpOpen()) return tp(false); if(!el('gameCard').hidden) return card(false); if(document.pointerLockElement) return document.exitPointerLock();
         return e.repeat || performance.now() - freed < 250 ? undefined : stop();
       }
-      if(!el('gameCard').hidden){ if(e.code === 'KeyT'){ e.preventDefault(); card(false); } return; } if(e.code === 'KeyV' && !e.repeat) view(); if(e.code === 'KeyE' && !e.repeat){ e.preventDefault(); return doIt(); } if(e.code === 'KeyT' && !e.repeat){ e.preventDefault(); return ask(); } if(e.code === 'Space' && e.target.closest('button')) e.target.blur();
+      if(tpOpen()){ if(e.key === 'Enter' && e.target.id === 'gameTpQ'){ e.preventDefault(); if(tpBest) jumpTo(tpBest); } return; }
+      if(!el('gameCard').hidden){ if(e.code === 'KeyT'){ e.preventDefault(); card(false); } return; } if(e.key === '/' && !e.repeat){ e.preventDefault(); return tp(true, '/tp '); } if(e.code === 'KeyV' && !e.repeat) view(); if(e.code === 'KeyE' && !e.repeat){ e.preventDefault(); return doIt(); } if(e.code === 'KeyT' && !e.repeat){ e.preventDefault(); return ask(); } if(e.code === 'Space' && e.target.closest('button')) e.target.blur();
       if(/^(Key[WASDV]|Arrow|Space|Shift)/.test(e.code)){ e.preventDefault(); if(AHEAD.test(e.code) && !e.repeat){ if(tapped.k === e.code && e.timeStamp - tapped.t < 300) keys.dash = true; tapped = { k: e.code, t: e.timeStamp }; } keys[e.code] = true; push(); }
     });
     addEventListener('keyup', function(e){ if(!on) return; delete keys[e.code]; if(AHEAD.test(e.code)) delete keys.dash; push(); });
     addEventListener('blur', function(){ keys = {}; stick = look = null; knob(); if(on) push(); });
-    ['fullscreenchange', 'webkitfullscreenchange'].forEach(function(n){ document.addEventListener(n, function(){ if(on && full && !document.fullscreenElement && !document.webkitFullscreenElement){ if(document.pointerLockElement || performance.now() - freed < 1500){ full = false; shut = true; } else stop(); } fit(); }); });   // the Esc that freed the mouse may close full screen too: the game goes on, and the next click brings it back
-    document.addEventListener('pointerlockchange', function(){ if(document.pointerLockElement){ if(freed > 0) el('gameHint').classList.remove('show'); return; } freed = performance.now(); if(on && el('gameCard').hidden) hint('Click to look around again. Esc leaves the game.'); });
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach(function(n){ document.addEventListener(n, function(){ if(on && full && !document.fullscreenElement && !document.webkitFullscreenElement){ if(document.pointerLockElement || performance.now() - freed < 1500 || busy()){ full = false; shut = true; } else stop(); } fit(); }); });   // the Esc that freed the mouse may close full screen too: the game goes on, and the next click brings it back
+    document.addEventListener('pointerlockchange', function(){ if(document.pointerLockElement){ if(freed > 0) el('gameHint').classList.remove('show'); return; } freed = performance.now(); if(on && !busy()) hint('Click to look around again. Esc leaves the game.'); });
     addEventListener('resize', fit); addEventListener('hashchange', stop);
   });
-  return { start: start, on: function(){ return on; }, frame: frame, fit: fit, stop: stop, aim: function(p){ aim = p || null; } };
+  return { start: start, on: function(){ return on; }, frame: frame, fit: fit, stop: stop, back: function(){ if(tpOpen()) tp(false); else if(!el('gameCard').hidden) card(false); else stop(); }, aim: function(p){ aim = p || null; } };
 })();

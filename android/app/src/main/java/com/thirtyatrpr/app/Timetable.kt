@@ -87,7 +87,7 @@ fun Modifier.clickableTile(touch: MutableInteractionSource, onClick: () -> Unit)
 @Composable fun Timetable(act: MainActivity, day: Day, o: Opened, calendar: () -> Unit, gone: () -> Unit, leave: () -> Unit) = Sheet(act, day, o, gone, leave) { Body(act, day, Modifier.weight(1f).nestedScroll(it), calendar) }
 
 @Composable private fun Body(act: MainActivity, day: Day, modifier: Modifier, calendar: () -> Unit) = Column(modifier) {
-    Column(Modifier.padding(14.dp, 14.dp, 14.dp, 0.dp)) { DayBar(act, day, 7, calendar); Spacer(Modifier.height(12.dp)); Week(act, day); Spacer(Modifier.height(14.dp)) }
+    Column(Modifier.padding(14.dp, 14.dp, 14.dp, 0.dp)) { if (day.whose.isNotEmpty() && day.me.isNotEmpty()) { BlockButton("Back to mine", size = 18.sp) { act.js("tap({act:'mine'})") }; Spacer(Modifier.height(10.dp)) }; DayBar(act, day, 7, calendar); Spacer(Modifier.height(12.dp)); Week(act, day); Spacer(Modifier.height(14.dp)) }
     Turning(act, day.iso, day, Modifier.weight(1f)) { DayList(act, it) }
 }
 
@@ -189,9 +189,9 @@ fun Modifier.clickableTile(touch: MutableInteractionSource, onClick: () -> Unit)
     DisposableEffect(x.key) { onDispose { if (text != x.note) act.js("note(${JSONObject.quote(x.key)},${JSONObject.quote(text)})") } }
     Column(Modifier.fillMaxWidth().background(look.well2).padding(16.dp, 14.dp), Arrangement.spacedBy(8.dp)) {
         if (x.desc.isNotEmpty()) Plain(x.where.substringBefore(" (") + ": " + x.desc, 12.sp, look.soft)
-        Plain("Note for this class", 13.sp, look.soft); Field(text, "What was taught, or what to bring", Modifier.heightIn(min = 68.dp), false) { text = it.take(600) }
+        val mine = act.day.whose.isEmpty(); if (mine) { Plain("Note for this class", 13.sp, look.soft); Field(text, "What was taught, or what to bring", Modifier.heightIn(min = 68.dp), false) { text = it.take(600) } }
         if (x.link.isNotEmpty()) BlockButton("Open link", size = 18.sp) { runCatching { act.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(x.link))) } }
-        Plain("Only you can see your note. It stays on this device.", 12.sp, look.soft)
+        if (mine) Plain("Only you can see your note. It stays on this device.", 12.sp, look.soft)
     }
 }
 

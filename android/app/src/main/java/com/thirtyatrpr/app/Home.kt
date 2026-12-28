@@ -62,7 +62,11 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /** A tile that was tapped: where it was, so its app can grow out of it. */
-data class Opened(val tile: Tile, val from: Rect)
+data class Opened(val tile: Tile, val from: Rect, val grown: Boolean = false)
+
+/** The screens with no tile of their own. */
+private val REST = listOf(GEAR, Tile("courses", "Courses", Color(0xFF2F86E0), ""), Tile("person", "Person", Color(0xFFF0559B), ""))
+fun iconOf(t: Tile) = if (t.id == "person") "squads" else t.id
 
 private val NEEDS_ME = listOf("timetable", "attendance", "exams", "squads")
 
@@ -70,7 +74,7 @@ private val NEEDS_ME = listOf("timetable", "attendance", "exams", "squads")
     val day = act.day; val look = lookFor(day.dark)
     var opened by remember { mutableStateOf<Opened?>(null) }
     var asking by remember { mutableStateOf(false) }; var calendar by remember { mutableStateOf(false) }
-    val open = { t: Tile, r: Rect -> if (t.id in NEEDS_ME && act.day.me.isEmpty()) asking = true else { act.peek(t.id.takeIf { it in OWN && it != "timetable" }); opened = Opened(t, r) } }
+    val open = { t: Tile, r: Rect -> if (t.id in NEEDS_ME && act.day.me.isEmpty()) asking = true else { if (t.id == "find") act.asked = ""; act.spots[t.id] = r; act.peek(t.id.takeIf { it in OWN && it != "timetable" }); opened = Opened(t, r) } }
     var left by remember { mutableStateOf("") }   // the screen just closed here, until the page has closed it too
     var closing by remember { mutableStateOf(false) }; var lifted by remember { mutableStateOf(false) }
     LaunchedEffect(day.screen) { act.wide(day.screen == "game") }
@@ -86,11 +90,13 @@ private val NEEDS_ME = listOf("timetable", "attendance", "exams", "squads")
             val kept = Modifier.graphicsLayer { alpha = there }.layout { m, c -> val p = m.measure(c); layout(p.width, p.height) { if (up) p.place(0, 0) } }
             AnimatedVisibility(lifted, enter = fadeIn(tween(220)), exit = ExitTransition.None) { Box(kept) { TopBar(act, day) { open(GEAR, it) } } }
             AnimatedVisibility(lifted, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(spring(.82f, 380f)) { it / 2 } + fadeIn(), exit = ExitTransition.None) { Box(kept) { Bottom(act, day, shown, open, { asking = true }, { calendar = true }) } }
-            opened?.let { o -> val gone = { if (act.day.screen == o.tile.id) left = o.tile.id; opened = null; closing = false }; val leave = { closing = true }
-                if (o.tile.id == "timetable") Timetable(act, day, o, { calendar = true }, gone, leave) else if (o.tile.id in OWN) Sheet(act, day, o, gone, leave, if (o.tile.id == "map") .5f else .24f) { link ->
-                    when (o.tile.id) { "mess" -> Mess(act, day, link, this) { calendar = true }; "exams" -> Exams(act, link, this); "map" -> CampusMap(act, link, this); "attendance" -> Attendance(act, link, this); "squads" -> Squads(act, day, link, this) { calendar = true }; else -> Settings(act, day, link, this) { asking = true } }
-                } else Grow(act, o, day.screen) { opened = null } }
-            LaunchedEffect(day.screen, opened == null) { if (day.screen != left) left = ""; if (day.screen in OWN && day.screen != left && opened == null) opened = Opened(day.tiles.firstOrNull { it.id == day.screen } ?: GEAR, Rect.Zero) }   // the page led there itself
+            opened?.let { o -> key(o.tile.id) { val gone = { if (act.day.screen == o.tile.id) left = o.tile.id; opened = null; closing = false }; val leave = { closing = true }
+                if (o.tile.id == "timetable") Timetable(act, day, o, { calendar = true }, gone, leave) else if (o.tile.id == "map") CampusMap(act, day, o, gone, leave) else if (o.tile.id in OWN) Sheet(act, day, o, gone, leave) { link ->
+                    when (o.tile.id) { "mess" -> Mess(act, day, link, this) { calendar = true }; "exams" -> Exams(act, link, this); "rooms" -> Rooms(act, day, link, this) { calendar = true }; "findtime" -> FindTime(act, link, this); "spectate" -> Spectate(act, day, link, this) { calendar = true }; "courses" -> Courses(act, link, this); "resources" -> Resources(act, link, this); "team" -> Team(act, link, this); "find" -> Find(act, link, this); "person" -> Person(act, link, this); "attendance" -> Attendance(act, link, this); "squads" -> Squads(act, day, link, this) { calendar = true }; else -> Settings(act, day, link, this) { asking = true } }
+                } else Grow(act, o, day.screen) { opened = null } } }
+            LaunchedEffect(day.screen, opened == null) { if (day.screen != left) left = ""; val now = opened
+                if (now != null && !closing && day.screen in OWN && day.screen != left && day.screen != now.tile.id && now.tile.id in OWN) opened = Opened((day.tiles + REST).first { it.id == day.screen }, act.spots[day.screen] ?: now.from, true)   // one screen led to another: it takes the sheet over
+                 if (day.screen in OWN && day.screen != left && opened == null) opened = Opened((day.tiles + REST).firstOrNull { it.id == day.screen } ?: GEAR, act.spots[day.screen] ?: Rect.Zero) }   // the page led there itself
             act.update?.let { u -> if (day.screen == "home" && opened == null) UpdateCard(act, u) }
             act.over?.invoke()
             day.ask?.let { AskCard(act, it) }
@@ -147,7 +153,7 @@ private val NEEDS_ME = listOf("timetable", "attendance", "exams", "squads")
         .draggable(drag, Orientation.Vertical, onDragStarted = { act.hold("card", true) }, onDragStopped = { v -> settle(if (kotlin.math.abs(v) > 900) v > 0 else drop.value > far * .4f, v) })
         .padding(10.dp, 0.dp, 10.dp, 8.dp).navigationBarsPadding(), Arrangement.spacedBy(10.dp)) {
         Card(act, day, down, login, calendar) { settle(!down) }
-        Box(Modifier.pointerInput(Unit) { awaitEachGesture { awaitFirstDown(false, PointerEventPass.Initial); act.hold("touch", true); try { do { val e = awaitPointerEvent(PointerEventPass.Final) } while (e.changes.any { it.pressed }) } finally { go.launch { delay(260); act.hold("touch", false) } } } }) { Tray(day, open) }
+        Box(Modifier.pointerInput(Unit) { awaitEachGesture { awaitFirstDown(false, PointerEventPass.Initial); act.hold("touch", true); try { do { val e = awaitPointerEvent(PointerEventPass.Final) } while (e.changes.any { it.pressed }) } finally { go.launch { delay(260); act.hold("touch", false) } } } }) { Tray(act, day, open) }
     }
 }
 private fun WindowInsets_top(act: MainActivity): Float = act.window.decorView.rootWindowInsets?.let { @Suppress("DEPRECATION") it.systemWindowInsetTop.toFloat() } ?: 0f
@@ -191,7 +197,7 @@ private fun WindowInsets_top(act: MainActivity): Float = act.window.decorView.ro
 @Composable private fun Rolling(text: String, color: Color) = Row { text.forEachIndexed { i, c -> key(i) { AnimatedContent(c, transitionSpec = { (slideInVertically { it / 2 } + fadeIn()) togetherWith (slideOutVertically { -it / 2 } + fadeOut()) }, label = "digit") { Pixel(it.toString(), 34.sp, color) } } } }
 
 /** The day as a strip of classes; the sun runs along it, and pulling it moves the day on the campus too. */
-@Composable private fun Track(act: MainActivity, day: Day) {
+@Composable fun Track(act: MainActivity, day: Day) {
     val look = LocalLook.current; val hap = LocalHapticFeedback.current; var held by remember { mutableStateOf<Float?>(null) }; var w by remember { mutableIntStateOf(1) }; val span = (day.to - day.from).toFloat()
     val at by animateFloatAsState(held ?: ((day.t - day.from) / span).coerceIn(0f, 1f), if (held != null) spring(stiffness = Spring.StiffnessHigh) else spring(.9f, 300f), label = "sun")
     val now by rememberUpdatedState(day)
@@ -206,21 +212,21 @@ private fun WindowInsets_top(act: MainActivity): Float = act.window.decorView.ro
     }
 }
 
-@Composable private fun Tray(day: Day, open: (Tile, Rect) -> Unit) {
+@Composable private fun Tray(act: MainActivity, day: Day, open: (Tile, Rect) -> Unit) {
     val look = LocalLook.current
     Panel(Modifier.fillMaxWidth(), look.trayFrame, look.tray) {
-        Column(Modifier.padding(4.dp, 12.dp, 4.dp, 10.dp), Arrangement.spacedBy(9.dp)) { day.tiles.chunked(4).forEachIndexed { r, row -> Row(Modifier.fillMaxWidth()) { row.forEachIndexed { c, t -> TileView(t, r * 4 + c, Modifier.weight(1f), open) } } } }
+        Column(Modifier.padding(4.dp, 12.dp, 4.dp, 10.dp), Arrangement.spacedBy(9.dp)) { day.tiles.chunked(4).forEachIndexed { r, row -> Row(Modifier.fillMaxWidth()) { row.forEachIndexed { c, t -> TileView(act, t, r * 4 + c, Modifier.weight(1f), open) } } } }
     }
 }
 
-@Composable private fun TileView(t: Tile, i: Int, modifier: Modifier, open: (Tile, Rect) -> Unit) {
+@Composable private fun TileView(act: MainActivity, t: Tile, i: Int, modifier: Modifier, open: (Tile, Rect) -> Unit) {
     var at by remember { mutableStateOf(Rect.Zero) }; val hap = LocalHapticFeedback.current; val touch = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val down by touch.collectIsPressed(); val sink by animateFloatAsState(if (down) 1f else 0f, spring(.4f, 900f), label = "sink"); val rise = remember { Animatable(0f) }
     LaunchedEffect(Unit) { delay(i * 22L); rise.animateTo(1f, spring(.62f, 420f)) }
     Column(modifier.graphicsLayer { alpha = rise.value.coerceIn(0f, 1f); translationY = (1 - rise.value) * 26.dp.toPx() }
         .then(Modifier.semantics { contentDescription = t.name + if (t.badge.isNotEmpty()) ", " + t.badge else "" }).clickableTile(touch) { hap.performHapticFeedback(HapticFeedbackType.LongPress); open(t, at) }, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(contentAlignment = Alignment.TopCenter) {
-            Box(Modifier.size(52.dp, 57.dp).onGloballyPositioned { at = it.boundsInRoot() }.clip(rememberNotch(5.dp)).background(deepen(t.color, .58f))) {
+            Box(Modifier.size(52.dp, 57.dp).onGloballyPositioned { at = it.boundsInRoot(); act.spots[t.id] = at }.clip(rememberNotch(5.dp)).background(deepen(t.color, .58f))) {
                 Box(Modifier.offset(y = 4.dp * sink).size(52.dp).clip(rememberNotch(5.dp)).background(t.color).lit(Color(0x66FFFFFF), Color.Transparent, 4.dp, 0.dp, Color(0x33FFFFFF)).padding(8.dp)) { PixelIcon(t.id, Modifier.fillMaxSize()) }
             }
             if (t.badge.isNotEmpty()) { val gold = t.id == "exams"; Box(Modifier.offset(16.dp, (-7).dp).clip(rememberNotch(3.dp)).background(if (gold) Gold else Color(0xFFD13220)).padding(6.dp, 2.dp, 6.dp, 4.dp)) { Pixel(t.badge, 16.sp, if (gold) Deep else Color.White, maxLines = 1) } }

@@ -290,16 +290,19 @@ body.playing > :not(#game):not(#world):not(#sky){ display:none !important; } bod
 body.turned #game, body.turned #world, body.turned #sky{ inset:auto; left:0; top:0; width:var(--gw); height:var(--gh); transform-origin:0 0; transform:rotate(90deg) translateY(-100%); } body.turned #game{ --edge:max(16px, env(safe-area-inset-top), env(safe-area-inset-bottom)); }
 #gameMap{ position:absolute; left:var(--edge); top:14px; width:128px; height:128px; --n:5px; clip-path:var(--notch); }
 #gameGoal{ position:absolute; z-index:-1; font-size:20px; text-align:center; } #gameGoal::before{ background:#ffd21f; } #gameGoal:not(:empty){ color:var(--deep); } #gameGoal span{ display:block; font-size:16px; }
-#gameName, #gameHint{ position:absolute; left:0; right:0; margin:0; text-align:center; pointer-events:none; color:#fff; opacity:0; transition:opacity .4s; text-shadow:0 2px 0 var(--deep), 2px 0 0 var(--deep), -2px 0 0 var(--deep), 0 -2px 0 var(--deep), 0 3px 6px #0006; } #gameName{ top:16px; font-size:34px; left:290px; right:290px; } .touch #gameName{ left:calc(var(--edge) + 138px); right:calc(var(--edge) + 258px); font-size:25px; } .together #gameName{ top:42px; } #gameHint{ bottom:18px; font-size:19px; padding:0 190px; } #gameName.show, #gameHint.show{ opacity:1; }
+#gameName, #gameHint{ position:absolute; left:0; right:0; margin:0; text-align:center; pointer-events:none; color:#fff; opacity:0; transition:opacity .4s; text-shadow:0 2px 0 var(--deep), 2px 0 0 var(--deep), -2px 0 0 var(--deep), 0 -2px 0 var(--deep), 0 3px 6px #0006; } #gameName{ top:16px; font-size:34px; left:400px; right:400px; } .touch #gameName{ left:calc(var(--edge) + 138px); right:calc(var(--edge) + 360px); font-size:25px; } .together #gameName{ top:42px; } #gameHint{ bottom:18px; font-size:19px; padding:0 190px; } #gameName.show, #gameHint.show{ opacity:1; }
 .game-top{ position:absolute; right:var(--edge); top:14px; display:flex; gap:10px; } .game-top .btn{ background-color:var(--chrome); } #gameView[aria-pressed="true"]{ background-color:#ffd21f; color:var(--deep); }
 #gameStick, #gameJump{ display:none; position:absolute; bottom:max(26px, env(safe-area-inset-bottom)); } .touch #gameStick, .touch #gameJump{ display:block; }
 #gameStick{ left:calc(var(--edge) + 14px); width:124px; height:124px; border-radius:50%; background:#1c1b3a55; pointer-events:none; } #gameStick i{ position:absolute; inset:34px; border-radius:50%; background:#fff; opacity:.75; box-shadow:0 4px 10px #0004; } #gameStick.held i{ opacity:1; }
 #gameDo{ position:absolute; bottom:max(26px, env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); min-height:56px; padding:0 22px; font-size:22px; background-color:#ffd21f; color:var(--deep); touch-action:none; } .touch #gameDo{ left:auto; right:calc(var(--edge) + 118px); transform:none; } .touch.riding #gameJump{ display:none; } .touch.riding #gameDo{ right:calc(var(--edge) + 14px); }
 /* who is where: dots slide along it as you turn, larger when nearer */
-#gameBar{ position:absolute; top:16px; left:50%; width:min(420px, calc(100% - 600px)); transform:translateX(-50%); height:14px; background:#1c1b3a99; border-radius:4px; pointer-events:none; } .touch #gameBar{ left:calc(var(--edge) + 146px); right:calc(var(--edge) + 266px); width:auto; transform:none; } #gameBar::before{ content:''; position:absolute; left:50%; top:3px; width:2px; height:8px; margin-left:-1px; background:#fff8; } #gameBar i{ position:absolute; left:0; top:50%; box-shadow:0 0 0 2px var(--deep); }
+#gameBar{ position:absolute; top:16px; left:50%; width:min(420px, calc(100% - 820px)); transform:translateX(-50%); height:14px; background:#1c1b3a99; border-radius:4px; pointer-events:none; } .touch #gameBar{ left:calc(var(--edge) + 146px); right:calc(var(--edge) + 368px); width:auto; transform:none; } #gameBar::before{ content:''; position:absolute; left:50%; top:3px; width:2px; height:8px; margin-left:-1px; background:#fff8; } #gameBar i{ position:absolute; left:0; top:50%; box-shadow:0 0 0 2px var(--deep); }
 #gameMates{ position:absolute; inset:0; z-index:-1; overflow:hidden; } #gameMates b{ position:absolute; left:0; top:0; font-weight:400; font-size:19px; white-space:nowrap; color:#fff; text-shadow:0 2px 0 var(--deep), 2px 0 0 var(--deep), -2px 0 0 var(--deep), 0 -2px 0 var(--deep); }
 #gameCard{ position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(420px, calc(100% - 40px)); box-sizing:border-box; padding:22px 24px; background:#fff; color:#1c1b3a; border-radius:14px; box-shadow:0 14px 40px #0006; touch-action:auto; } #gameCard h2{ margin:0 0 8px; font-size:28px; } #gameCard p{ margin:0 0 16px; font-size:19px; line-height:1.35; } #gameCard .row{ display:flex; flex-wrap:wrap; gap:10px; } #gameJoin{ background-color:#ffd21f; color:#1c1b3a; }
 #gameTeam[aria-pressed="true"]{ background-color:#ffd21f; color:var(--deep); }
+#gameTp{ position:absolute; inset:0; z-index:3; overflow-y:auto; overscroll-behavior:contain; touch-action:manipulation; padding:0 var(--edge) max(24px, env(safe-area-inset-bottom)); background:#1c1b3a; color:#fff; user-select:none; }
+.tp-bar{ position:sticky; top:0; z-index:1; display:flex; gap:10px; padding:14px 0; background:#1c1b3a; } #gameTpQ{ flex:1; min-width:0; max-width:460px; margin-right:auto; border:0; outline:0; padding:0 16px; font:400 23px var(--pix); background:#34325c; color:#fff; --n:5px; clip-path:var(--notch); user-select:text; -webkit-user-select:text; } #gameTpQ::placeholder{ color:#b9b6dd; } #gameTpQ:focus{ background:#434078; } #gameTpX{ background-color:#ffd21f; color:#1c1b3a; }
+#gameTpList h2{ margin:12px 0 10px; font-size:26px; font-weight:400; } #gameTpList section > div{ display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:12px; } #gameTpList button{ border:0; padding:0; cursor:pointer; background:#bfe3fb; color:#1c1b3a; --n:5px; clip-path:var(--notch); display:flex; flex-direction:column; font:400 20px/1.05 var(--pix); touch-action:manipulation; } #gameTpList .pic{ display:block; width:100%; aspect-ratio:260 / 170; overflow:hidden; background:linear-gradient(#8fcdf5, #cfeafb); } #gameTpList canvas{ width:100%; height:100%; display:block; animation:tpIn .3s; } #gameTpList b{ flex:1; display:grid; place-items:center; width:100%; min-height:44px; box-sizing:border-box; padding:7px 6px 9px; font-weight:400; background:#fff; } #gameTpList button:hover b, #gameTpList button:focus-visible b, #gameTpList .best b{ background:#ffd21f; } #gameTpList button:focus-visible{ outline:0; } #gameTpList button:active{ transform:translateY(3px); } #gameTpNo{ font-size:22px; margin:16px 0; } @keyframes tpIn{ from{ opacity:0; } } @media (prefers-reduced-motion:reduce){ #gameTpList canvas{ animation:none; } }
 #gameJump{ right:calc(var(--edge) + 14px); width:88px; height:88px; font-size:23px; touch-action:none; }
 @media (max-width:760px) and (orientation:portrait){ .touch #gameHint{ padding:0 170px; font-size:17px; } }
 /* inside the Android app, which draws the day card, the apps and the top bar itself */
@@ -337,7 +340,8 @@ body.turned #game, body.turned #world, body.turned #sky{ inset:auto; left:0; top
   <button class="btn" id="gameDo" hidden></button>
   <div id="gameMates" aria-hidden="true"></div>
   <div id="gameCard" role="dialog" aria-labelledby="gameCardT" hidden><h2 id="gameCardT">Play together</h2><p id="gameCardP"></p><div class="row"><button class="btn" id="gameJoin"></button><button class="btn" id="gameAlone">Not now</button></div></div>
-  <div class="game-top"><button class="btn" id="gameTeam" aria-pressed="false">Together</button><button class="btn" id="gameView" aria-pressed="false">View</button><button class="btn" id="gameExit">Leave</button></div>
+  <div id="gameTp" role="dialog" aria-label="Teleport" hidden><div class="tp-bar"><input id="gameTpQ" type="text" placeholder="/tp library" aria-label="Where to" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button class="btn" id="gameTpX">Close</button></div><div id="gameTpList"></div><p id="gameTpNo" role="status" hidden>No place by that name.</p></div>
+  <div class="game-top"><button class="btn" id="gameTeam" aria-pressed="false">Together</button><button class="btn" id="gameTpBtn">Teleport</button><button class="btn" id="gameView" aria-pressed="false">View</button><button class="btn" id="gameExit">Leave</button></div>
 </section>
 
 <button class="finder" id="finder" aria-label="Back to the student" title="Back to the student" hidden><svg viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="#3a2418" d="M1 1h8v4h-8z"/><path fill="#e2a06f" d="M2 4h6v4h-6z"/><path fill="#1c1b3a" d="M3 5h1v1h-1zM6 5h1v1h-1z"/><path fill="#ffcf1a" d="M1 8h8v2h-8z"/></svg></button>
@@ -6693,6 +6697,20 @@ var API = {
     P.eyeY = P.y; P.a = P.yaw + Math.PI; P.vx = P.vy = P.vz = 0; P.air = false; P.gap = .4; return true;
   },
   exit: function(){ var P = play; if(!P || !P.room) return; P.room = room = null; Object.assign(P, P.out); P.out = null; P.yaw += Math.PI; P.a = P.yaw + Math.PI; P.eyeY = P.y; P.vx = P.vy = P.vz = 0; P.air = false; P.gap = .4; },
+  // Straight to a place, on foot: the open spot nearest its door that you can walk away from, looking at (fx, fz).
+  tp: function(x, z, fx, fz){
+    var P = play; if(!P) return false; if(P.room){ P.room = room = null; P.out = null; } else if(P.ride) this.ride(false);
+    var clear = function(X, Z, y){ var m = meet(X, Z, GIRTH, y + STEP, y + TALL); return m.hit ? null : m.floor; };
+    var roomy = function(X, Z, y){   // small steps from here, up and down kerbs, until about 25 m away: a closed yard never gets that far
+      var S = .2, seen = {}, q = [[0, 0, y]], n = 0; seen['0,0'] = 1;
+      while(n < q.length && n < 9000){ var c = q[n++]; if(Math.hypot(c[0], c[1]) * S > 8) return true; for(var w = 0; w < 4; w++){ var i = c[0] + (w === 0) - (w === 1), j = c[1] + (w === 2) - (w === 3), k = i + ',' + j; if(seen[k]) continue; var f = clear(X + i * S, Z + j * S, c[2]); if(f == null) continue; seen[k] = 1; q.push([i, j, f]); } }
+      return false; };
+    for(var r = 0, tried = 0; r < 16 && tried < 40; r += .25) for(var a = 0, step = r ? Math.min(.8, .5 / r) : 7; a < 6.28; a += step){
+      var X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r, y = clear(X, Z, 0); if(y == null) continue; tried++; if(!roomy(X, Z, y)){ r += .5; break; }
+      P.x = X; P.z = Z; P.y = P.eyeY = y; P.yaw = Math.hypot(X - fx, Z - fz) > .5 ? Math.atan2(X - fx, Z - fz) : P.yaw; P.a = P.yaw + Math.PI; P.pitch = .1; P.vx = P.vy = P.vz = 0; P.air = false; P.gap = .4; last = performance.now(); return true;
+    }
+    return false;
+  },
   // Get on a cycle, or off it and leave it standing there.
   ride: function(on){
     var P = play; if(!P || P.room || P.ride === on) return; P.ride = on; if(on){ P.bike = null; return; }
@@ -6709,11 +6727,11 @@ var API = {
   // Pictures of places, drawn by the same scene in the same instant, so the visitor never sees the camera leave.
   shots: function(list, l, w, h, high, sky){
     if(!ready || !light) return []; hi.still = !high;
-    var inn = room; room = null;
+    var inn = room, foot = play; room = play = null;
     var was = { cam: Object.assign({}, cam), off: Object.assign({}, off), light: light, wx: wx, W: W, H: H, dpr: dpr, on: me.on, coins: coins, glow: glow }, out;
     me.on = false; coins = []; glow = -1; light = l; wx = sky || { cloud: .1, rain: 0, fog: 0, wind: [0, 0], gust: 0, storm: false }; shade(l.dir); W = w; H = h; dpr = 2; cv.width = w * 2; cv.height = h * 2; off.x = off.y = 0;
     try { out = list.map(function(v){ if(v.light){ light = v.light; wx = v.sky; shade(light.dir); } ['x', 'z', 'd', 'yaw', 'pitch'].forEach(function(k){ if(v[k] != null) cam[k] = v[k]; }); draw(true); var c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2; c.getContext('2d').drawImage(cv, 0, 0); return c; }); }
-    finally { Object.assign(cam, was.cam); Object.assign(off, was.off); light = was.light; wx = was.wx; W = was.W; H = was.H; dpr = was.dpr; me.on = was.on; coins = was.coins; glow = was.glow; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); shade(light.dir); room = inn; hi.still = false; draw(true); }
+    finally { Object.assign(cam, was.cam); Object.assign(off, was.off); light = was.light; wx = was.wx; W = was.W; H = was.H; dpr = was.dpr; me.on = was.on; coins = was.coins; glow = was.glow; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); shade(light.dir); room = inn; play = foot; hi.still = false; draw(true); }
     return out;
   }
 };
@@ -6916,6 +6934,8 @@ function placeOf(v){
   if(/TINKER|\bB-?004\b/.test(v)) return 'tink';   // in SAB, but a door of its own, and nobody has shown us its inside
   return /SRC|LHC|\bM[1-6]\b/.test(v) ? 'lhc' : /SENATE/.test(v) ? 'senate' : /AUDI/.test(v) ? 'aud' : /^CS-?(\d|SH|LAB)/.test(v) ? 'cse' : /^EE-?(\d|SH)/.test(v) ? 'ee' : /^ME-?(\d|SH)/.test(v) ? 'me' : /^CY-?(\d|SH)/.test(v) ? 'chem' : /^S-?\d|SAB|KHORANA/.test(v) ? 'sab' : null;
 }
+// Which kind of place each one is; anything not named here is around campus.
+var SORT = {}; [['Hostels', 'satluj beas chenab brahma raavi chint'], ['Eat', 'mess1 mess2 kerala juice cafe burger maggi amul bake duc chai backyard'], ['Study', 'lhc sab saba sabb sabc lib cse ee me chem crf work tink aud'], ['Play', 'football cricket courts badm scourt hcourt fcourt hockey pav sac kids']].forEach(function(g){ g[1].split(' ').forEach(function(k){ SORT[k] = g[0]; }); });
 var KIND = { senate: 'admin' }, TILT = 'ontouchstart' in window ? .72 : .62;
 var map3 = null, places = {}, spot = null, sign = null, signOff = 0;
 var calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
@@ -7096,17 +7116,18 @@ function roomUi(){ skyUi(); var b = $('roomBtn'), id = indoors || roomHere(); b.
 function showSign(name, x, y, z){ sign = { x: x, y: y, z: z }; $('sign').textContent = name; $('sign').hidden = false; clearTimeout(signOff); signOff = setTimeout(function(){ sign = null; $('sign').hidden = true; }, 3200); map3.redraw(); }
 function pinTo(el, x, y, z, min){ var p = map3.project(x, y, z); if(p && min) p.y = Math.max(min, p.y); if(p) el.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px) scale(var(--pin, 1))'; }
 // Place names over the campus: the important ones first, and none on top of another.
-var namesOn = false, nameEls = null;
+var namesOn = false, nameEls = null, nameOnly = null;
 function drawNames(){
   var box = $('names'); if(box.hidden) return;
-  if(!nameEls){ nameEls = Object.keys(places).sort(function(a, b){ return places[a][5] - places[b][5]; }).map(function(k){ var el = document.createElement('span'), p = places[k]; el.textContent = p[6]; box.appendChild(el); return { el: el, x: p[1], y: map3.roof(p[1], p[2], 1) + 1.5, z: p[2], w: el.offsetWidth / 2 + 5 }; }); }
+  if(!nameEls){ nameEls = Object.keys(places).sort(function(a, b){ return places[a][5] - places[b][5]; }).map(function(k){ var el = document.createElement('span'), p = places[k]; el.textContent = p[6]; box.appendChild(el); return { id: k, el: el, x: p[1], y: map3.roof(p[1], p[2], 1) + 1.5, z: p[2], w: el.offsetWidth / 2 + 5 }; }); }
   var used = [], w = innerWidth, h = innerHeight;
   nameEls.forEach(function(n){
-    var p = map3.project(n.x, n.y, n.z), ok = p && !(sign && Math.hypot(sign.x - n.x, sign.z - n.z) < 1) && p.x > 0 && p.x < w && p.y > 60 && p.y < h && !used.some(function(u){ return Math.abs(u.x - p.x) < u.w + n.w && Math.abs(u.y - p.y) < 23; });
+    var p = map3.project(n.x, n.y, n.z), ok = p && !(nameOnly && !nameOnly(n.id)) && !(sign && Math.hypot(sign.x - n.x, sign.z - n.z) < 1) && p.x > 0 && p.x < w && p.y > 60 && p.y < h && !used.some(function(u){ return Math.abs(u.x - p.x) < u.w + n.w && Math.abs(u.y - p.y) < 23; });
     if(ok){ used.push({ x: p.x, y: p.y, w: n.w }); n.el.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px) translate(-50%,-100%)'; }
-    n.el.style.visibility = ok ? '' : 'hidden';
+    n.el.style.visibility = ok ? '' : 'hidden'; n.at = ok ? p : null;
   });
 }
+function nameAt(x, y){ var n = !$('names').hidden && nameEls && nameEls.filter(function(n){ return n.at && Math.abs(n.at.x - x) < n.w && y > n.at.y - 30 && y < n.at.y + 6; })[0]; return n ? { id: n.id, name: places[n.id][0], x: n.x, h: n.y - 1.5, z: n.z } : null; }
 function showNames(){ $('namesBtn').hidden = !map3 || !!indoors; var on = !!map3 && !indoors && (namesOn || openId === 'map'); $('names').hidden = !on; $('namesBtn').setAttribute('aria-pressed', namesOn); if(on) map3.redraw(); }
 // The student is easy to lose once the map has been moved: a small face waits at the edge nearest to them, and a tap brings them back.
 function finder(){
@@ -7153,7 +7174,7 @@ function startMap(){
     var dx = e.clientX - from.x, dy = e.clientY - from.y; moved += Math.abs(dx) + Math.abs(dy); var old = from; from = { x: e.clientX, y: e.clientY };
     if(moved > 6){ mine = true; cv.style.cursor = 'grabbing'; if(e.pointerType !== 'mouse' && !sky) map3.hold(old, from, 1, 0, 0); else if(e.shiftKey || e.buttons === 2) map3.pan(dx, dy); else map3.turn(-dx * .006, dy * .004); }   // with Shift or the right button a mouse slides it
   });
-  var up = function(e){ delete pts[e.pointerId]; if(moved <= 6 && e.type === 'pointerup' && map3){ var h = map3.pick(e.clientX, e.clientY); if(h && h.name) showSign(h.name, h.x, h.h + 1, h.z); } var l = Object.keys(pts)[0]; if(l) from = { x: pts[l].clientX, y: pts[l].clientY }; two = null; how = ''; if(l && map3) sky = !map3.ground(from.x, from.y); cv.style.cursor = 'grab'; };
+  var up = function(e){ delete pts[e.pointerId]; if(moved <= 6 && e.type === 'pointerup' && map3){ var h = nameAt(e.clientX, e.clientY) || map3.pick(e.clientX, e.clientY); if(h && h.name) showSign(h.name, h.x, h.h + 1, h.z); if(openId === 'map' && (PHONE.on || h && places[h.id])){ walk.b = h && places[h.id] ? h.id : ''; map3.glow(walk.b || null); tell(); } } var l = Object.keys(pts)[0]; if(l) from = { x: pts[l].clientX, y: pts[l].clientY }; two = null; how = ''; if(l && map3) sky = !map3.ground(from.x, from.y); cv.style.cursor = 'grab'; };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); addEventListener('blur', function(){ pts = {}; two = null; });
   // Two fingers on a touchpad slide the campus and pinching zooms it; a mouse wheel zooms. A wheel moves in whole notches (120), which a
   // touchpad reports as three times its pixels or not at all. The first event of a gesture decides for the rest of it.
@@ -7339,17 +7360,20 @@ var APPS = [
 ];
 function hallName(v){ var m = /^SRC-?00([1-6])$/i.exec(v); return m ? 'M' + m[1] : ''; }   // SRC-001 is M1, and so on to 6
 // Features by what they do, and places on the map by name.
-function foundHtml(q){
+function foundList(q){
   var words = q.toLowerCase().trim().split(/\s+/).filter(Boolean), hit = function(hay){ hay = hay.toLowerCase().split(/[^a-z0-9]+/); return words.every(function(w){ return hay.some(function(x){ return x.indexOf(w) === 0; }); }); };
   var a = APPS.filter(function(x){ return x.id !== 'find' && x.id !== 'person' && (!x.rep || isRep()) && hit(x.name + ' ' + x.words); }), p = words.length && map3 ? Object.keys(places).filter(function(k){ return hit(places[k][0]); }) : [];
   var long = q.trim().length > 1, ppl = long ? S.searchRoster(q).slice(0, 8) : [], crs = long ? (TT ? E.COURSES : courseList()).filter(function(c){ return hit(c.code + ' ' + (c.title || '')); }).slice(0, 6) : [], rms = long ? E.ALL_VENUES.filter(function(v){ return hit(v.name + ' ' + hallName(v.name)) || (q.replace(/[\s-]/g, '').toUpperCase() === hallName(v.name)) || v.name.toLowerCase().replace(/[^a-z0-9]/g, '').indexOf(q.toLowerCase().replace(/[^a-z0-9]/g, '') || '?') === 0; }).sort(function(a, b){ var x = q.replace(/[\s-]/g, '').toUpperCase(); return (hallName(b.name) === x) - (hallName(a.name) === x); }).slice(0, 6) : [];
-  if(!a.length && !p.length && !ppl.length && !crs.length && !rms.length) return '<p>Nothing here by that name.</p>';
-  var row = function(href, c, icon, name, sub){ return '<a class="hit" href="' + href + '"><span class="mini" style="--c:' + c + '">' + ICONS(icon) + '</span><span>' + esc(name) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span></a>'; };
-  return a.map(function(x){ return row('#' + x.id, x.c, x.id, x.name); }).join('') +
-    ppl.map(function(s){ return row('#person/' + s.entry, '#f0559b', 'squads', nameOf(s), s.entry); }).join('') +
-    crs.map(function(c){ return row((TT ? '#courses/' : '#resources/') + encodeURIComponent(c.code), '#2f86e0', TT ? 'courses' : 'resources', c.code, c.title); }).join('') +
-    rms.map(function(v){ return row('#rooms/' + encodeURIComponent(v.name), '#12a5a0', 'rooms', v.name, hallName(v.name) && 'Also called ' + hallName(v.name)); }).join('') +
-    p.slice(0, 12).map(function(k){ return '<button class="hit" data-place="' + k + '"><span class="mini" style="--c:#35b44a">' + ICONS('map') + '</span>' + esc(places[k][0]) + '</button>'; }).join('');
+  return a.map(function(x){ return { go: x.id, c: x.c, icon: x.id, name: x.name, sub: '' }; }).concat(
+    ppl.map(function(s){ return { go: 'person/' + s.entry, c: '#f0559b', icon: 'squads', name: nameOf(s), sub: s.entry }; }),
+    crs.map(function(c){ return { go: (TT ? 'courses/' : 'resources/') + encodeURIComponent(c.code), c: '#2f86e0', icon: TT ? 'courses' : 'resources', name: c.code, sub: c.title || '' }; }),
+    rms.map(function(v){ return { go: 'rooms/' + encodeURIComponent(v.name), c: '#12a5a0', icon: 'rooms', name: v.name, sub: hallName(v.name) && 'Also called ' + hallName(v.name) }; }),
+    p.slice(0, 12).map(function(k){ return { place: k, c: '#35b44a', icon: 'map', name: places[k][0], sub: '' }; }));
+}
+function foundHtml(q){
+  return foundList(q).map(function(x){
+    var face = '<span class="mini" style="--c:' + x.c + '">' + ICONS(x.icon) + '</span><span>' + esc(x.name) + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + '</span>';
+    return x.place ? '<button class="hit" data-place="' + x.place + '">' + face + '</button>' : '<a class="hit" href="#' + x.go + '">' + face + '</a>'; }).join('') || '<p>Nothing here by that name.</p>';
 }
 /* ================= the timetable app ================= */
 var calOpen = false, calMonth = null, altOn = false;
@@ -7721,7 +7745,7 @@ var openId = null, openArg = '', openNote = null, trail = [];
 function loginHtml(){ return '<p>Type your entry number. There is no password: it only looks up your schedule.</p><form class="login" id="login"><input class="input" id="entry" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="2026AIB1001" aria-label="Entry number"><button class="btn">Continue</button></form><div class="err" id="loginErr" role="alert"></div>'; }
 function renderApp(){
   var f = document.activeElement, a = BY_ID[openId], el = $('appBody');
-  if(!a || (f && f.matches('textarea, #appBody input, #appBody select') && el.contains(f))) return;
+  if(!a || (f && f.matches('textarea, #appBody input, #appBody select') && el.contains(f)) || (a.tab && PHONE.on && PHONE.own(openId))) return;
   if(!TT && (a.tab || a.id === 'br')) return setHtml(el, noTT(a.tab ? WAITS[a.tab] : 'There are no classes to change until it is.'));
   if(a.tab || a.id === 'br') return showBox(a, el);
   setHtml(el, a.me && !me && !(a.id === 'timetable' && seeing) ? loginHtml() : a.body());
@@ -7751,7 +7775,7 @@ function openPlace(){
   if(openId === 'exams' && me){ x = exams().filter(function(e){ return e.iso >= E.todayISO(); })[0]; return x && placeOf(x.it.venue) || 'aud'; }
   return null;
 }
-var homeY = 0;
+var homeY = 0, WHOLE = { x: 372, z: 196, d: 440, pitch: .72, yaw: .3 };
 function route(first){
   var h = location.hash.slice(1).split('/'), id = h[0], arg = ''; try { arg = decodeURIComponent(h[1] || ''); } catch(e){}
   if(!BY_ID[id] || (BY_ID[id].rep && !isRep())) id = null;
@@ -7763,12 +7787,12 @@ function route(first){
   openArg = arg; calOpen = false; $('backBtn').hidden = !trail.length;
   var tile = $('tiles').querySelector('[data-id="' + (id || from) + '"]'), box = tile && tile.firstChild.getBoundingClientRect();
   if(id && !from) homeY = scrollY;
-  openId = id; $('home').hidden = !!id; $('app').hidden = !id; $('pin').hidden = !!id || !places[spot]; undo = null;
-  document.title = 'Home (draft) — THIRTY@RPR'; if(id === 'resources') NATIVE.open(function(){ if(openId === 'resources') renderApp(); });
+  openId = id; if(id !== 'map') nameOnly = null; $('home').hidden = !!id; $('app').hidden = !id; $('pin').hidden = !!id || !places[spot]; undo = null;
+  document.title = 'Home (draft) — THIRTY@RPR'; if(id === 'resources') NATIVE.open(function(){ if(openId === 'resources') tell(); });
   if(id){ heading(BY_ID[id]); $('appBody').__h = null; }
   renderAll(); showNames(); if(map3) map3.rest(!!openId); if(id) $('appBody').scrollTop = 0; scrollTo(0, id ? 0 : homeY);
   if(first) return;
-  if(id) lookAt(openPlace(), 1000); else if(!map3 || !map3.running()){ lookAt(places[spot] ? spot : null, 900); arrived(spot); }
+  if(id) lookAt(openPlace(), 1000, id === 'map' && PHONE.on ? WHOLE : null);   // the app's map has the whole screen, so it starts with the whole campus else if(!map3 || !map3.running()){ lookAt(places[spot] ? spot : null, 900); arrived(spot); }
   if(id === 'find') $('find').focus(); else if(id && !$('panel').contains(document.activeElement)) $('appTitle').focus({ preventScroll: true }); else if(from){ tile = $('tiles').querySelector('[data-id="' + from + '"]'); if(tile) tile.focus({ preventScroll: true }); }
   if(id && !from && box && box.width && !calm){   // the block you hit grows into its app
     var p = $('panel').getBoundingClientRect(), s = box.width / p.width;
@@ -7910,6 +7934,36 @@ var GAME = (function(){
   function doIt(){ if(!on || !todo) return; var f = todo.f; todo = null; f(); push(); keep(); }
   function title(s){ var t = el('gameName'); t.textContent = s; t.classList.add('show'); clearTimeout(hereOff); hereOff = setTimeout(function(){ t.classList.remove('show'); }, 3500); }
 
+  /* ---- teleport ---- */
+  // A picture of every place; a tap drops you outside its door. On a keyboard / opens it with the command begun, so "/tp library" and Enter does it all.
+  var tpAt = 0, tpBest = '', tpLeft = null;
+  function tpOpen(){ return !el('gameTp').hidden; }
+  function busy(){ return tpOpen() || !el('gameCard').hidden; }
+  function tp(show, words){
+    var box = el('gameTp'), q = el('gameTpQ'); clearTimeout(tpAt); if(!show){ if(box.hidden) return; box.hidden = true; q.blur(); map3.freeze(false); if(on && !touch){ el('game').focus({ preventScroll: true }); grab(); } return; }
+    keys = {}; stick = look = null; knob(); push(); el('gameHint').classList.remove('show'); el('gameCard').hidden = true; box.hidden = false; box.scrollTop = 0; map3.freeze(true); if(document.pointerLockElement) document.exitPointerLock();
+    if(!tpLeft){
+      tpLeft = []; var by = {}; Object.keys(places).forEach(function(k){ var s = SORT[k] || 'Around campus'; (by[s] = by[s] || []).push(k); });
+      el('gameTpList').innerHTML = ['Hostels', 'Eat', 'Study', 'Play', 'Around campus'].map(function(s){ var l = by[s].sort(function(a, b){ return places[a][0] < places[b][0] ? -1 : 1; }); tpLeft = tpLeft.concat(l); return '<section><h2>' + s + '</h2><div>' + l.map(function(k){ return '<button data-tp="' + k + '"><span class="pic" aria-hidden="true"></span><b>' + esc(places[k][0]) + '</b></button>'; }).join('') + '</div></section>'; }).join('');
+    }
+    q.value = words || ''; sift(); if(!touch){ q.focus({ preventScroll: true }); q.setSelectionRange(q.value.length, q.value.length); } tpAt = setTimeout(tpPics, 60);
+  }
+  function tpPics(){   // a few at a time, so the menu can already be used
+    if(!on || !tpOpen() || !tpLeft.length) return; var l = tpLeft.splice(0, 3), day = Object.assign({}, SKY.light('2026-10-15', 720, { cloud: .1, rain: 0, fog: 0, storm: false }), { dir: [.5, .68, -.54] });
+    try { map3.shots(l.map(function(id){ var p = places[id], v = SORT[id] === 'Eat' && p[5] > 1 && id !== 'duc' ? [21, facingDoor(p) * 180 / Math.PI, .36] : aimAt(id); return { x: v[3] || p[1], z: v[4] || p[2], d: v[0], yaw: v[1] * Math.PI / 180, pitch: v[2] || .42 }; }), day, 260, 170).forEach(function(c, i){ el('gameTpList').querySelector('[data-tp="' + l[i] + '"] .pic').replaceChildren(c); }); } catch(e){ console.warn(e); }
+    tpAt = setTimeout(tpPics, 30);
+  }
+  function sift(){   // the names that fit what is typed; the best one is gold, and Enter goes there
+    var q = el('gameTpQ').value.toLowerCase().replace(/^\s*\/?\s*(tp\b)?/, '').replace(/[^a-z0-9]+/g, ' ').trim(), top = 0; tpBest = '';
+    el('gameTpList').querySelectorAll('button').forEach(function(b){
+      var k = b.dataset.tp, l = [k, places[k][0], places[k][6]].map(function(s){ return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }), s = !q ? 0 : Math.max.apply(null, l.map(function(n){ return n === q ? 4 : n.indexOf(q) === 0 ? 3 : (' ' + n).indexOf(' ' + q) >= 0 ? 2 : n.indexOf(q) >= 0 ? 1 : 0; }));
+      b.hidden = !!q && !s; b.classList.remove('best'); if(s > top){ top = s; tpBest = k; }
+    });
+    el('gameTpList').querySelectorAll('section').forEach(function(s){ s.hidden = !s.querySelector('button:not([hidden])'); }); el('gameTpNo').hidden = !q || !!tpBest;
+    if(tpBest) el('gameTpList').querySelector('[data-tp="' + tpBest + '"]').classList.add('best');
+  }
+  function jumpTo(id){ var p = places[id]; if(!on || !p) return; map3.tp(p[3], p[4], p[1], p[2]); tp(false); push(); here = p[0]; title(p[0]); keep(); }
+
   /* ---- playing together ---- */
   // Only for people who press Join, signed in with their institute account. While they play, /walk/{uid} = { e: entry number, p: 'x,z,y,angle,riding,room' }
   // is live for the others who joined, and it is removed the moment they leave or lose connection. database.rules.json guards it.
@@ -7967,10 +8021,10 @@ var GAME = (function(){
     var h = places[hostel()] || places.mess1, p = map3.me.on ? [map3.me.x, map3.me.z] : aim ? [aim[3], aim[4]] : [h[3], h[4]], from = aim || h;
     var o = load(SAVE, null); if(!o || ![o.x, o.y, o.z, o.yaw].every(isFinite)) o = null; P = o ? map3.play(o.x, o.z, o.yaw, o.y) : map3.play(p[0], p[1], map3.me.on ? map3.cam.yaw : Math.atan2(p[0] - from[1], p[1] - from[2])); if(!P) return;
     if(o){ P.pitch = +o.pitch || 0; P.first = !!o.first; if(o.bike && isFinite(o.bike.x + o.bike.y + o.bike.z + o.bike.a)) P.bike = o.bike; if(o.ride) map3.ride(true); else if(/^(lhc1?|aud|lib|sab)$/.test(o.room)) map3.enter(o.room, o.at); }
-    on = true; todo = null; was = performance.now(); team(); document.body.classList.add('playing'); el('game').hidden = false; el('game').classList.toggle('touch', touch); el('gameView').setAttribute('aria-pressed', P.first); el('gameCard').hidden = true;
+    on = true; todo = null; was = performance.now(); team(); document.body.classList.add('playing'); el('game').hidden = false; el('game').classList.toggle('touch', touch); el('gameView').setAttribute('aria-pressed', P.first); el('gameCard').hidden = el('gameTp').hidden = true;
     wide();
     if(!touch) grab(); plan = plan || map3.plan();
-    hint(touch ? 'Left thumb walks, push it far to run. Right thumb looks around.' : 'W A S D to walk, W W or Shift to run, Space to jump, E for doors and cycles, V changes the view, T plays together, Esc frees the mouse, Esc again leaves');
+    hint(touch ? 'Left thumb walks, push it far to run. Right thumb looks around.' : 'W A S D to walk, W W or Shift to run, Space to jump, E for doors and cycles, V changes the view, T plays together, / teleports, Esc frees the mouse, Esc again leaves');
     fit(); el('game').focus({ preventScroll: true });
     if(load('thirty_together', false)) reach().then(function(n){ if(on && !joined && n.who()) join(); }).catch(function(){});
   }
@@ -7982,7 +8036,7 @@ var GAME = (function(){
   function grab(){ var g = el('game'); if(g.requestPointerLock) try { var r = g.requestPointerLock(); if(r && r.catch) r.catch(function(){}); } catch(e){} }
   function leave(){ if(navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock(); if(document.fullscreenElement) document.exitFullscreen().catch(function(){}); else if(document.webkitFullscreenElement) document.webkitExitFullscreen(); }
   function stop(){
-    if(!on) return; keep(); if(joined || joining) quit(); on = false; clearTimeout(hintOff); clearTimeout(hereOff); if(document.pointerLockElement) document.exitPointerLock();
+    if(!on) return; tp(false); keep(); if(joined || joining) quit(); on = false; clearTimeout(hintOff); clearTimeout(hereOff); if(document.pointerLockElement) document.exitPointerLock();
     try { if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch(e){} leave();
     document.body.classList.remove('playing', 'turned'); turned = false; el('game').hidden = true; map3.play(null); P = null; map3.size(innerWidth, innerHeight); roomUi(); showNames(); goTo(); reframe(0);
   }
@@ -7997,7 +8051,7 @@ var GAME = (function(){
   }
   function frame(){   // after every picture
     if(!on) return; chart(); group(); if(performance.now() - saved > 2000) keep();
-    todo = act(); var u = el('gameDo'); u.hidden = !todo || !el('gameCard').hidden; if(todo) u.textContent = todo.t; el('game').classList.toggle('riding', P.ride);
+    todo = act(); var u = el('gameDo'); u.hidden = !todo || busy(); if(todo) u.textContent = todo.t; el('game').classList.toggle('riding', P.ride);
     if(P.room){ el('gameGoal').style.visibility = 'hidden'; return; }
     var best = '', bd = 7; Object.keys(places).forEach(function(k){ var p = places[k], d = Math.min(Math.hypot(p[3] - P.x, p[4] - P.z), Math.hypot(p[1] - P.x, p[2] - P.z) + 2); if(d < bd){ bd = d; best = p[0]; } });
     if(best && best !== here){ here = best; title(best); }
@@ -8009,13 +8063,15 @@ var GAME = (function(){
   function knob(){ var s = el('gameStick'), i = s.firstElementChild; if(!stick){ s.classList.remove('held'); s.style.transform = i.style.transform = ''; return; } s.classList.add('held'); s.style.transform = 'translate(' + stick.dx + 'px,' + stick.dy + 'px)'; i.style.transform = 'translate(' + stick.x * 44 + 'px,' + stick.y * 44 + 'px)'; }
   document.addEventListener('DOMContentLoaded', function(){
     var g = el('game'), R = 52;
+    el('gameTpBtn').addEventListener('click', function(){ tp(true); }); el('gameTpX').addEventListener('click', function(){ tp(false); }); el('gameTpQ').addEventListener('input', sift);
+    el('gameTpList').addEventListener('click', function(e){ var b = e.target.closest('[data-tp]'); if(b) jumpTo(b.dataset.tp); });
     el('gameExit').addEventListener('click', stop); el('gameView').addEventListener('click', view);
     el('gameDo').addEventListener('click', doIt); el('gameTeam').addEventListener('click', ask); el('gameAlone').addEventListener('click', function(){ card(false); }); el('gameJoin').addEventListener('click', press);
     addEventListener('pagehide', keep); document.addEventListener('visibilitychange', function(){ if(document.hidden) keep(); });
     var jump = el('gameJump'), up = function(){ keys.tap = false; if(on) push(); };
     jump.addEventListener('pointerdown', function(e){ e.stopPropagation(); keys.tap = true; push(); }); jump.addEventListener('pointerup', up); jump.addEventListener('pointercancel', up); jump.addEventListener('pointerleave', up);
     g.addEventListener('pointerdown', function(e){
-      if(e.target.closest('button, #gameCard')) return; var p = at(e);
+      if(e.target.closest('button, #gameCard, #gameTp')) return; var p = at(e);
       if(e.pointerType === 'mouse'){ if(shut) wide(); if(!document.pointerLockElement) grab(); look = { id: e.pointerId, x: p.x, y: p.y }; }
       else {
         if(e.isPrimary){ stick = look = null; }   // the first finger down: anything still held was lost by the phone
@@ -8032,24 +8088,25 @@ var GAME = (function(){
     });
     var end = function(e){ if(stick && stick.id === e.pointerId){ stick = null; knob(); if(on) push(); } if(look && look.id === e.pointerId) look = null; };
     g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end); g.addEventListener('contextmenu', function(e){ e.preventDefault(); });
-    g.addEventListener('touchmove', function(e){ e.preventDefault(); }, { passive: false });
-    g.addEventListener('wheel', function(e){ e.preventDefault(); if(on) P.dist = Math.max(.6, Math.min(4, P.dist * Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * .003))); }, { passive: false });
+    g.addEventListener('touchmove', function(e){ if(!e.target.closest('#gameTp')) e.preventDefault(); }, { passive: false });
+    g.addEventListener('wheel', function(e){ if(e.target.closest('#gameTp')) return; e.preventDefault(); if(on) P.dist = Math.max(.6, Math.min(4, P.dist * Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * .003))); }, { passive: false });
     addEventListener('keydown', function(e){
       if(!on || e.metaKey || e.altKey) return;
       if(e.code === 'Escape'){   // first the mouse, then the game; one press never does both, even when the browser frees the mouse by itself
-        e.preventDefault(); if(!el('gameCard').hidden) return card(false); if(document.pointerLockElement) return document.exitPointerLock();
+        e.preventDefault(); if(tpOpen()) return tp(false); if(!el('gameCard').hidden) return card(false); if(document.pointerLockElement) return document.exitPointerLock();
         return e.repeat || performance.now() - freed < 250 ? undefined : stop();
       }
-      if(!el('gameCard').hidden){ if(e.code === 'KeyT'){ e.preventDefault(); card(false); } return; } if(e.code === 'KeyV' && !e.repeat) view(); if(e.code === 'KeyE' && !e.repeat){ e.preventDefault(); return doIt(); } if(e.code === 'KeyT' && !e.repeat){ e.preventDefault(); return ask(); } if(e.code === 'Space' && e.target.closest('button')) e.target.blur();
+      if(tpOpen()){ if(e.key === 'Enter' && e.target.id === 'gameTpQ'){ e.preventDefault(); if(tpBest) jumpTo(tpBest); } return; }
+      if(!el('gameCard').hidden){ if(e.code === 'KeyT'){ e.preventDefault(); card(false); } return; } if(e.key === '/' && !e.repeat){ e.preventDefault(); return tp(true, '/tp '); } if(e.code === 'KeyV' && !e.repeat) view(); if(e.code === 'KeyE' && !e.repeat){ e.preventDefault(); return doIt(); } if(e.code === 'KeyT' && !e.repeat){ e.preventDefault(); return ask(); } if(e.code === 'Space' && e.target.closest('button')) e.target.blur();
       if(/^(Key[WASDV]|Arrow|Space|Shift)/.test(e.code)){ e.preventDefault(); if(AHEAD.test(e.code) && !e.repeat){ if(tapped.k === e.code && e.timeStamp - tapped.t < 300) keys.dash = true; tapped = { k: e.code, t: e.timeStamp }; } keys[e.code] = true; push(); }
     });
     addEventListener('keyup', function(e){ if(!on) return; delete keys[e.code]; if(AHEAD.test(e.code)) delete keys.dash; push(); });
     addEventListener('blur', function(){ keys = {}; stick = look = null; knob(); if(on) push(); });
-    ['fullscreenchange', 'webkitfullscreenchange'].forEach(function(n){ document.addEventListener(n, function(){ if(on && full && !document.fullscreenElement && !document.webkitFullscreenElement){ if(document.pointerLockElement || performance.now() - freed < 1500){ full = false; shut = true; } else stop(); } fit(); }); });   // the Esc that freed the mouse may close full screen too: the game goes on, and the next click brings it back
-    document.addEventListener('pointerlockchange', function(){ if(document.pointerLockElement){ if(freed > 0) el('gameHint').classList.remove('show'); return; } freed = performance.now(); if(on && el('gameCard').hidden) hint('Click to look around again. Esc leaves the game.'); });
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach(function(n){ document.addEventListener(n, function(){ if(on && full && !document.fullscreenElement && !document.webkitFullscreenElement){ if(document.pointerLockElement || performance.now() - freed < 1500 || busy()){ full = false; shut = true; } else stop(); } fit(); }); });   // the Esc that freed the mouse may close full screen too: the game goes on, and the next click brings it back
+    document.addEventListener('pointerlockchange', function(){ if(document.pointerLockElement){ if(freed > 0) el('gameHint').classList.remove('show'); return; } freed = performance.now(); if(on && !busy()) hint('Click to look around again. Esc leaves the game.'); });
     addEventListener('resize', fit); addEventListener('hashchange', stop);
   });
-  return { start: start, on: function(){ return on; }, frame: frame, fit: fit, stop: stop, aim: function(p){ aim = p || null; } };
+  return { start: start, on: function(){ return on; }, frame: frame, fit: fit, stop: stop, back: function(){ if(tpOpen()) tp(false); else if(!el('gameCard').hidden) card(false); else stop(); }, aim: function(p){ aim = p || null; } };
 })();
 
 // The Android app (android/) draws its own screens and shows this page's campus behind them. This is all the two say to each other:
@@ -8060,7 +8117,7 @@ var PHONE = (function(){
   var gap = { t: 90, b: 420 }, last = '', wait = 0, probe = document.createElement('i'), hexes = {}, CAN = (A.screens ? A.screens() : 'timetable').split(',');   // an older app draws fewer screens itself
   if(can('ask')) root.classList.add('own-ask');
   function can(id){ return CAN.indexOf(id) >= 0; }
-  function own(id){ return can(id) && (!!me || !BY_ID[id].me); }
+  function own(id){ return can(id) && (!!me || !BY_ID[id].me || (id === 'timetable' && !!seeing)); }
   function hex(c){
     var k = root.getAttribute('data-look') + c; if(hexes[k]) return hexes[k];
     if(!probe.parentNode){ probe.hidden = true; document.body.appendChild(probe); } probe.style.color = ''; probe.style.color = c;
@@ -8073,13 +8130,14 @@ var PHONE = (function(){
     return { k: k, s: it.sMin, e: it.eMin, title: String(it.title).replace(/^[A-Z]{2,3}\d{3} \u2014 /, ''), who: whoTeaches(it), where: el.textContent, desc: roomDesc(it.venue), moved: it.venueMovedFrom || '', c: hex(it.color), st: st, note: notes().c[k] || '', link: meetOf(it), pic: at ? viewKey(at, st === 'on' ? Math.floor(t / 15) * 15 : (it.sMin + it.eMin) / 2).k : '' };
   }
   function state(){
-    var t = nowT(), today = view.iso === E.todayISO() || !!(D.debug && view.t != null), l = timed(view.iso), h = $('nowText').querySelector('h2'), off = (E.isoToDate(view.iso).getDay() + 6) % 7, wx = $('wx').cloneNode(true), wind = wx.querySelector('span'), w = [], x = me && !l.length && nextDayWith(), ctx = E.dayContext(view.iso), sent = GAME.on() ? 'game' : $('calPop').open || ($('hostels').open && !can('ask')) ? 'web' : openId ? (own(openId) ? openId : 'web') : 'home';
+    var t = nowT(), today = view.iso === E.todayISO() || !!(D.debug && view.t != null), other = openId === 'timetable' && seeing, day = function(iso){ return !other ? timed(iso) : needsLive(iso) ? [] : E.studentDay(other, iso).items.filter(function(i){ return i.sMin != null; }); }, l = day(view.iso), h = $('nowText').querySelector('h2'), off = (E.isoToDate(view.iso).getDay() + 6) % 7, wx = $('wx').cloneNode(true), wind = wx.querySelector('span'), w = [], x = me && !other && !l.length && nextDayWith(), ctx = E.dayContext(view.iso), sent = GAME.on() ? 'game' : $('calPop').open || ($('hostels').open && !can('ask')) ? 'web' : openId ? (own(openId) ? openId : 'web') : 'home';
     if(wind) wind.remove();
-    for(var i = 0; i < 7; i++){ var iso = E.addDaysISO(view.iso, i - off); w.push({ iso: iso, n: +iso.slice(8), today: iso === E.todayISO(), c: timed(iso).slice(0, 8).map(function(q){ return hex(q.color); }) }); }
+    for(var i = 0; i < 7; i++){ var iso = E.addDaysISO(view.iso, i - off); w.push({ iso: iso, n: +iso.slice(8), today: iso === E.todayISO(), c: day(iso).slice(0, 8).map(function(q){ return hex(q.color); }) }); }
     return { screen: sent, ready: !!map3, me: me ? me.entry : '', hello: $('hello').textContent, t: t, from: FROM, to: TO, clock: T(t), iso: view.iso, today: E.todayISO(), day: longDay(view.iso), dayName: $('dayName').textContent, live: isLive(), up: lit ? !!lit.up : true, dark: root.getAttribute('data-look') === 'dark', sky: lit ? lit.sky : [], wx: $('wx').hidden ? '' : wx.textContent.trim(), wind: wind ? wind.textContent : '',
       title: h ? h.textContent : '', lines: Array.prototype.map.call($('nowText').querySelectorAll('p:not(:has(a))'), lines), acts: buttons().map(function(b){ return b.textContent; }),
-      items: l.map(function(i){ return row(i, t, today); }), week: w, wait: me && needsLive(view.iso) ? (live === 'fail' ? 'Can\'t check for live changes right now, so the timetable stays hidden. Check your connection.' : 'Checking for live changes\u2026') : '', saved: live === 'saved' ? savedLine() : '',
-      rest: me && !l.length ? viewKey(restView().id, restView().t).k : '', note: ctx.note ? ctx.note.replace(/ \u2014 no class.*$/, '') : '', empty: !TT ? NO_TT : x ? 'Next is ' + x.items[0].title + ', ' + longDay(x.iso) + ' at ' + T(x.items[0].sMin) + '.' : '', next: x ? x.iso : '', free: TT || !D.dates ? [] : D.dates.map(leaf), pane: openId && PANES[openId] && own(openId) ? { id: openId, d: PANES[openId]() } : null, ask: asking(),
+      whose: other ? nameOf(other) : '', deep: !!openId && trail.length > 0,
+      items: l.map(function(i){ var r = row(i, t, today); if(other) r.note = ''; return r; }), week: w, wait: (me || other) && needsLive(view.iso) ? (live === 'fail' ? 'Can\'t check for live changes right now, so the timetable stays hidden. Check your connection.' : 'Checking for live changes\u2026') : '', saved: live === 'saved' ? savedLine() : '',
+      rest: me && !other && !l.length ? viewKey(restView().id, restView().t).k : '', note: ctx.note ? ctx.note.replace(/ \u2014 no class.*$/, '') : '', empty: !TT ? NO_TT : x ? 'Next is ' + x.items[0].title + ', ' + longDay(x.iso) + ' at ' + T(x.items[0].sMin) + '.' : '', next: x ? x.iso : '', free: TT || !D.dates ? [] : D.dates.map(leaf), pane: openId && PANES[openId] && own(openId) ? { id: openId, d: PANES[openId]() } : null, ask: asking(),
       tiles: APPS.filter(function(a){ return !a.off; }).map(function(a){ return { id: a.id, name: a.name, c: a.c, badge: a.badge && (me || !a.me) ? a.badge() : '' }; }), names: namesOn, room: $('roomBtn').hidden ? '' : $('roomBtn').textContent };
   }
   // Pictures of buildings the screens ask for, two at a time and never in the way of something moving.
@@ -8088,7 +8146,6 @@ var PHONE = (function(){
   function shoot(){ if(shooting || !Object.keys(need).length) return; shooting = setTimeout(function(){ shooting = 0; var l = Object.keys(need).slice(0, 2).map(function(k){ return need[k]; }); l.forEach(function(n){ delete need[n.k]; }); if(!openId) return void (need = {}); shootViews(l, map3.graphics.state() === 'on'); shoot(); }, 420); }
   function place(v){ if(!v) return ''; var el = document.createElement('i'); el.innerHTML = ven(v); return el.textContent; }
   function wait_(){ return live === 'fail' ? 'Can\'t check for live changes right now. Check your connection.' : 'Checking for live changes\u2026'; }
-  var KIND = {}; [['Hostels', 'satluj beas chenab brahma raavi chint'], ['Eat', 'mess1 mess2 kerala juice cafe burger maggi amul bake duc chai backyard'], ['Study', 'lhc sab saba sabb sabc lib cse ee me chem crf work tink aud'], ['Play', 'football cricket courts badm scourt hcourt fcourt hockey pav sac kids']].forEach(function(g){ g[1].split(' ').forEach(function(k){ KIND[k] = g[0]; }); });
   // What each of the app's own screens needs, worked out by the same functions that draw the page's.
   var PANES = {
     mess: function(){
@@ -8122,7 +8179,7 @@ var PHONE = (function(){
     map: function(){
       if(!map3) return { all: [], from: '', to: '', far: '', say: '' }; if(!walk.a) walk.a = hostel() || '';
       var m = walkFar(), a = walkEnd(walk.a), b = walkEnd(walk.b);
-      return { all: Object.keys(places).map(function(k){ return { id: k, name: places[k][0], also: places[k][6] || '', kind: KIND[k] || 'Around campus' }; }).sort(function(x, y){ return x.name < y.name ? -1 : 1; }), from: a ? a[0] : '', to: b ? b[0] : '', a: walk.a, b: walk.b,
+      return { all: Object.keys(places).map(function(k){ return { id: k, name: places[k][0], also: places[k][6] || '', kind: SORT[k] || 'Around campus' }; }).sort(function(x, y){ return x.name < y.name ? -1 : 1; }), from: a ? a[0] : '', to: b ? b[0] : '', a: walk.a, b: walk.b,
         far: !a || !b ? '' : walk.a === walk.b ? 'You\'re starting there' : m == null ? 'I can\'t find a path between those two' : farWords(m), ok: m != null, here: !!here, say: hereSay };
     },
     settings: function(){
@@ -8130,6 +8187,85 @@ var PHONE = (function(){
       return { look: load(LOOK, 'sun'), full: me ? nameOf(me) : '', alias: me ? S.currentNameAliases[me.entry] || '' : '', first: me ? S.titleCaseFirstName(me.name) : '', hostel: hostel() ? places[hostel()][6] : '', mess: map3 ? mess() : '', messes: map3 ? MESSES.map(function(m){ return { id: m, name: places[m][6].replace(' Mess', '') }; }) : [], gfx: map3 ? load(GFX, 'auto') : '', gfxNote: gfxNote(),
         elective: me && me.pickedElective ? me.hsElective : '', electives: me && me.pickedElective ? D.electives.map(function(e){ return e.code; }) : [], meals: !!me && S.messItemsOn(), arrive: x.arrive, prep: x.prep, buffer: x.buffer, sleep: x.sleepTarget, winddown: x.winddown, about: ABOUT };
     }
+  };
+  /* ---- a group of students, picked for Spectate and Find a time together ---- */
+  var ops = [], was = [], kept = {}, len = { dur: 60, days: 14, all: false };
+  function once(id, key, make){ key = E.overlayVersion() + '|' + key; if(!kept[id] || kept[id].key !== key) kept[id] = { key: key, v: make() }; return kept[id].v; }   // worked out again only when what it is about changes
+  function chosen(){ return once('sel', JSON.stringify(ops), function(){ return E.evalSelection(ops, null); }); }
+  function distinct(l){ var had = {}; return l.filter(function(u){ var k = u.idxs.join(); return u.idxs.length && !had[k] && (had[k] = 1); }).map(function(u){ return { id: u.id, name: u.label, n: u.idxs.length }; }); }
+  function whoIs(){
+    return once('who', JSON.stringify(ops), function(){
+      var x = chosen(), m = E.maskOf(x), on = [], part = [];
+      if(x.length) E.UNITS.forEach(function(u){ var n = 0; u.idxs.forEach(function(i){ if(m[i]) n++; }); if(n && n === u.idxs.length) on.push(u.id); else if(n) part.push(u.id); });
+      return { n: x.length, name: x.length ? E.describe(x, null).join(' + ') : '', on: on, part: part, undo: was.length > 0, more: x.length ? distinct(E.supersetsOf(x, null)).slice(0, 5) : [], less: x.length ? distinct(E.subsetsOf(x, null)).slice(0, 14) : [] };
+    });
+  }
+  function sets(){
+    var by = function(l){ return E.UNITS.filter(function(u){ return u.level === l; }); }, fam = {}, put = function(t, h, l){ return { title: t, hint: h, all: l.filter(function(u){ return u.idxs.length; }).map(function(u){ return { id: u.id, name: u.label, sub: u.level === 'branch' || u.level === 'atom' ? '' : u.sub || '', n: u.idxs.length }; }) }; };
+    E.KINDS.forEach(function(k){ (fam[k.family] = fam[k.family] || []).push(k); });
+    return [put('', '', [E.UNIT_BY_ID.all]), put('Divisions', '', by('division')), put('Groups', 'Some are shared by two branches', by('group')), put('Branches', '', by('branch')), put('One branch of a shared group', '', by('bgroup'))].concat(Object.keys(fam).map(function(f){ return put(f, '', fam[f]); }), [put('Smallest blocks', 'As finely as the timetable splits students', E.ATOMS)]).filter(function(x){ return x.all.length; });
+  }
+  function names(l){ var s = l.join(' + '); return s === 'everyone selected' ? 'Everyone' : s; }
+  function line(r, many){ var i = r.item; return { title: i.title, code: i.code && i.code !== i.title && String(i.title).indexOf(i.code) !== 0 ? i.code : '', who: many ? names(r.label) : '', where: i.sMin == null && i.rawTime ? i.rawTime : place(i.venue), e: i.eMin == null ? -1 : i.eMin, c: hex(i.color || '#8a90a8'), moved: i.venueMovedFrom || '', live: i.source === 'overlay', seats: r.seats && r.who.length > 1 ? r.seats.length : 0, room: i.venue ? E.venueNameFor(i.venue) : '' }; }
+  function cohort(){ return once('day', view.iso + JSON.stringify(ops), function(){ return E.cohortDay(chosen(), view.iso); }); }
+  PANES.spectate = function(){
+    if(!TT) return { text: NO_TT + ' ' + WAITS.day }; var x = chosen(), o = { text: '', who: whoIs() }; if(!x.length) return o; if(needsLive(view.iso)) return o.text = wait_(), o;
+    return Object.assign(o, once('spectate', view.iso + JSON.stringify(ops), function(){
+      var d = cohort(), c = E.contactsFor(x), many = x.length > 1, of = function(b){ return E.bshort(b.branch) + (b.group ? '/' + b.group : ''); };
+      return { notes: d.notes, free: d.together, contacts: [c.brs.length && c.brs.length <= 8 ? 'Branch reps: ' + c.brs.map(function(b){ return b.reps.map(function(r){ return r.name; }).join(', ') + ' (' + of(b) + ')'; }).join(', ') : '', c.verifiers.length && c.verifiers.length <= 6 ? 'Timetable checked by ' + c.verifiers.map(function(v){ return v.name + ' (' + of(v) + ')'; }).join(', ') : ''].filter(Boolean),
+        day: d.timeline.map(function(s){ return { s: s.sMin, rows: s.rows.map(function(r){ return line(r, many); }), free: s.free.length && s.free.length < x.length ? names(s.freeLabel) + ' (' + s.free.length + ')' : '' }; }).concat(d.untimed.length ? [{ s: -1, rows: d.untimed.map(function(r){ return line(r, many); }), free: '' }] : []) };
+    }));
+  };
+  function from(){ return D.debug ? view.iso : E.todayISO(); }
+  function busyIn(l, iso, a, b){ return l.reduce(function(n, s){ return n + (E.overlaps(E.busyIntervals(s, iso), a, b) ? 1 : 0); }, 0); }
+  PANES.findtime = function(){
+    if(!TT) return { text: NO_TT + ' ' + WAITS.time }; var x = chosen(), o = { text: '', who: whoIs(), dur: len.dur, days: len.days, all: len.all }; if(!x.length) return o; if(needsLive(from())) return o.text = wait_(), o;
+    var now = D.debug ? 0 : Math.ceil(E.nowMinutes() / 15) * 15;
+    return Object.assign(o, once('time', from() + now + JSON.stringify([ops, len]), function(){
+      var l = x.map(function(i){ return E.ROSTER[i]; }), days = [], meal = function(iso, a, b){ return E.mealWindows(iso).some(function(w){ return Math.max(w.s, a) < Math.min(w.e, b); }); }; for(var i = 0; i < len.days; i++) days.push(E.addDaysISO(from(), i));
+      var r = E.findSlots(l, days, len.dur, 480, 1260, 15).filter(function(s){ return s.iso !== from() || s.ws >= now; }); r.forEach(function(s){ s.meal = meal(s.iso, s.ws, s.we) ? 1 : 0; });
+      r.sort(function(a, b){ return (b.pct - a.pct) || (a.meal - b.meal) || (a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : a.ws - b.ws); }); if(len.all) r = r.filter(function(s){ return s.free === s.total; });
+      return { h0: E.HOUR_START, strip: days.map(function(iso){ var v = [], m = []; for(var h = E.HOUR_START; h < E.HOUR_END; h++){ v.push(Math.round(busyIn(l, iso, h * 60, h * 60 + 60) / l.length * 100)); m.push(E.mealTagForHour(iso, h) ? 1 : 0); } return { iso: iso, day: shortDay(iso), v: v, m: m }; }),
+        slots: E.diversifySlots(r, 10, 2).map(function(s){ return { iso: s.iso, day: longDay(s.iso), s: s.ws, e: s.we, free: s.free, of: s.total }; }),
+        best: days.filter(function(iso){ return !l.some(function(s){ return E.busyIntervals(s, iso).length; }); }).map(function(iso){ var c = D.calendar; return { day: longDay(iso), why: (c.holidays && c.holidays[iso]) || (c.noClassDays && c.noClassDays[iso]) || 'Nothing scheduled' }; }) };
+    }));
+  };
+  PANES.rooms = function(){
+    if(!TT) return { text: NO_TT + ' ' + WAITS.rooms }; var today = E.todayISO();
+    return { text: '', wait: needsLive(view.iso) ? wait_() : '', q: openArg, halls: !S.selfStudyIsActive() ? null : { till: shortDay(D.selfStudy.validTo), all: D.selfStudy.rooms.map(function(r){ var st = S.roomStatusNow(r); return { name: r.name, open: st.open, say: (st.open ? 'Open' : 'Closed') + (st.changeAt ? (st.open ? ' till ' : ', opens ') + st.changeAt : ''), week: [0, 1, 2, 3, 4, 5, 6].map(function(k){ var d = E.addDaysISO(today, k); return { day: k ? shortDay(d) : 'Today', say: S.formatDaySegments(S.dayWindowSegments(r, d)) }; }) }; }) },
+      all: once('rooms', view.iso, function(){ return E.ALL_VENUES.map(function(v){ var at = placeOf(v.name); return { k: v.key, name: v.name, sub: [hallName(v.name) && 'Also called ' + hallName(v.name), v.desc || place(v.name).slice(v.name.length).replace(/[()]/g, '').trim()].filter(Boolean).join(', '), at: at && places[at] ? at : '', b: blocks(v.key, view.iso) }; }).sort(function(a, b){ return a.name.localeCompare(b.name, 'en', { numeric: true }); }); }) };
+  };
+  function blocks(k, iso){ return E.venueBlocks(k, iso).map(function(b){ return { s: b.s, e: b.e, l: b.bookings.map(function(x){ return { s: x.s, e: x.e, code: x.code, title: x.title !== x.code ? x.title : '', who: x.who, moved: x.movedFrom || '' }; }) }; }); }
+  function inDays(iso){ var d = daysTo(iso); return d === 0 ? 'today' : d === 1 ? 'tomorrow' : shortDay(iso); }
+  function nextOf(c){ var x = E.nextCourseSession(c.code, E.todayISO(), E.nowMinutes(), 14), s = x && x.session; return { on: !!x && x.ongoing, say: !x ? 'Nothing in the next two weeks' + (c.floated ? '' : ', not running this semester') : (x.ongoing ? 'On now till ' + T(s.e) : 'Next ' + inDays(x.iso) + ' at ' + T(s.s)) + (s.venue ? ', ' + place(s.venue) : ''), key: !x ? 1e9 : x.ongoing ? -1 : daysTo(x.iso) * 1440 + s.s }; }
+  function by(c){ return (c.instructor || '').split(' | ').map(function(n){ return n === n.toUpperCase() ? E.titleCase(n) : n; }).join(', '); }
+  PANES.courses = function(){
+    if(!TT) return { text: NO_TT + ' ' + WAITS.courses }; var at = E.COURSE_BY_CODE[openArg.toUpperCase()], when = E.todayISO() + Math.floor(E.nowMinutes() / 10), tag = function(c){ return c.fresher && c.other ? '2026 and others' : c.fresher ? '2026 batch' : 'Other batches'; }, c_ = function(c){ return hex(E.subjectColor(c.code)); };
+    if(!at) return { text: '', at: '', all: once('courses', when, function(){ return E.COURSES.map(function(c){ var n = nextOf(c); return { code: c.code, title: c.title || '', by: by(c), tag: tag(c), fresh: c.fresher, on: n.on, say: n.say, key: n.key, c: c_(c) }; }).sort(function(a, b){ return a.key - b.key || (a.code < b.code ? -1 : 1); }); }) };
+    return once('course', at.code + when, function(){
+      var n = nextOf(at), days = []; for(var i = 0; i < 7; i++){ var iso = E.addDaysISO(E.todayISO(), i), l = E.courseSessions(at.code, iso); if(l.length) days.push({ day: i ? longDay(iso) : 'Today', iso: iso, l: l.map(function(s){ return { s: s.s, e: s.e == null ? s.s + 50 : s.e, title: s.title && s.title !== at.title ? s.title : '', where: s.venue ? place(s.venue) : '', room: s.venue ? E.venueNameFor(s.venue.split(',')[0]) : '', who: s.label || '', tag: s.source === 'override' ? 'One-off' : s.source === 'overlay' ? 'Live change' : '', moved: s.movedFrom || '', note: s.note || '' }; }) }); }
+      return { text: '', at: at.code, title: at.title || '', by: by(at), n: at.students || 0, tag: tag(at), c: c_(at), on: n.on, say: n.say, takers: at.fresher ? E.courseTakers(at.code).length : 0, days: days, week: E.courseWeekPattern(at.code).map(function(p){ return { day: p.wd.slice(0, 3), s: p.s, kind: p.kind, where: p.venues.slice(0, 3).join(', ') + (p.venues.length > 3 ? ' and ' + (p.venues.length - 3) + ' more' : '') }; }) };
+    });
+  };
+  PANES.person = function(){
+    var e = openArg.toUpperCase(), s = D.roster[e], o = { e: e, name: '', say: '', facts: [], squads: [], people: [], see: '' }, one = function(x){ return { e: x, name: D.roster[x] ? nameOf(D.roster[x]) : x }; }, fact = function(k, v, l){ if(v || (l && l.length)) o.facts.push({ k: k, v: v || '', l: l || [] }); };
+    if(!s){
+      var of = Object.keys(D.roster).map(function(k){ return D.roster[k]; }).filter(function(x){ return x.mentorEntry === e; }); if(!of.length){ o.say = 'No one here has that entry number.'; return o; }
+      o.name = E.titleCase(of[0].mentor); o.say = 'Mentor of ' + of.length + (of.length === 1 ? ' student' : ' students') + ' in the 2026 batch'; fact('Entry number', e); fact('Branch', S.branchNameFromEntry(e)); o.people = of.map(function(x){ return one(x.entry); }); return o;
+    }
+    var roles = S.personRolesFor(e), did_ = S.contributionSummaryFor(e), v = S.verifierForStudent(s), br = S.brsForStudent(s), t = nowT(), head = S.personCardHeading(roles).replace(/^\W+/, ''), on = !TT || needsLive(view.iso) ? null : E.studentDay(s, view.iso).items.filter(function(i){ return i.sMin != null && t >= i.sMin && t < i.eMin; })[0];
+    o.name = nameOf(s); o.say = [head === 'Student' ? '' : head, did_].filter(Boolean).map(function(x){ return x + '.'; }).join(' '); o.see = s === me ? 'your' : 'their';
+    if(TT && !needsLive(view.iso)) fact(isLive() ? 'Right now' : shortDay(view.iso) + ', ' + T(t), on ? on.title + (on.venue ? ', ' + place(on.venue) : '') + ' until ' + T(on.eMin) : 'Free');
+    fact('Entry number', s.entry); fact('Branch', D.branchNames[s.branch] || s.branch); fact('Group', [s.academicGroup, s.division].filter(Boolean).join(', ')); fact(br.length > 1 ? 'Branch reps' : 'Branch rep', '', br.map(function(b){ return one(b.entry); }));
+    if(s.mentorEntry) fact('Mentor', '', [{ e: s.mentorEntry, name: E.titleCase(s.mentor) }]); if(v) fact('Timetable checked by', '', [one(v)]);
+    o.squads = S.loadGroups().map(function(q){ return { id: q.id, name: q.name, on: q.members.indexOf(e) >= 0 }; }); return o;
+  };
+  PANES.team = function(){ return { people: TEAM.people.map(function(p){ return { name: p.name, did: p.did, links: (p.github ? [{ name: 'GitHub', url: 'https://github.com/' + p.github }] : []).concat(p.link ? [{ name: p.link.label, url: new URL(p.link.href, location.origin).href }] : []) }; }), data: TEAM.data.map(function(p){ return { name: p[0], branch: p[1] }; }) }; };
+  PANES.resources = function(){
+    var r = NATIVE.res, n = {}, codes = courseList().map(function(c){ return c.code; }), c_ = function(c){ return c ? hex(E.subjectColor(c)) : '#c9d0e4'; }; if(!r.list) return { text: r.fail ? 'Couldn\'t load the links. Check your connection and open this again.' : 'Loading the shared links\u2026', at: openArg };
+    r.list.forEach(function(x){ var c = x.course || ''; n[c] = (n[c] || 0) + 1; if(c && codes.indexOf(c) < 0) codes.push(c); }); codes.sort(function(a, b){ return !n[a] - !n[b] || (a < b ? -1 : 1); }); codes.push('');
+    return { text: '', at: openArg, all: r.list.map(function(x){ var k = kindOf(x.url); return { title: x.title, url: x.url, note: x.note || '', course: x.course || '', cname: x.course ? courseTitle(x.course) : '', by: x.createdByName || '', when: x.createdAt && x.createdAt.toDate ? x.createdAt.toDate().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '', kind: k[0], c: k[1] }; }),
+      shelf: codes.map(function(c){ return { id: c || 'general', code: c, name: c || 'General', title: c ? courseTitle(c) : 'Everything else', n: n[c] || 0, c: c_(c) }; }) };
   };
   function leaf(d){ return { iso: d.from, till: d.to || '', text: d.text, exam: !!d.exam, in: daysTo(d.from) }; }
   // Presses one of the page's own buttons, so what it does is written once.
@@ -8143,7 +8279,7 @@ var PHONE = (function(){
   addEventListener('DOMContentLoaded', function(){ ['game', 'hostels', 'calPop', 'roomBtn', 'wx'].forEach(function(id){ new MutationObserver(push).observe($(id), { attributes: true, attributeFilter: ['hidden', 'open'], childList: true }); }); });
   window.PHONE = {
     open: function(id){ location.hash = id; }, home: function(){ location.hash = ''; },
-    back: function(){ if(GAME.on()) $('gameExit').click(); else if($('calPop').open) $('calPop').close(); else if($('hostels').open) $('hostels').dispatchEvent(new Event('cancel', { cancelable: true })); else if(openId) location.hash = trail[trail.length - 1] || ''; else if(indoors) $('roomBtn').click(); },
+    back: function(){ if(GAME.on()) GAME.back(); else if($('calPop').open) $('calPop').close(); else if($('hostels').open) $('hostels').dispatchEvent(new Event('cancel', { cancelable: true })); else if(openId) location.hash = trail[trail.length - 1] || ''; else if(indoors) $('roomBtn').click(); },
     day: function(iso){ toDay(iso); }, now: function(){ view = { iso: E.todayISO(), t: null }; renderAll(); }, time: function(m){ view.t = m; moveTime(); }, timed: renderTiles,
     act: function(i){ var b = buttons()[i]; if(b) b.click(); }, note: function(k, v){ saveNote('c', k, v); renderAll(); }, login: function(v){ return login(v); }, sky: function(){ $('wx').click(); },
     hold: function(on){ if(map3) map3.freeze(on); },
@@ -8155,8 +8291,19 @@ var PHONE = (function(){
     find: function(q){ var g = squad(); return q.trim() && g ? S.searchRoster(q).filter(function(s){ return g.members.indexOf(s.entry) < 0; }).slice(0, 6).map(function(s){ return { e: s.entry, name: nameOf(s) }; }) : []; },
     squad: function(n){ n = n.trim(); if(!n) return; var g = S.loadGroups(); sq.id = 'g' + Date.now().toString(36); sq.make = false; g.push({ id: sq.id, name: n.slice(0, 30), members: me ? [me.entry] : [] }); S.saveGroups(g); renderAll(); },
     unsquad: function(){ var g = squad(); if(!g) return; S.saveGroups(S.loadGroups().filter(function(x){ return x.id !== g.id; })); sq.id = null; renderAll(); },
-    place: function(id){ var p = places[id]; if(!p) return; walk.b = id; lookAt(id, 1000, { d: 150 }); showSign(p[0], p[1], map3.roof(p[1], p[2]) + 1, p[2]); push(); },
+    sets: sets, seek: foundList,
+    who: function(op, id){ if(op === 'undo') ops = was.pop() || []; else { was.push(ops.slice()); if(op === 'clear') ops = []; else if(op === 'set') ops = [{ op: 'add', id: id }]; else ops.push({ op: op, id: id }); } push(); return true; },
+    span: function(k, v){ len[k] = v; push(); },
+    hour: function(iso, h){ var l = chosen().map(function(i){ return E.ROSTER[i]; }), a = h * 60, r = E.ALL_VENUES.filter(function(v){ var st = E.venueStatus(v.key, iso, a); return st.free && (st.until == null || st.until >= a + 60); }); return { day: longDay(iso), free: l.length - busyIn(l, iso, a, a + 60), of: l.length, meal: E.mealTagForHour(iso, h) || '', n: r.length, rooms: r.slice(0, 8).map(function(v){ return v.name; }) }; },
+    seats: function(s, i){ var x = s < 0 ? cohort().untimed : (cohort().timeline.filter(function(y){ return y.sMin === s; })[0] || { rows: [] }).rows, r = x[i]; return r && r.seats ? r.seats.map(function(z){ var p = E.ROSTER[z.i]; return { name: E.titleCase(p.name), e: p.entry, room: z.room || '', seat: z.seat || '' }; }).sort(function(a, b){ return a.e < b.e ? -1 : 1; }) : []; },
+    week: function(k){ return [1, 2, 3, 4, 5, 6].map(function(i){ var iso = E.addDaysISO(view.iso, i); return { day: shortDay(iso), b: E.venueBlocks(k, iso).map(function(b){ return { s: b.s, e: b.e }; }) }; }); },
+    busiest: function(){ var l = []; for(var i = 0; i < 7; i++) l.push(E.addDaysISO(view.iso, i)); return E.venueLoadLeaderboard(l).slice(0, 10).map(function(b){ return { name: b.venue.name, m: b.minutes }; }); },
+    rooms: function(name, iso, t){ view = { iso: iso, t: t }; location.hash = 'rooms' + (name ? '/' + encodeURIComponent(name) : ''); route(); moveTime(); push(); },
+    takers: function(code){ var l = E.courseTakers(code), id = 'course:' + code, n = E.nextCourseSession(code, E.todayISO(), 0, 14); E.UNIT_BY_ID[id] = { id: id, idxs: l, mask: E.maskOf(l), size: l.length, label: code + ' students' }; was.push(ops); ops = [{ op: 'add', id: id }]; if(n) toDay(n.iso); location.hash = 'spectate'; },
+    show: function(id){ if(!places[id]) return; location.hash = 'map'; route(); window.PHONE.place(id); },
+    place: function(id){ var p = places[id]; if(!p){ walk.b = ''; if(map3) map3.glow(null); return push(); } if(map3) map3.glow(id); walk.b = id; lookAt(id, 1000, { d: 150 }); showSign(p[0], p[1], map3.roof(p[1], p[2]) + 1, p[2]); push(); },
     from: function(id){ walk.a = id; push(); },
+    only: function(kind){ nameOnly = kind ? function(k){ return SORT[k] === kind || k === walk.b; } : null; if(map3 && kind) lookAt(null, 800, WHOLE); else if(map3) map3.redraw(); },
     pick: function(id){ if($('hostels').querySelector('[data-mess]')) pickMess(id); else pickHostel(id); push(); },
     game: function(){ GAME.start(); }, names: function(){ $('namesBtn').click(); }, room: function(){ $('roomBtn').click(); },
     free: function(t, b){ gap = { t: t, b: b }; if(started && map3 && (!openId || openId === 'map')) reframe(400); }, again: function(){ last = ''; push(); }

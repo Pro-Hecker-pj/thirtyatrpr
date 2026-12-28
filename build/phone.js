@@ -6,7 +6,7 @@ var PHONE = (function(){
   var gap = { t: 90, b: 420 }, last = '', wait = 0, probe = document.createElement('i'), hexes = {}, CAN = (A.screens ? A.screens() : 'timetable').split(',');   // an older app draws fewer screens itself
   if(can('ask')) root.classList.add('own-ask');
   function can(id){ return CAN.indexOf(id) >= 0; }
-  function own(id){ return can(id) && (!!me || !BY_ID[id].me); }
+  function own(id){ return can(id) && (!!me || !BY_ID[id].me || (id === 'timetable' && !!seeing)); }
   function hex(c){
     var k = root.getAttribute('data-look') + c; if(hexes[k]) return hexes[k];
     if(!probe.parentNode){ probe.hidden = true; document.body.appendChild(probe); } probe.style.color = ''; probe.style.color = c;
@@ -19,13 +19,14 @@ var PHONE = (function(){
     return { k: k, s: it.sMin, e: it.eMin, title: String(it.title).replace(/^[A-Z]{2,3}\d{3} \u2014 /, ''), who: whoTeaches(it), where: el.textContent, desc: roomDesc(it.venue), moved: it.venueMovedFrom || '', c: hex(it.color), st: st, note: notes().c[k] || '', link: meetOf(it), pic: at ? viewKey(at, st === 'on' ? Math.floor(t / 15) * 15 : (it.sMin + it.eMin) / 2).k : '' };
   }
   function state(){
-    var t = nowT(), today = view.iso === E.todayISO() || !!(D.debug && view.t != null), l = timed(view.iso), h = $('nowText').querySelector('h2'), off = (E.isoToDate(view.iso).getDay() + 6) % 7, wx = $('wx').cloneNode(true), wind = wx.querySelector('span'), w = [], x = me && !l.length && nextDayWith(), ctx = E.dayContext(view.iso), sent = GAME.on() ? 'game' : $('calPop').open || ($('hostels').open && !can('ask')) ? 'web' : openId ? (own(openId) ? openId : 'web') : 'home';
+    var t = nowT(), today = view.iso === E.todayISO() || !!(D.debug && view.t != null), other = openId === 'timetable' && seeing, day = function(iso){ return !other ? timed(iso) : needsLive(iso) ? [] : E.studentDay(other, iso).items.filter(function(i){ return i.sMin != null; }); }, l = day(view.iso), h = $('nowText').querySelector('h2'), off = (E.isoToDate(view.iso).getDay() + 6) % 7, wx = $('wx').cloneNode(true), wind = wx.querySelector('span'), w = [], x = me && !other && !l.length && nextDayWith(), ctx = E.dayContext(view.iso), sent = GAME.on() ? 'game' : $('calPop').open || ($('hostels').open && !can('ask')) ? 'web' : openId ? (own(openId) ? openId : 'web') : 'home';
     if(wind) wind.remove();
-    for(var i = 0; i < 7; i++){ var iso = E.addDaysISO(view.iso, i - off); w.push({ iso: iso, n: +iso.slice(8), today: iso === E.todayISO(), c: timed(iso).slice(0, 8).map(function(q){ return hex(q.color); }) }); }
+    for(var i = 0; i < 7; i++){ var iso = E.addDaysISO(view.iso, i - off); w.push({ iso: iso, n: +iso.slice(8), today: iso === E.todayISO(), c: day(iso).slice(0, 8).map(function(q){ return hex(q.color); }) }); }
     return { screen: sent, ready: !!map3, me: me ? me.entry : '', hello: $('hello').textContent, t: t, from: FROM, to: TO, clock: T(t), iso: view.iso, today: E.todayISO(), day: longDay(view.iso), dayName: $('dayName').textContent, live: isLive(), up: lit ? !!lit.up : true, dark: root.getAttribute('data-look') === 'dark', sky: lit ? lit.sky : [], wx: $('wx').hidden ? '' : wx.textContent.trim(), wind: wind ? wind.textContent : '',
       title: h ? h.textContent : '', lines: Array.prototype.map.call($('nowText').querySelectorAll('p:not(:has(a))'), lines), acts: buttons().map(function(b){ return b.textContent; }),
-      items: l.map(function(i){ return row(i, t, today); }), week: w, wait: me && needsLive(view.iso) ? (live === 'fail' ? 'Can\'t check for live changes right now, so the timetable stays hidden. Check your connection.' : 'Checking for live changes\u2026') : '', saved: live === 'saved' ? savedLine() : '',
-      rest: me && !l.length ? viewKey(restView().id, restView().t).k : '', note: ctx.note ? ctx.note.replace(/ \u2014 no class.*$/, '') : '', empty: !TT ? NO_TT : x ? 'Next is ' + x.items[0].title + ', ' + longDay(x.iso) + ' at ' + T(x.items[0].sMin) + '.' : '', next: x ? x.iso : '', free: TT || !D.dates ? [] : D.dates.map(leaf), pane: openId && PANES[openId] && own(openId) ? { id: openId, d: PANES[openId]() } : null, ask: asking(),
+      whose: other ? nameOf(other) : '', deep: !!openId && trail.length > 0,
+      items: l.map(function(i){ var r = row(i, t, today); if(other) r.note = ''; return r; }), week: w, wait: (me || other) && needsLive(view.iso) ? (live === 'fail' ? 'Can\'t check for live changes right now, so the timetable stays hidden. Check your connection.' : 'Checking for live changes\u2026') : '', saved: live === 'saved' ? savedLine() : '',
+      rest: me && !other && !l.length ? viewKey(restView().id, restView().t).k : '', note: ctx.note ? ctx.note.replace(/ \u2014 no class.*$/, '') : '', empty: !TT ? NO_TT : x ? 'Next is ' + x.items[0].title + ', ' + longDay(x.iso) + ' at ' + T(x.items[0].sMin) + '.' : '', next: x ? x.iso : '', free: TT || !D.dates ? [] : D.dates.map(leaf), pane: openId && PANES[openId] && own(openId) ? { id: openId, d: PANES[openId]() } : null, ask: asking(),
       tiles: APPS.filter(function(a){ return !a.off; }).map(function(a){ return { id: a.id, name: a.name, c: a.c, badge: a.badge && (me || !a.me) ? a.badge() : '' }; }), names: namesOn, room: $('roomBtn').hidden ? '' : $('roomBtn').textContent };
   }
   // Pictures of buildings the screens ask for, two at a time and never in the way of something moving.
@@ -34,7 +35,6 @@ var PHONE = (function(){
   function shoot(){ if(shooting || !Object.keys(need).length) return; shooting = setTimeout(function(){ shooting = 0; var l = Object.keys(need).slice(0, 2).map(function(k){ return need[k]; }); l.forEach(function(n){ delete need[n.k]; }); if(!openId) return void (need = {}); shootViews(l, map3.graphics.state() === 'on'); shoot(); }, 420); }
   function place(v){ if(!v) return ''; var el = document.createElement('i'); el.innerHTML = ven(v); return el.textContent; }
   function wait_(){ return live === 'fail' ? 'Can\'t check for live changes right now. Check your connection.' : 'Checking for live changes\u2026'; }
-  var KIND = {}; [['Hostels', 'satluj beas chenab brahma raavi chint'], ['Eat', 'mess1 mess2 kerala juice cafe burger maggi amul bake duc chai backyard'], ['Study', 'lhc sab saba sabb sabc lib cse ee me chem crf work tink aud'], ['Play', 'football cricket courts badm scourt hcourt fcourt hockey pav sac kids']].forEach(function(g){ g[1].split(' ').forEach(function(k){ KIND[k] = g[0]; }); });
   // What each of the app's own screens needs, worked out by the same functions that draw the page's.
   var PANES = {
     mess: function(){
@@ -68,7 +68,7 @@ var PHONE = (function(){
     map: function(){
       if(!map3) return { all: [], from: '', to: '', far: '', say: '' }; if(!walk.a) walk.a = hostel() || '';
       var m = walkFar(), a = walkEnd(walk.a), b = walkEnd(walk.b);
-      return { all: Object.keys(places).map(function(k){ return { id: k, name: places[k][0], also: places[k][6] || '', kind: KIND[k] || 'Around campus' }; }).sort(function(x, y){ return x.name < y.name ? -1 : 1; }), from: a ? a[0] : '', to: b ? b[0] : '', a: walk.a, b: walk.b,
+      return { all: Object.keys(places).map(function(k){ return { id: k, name: places[k][0], also: places[k][6] || '', kind: SORT[k] || 'Around campus' }; }).sort(function(x, y){ return x.name < y.name ? -1 : 1; }), from: a ? a[0] : '', to: b ? b[0] : '', a: walk.a, b: walk.b,
         far: !a || !b ? '' : walk.a === walk.b ? 'You\'re starting there' : m == null ? 'I can\'t find a path between those two' : farWords(m), ok: m != null, here: !!here, say: hereSay };
     },
     settings: function(){
@@ -76,6 +76,85 @@ var PHONE = (function(){
       return { look: load(LOOK, 'sun'), full: me ? nameOf(me) : '', alias: me ? S.currentNameAliases[me.entry] || '' : '', first: me ? S.titleCaseFirstName(me.name) : '', hostel: hostel() ? places[hostel()][6] : '', mess: map3 ? mess() : '', messes: map3 ? MESSES.map(function(m){ return { id: m, name: places[m][6].replace(' Mess', '') }; }) : [], gfx: map3 ? load(GFX, 'auto') : '', gfxNote: gfxNote(),
         elective: me && me.pickedElective ? me.hsElective : '', electives: me && me.pickedElective ? D.electives.map(function(e){ return e.code; }) : [], meals: !!me && S.messItemsOn(), arrive: x.arrive, prep: x.prep, buffer: x.buffer, sleep: x.sleepTarget, winddown: x.winddown, about: ABOUT };
     }
+  };
+  /* ---- a group of students, picked for Spectate and Find a time together ---- */
+  var ops = [], was = [], kept = {}, len = { dur: 60, days: 14, all: false };
+  function once(id, key, make){ key = E.overlayVersion() + '|' + key; if(!kept[id] || kept[id].key !== key) kept[id] = { key: key, v: make() }; return kept[id].v; }   // worked out again only when what it is about changes
+  function chosen(){ return once('sel', JSON.stringify(ops), function(){ return E.evalSelection(ops, null); }); }
+  function distinct(l){ var had = {}; return l.filter(function(u){ var k = u.idxs.join(); return u.idxs.length && !had[k] && (had[k] = 1); }).map(function(u){ return { id: u.id, name: u.label, n: u.idxs.length }; }); }
+  function whoIs(){
+    return once('who', JSON.stringify(ops), function(){
+      var x = chosen(), m = E.maskOf(x), on = [], part = [];
+      if(x.length) E.UNITS.forEach(function(u){ var n = 0; u.idxs.forEach(function(i){ if(m[i]) n++; }); if(n && n === u.idxs.length) on.push(u.id); else if(n) part.push(u.id); });
+      return { n: x.length, name: x.length ? E.describe(x, null).join(' + ') : '', on: on, part: part, undo: was.length > 0, more: x.length ? distinct(E.supersetsOf(x, null)).slice(0, 5) : [], less: x.length ? distinct(E.subsetsOf(x, null)).slice(0, 14) : [] };
+    });
+  }
+  function sets(){
+    var by = function(l){ return E.UNITS.filter(function(u){ return u.level === l; }); }, fam = {}, put = function(t, h, l){ return { title: t, hint: h, all: l.filter(function(u){ return u.idxs.length; }).map(function(u){ return { id: u.id, name: u.label, sub: u.level === 'branch' || u.level === 'atom' ? '' : u.sub || '', n: u.idxs.length }; }) }; };
+    E.KINDS.forEach(function(k){ (fam[k.family] = fam[k.family] || []).push(k); });
+    return [put('', '', [E.UNIT_BY_ID.all]), put('Divisions', '', by('division')), put('Groups', 'Some are shared by two branches', by('group')), put('Branches', '', by('branch')), put('One branch of a shared group', '', by('bgroup'))].concat(Object.keys(fam).map(function(f){ return put(f, '', fam[f]); }), [put('Smallest blocks', 'As finely as the timetable splits students', E.ATOMS)]).filter(function(x){ return x.all.length; });
+  }
+  function names(l){ var s = l.join(' + '); return s === 'everyone selected' ? 'Everyone' : s; }
+  function line(r, many){ var i = r.item; return { title: i.title, code: i.code && i.code !== i.title && String(i.title).indexOf(i.code) !== 0 ? i.code : '', who: many ? names(r.label) : '', where: i.sMin == null && i.rawTime ? i.rawTime : place(i.venue), e: i.eMin == null ? -1 : i.eMin, c: hex(i.color || '#8a90a8'), moved: i.venueMovedFrom || '', live: i.source === 'overlay', seats: r.seats && r.who.length > 1 ? r.seats.length : 0, room: i.venue ? E.venueNameFor(i.venue) : '' }; }
+  function cohort(){ return once('day', view.iso + JSON.stringify(ops), function(){ return E.cohortDay(chosen(), view.iso); }); }
+  PANES.spectate = function(){
+    if(!TT) return { text: NO_TT + ' ' + WAITS.day }; var x = chosen(), o = { text: '', who: whoIs() }; if(!x.length) return o; if(needsLive(view.iso)) return o.text = wait_(), o;
+    return Object.assign(o, once('spectate', view.iso + JSON.stringify(ops), function(){
+      var d = cohort(), c = E.contactsFor(x), many = x.length > 1, of = function(b){ return E.bshort(b.branch) + (b.group ? '/' + b.group : ''); };
+      return { notes: d.notes, free: d.together, contacts: [c.brs.length && c.brs.length <= 8 ? 'Branch reps: ' + c.brs.map(function(b){ return b.reps.map(function(r){ return r.name; }).join(', ') + ' (' + of(b) + ')'; }).join(', ') : '', c.verifiers.length && c.verifiers.length <= 6 ? 'Timetable checked by ' + c.verifiers.map(function(v){ return v.name + ' (' + of(v) + ')'; }).join(', ') : ''].filter(Boolean),
+        day: d.timeline.map(function(s){ return { s: s.sMin, rows: s.rows.map(function(r){ return line(r, many); }), free: s.free.length && s.free.length < x.length ? names(s.freeLabel) + ' (' + s.free.length + ')' : '' }; }).concat(d.untimed.length ? [{ s: -1, rows: d.untimed.map(function(r){ return line(r, many); }), free: '' }] : []) };
+    }));
+  };
+  function from(){ return D.debug ? view.iso : E.todayISO(); }
+  function busyIn(l, iso, a, b){ return l.reduce(function(n, s){ return n + (E.overlaps(E.busyIntervals(s, iso), a, b) ? 1 : 0); }, 0); }
+  PANES.findtime = function(){
+    if(!TT) return { text: NO_TT + ' ' + WAITS.time }; var x = chosen(), o = { text: '', who: whoIs(), dur: len.dur, days: len.days, all: len.all }; if(!x.length) return o; if(needsLive(from())) return o.text = wait_(), o;
+    var now = D.debug ? 0 : Math.ceil(E.nowMinutes() / 15) * 15;
+    return Object.assign(o, once('time', from() + now + JSON.stringify([ops, len]), function(){
+      var l = x.map(function(i){ return E.ROSTER[i]; }), days = [], meal = function(iso, a, b){ return E.mealWindows(iso).some(function(w){ return Math.max(w.s, a) < Math.min(w.e, b); }); }; for(var i = 0; i < len.days; i++) days.push(E.addDaysISO(from(), i));
+      var r = E.findSlots(l, days, len.dur, 480, 1260, 15).filter(function(s){ return s.iso !== from() || s.ws >= now; }); r.forEach(function(s){ s.meal = meal(s.iso, s.ws, s.we) ? 1 : 0; });
+      r.sort(function(a, b){ return (b.pct - a.pct) || (a.meal - b.meal) || (a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : a.ws - b.ws); }); if(len.all) r = r.filter(function(s){ return s.free === s.total; });
+      return { h0: E.HOUR_START, strip: days.map(function(iso){ var v = [], m = []; for(var h = E.HOUR_START; h < E.HOUR_END; h++){ v.push(Math.round(busyIn(l, iso, h * 60, h * 60 + 60) / l.length * 100)); m.push(E.mealTagForHour(iso, h) ? 1 : 0); } return { iso: iso, day: shortDay(iso), v: v, m: m }; }),
+        slots: E.diversifySlots(r, 10, 2).map(function(s){ return { iso: s.iso, day: longDay(s.iso), s: s.ws, e: s.we, free: s.free, of: s.total }; }),
+        best: days.filter(function(iso){ return !l.some(function(s){ return E.busyIntervals(s, iso).length; }); }).map(function(iso){ var c = D.calendar; return { day: longDay(iso), why: (c.holidays && c.holidays[iso]) || (c.noClassDays && c.noClassDays[iso]) || 'Nothing scheduled' }; }) };
+    }));
+  };
+  PANES.rooms = function(){
+    if(!TT) return { text: NO_TT + ' ' + WAITS.rooms }; var today = E.todayISO();
+    return { text: '', wait: needsLive(view.iso) ? wait_() : '', q: openArg, halls: !S.selfStudyIsActive() ? null : { till: shortDay(D.selfStudy.validTo), all: D.selfStudy.rooms.map(function(r){ var st = S.roomStatusNow(r); return { name: r.name, open: st.open, say: (st.open ? 'Open' : 'Closed') + (st.changeAt ? (st.open ? ' till ' : ', opens ') + st.changeAt : ''), week: [0, 1, 2, 3, 4, 5, 6].map(function(k){ var d = E.addDaysISO(today, k); return { day: k ? shortDay(d) : 'Today', say: S.formatDaySegments(S.dayWindowSegments(r, d)) }; }) }; }) },
+      all: once('rooms', view.iso, function(){ return E.ALL_VENUES.map(function(v){ var at = placeOf(v.name); return { k: v.key, name: v.name, sub: [hallName(v.name) && 'Also called ' + hallName(v.name), v.desc || place(v.name).slice(v.name.length).replace(/[()]/g, '').trim()].filter(Boolean).join(', '), at: at && places[at] ? at : '', b: blocks(v.key, view.iso) }; }).sort(function(a, b){ return a.name.localeCompare(b.name, 'en', { numeric: true }); }); }) };
+  };
+  function blocks(k, iso){ return E.venueBlocks(k, iso).map(function(b){ return { s: b.s, e: b.e, l: b.bookings.map(function(x){ return { s: x.s, e: x.e, code: x.code, title: x.title !== x.code ? x.title : '', who: x.who, moved: x.movedFrom || '' }; }) }; }); }
+  function inDays(iso){ var d = daysTo(iso); return d === 0 ? 'today' : d === 1 ? 'tomorrow' : shortDay(iso); }
+  function nextOf(c){ var x = E.nextCourseSession(c.code, E.todayISO(), E.nowMinutes(), 14), s = x && x.session; return { on: !!x && x.ongoing, say: !x ? 'Nothing in the next two weeks' + (c.floated ? '' : ', not running this semester') : (x.ongoing ? 'On now till ' + T(s.e) : 'Next ' + inDays(x.iso) + ' at ' + T(s.s)) + (s.venue ? ', ' + place(s.venue) : ''), key: !x ? 1e9 : x.ongoing ? -1 : daysTo(x.iso) * 1440 + s.s }; }
+  function by(c){ return (c.instructor || '').split(' | ').map(function(n){ return n === n.toUpperCase() ? E.titleCase(n) : n; }).join(', '); }
+  PANES.courses = function(){
+    if(!TT) return { text: NO_TT + ' ' + WAITS.courses }; var at = E.COURSE_BY_CODE[openArg.toUpperCase()], when = E.todayISO() + Math.floor(E.nowMinutes() / 10), tag = function(c){ return c.fresher && c.other ? '2026 and others' : c.fresher ? '2026 batch' : 'Other batches'; }, c_ = function(c){ return hex(E.subjectColor(c.code)); };
+    if(!at) return { text: '', at: '', all: once('courses', when, function(){ return E.COURSES.map(function(c){ var n = nextOf(c); return { code: c.code, title: c.title || '', by: by(c), tag: tag(c), fresh: c.fresher, on: n.on, say: n.say, key: n.key, c: c_(c) }; }).sort(function(a, b){ return a.key - b.key || (a.code < b.code ? -1 : 1); }); }) };
+    return once('course', at.code + when, function(){
+      var n = nextOf(at), days = []; for(var i = 0; i < 7; i++){ var iso = E.addDaysISO(E.todayISO(), i), l = E.courseSessions(at.code, iso); if(l.length) days.push({ day: i ? longDay(iso) : 'Today', iso: iso, l: l.map(function(s){ return { s: s.s, e: s.e == null ? s.s + 50 : s.e, title: s.title && s.title !== at.title ? s.title : '', where: s.venue ? place(s.venue) : '', room: s.venue ? E.venueNameFor(s.venue.split(',')[0]) : '', who: s.label || '', tag: s.source === 'override' ? 'One-off' : s.source === 'overlay' ? 'Live change' : '', moved: s.movedFrom || '', note: s.note || '' }; }) }); }
+      return { text: '', at: at.code, title: at.title || '', by: by(at), n: at.students || 0, tag: tag(at), c: c_(at), on: n.on, say: n.say, takers: at.fresher ? E.courseTakers(at.code).length : 0, days: days, week: E.courseWeekPattern(at.code).map(function(p){ return { day: p.wd.slice(0, 3), s: p.s, kind: p.kind, where: p.venues.slice(0, 3).join(', ') + (p.venues.length > 3 ? ' and ' + (p.venues.length - 3) + ' more' : '') }; }) };
+    });
+  };
+  PANES.person = function(){
+    var e = openArg.toUpperCase(), s = D.roster[e], o = { e: e, name: '', say: '', facts: [], squads: [], people: [], see: '' }, one = function(x){ return { e: x, name: D.roster[x] ? nameOf(D.roster[x]) : x }; }, fact = function(k, v, l){ if(v || (l && l.length)) o.facts.push({ k: k, v: v || '', l: l || [] }); };
+    if(!s){
+      var of = Object.keys(D.roster).map(function(k){ return D.roster[k]; }).filter(function(x){ return x.mentorEntry === e; }); if(!of.length){ o.say = 'No one here has that entry number.'; return o; }
+      o.name = E.titleCase(of[0].mentor); o.say = 'Mentor of ' + of.length + (of.length === 1 ? ' student' : ' students') + ' in the 2026 batch'; fact('Entry number', e); fact('Branch', S.branchNameFromEntry(e)); o.people = of.map(function(x){ return one(x.entry); }); return o;
+    }
+    var roles = S.personRolesFor(e), did_ = S.contributionSummaryFor(e), v = S.verifierForStudent(s), br = S.brsForStudent(s), t = nowT(), head = S.personCardHeading(roles).replace(/^\W+/, ''), on = !TT || needsLive(view.iso) ? null : E.studentDay(s, view.iso).items.filter(function(i){ return i.sMin != null && t >= i.sMin && t < i.eMin; })[0];
+    o.name = nameOf(s); o.say = [head === 'Student' ? '' : head, did_].filter(Boolean).map(function(x){ return x + '.'; }).join(' '); o.see = s === me ? 'your' : 'their';
+    if(TT && !needsLive(view.iso)) fact(isLive() ? 'Right now' : shortDay(view.iso) + ', ' + T(t), on ? on.title + (on.venue ? ', ' + place(on.venue) : '') + ' until ' + T(on.eMin) : 'Free');
+    fact('Entry number', s.entry); fact('Branch', D.branchNames[s.branch] || s.branch); fact('Group', [s.academicGroup, s.division].filter(Boolean).join(', ')); fact(br.length > 1 ? 'Branch reps' : 'Branch rep', '', br.map(function(b){ return one(b.entry); }));
+    if(s.mentorEntry) fact('Mentor', '', [{ e: s.mentorEntry, name: E.titleCase(s.mentor) }]); if(v) fact('Timetable checked by', '', [one(v)]);
+    o.squads = S.loadGroups().map(function(q){ return { id: q.id, name: q.name, on: q.members.indexOf(e) >= 0 }; }); return o;
+  };
+  PANES.team = function(){ return { people: TEAM.people.map(function(p){ return { name: p.name, did: p.did, links: (p.github ? [{ name: 'GitHub', url: 'https://github.com/' + p.github }] : []).concat(p.link ? [{ name: p.link.label, url: new URL(p.link.href, location.origin).href }] : []) }; }), data: TEAM.data.map(function(p){ return { name: p[0], branch: p[1] }; }) }; };
+  PANES.resources = function(){
+    var r = NATIVE.res, n = {}, codes = courseList().map(function(c){ return c.code; }), c_ = function(c){ return c ? hex(E.subjectColor(c)) : '#c9d0e4'; }; if(!r.list) return { text: r.fail ? 'Couldn\'t load the links. Check your connection and open this again.' : 'Loading the shared links\u2026', at: openArg };
+    r.list.forEach(function(x){ var c = x.course || ''; n[c] = (n[c] || 0) + 1; if(c && codes.indexOf(c) < 0) codes.push(c); }); codes.sort(function(a, b){ return !n[a] - !n[b] || (a < b ? -1 : 1); }); codes.push('');
+    return { text: '', at: openArg, all: r.list.map(function(x){ var k = kindOf(x.url); return { title: x.title, url: x.url, note: x.note || '', course: x.course || '', cname: x.course ? courseTitle(x.course) : '', by: x.createdByName || '', when: x.createdAt && x.createdAt.toDate ? x.createdAt.toDate().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '', kind: k[0], c: k[1] }; }),
+      shelf: codes.map(function(c){ return { id: c || 'general', code: c, name: c || 'General', title: c ? courseTitle(c) : 'Everything else', n: n[c] || 0, c: c_(c) }; }) };
   };
   function leaf(d){ return { iso: d.from, till: d.to || '', text: d.text, exam: !!d.exam, in: daysTo(d.from) }; }
   // Presses one of the page's own buttons, so what it does is written once.
@@ -89,7 +168,7 @@ var PHONE = (function(){
   addEventListener('DOMContentLoaded', function(){ ['game', 'hostels', 'calPop', 'roomBtn', 'wx'].forEach(function(id){ new MutationObserver(push).observe($(id), { attributes: true, attributeFilter: ['hidden', 'open'], childList: true }); }); });
   window.PHONE = {
     open: function(id){ location.hash = id; }, home: function(){ location.hash = ''; },
-    back: function(){ if(GAME.on()) $('gameExit').click(); else if($('calPop').open) $('calPop').close(); else if($('hostels').open) $('hostels').dispatchEvent(new Event('cancel', { cancelable: true })); else if(openId) location.hash = trail[trail.length - 1] || ''; else if(indoors) $('roomBtn').click(); },
+    back: function(){ if(GAME.on()) GAME.back(); else if($('calPop').open) $('calPop').close(); else if($('hostels').open) $('hostels').dispatchEvent(new Event('cancel', { cancelable: true })); else if(openId) location.hash = trail[trail.length - 1] || ''; else if(indoors) $('roomBtn').click(); },
     day: function(iso){ toDay(iso); }, now: function(){ view = { iso: E.todayISO(), t: null }; renderAll(); }, time: function(m){ view.t = m; moveTime(); }, timed: renderTiles,
     act: function(i){ var b = buttons()[i]; if(b) b.click(); }, note: function(k, v){ saveNote('c', k, v); renderAll(); }, login: function(v){ return login(v); }, sky: function(){ $('wx').click(); },
     hold: function(on){ if(map3) map3.freeze(on); },
@@ -101,8 +180,19 @@ var PHONE = (function(){
     find: function(q){ var g = squad(); return q.trim() && g ? S.searchRoster(q).filter(function(s){ return g.members.indexOf(s.entry) < 0; }).slice(0, 6).map(function(s){ return { e: s.entry, name: nameOf(s) }; }) : []; },
     squad: function(n){ n = n.trim(); if(!n) return; var g = S.loadGroups(); sq.id = 'g' + Date.now().toString(36); sq.make = false; g.push({ id: sq.id, name: n.slice(0, 30), members: me ? [me.entry] : [] }); S.saveGroups(g); renderAll(); },
     unsquad: function(){ var g = squad(); if(!g) return; S.saveGroups(S.loadGroups().filter(function(x){ return x.id !== g.id; })); sq.id = null; renderAll(); },
-    place: function(id){ var p = places[id]; if(!p) return; walk.b = id; lookAt(id, 1000, { d: 150 }); showSign(p[0], p[1], map3.roof(p[1], p[2]) + 1, p[2]); push(); },
+    sets: sets, seek: foundList,
+    who: function(op, id){ if(op === 'undo') ops = was.pop() || []; else { was.push(ops.slice()); if(op === 'clear') ops = []; else if(op === 'set') ops = [{ op: 'add', id: id }]; else ops.push({ op: op, id: id }); } push(); return true; },
+    span: function(k, v){ len[k] = v; push(); },
+    hour: function(iso, h){ var l = chosen().map(function(i){ return E.ROSTER[i]; }), a = h * 60, r = E.ALL_VENUES.filter(function(v){ var st = E.venueStatus(v.key, iso, a); return st.free && (st.until == null || st.until >= a + 60); }); return { day: longDay(iso), free: l.length - busyIn(l, iso, a, a + 60), of: l.length, meal: E.mealTagForHour(iso, h) || '', n: r.length, rooms: r.slice(0, 8).map(function(v){ return v.name; }) }; },
+    seats: function(s, i){ var x = s < 0 ? cohort().untimed : (cohort().timeline.filter(function(y){ return y.sMin === s; })[0] || { rows: [] }).rows, r = x[i]; return r && r.seats ? r.seats.map(function(z){ var p = E.ROSTER[z.i]; return { name: E.titleCase(p.name), e: p.entry, room: z.room || '', seat: z.seat || '' }; }).sort(function(a, b){ return a.e < b.e ? -1 : 1; }) : []; },
+    week: function(k){ return [1, 2, 3, 4, 5, 6].map(function(i){ var iso = E.addDaysISO(view.iso, i); return { day: shortDay(iso), b: E.venueBlocks(k, iso).map(function(b){ return { s: b.s, e: b.e }; }) }; }); },
+    busiest: function(){ var l = []; for(var i = 0; i < 7; i++) l.push(E.addDaysISO(view.iso, i)); return E.venueLoadLeaderboard(l).slice(0, 10).map(function(b){ return { name: b.venue.name, m: b.minutes }; }); },
+    rooms: function(name, iso, t){ view = { iso: iso, t: t }; location.hash = 'rooms' + (name ? '/' + encodeURIComponent(name) : ''); route(); moveTime(); push(); },
+    takers: function(code){ var l = E.courseTakers(code), id = 'course:' + code, n = E.nextCourseSession(code, E.todayISO(), 0, 14); E.UNIT_BY_ID[id] = { id: id, idxs: l, mask: E.maskOf(l), size: l.length, label: code + ' students' }; was.push(ops); ops = [{ op: 'add', id: id }]; if(n) toDay(n.iso); location.hash = 'spectate'; },
+    show: function(id){ if(!places[id]) return; location.hash = 'map'; route(); window.PHONE.place(id); },
+    place: function(id){ var p = places[id]; if(!p){ walk.b = ''; if(map3) map3.glow(null); return push(); } if(map3) map3.glow(id); walk.b = id; lookAt(id, 1000, { d: 150 }); showSign(p[0], p[1], map3.roof(p[1], p[2]) + 1, p[2]); push(); },
     from: function(id){ walk.a = id; push(); },
+    only: function(kind){ nameOnly = kind ? function(k){ return SORT[k] === kind || k === walk.b; } : null; if(map3 && kind) lookAt(null, 800, WHOLE); else if(map3) map3.redraw(); },
     pick: function(id){ if($('hostels').querySelector('[data-mess]')) pickMess(id); else pickHostel(id); push(); },
     game: function(){ GAME.start(); }, names: function(){ $('namesBtn').click(); }, room: function(){ $('roomBtn').click(); },
     free: function(t, b){ gap = { t: t, b: b }; if(started && map3 && (!openId || openId === 'map')) reframe(400); }, again: function(){ last = ''; push(); }

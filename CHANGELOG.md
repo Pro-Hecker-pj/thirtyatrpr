@@ -17,6 +17,7 @@ It is an easter egg: nothing on the page mentions it, so please keep it a surpri
 | Jump | Jump button | Space |
 | Doors and cycles | Yellow button when you are near one | E |
 | Play with others | Together | T |
+| Teleport | Teleport | / (or type `/tp library` and Enter) |
 | Change the view | View | V |
 | Leave | Leave | Esc frees the mouse, Esc again leaves |
 
@@ -30,8 +31,9 @@ It is an easter egg: nothing on the page mentions it, so please keep it a surpri
 
 ### An Android app has begun
 
-- The home screen, timetable, campus map, attendance, mess, exams, squads and settings are native: tiles press like blocks and grow into their screens, cards can be pulled down, and Android's back gesture works. The living campus runs behind them.
-- The other screens still come from the website, and will be made native one by one.
+- Every screen on the home page is now native: tiles press like blocks and grow into their screens, cards can be pulled down, and Android's back gesture works. The living campus runs behind them.
+- The campus map fills the screen: tap any building to see how far it is, then watch the way there. Buttons show only hostels, food, study or sports.
+- Adding a link to Resources still opens the website, because signing in with Google doesn't work inside the app.
 - When a new version is out, the app offers it. It isn't out for download yet.
 
 ### The campus is now a game
@@ -39,7 +41,7 @@ It is an easter egg: nothing on the page mentions it, so please keep it a surpri
 - Go inside the lecture halls, the Auditorium, Nalanda Library and the Super Academic Block.
 - Take a cycle from any parking row, and leave it wherever you get off.
 - A small map, place names and a marker for your next class show the way.
-- The game opens again exactly where you left it.
+- Stuck somewhere? Teleport shows a picture of every place and drops you on open ground outside it.
 
 ### Play together
 - Join with your institute account to see others on campus, with first names over their heads.

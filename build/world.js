@@ -955,6 +955,20 @@ var API = {
     P.eyeY = P.y; P.a = P.yaw + Math.PI; P.vx = P.vy = P.vz = 0; P.air = false; P.gap = .4; return true;
   },
   exit: function(){ var P = play; if(!P || !P.room) return; P.room = room = null; Object.assign(P, P.out); P.out = null; P.yaw += Math.PI; P.a = P.yaw + Math.PI; P.eyeY = P.y; P.vx = P.vy = P.vz = 0; P.air = false; P.gap = .4; },
+  // Straight to a place, on foot: the open spot nearest its door that you can walk away from, looking at (fx, fz).
+  tp: function(x, z, fx, fz){
+    var P = play; if(!P) return false; if(P.room){ P.room = room = null; P.out = null; } else if(P.ride) this.ride(false);
+    var clear = function(X, Z, y){ var m = meet(X, Z, GIRTH, y + STEP, y + TALL); return m.hit ? null : m.floor; };
+    var roomy = function(X, Z, y){   // small steps from here, up and down kerbs, until about 25 m away: a closed yard never gets that far
+      var S = .2, seen = {}, q = [[0, 0, y]], n = 0; seen['0,0'] = 1;
+      while(n < q.length && n < 9000){ var c = q[n++]; if(Math.hypot(c[0], c[1]) * S > 8) return true; for(var w = 0; w < 4; w++){ var i = c[0] + (w === 0) - (w === 1), j = c[1] + (w === 2) - (w === 3), k = i + ',' + j; if(seen[k]) continue; var f = clear(X + i * S, Z + j * S, c[2]); if(f == null) continue; seen[k] = 1; q.push([i, j, f]); } }
+      return false; };
+    for(var r = 0, tried = 0; r < 16 && tried < 40; r += .25) for(var a = 0, step = r ? Math.min(.8, .5 / r) : 7; a < 6.28; a += step){
+      var X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r, y = clear(X, Z, 0); if(y == null) continue; tried++; if(!roomy(X, Z, y)){ r += .5; break; }
+      P.x = X; P.z = Z; P.y = P.eyeY = y; P.yaw = Math.hypot(X - fx, Z - fz) > .5 ? Math.atan2(X - fx, Z - fz) : P.yaw; P.a = P.yaw + Math.PI; P.pitch = .1; P.vx = P.vy = P.vz = 0; P.air = false; P.gap = .4; last = performance.now(); return true;
+    }
+    return false;
+  },
   // Get on a cycle, or off it and leave it standing there.
   ride: function(on){
     var P = play; if(!P || P.room || P.ride === on) return; P.ride = on; if(on){ P.bike = null; return; }
@@ -971,11 +985,11 @@ var API = {
   // Pictures of places, drawn by the same scene in the same instant, so the visitor never sees the camera leave.
   shots: function(list, l, w, h, high, sky){
     if(!ready || !light) return []; hi.still = !high;
-    var inn = room; room = null;
+    var inn = room, foot = play; room = play = null;
     var was = { cam: Object.assign({}, cam), off: Object.assign({}, off), light: light, wx: wx, W: W, H: H, dpr: dpr, on: me.on, coins: coins, glow: glow }, out;
     me.on = false; coins = []; glow = -1; light = l; wx = sky || { cloud: .1, rain: 0, fog: 0, wind: [0, 0], gust: 0, storm: false }; shade(l.dir); W = w; H = h; dpr = 2; cv.width = w * 2; cv.height = h * 2; off.x = off.y = 0;
     try { out = list.map(function(v){ if(v.light){ light = v.light; wx = v.sky; shade(light.dir); } ['x', 'z', 'd', 'yaw', 'pitch'].forEach(function(k){ if(v[k] != null) cam[k] = v[k]; }); draw(true); var c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2; c.getContext('2d').drawImage(cv, 0, 0); return c; }); }
-    finally { Object.assign(cam, was.cam); Object.assign(off, was.off); light = was.light; wx = was.wx; W = was.W; H = was.H; dpr = was.dpr; me.on = was.on; coins = was.coins; glow = was.glow; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); shade(light.dir); room = inn; hi.still = false; draw(true); }
+    finally { Object.assign(cam, was.cam); Object.assign(off, was.off); light = was.light; wx = was.wx; W = was.W; H = was.H; dpr = was.dpr; me.on = was.on; coins = was.coins; glow = was.glow; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); shade(light.dir); room = inn; play = foot; hi.still = false; draw(true); }
     return out;
   }
 };
