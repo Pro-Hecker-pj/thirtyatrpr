@@ -51,7 +51,7 @@ function store(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(
 var me = null, view = { iso: E.todayISO(), t: null }, live = 'wait', cal = null, sessCache = null, undo = null;
 try { me = D.roster[localStorage.getItem('thirtyatrpr_entry')] || null; } catch(e){}
 var FROM = 7 * 60, TO = 22 * 60;
-// The dashboard's own code (build/share.py lifts it out of app3.js): meals, self-study, Kaizen, study halls, squads, people.
+// The dashboard's own code (build/share.py lifts it out of app3.js): meals, study halls, squads, people.
 var RHYTHM = 'thirtyatrpr_rhythm', S = SHARED({ paint: function(){ if(started) renderAll(); } }), stale = true, started = false, seeing = null;
 Object.assign(S.settings, load(RHYTHM, {}));
 S.state.TODAY = E.todayISO(); S.state.loginEntry = me && me.entry;
@@ -91,7 +91,7 @@ function sessions(){ if(!sessCache || sessCache.v !== E.overlayVersion() || sess
 function marks(){ return load(ATT_KEY, {})[me.entry] || {}; }
 function saveMarks(m){ var all = load(ATT_KEY, {}); all[me.entry] = m; store(ATT_KEY, all); }
 
-// Private notes on a class, and one link per course (a Drive folder, slides): Prathmesh Jamdade's idea. Kept on this device.
+// Private notes on a class: Prathmesh Jamdade's idea. Kept on this device.
 var NOTE_KEY = 'thirtyatrpr_notes';
 function notes(){ var n = load(NOTE_KEY, {})[me.entry] || {}; return { c: n.c || {}, l: n.l || {} }; }
 function saveNote(kind, key, v){ var all = load(NOTE_KEY, {}), n = notes(); if(v.trim()) n[kind][key] = v; else delete n[kind][key]; all[me.entry] = n; store(NOTE_KEY, all); }
@@ -430,8 +430,10 @@ function menuFor(iso){ return (D.mess.menus || []).filter(function(m){ return is
 function monthName(iso){ return E.isoToDate(iso).toLocaleDateString('en-GB', { month: 'long' }); }
 function squads(){ var g = load('thirtyatrpr_groups', []); return Array.isArray(g) ? g : []; }
 function datesHtml(examsOnly){
-  var today = E.todayISO(), dm = function(iso){ return shortDay(iso).replace(/^\w+,? /, ''); };
-  return '<div class="dates">' + D.dates.filter(function(d){ return !examsOnly || d.exam; }).map(function(d){ return '<div class="row2' + ((d.to || d.from) < today ? ' past' : '') + '"><time>' + dm(d.from) + '</time><b>' + esc(d.text) + '</b><span class="where">' + (d.to ? 'till ' + dm(d.to) : E.weekdayNameOf(d.from)) + '</span></div>'; }).join('') + '</div>';
+  var today = E.todayISO(), soon = false;
+  return '<div class="dates">' + D.dates.filter(function(d){ return !examsOnly || d.exam; }).map(function(d){
+    var gone = (d.to || d.from) < today, next = !gone && !soon, n = daysTo(d.from), x = shortDay(d.from).replace(/^\w+,? /, '').split(' '); if(next) soon = true;
+    return '<div class="leaf-row' + (gone ? ' past' : '') + (next ? ' next' : '') + '"><time class="leaf' + (d.exam ? ' exam' : /no classes/i.test(d.text) ? ' off' : '') + '"><small>' + x[1] + '</small><b>' + x[0] + '</b></time><div><b>' + esc(d.text) + '</b><small>' + (d.to ? 'Till ' + shortDay(d.to) : E.weekdayNameOf(d.from)) + '</small></div>' + (next ? '<em>' + (n > 1 ? 'in ' + n + ' days' : n === 1 ? 'tomorrow' : 'today') + '</em>' : '') + '</div>'; }).join('') + '</div>';
 }
 function noTT(what){ return '<h2>Not yet</h2><p>' + NO_TT + ' ' + what + '</p>'; }
 var WAITS = { rooms: 'Free rooms open up here once it is, so nobody walks to a room that\'s taken.', time: 'Finding a time that suits everyone needs it too.', day: 'You\'ll be able to look at any branch or group once it is.', courses: 'Who takes and teaches each course shows here once it is.' };
@@ -442,14 +444,50 @@ function squadNow(g){
     return { s: s, on: on };
   });
 }
-function classRow(it, past){
-  var n = notes(), k = noteKey(it, view.iso), code = E.baseCode(it.subject) || it.subject || it.title, link = safeLink(n.l[code]);
-  return '<details class="cls" data-k="' + esc(k) + '"' + (openNote === k ? ' open' : '') + '><summary>' + listRow(it, past) + (n.c[k] ? '<p class="note">' + esc(n.c[k]) + '</p>' : '') + '</summary><div class="edit">' + (roomDesc(it.venue) ? '<small class="desc-in">' + esc(it.venue + ': ' + roomDesc(it.venue)) + '</small>' : '') +
+// A class is a block in its course's colour: when, what, who, where, and its building from our own campus. Longer classes are taller.
+function clock2(m){ var x = T(m).split(' '); return '<b>' + x[0] + '</b> ' + (x[1] || ''); }
+function brick(it, own, st, t){
+  var n = own ? notes() : null, k = noteKey(it, view.iso), at = placeOf(it.venue), long = it.eMin - it.sMin, desc = roomDesc(it.venue);
+  var face = '<time>' + clock2(it.sMin) + '<small>' + left(long) + '</small></time><div class="face" style="min-height:' + Math.round(Math.max(78, Math.min(168, long * 1.3))) + 'px">' + (at && st !== 'past' ? '<span class="view" data-view="' + at + '|' + (st === 'on' ? Math.floor(t / 15) * 15 : (it.sMin + it.eMin) / 2) + '"></span>' : '') + '<div class="says">' +
+    '<b class="what">' + esc(it.title.replace(/^[A-Z]{2,3}\d{3} \u2014 /, '')) + '</b>' + (whoTeaches(it) ? '<small>' + esc(whoTeaches(it)) + '</small>' : '') +
+    '<span class="spot">' + (it.venue ? '<b>' + ven(it.venue) + '</b>' : '') + '<i>till ' + T(it.eMin) + '</i></span>' + (it.venueMovedFrom ? '<small class="moved">Moved from ' + esc(it.venueMovedFrom) + '</small>' : '') + (/^Venue TBC/.test(it.venue || '') ? '<small>' + NO_HALL + '</small>' : '') +
+    (own && n.c[k] ? '<p class="memo">' + esc(n.c[k]) + '</p>' : '') + '</div>' + (st === 'on' ? '<span class="gone-by"><i style="width:' + Math.round((t - it.sMin) / long * 100) + '%"></i></span><em>' + left(it.eMin - t) + ' left</em>' : '') + '</div>';
+  var cls = 'brick ' + st, look = ' style="--c:' + it.color + '"';
+  if(!own) return '<div class="' + cls + '"' + look + '><div class="row3">' + face + '</div>' + (linkOf(it) ? '<div class="edit">' + linkOf(it) + '</div>' : '') + '</div>';
+  return '<details class="' + cls + '"' + look + ' data-k="' + esc(k) + '"' + (openNote === k ? ' open' : '') + '><summary class="row3">' + face + '</summary><div class="edit">' + (desc ? '<small>' + esc(it.venue + ': ' + desc) + '</small>' : '') +
     '<label>Note for this class<textarea class="input" rows="2" maxlength="600" data-note="' + esc(k) + '" placeholder="What was taught, or what to bring">' + esc(n.c[k] || '') + '</textarea></label>' +
-    '<label>' + esc(code) + ' material<input class="input" type="url" inputmode="url" data-link="' + esc(code) + '" placeholder="Paste a Drive link" value="' + esc(n.l[code] || '') + '"></label>' +
-    (link ? '<a href="' + esc(link) + '" target="_blank" rel="noopener">Open ' + esc(code) + ' material</a>' : '') + '<small>Only you can see these. They stay on this device.</small></div></details>';
+    linkOf(it) + '<small>Only you can see your note. It stays on this device.</small></div></details>';
 }
-function listRow(it, past){ return '<div class="row2' + (past ? ' past' : '') + '" style="--c:' + it.color + '"><time>' + T(it.sMin) + '</time><div><b class="sub">' + esc(it.title) + '</b>' + (whoTeaches(it) ? '<small class="by">' + esc(whoTeaches(it)) + '</small>' : '') + (linkOf(it) ? '<div class="under">' + linkOf(it) + '</div>' : '') + '</div><span class="where">' + (it.venue ? ven(it.venue) + ', ' : '') + 'till ' + T(it.eMin) + (roomDesc(it.venue) ? '<small class="desc">' + esc(roomDesc(it.venue)) + '</small>' : '') + (/^Venue TBC/.test(it.venue || '') ? '<small>' + NO_HALL + '</small>' : '') + (it.venueMovedFrom ? '<small>moved from ' + esc(it.venueMovedFrom) + '</small>' : '') + '</span></div>'; }
+// Pictures of the buildings from the campus itself, each in the sun and weather of its own class's hour, and in high graphics where the campus is.
+// How far off, and from which side nothing hides them. They are drawn a few at a time, once the blocks have landed, and kept.
+var VIEWS = { lhc: [40, 225], sab: [80, 315], aud: [44, 315], tink: [42, 180], senate: [42, 315], cse: [46, 45], ee: [46, 225], me: [46, 135], chem: [46, 45], sac: [36, 45] }, seen = {}, viewing = 0;
+function fillViews(){
+  if(!map3) return; var need = [], high = map3.graphics.state() === 'on';
+  $('appBody').querySelectorAll('[data-view]').forEach(function(e){
+    var x = e.getAttribute('data-view').split('|'), sky = SKY.at(view.iso, +x[1], isLive() && Math.abs(+x[1] - nowT()) < 30), k = [x[0], view.iso, x[1], sky.name, Math.round(sky.cloud * 5), high].join(); if(!places[x[0]]) return;
+    if(k in seen){ e.style.backgroundImage = seen[k]; e.classList.add('in'); } else if(need.length < 2 && !need.some(function(n){ return n.k === k; })) need.push({ k: k, id: x[0], t: +x[1], sky: sky });
+  });
+  clearTimeout(viewing); if(need.length) viewing = setTimeout(function(){ if(openId !== 'timetable') return; shootViews(need, high); fillViews(); }, dropping ? 450 : 40);
+}
+function shootViews(need, high){
+  if(Object.keys(seen).length > 60) seen = {};
+  try {
+    var l = need.map(function(n){ return SKY.light(view.iso, n.t, n.sky); });
+    map3.shots(need.map(function(n, i){ var p = places[n.id], v = VIEWS[n.id] || [50, 45], d = v[0], w = v[1] * Math.PI / 180, k = n.id === 'sac' ? 0 : d * .12; return { x: p[1] - Math.cos(w) * k, z: p[2] + Math.sin(w) * k, d: d, yaw: w, pitch: .22, light: l[i], sky: n.sky }; }), l[0], 230, 150, high, need[0].sky).forEach(function(c, i){
+      var o = document.createElement('canvas'), g = o.getContext('2d'), f; o.width = c.width; o.height = c.height; f = g.createLinearGradient(0, 0, 0, o.height); f.addColorStop(0, l[i].sky[0]); f.addColorStop(1, l[i].sky[1]); g.fillStyle = f; g.fillRect(0, 0, o.width, o.height); g.drawImage(c, 0, 0);
+      seen[need[i].k] = 'url(' + o.toDataURL('image/jpeg', .88) + ')'; });
+  } catch(e){ console.warn(e); }
+  need.forEach(function(n){ if(!(n.k in seen)) seen[n.k] = ''; });
+}
+// The week as seven blocks, each stacked with that day's classes.
+function weekBar(s){
+  var off = (E.isoToDate(view.iso).getDay() + 6) % 7, mon = E.addDaysISO(view.iso, -off), today = E.todayISO(), h = '';
+  for(var i = 0; i < 7; i++){
+    var iso = E.addDaysISO(mon, i), l = needsLive(iso) ? [] : E.studentDay(s, iso).items.filter(function(x){ return x.sMin != null; });
+    h += '<button data-pick="' + iso + '" class="' + (iso === today ? 'today' : '') + '" aria-pressed="' + (iso === view.iso) + '" aria-label="' + longDay(iso) + (l.length ? ', ' + l.length + (l.length === 1 ? ' class' : ' classes') : '') + '"><small>' + 'MTWTFSS'[i] + '</small><b>' + +iso.slice(8) + '</b><span>' + l.slice(0, 8).map(function(x){ return '<i style="--c:' + x.color + '"></i>'; }).join('') + '</span></button>';
+  }
+  return '<div class="days"><button class="icon-btn" data-pick="' + E.addDaysISO(view.iso, -7) + '" aria-label="Previous week">&#8249;</button><button class="date" data-act="cal" aria-expanded="' + calOpen + '" title="Pick a date">' + longDay(view.iso) + '</button><button class="icon-btn" data-pick="' + E.addDaysISO(view.iso, 7) + '" aria-label="Next week">&#8250;</button>' + (view.iso === today ? '' : '<button class="chip" data-pick="' + today + '">Today</button>') + '</div>' + (calOpen ? calHtml() : '') + '<div class="week">' + h + '</div>';
+}
 function dayBar(){ return '<div class="days"><button class="icon-btn" data-day="-1" aria-label="Previous day">&#8249;</button><button class="date" data-act="cal" aria-expanded="' + calOpen + '" title="Pick a date">' + longDay(view.iso) + '</button><button class="icon-btn" data-day="1" aria-label="Next day">&#8250;</button>' + (view.iso === E.todayISO() ? '' : '<button class="chip" data-pick="' + E.todayISO() + '">Today</button>') + '</div>' + (calOpen ? calHtml() : ''); }
 function waiting(){ return '<p>' + (live === 'fail' ? 'Can\'t check for live changes right now, so the timetable stays hidden. Check your connection and reload, or try the <a href="__CLASSIC__">classic dashboard</a>.' : 'Checking for live changes…') + '</p>'; }
 
@@ -486,7 +524,7 @@ var APPS = [
         '<h2>Your name here</h2><p>An idea, a sketch, a corrected room or a line of code all count. Send it in the 30@RPR Team group or read <a href="https://github.com/yatharth1011/thirtyatrpr/blob/main/CONTRIBUTING.md">how to contribute</a>.</p>'; } },
   { id: 'courses', c: '#2f86e0', name: 'Courses', off: true, tab: 'courses', words: 'course instructor teacher professor syllabus who takes' },
   { id: 'person', c: '#f0559b', name: 'Person', off: true, words: '', body: personBody },
-  { id: 'settings', c: '#c9d0e4', name: 'Settings', off: true, words: 'settings hostel mess room live log out switch account name sleep rhythm kaizen self study classic old dashboard disclaimer sources', body: setBody },
+  { id: 'settings', c: '#c9d0e4', name: 'Settings', off: true, words: 'settings hostel mess room live log out switch account name sleep rhythm meals classic old dashboard disclaimer sources', body: setBody },
   { id: 'find', c: '#fff0cc', name: 'Find', words: 'find search', body: function(){ return '<label><span class="sr">Find a feature, person, course, room or place</span><input class="input" id="find" type="search" placeholder="A friend, MA101, SRC-107, library" autocomplete="off"></label><div id="found">' + foundHtml('') + '</div>'; } }
 ];
 function hallName(v){ var m = /^SRC-?00([1-6])$/i.exec(v); return m ? 'M' + m[1] : ''; }   // SRC-001 is M1, and so on to 6
@@ -529,16 +567,8 @@ function calHtml(){
   }
   return h + '</div>';
 }
-// What the site adds to your own day: meals, self-study blocks and personal courses.
-function extraRow(it, own, today, t){
-  var past = today && it.eMin <= t, box = '', act = '';
-  if(it.selfCourse) box = '<input type="checkbox"' + (it.done ? ' checked' : '') + (it.checkDisabled || !own ? ' disabled' : '') + ' data-tick="' + esc(it.kaizenCode || it.code) + '"' + (it.kaizenCode ? '' : ' data-n="' + it.itemIndex + '"') + ' aria-label="Done">';
-  if(it.code === 'SELF-STUDY' && own && today && !it.missed) act = '<button class="link" data-ss="' + (it.sMin <= t ? 'missed' : 'cancel') + '" data-s="' + it.sMin + '" data-e="' + it.eMin + '">' + (it.sMin <= t ? 'Missed it, fit it in later' : 'Cancel, push it later') + '</button>';
-  if(it.kaizenCode && S.kzRoadmapHref(it.kaizenCode)) act += '<a href="' + esc(S.kzRoadmapHref(it.kaizenCode)) + '" target="_blank" rel="noopener">In the roadmap</a>';
-  if(it.materialLink) act += '<a href="' + esc(it.materialLink) + '" target="_blank" rel="noopener">Open material</a>';
-  if(it.materialLink2) act += '<a href="' + esc(it.materialLink2) + '" target="_blank" rel="noopener">Instructions</a>';
-  return '<div class="row2 extra' + (past || it.done || it.missed ? ' past' : '') + '" style="--c:' + (it.color || '#8a90a8') + '"><time>' + T(it.sMin) + '</time><div>' + box + '<b class="sub' + (it.missed ? ' gone' : '') + '">' + it.title + '</b>' + (act ? '<div class="under">' + act + '</div>' : '') + '</div><span class="where">till ' + T(it.eMin) + '</span></div>';
-}
+// What the site adds to your own day: meals.
+function extraRow(it, st){ return '<div class="brick extra ' + st + '"><div class="row3"><time>' + clock2(it.sMin) + '</time><div class="face"><div class="says"><b class="what">' + it.title.split(' \u2014 ')[0] + '</b><span class="spot"><i>till ' + T(it.eMin) + '</i></span></div></div></div></div>'; }
 function sleepLine(day, items){
   var x = S.settings, din = E.mealWindows(day.d).filter(function(w){ return w.label === 'dinner'; })[0], last = din ? din.e : 1260, wake = S.toMin(x.arrive) - x.prep - x.buffer;
   items.forEach(function(i){ if(i.eMin != null && i.eMin > last) last = i.eMin; });
@@ -555,27 +585,43 @@ function strayHtml(items){
   return '<h2>Notes from classes no longer at this time</h2>' + l.map(function(k){ var x = k.split('|');
     return '<div class="stray"><label>' + esc(E.baseCode(x[1]) || x[1]) + ', was at ' + T(+x[2]) + '<textarea class="input" rows="2" maxlength="600" data-note="' + esc(k) + '">' + esc(c[k]) + '</textarea></label></div>'; }).join('');
 }
+function emptyDay(own, note){
+  var x = own && nextDayWith();
+  return '<div class="none"><span class="view" data-view="sac|720"></span><h2>No classes</h2>' + (note ? '<p>' + esc(note.replace(/ \u2014 no class.*$/, '')) + '</p>' : '') + (x ? '<p>Next is ' + esc(x.items[0].title) + ', ' + longDay(x.iso) + ' at ' + T(x.items[0].sMin) + '.</p><button class="btn" data-pick="' + x.iso + '">See that day</button>' : '') + '</div>';
+}
+var shown = '', dropping = false;
+function dropIn(){   // the day's blocks fall into place when the day changes, not every time the page repaints
+  var k = openId === 'timetable' ? who() && who().entry + view.iso + altOn : ''; if(k === shown) return; shown = k; if(!k || calm) return;
+  var el = $('appBody'); el.classList.remove('fresh'); void el.offsetWidth; el.classList.add('fresh'); dropping = true; setTimeout(function(){ if(shown === k){ el.classList.remove('fresh'); dropping = false; } }, 900);
+}
 function ttBody(){
-  var s = who(), own = s === me, head = (seeing ? '<div class="notice see"><b>' + esc(nameOf(s)) + '\'s timetable</b>' + (me ? '<button class="btn" data-act="mine">Back to mine</button>' : '') + '</div>' : noticesHtml() + electiveHtml()) + dayBar();
+  var s = who(), own = s === me, head = (seeing ? '<div class="notice see"><b>' + esc(nameOf(s)) + '\'s timetable</b>' + (me ? '<button class="btn" data-act="mine">Back to mine</button>' : '') + '</div>' : noticesHtml() + electiveHtml()) + weekBar(s);
   if(needsLive(view.iso)) return head + waiting();
-  var d = E.studentDay(s, view.iso), day = dayOf(s, view.iso), t = nowT(), today = view.iso === E.todayISO(), alt = day && day.altSchedule, h = '';
+  var d = E.studentDay(s, view.iso), day = dayOf(s, view.iso), t = nowT(), today = view.iso === E.todayISO() || !!(D.debug && view.t != null), alt = day && day.altSchedule, h = '';
+  var core0 = !TT || d.items.some(function(i){ return i.sMin != null; }) || (day && day.examInfo);
   if(live === 'saved') h += '<p class="note">' + savedLine() + '</p>';
-  if(d.note) h += '<p>' + esc(d.note) + '</p>'; if(d.followsNote) h += '<p>This day ' + esc(d.followsNote) + '.</p>';
+  if(d.note && core0) h += '<p>' + esc(d.note) + '</p>'; if(d.followsNote) h += '<p>This day ' + esc(d.followsNote) + '.</p>';
   if(day && day.examInfo) h += '<p>' + esc(day.examInfo) + '</p>'; if(day && day.examDisputeNote) h += '<p>The sources disagree here: ' + esc(day.examDisputeNote) + '</p>';
   if(alt) h += '<p>The sources disagree here: ' + esc(alt.note) + ' Showing the <b>' + esc(altOn ? alt.label : day.altLabel) + '</b>. <button class="link" data-act="alt">Show the ' + esc(altOn ? day.altLabel : alt.label) + '</button></p>';
   var core = alt && altOn ? alt.items.map(function(i){ return Object.assign({ subject: i.code }, i); }) : d.items, extras = own && day && !altOn ? day.items.filter(function(i){ return S.isExtraItem(i) && i.sMin != null; }) : [];
-  var kzc = S.kzCourse(), can = own && (S.ssPrefs().on || S.messItemsOn() || !!(kzc && kzc.students.indexOf(me.entry) !== -1)), show = extras.length && (!can || S.extrasShown());
-  var rows = core.filter(function(i){ return i.sMin != null; }).map(function(i){ var past = today && i.eMin <= t; return { s: i.sMin, h: own ? classRow(i, past) : listRow(i, past) }; });
-  if(show) extras.forEach(function(i){ rows.push({ s: i.sMin + .5, h: extraRow(i, own, today, t) }); });
+  var can = own && S.messItemsOn(), show = can && extras.length && S.extrasShown(), rows = [], end = null;
+  var put = function(i, h){ rows.push({ s: i.sMin, e: i.eMin, h: h }); }, state = function(i){ return !today ? '' : i.eMin <= t ? 'past' : i.sMin <= t ? 'on' : ''; };
+  core.forEach(function(i){ if(i.sMin != null) put(i, brick(i, own, state(i), t)); }); if(show) extras.forEach(function(i){ put(i, extraRow(i, state(i))); });
   rows.sort(function(a, b){ return a.s - b.s; });
-  if(can && extras.length) h += '<div class="set thin"><div>Meals, self-study and my courses</div>' + toggle('extras', !!show, 'Show meals, self-study and personal courses') + '</div>';
-  h += rows.map(function(r){ return r.h; }).join('') || (d.note ? '' : TT ? '<p>Nothing scheduled.</p>' : '<p>' + NO_TT + '</p>');
+  if(can && extras.length) h += '<div class="set thin"><div>Meals</div>' + toggle('extras', !!show, 'Show meals') + '</div>';
+  var n = core.filter(function(i){ return i.sMin != null; }), last = n.reduce(function(m, i){ return Math.max(m, i.eMin); }, 0);
+  if(n.length) h += '<p class="sum">' + n.length + (n.length === 1 ? ' class' : ' classes') + ', ' + T(Math.min.apply(null, n.map(function(i){ return i.sMin; }))) + ' to ' + T(last) + '</p>';
+  if(!n.length && !core0) h += emptyDay(own, d.note);
+  h += rows.map(function(x){   // the free time between two blocks is part of the day
+    var gap = end == null ? 0 : x.s - end, here = today && end != null && t >= end && t < x.s, g = gap >= 20 ? '<p class="gap' + (here ? ' on' : '') + '"><span>' + (here ? 'Free now, ' + left(x.s - t) + ' left' : left(gap) + ' free') + '</span></p>' : '';
+    end = Math.max(end || 0, x.e); return g + x.h; }).join('');
+  if(!rows.length && !d.note && core0) h += TT ? emptyDay(own) : '<p>' + NO_TT + '</p>';
   if(own && !altOn && rows.length && !Object.keys(notes().c).length) h += '<p class="quiet">Tap a class to write a note on it. Only you can see it.</p>';
   if(own && !altOn) h += strayHtml(core);
   if(!TT) h += '<h2>Semester 2 dates</h2>' + datesHtml() + '<p class="quiet">From the Academic Section\'s calendar of 19 November 2026. It names no other holidays yet.</p>';
   h += core.filter(function(i){ return i.sMin == null; }).map(function(i){ return '<div class="row2"><time>No time</time><b>' + esc(i.title) + '</b><span class="where">' + esc(i.rawTime || i.venue || '') + '</span></div>'; }).join('');
   if(own && isRep()) h += '<div class="acts"><a class="btn" href="#br">Change a class (BR Tools)</a></div>';
-  if(own && day) h += '<div id="kaizenPanel" class="kz-panel"></div>' + sleepLine(day, core.concat(extras));
+  if(own && day) h += sleepLine(day, core.concat(show ? extras : []));
   // who to thank, and who to ask
   var shared = {}; if(day) day.items.forEach(function(i){ if(i.contributedBy) shared[i.contributedBy] = 1; });
   var by = Object.keys(shared), v = S.verifierForStudent(s), br = S.brsForStudent(s), c = [];
@@ -705,11 +751,9 @@ function setBody(){
       (map3 ? row('My mess', 'Where the walk goes at meal times', '<select class="input" id="myMess" aria-label="My mess">' + ['mess1', 'mess2'].map(function(m){ return '<option value="' + m + '"' + (mess() === m ? ' selected' : '') + '>' + esc(places[m][6].replace(' Mess', '')) + '</option>'; }).join('') + '</select>') : '') +
       (map3 ? row('High graphics', '<span id="gfxNote">' + gfxNote() + '</span>', '<select class="input" id="gfx" aria-label="High graphics">' + [['auto', 'If it runs smoothly'], ['on', 'Always'], ['off', 'Never']].map(function(o){ return '<option value="' + o[0] + '"' + (load(GFX, 'auto') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>') : '') +
       (me.pickedElective ? row('My elective', 'You picked this. The college\'s list will replace it', '<select class="input" id="myElective" aria-label="My elective">' + D.electives.map(function(x){ return '<option' + (x.code === me.hsElective ? ' selected' : '') + ' value="' + esc(x.code) + '">' + esc(x.code) + '</option>'; }).join('') + '</select>') : '') +
-      row('Meals in my timetable', '30 min to eat and 15 to wind down, fitted between classes', '<button class="switch" id="messSwitch" data-flip="mess" role="switch" aria-label="Meals in my timetable"><i></i></button>') +
-      row('Kaizen self-study', 'Fits study blocks into your free time every day. Uses your IIT Ropar Google account', '<button class="switch" id="kaizenSwitch" data-flip="kaizen" role="switch" aria-label="Kaizen self-study"><i></i></button>') + '<div class="kz-note err" style="display:none"></div>' +
-      '<div id="kaizenMore" class="more-set">' + row('Minutes a day', 'From 15 to 480', '<input class="input" type="number" id="selfStudyMins" min="15" max="480" step="15">') + row('Start from', 'Which end of the day fills first', '<span class="chips" id="selfStudyFrom"><button class="chip" data-from="morning">Morning</button><button class="chip" data-from="evening">Evening</button></span>') + '</div>' +
-      '<div id="courseSkipField" style="display:none"><h2>Your courses</h2><p class="quiet">Tick things off as you finish them. The rest move forward to today.</p><div id="courseSkipControls"></div></div>' : loginHtml()) +
-    '<h2>Your rhythm</h2><p class="quiet">Used to work out when to sleep, and to keep study blocks out of your night.</p>' +
+      row('Meals in my timetable', '30 min to eat and 15 to wind down, fitted between classes', toggle('mess', S.messItemsOn(), 'Meals in my timetable')) +
+      '' : loginHtml()) +
+    '<h2>Your rhythm</h2><p class="quiet">Used to work out when to sleep.</p>' +
       row('At breakfast by', 'When you like to reach the mess', '<input class="input" type="time" data-rhythm="arrive" value="' + esc(x.arrive) + '">') + row('Getting ready', 'Minutes from waking to leaving', num('prep', 15, 180, 5)) + row('Extra time before that', 'Minutes for slow mornings', num('buffer', 0, 60, 5)) + row('Sleep you want', 'Hours a night', num('sleepTarget', 5, 10, .5)) + row('Winding down', 'Minutes after the day\'s last thing', num('winddown', 0, 90, 5)) +
       '<div class="acts"><button class="btn" data-act="rhythm">Reset my rhythm</button></div>' +
     '<h2>Having trouble with this page?</h2><p>The <a href="__CLASSIC__">classic dashboard</a> is lighter and shows the same timetable with the same live changes, so you can use either one.</p>' +
@@ -753,9 +797,7 @@ function appClick(b, act){
   else if(act === 'alt'){ altOn = !altOn; renderApp(); }
   else if(act === 'mine'){ seeing = null; renderApp(); }
   else if(has('see')){ g = D.roster[v('see')]; seeing = g === me ? null : g; location.hash = 'timetable'; }
-  else if(has('ss')) window[v('ss') === 'missed' ? '__ssMissed' : '__ssCancel'](view.iso, +v('s'), +v('e'));
   else if(has('flip')) flip(v('flip'));
-  else if(has('from')) S.ssSetPrefs({ from: v('from') });
   else if(has('sq')){ sq.id = v('sq'); sq.make = false; renderApp(); }
   else if(act === 'newsquad'){ sq.make = !sq.make; renderApp(); if(sq.make) $('squadName').focus(); }
   else if(has('kick')){ editSquad(squad().id, function(x){ x.members = x.members.filter(function(e){ return e !== v('kick'); }); }); renderAll(); }
@@ -779,9 +821,8 @@ function appClick(b, act){
 }
 function flip(id){
   var on;
-  if(id === 'mess'){ on = S.messItemsOn(); try { localStorage.setItem(S.MESS_ITEMS_KEY, on ? 'off' : 'on'); } catch(e){} S.kpTouch(['mess']); S.ssSetPrefs({}); }
-  else if(id === 'extras'){ on = S.extrasShown(); try { localStorage.setItem(S.EXTRAS_KEY, on ? '0' : '1'); } catch(e){} S.kpTouch(['extras']); renderApp(); }
-  else if(id === 'kaizen'){ on = S.ssPrefs().on; $('kaizenSwitch').classList.toggle('on', !on); S.kzSetOn(!on, function(){ S.ssSetPrefs({ on: !on }); }); }
+  if(id === 'mess'){ on = S.messItemsOn(); try { localStorage.setItem(S.MESS_ITEMS_KEY, on ? 'off' : 'on'); } catch(e){} stale = true; renderAll(); }
+  else if(id === 'extras'){ on = S.extrasShown(); try { localStorage.setItem(S.EXTRAS_KEY, on ? '0' : '1'); } catch(e){} renderApp(); }
 }
 function appSubmit(f){
   if(f.id === 'squadForm'){ var n = $('squadName').value.trim(), g = S.loadGroups(); if(!n) return; sq.id = 'g' + Date.now().toString(36); g.push({ id: sq.id, name: n, members: me ? [me.entry] : [] }); S.saveGroups(g); sq.make = false; document.activeElement.blur(); renderAll(); $('sqAdd').focus(); }
@@ -801,17 +842,15 @@ function appInput(el){
 function appChange(el){
   var k = el.getAttribute('data-rhythm'), n;
   if(k){ n = k === 'arrive' ? el.value : +el.value; if(n === '' || (k !== 'arrive' && !(n >= +el.min && n <= +el.max))){ el.value = S.settings[k]; return; } S.settings[k] = n; store(RHYTHM, S.settings); stale = true; }
-  else if(el.hasAttribute('data-tick')) el.hasAttribute('data-n') ? window.__toggleCourseItem(el.getAttribute('data-tick'), +el.getAttribute('data-n')) : window.__toggleKaizen(el.getAttribute('data-tick'));
   else if(el.id === 'myElective'){ myElective(el.value); el.blur(); renderAll(); }
   else if(el.id === 'myMess'){ live_ = { h: live_ ? live_.h : 'away', m: el.value }; store(LIVE_AT, live_); el.blur(); goTo(false); }
   else if(el.id === 'gfx'){ store(GFX, el.value); el.blur(); map3.graphics(el.value); $('gfxNote').textContent = gfxNote(); }
-  else if(el.id === 'selfStudyMins') S.ssSetPrefs({ min: Math.max(15, Math.min(480, +el.value || 120)) });
   else if(el.hasAttribute('data-walk')){ walk[el.getAttribute('data-walk')] = el.value; el.blur(); renderApp(); }
 }
-// Kaizen greetings, short ones only, so the name always fits beside them on a phone. One pick per visit.
+// The creator's greetings, short ones only, so the name always fits beside them on a phone. One pick per visit.
 var greet = null;
 function greeting(){ if(!greet){ var h = new Date().getHours(), l = ['Yosh', 'Ikuzo', 'Faito'].concat(h >= 4 && h < 11 ? ['Ohayo', 'Ohayo'] : []); greet = l[Math.floor(Math.random() * l.length)]; } return greet; }
-function hello(){ $('hello').textContent = me ? (S.isKaizenUser(me.entry) || S.personRolesFor(me.entry).isCreator ? greeting() + ', ' + aka() + '-' + S.kzHonorific(me.entry) : 'Hi, ' + aka()) : ''; }
+function hello(){ $('hello').textContent = me ? (S.personRolesFor(me.entry).isCreator ? greeting() + ', ' + aka() + '-' + S.kzHonorific(me.entry) : 'Hi, ' + aka()) : ''; }
 function sizeName(){ var on = $('app').classList.contains('wide'); $('sizeBtn').setAttribute('aria-label', on ? 'Make smaller' : 'Make bigger'); $('sizeBtn').title = on ? 'Make smaller' : 'Make bigger'; }
 var BY_ID = {}; APPS.forEach(function(a){ BY_ID[a.id] = a; });
 
@@ -862,8 +901,7 @@ function renderApp(){
   if(!TT && (a.tab || a.id === 'br')) return setHtml(el, noTT(a.tab ? WAITS[a.tab] : 'There are no classes to change until it is.'));
   if(a.tab || a.id === 'br') return showBox(a, el);
   setHtml(el, a.me && !me && !(a.id === 'timetable' && seeing) ? loginHtml() : a.body());
-  if(a.id === 'timetable' && $('kaizenPanel')) S.kzWidget();
-  if(a.id === 'settings' && me){ S.ssSettingsUI(); S.renderCourseChecklist(); }
+  if(a.id === 'timetable'){ dropIn(); fillViews(); }
 }
 // Spectate's tabs and BR Tools are the real pages in a box; each is made once and kept.
 function showBox(a, el){
@@ -903,7 +941,6 @@ function route(first){
   if(id && !from) homeY = scrollY;
   openId = id; $('home').hidden = !!id; $('app').hidden = !id; $('pin').hidden = !!id || !places[spot]; undo = null;
   document.title = 'Home (draft) — THIRTY@RPR'; if(id === 'resources') NATIVE.open(function(){ if(openId === 'resources') renderApp(); });
-  if(id === 'settings' && window.__kzPreload) window.__kzPreload();   // so a Kaizen sign-in can open straight from a tap
   if(id){ heading(BY_ID[id]); $('appBody').__h = null; }
   renderAll(); showNames(); if(map3) map3.rest(!!openId); if(id) $('appBody').scrollTop = 0; scrollTo(0, id ? 0 : homeY);
   if(first) return;
@@ -953,7 +990,7 @@ function init(){
     var v = $('entry').value.trim().toUpperCase();
     if(!D.roster[v]){ $('loginErr').textContent = 'That entry number isn\'t in the 2026 batch list. It looks like 2026AIB1001.'; return; }
     me = D.roster[v]; myElective(); stale = true; document.activeElement.blur(); renderTiles(); try { localStorage.setItem('thirtyatrpr_entry', v); } catch(err){}
-    daysOf(me); renderAll(); S.kzStart(); S.kpStart(); setTimeout(firstAsk, 400);
+    daysOf(me); renderAll(); setTimeout(firstAsk, 400);
   });
   $('calPop').addEventListener('click', function(e){
     var b = e.target.closest('button'), g; if(!b){ if(e.target === this) this.close(); return; } e.stopPropagation();
@@ -963,9 +1000,9 @@ function init(){
   $('hostels').addEventListener('click', function(e){ var b = e.target.closest('[data-hostel], [data-mess]'); if(b) b.hasAttribute('data-mess') ? pickMess(b.getAttribute('data-mess')) : pickHostel(b.getAttribute('data-hostel')); });
   $('hostels').addEventListener('cancel', function(e){ e.preventDefault(); if(this.querySelector('[data-mess]')) pickMess(''); else pickHostel(''); });
   $('appBody').addEventListener('input', function(e){
-    var el = e.target; if(el.hasAttribute('data-note')) saveNote('c', el.getAttribute('data-note'), el.value); else if(el.hasAttribute('data-link')) saveNote('l', el.getAttribute('data-link'), el.value);
+    var el = e.target; if(el.hasAttribute('data-note')) saveNote('c', el.getAttribute('data-note'), el.value);
   });
-  $('appBody').addEventListener('change', function(e){ if(e.target.matches('[data-note],[data-link]')) setTimeout(renderApp, 0); });
+  $('appBody').addEventListener('change', function(e){ if(e.target.matches('[data-note]')) setTimeout(renderApp, 0); });
   $('appBody').addEventListener('toggle', function(e){ var k = e.target.getAttribute('data-k'); if(!k) return; if(e.target.open) openNote = k; else if(openNote === k) openNote = null; }, true);
   $('scrub').addEventListener('input', function(){ view.t = +this.value; moveTime(); });
   $('scrub').addEventListener('change', renderTiles);
@@ -982,8 +1019,8 @@ function init(){
   $('app').classList.toggle('wide', load('thirtyatrpr_home_wide', false)); sizeName();
   $('gear').innerHTML = ICONS('settings'); swipes(); if(D.debug) document.querySelector('.draft').textContent = 'Sem 1 data';
   started = true; document.body.classList.add('ready');
-  myElective(); if(me){ daysOf(me); S.kzStart(); S.kpStart(); }
-  setInterval(function(){ if(!document.hidden && openId === 'timetable' && $('kaizenPanel')) S.kzWidget(); if(!document.hidden && openId === 'rooms') halls(); }, 60000);
+  myElective(); if(me){ daysOf(me); }
+  setInterval(function(){ if(!document.hidden && openId === 'rooms') halls(); }, 60000);
   route(true); startMap(); keepOffline();
   setTimeout(function(){ if(live === 'wait') noLive(); }, 12000);
 }

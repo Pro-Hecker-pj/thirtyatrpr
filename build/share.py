@@ -77,21 +77,16 @@ def embed(*sources):
 # ---- the pieces for /home-draft-1 (build/home.js calls the shared code S and the boxes NATIVE)
 OWN = 'state settings els renderTodayPanel renderHeatmapPanel render renderCalendar calState renderHeader renderGroupsPanel quietScroll'.split()
 WANT = ('buildDays groupTimeline groupShortNames loadGroups saveGroups searchRoster verifierForStudent brsForStudent personRolesFor personCardHeading contributionSummaryFor '
-        'branchNameFromEntry titleCaseFirstName CONTRIBUTOR_NAME_OVERRIDE currentNameAliases setNameAlias isKaizenUser kzGreeting kzHonorific roomStatusNow dayWindowSegments '
-        'formatDaySegments timelineBarHtml selfStudyIsActive isExtraItem extrasShown EXTRAS_KEY MESS_ITEMS_KEY messItemsOn ssPrefs ssSetPrefs ssSettingsUI kzSetOn kzWidget kzStart kpStart '
-        'kpTouch kzCourse kzRoadmapHref renderCourseChecklist dayBusyMinutes heatLevel toMin overlaySig OVERLAY_CACHE_KEY').split()
-ALSO = ['window.__toggleKaizen', 'window.__toggleCourseItem', 'window.__setKaizenPref', 'window.__kzPromo', 'window.__kpLink', 'window.__ssMissed', 'window.__ssCancel', 'window.__ssUnmiss',
-        'on thirty:kaizen', 'on thirty:kaizen-status', 'on thirty:kaizen-users', 'on thirty:kaizen-private']
-def no_tdx(js):
-    """The new version carries no TDX: its link, its panel and its status check are cut out. The dashboard keeps them."""
-    for cut, put in ((r"  var isTdxUser = [^\n]*\n", ""), (r"\n[^\n]*\(!isTdxUser \? '' : '<a [^\n]*</a>'\)\+(?=\n)", ""),
-                     (r"\+\n    \(!isTdxUser \? '' : '<div class=\"kz-sec kz-tdx\".*?\n    '</div>'\);\n  if\(isTdxUser .*?\n  \}\n(?=\})", ";\n")):
-        js, n = re.subn(cut, lambda m: put, js, flags=re.S)
-        if n != 1: raise SystemExit('share.py: the TDX part of app3.js has changed; update no_tdx')
-    if re.search('tdx', js, re.I): raise SystemExit('share.py: some TDX code is left on the new home page')
+        'branchNameFromEntry titleCaseFirstName CONTRIBUTOR_NAME_OVERRIDE currentNameAliases setNameAlias kzHonorific roomStatusNow dayWindowSegments '
+        'formatDaySegments timelineBarHtml selfStudyIsActive isExtraItem extrasShown EXTRAS_KEY MESS_ITEMS_KEY messItemsOn '
+        'dayBusyMinutes heatLevel toMin overlaySig OVERLAY_CACHE_KEY').split()
+def no_kaizen(js):
+    """The new version has no Kaizen: study blocks are always off and its switches, panel and account link are never lifted. The old dashboard keeps them."""
+    js, n = re.subn(r"\nfunction ssPrefs\(\)\{.*?\n\}\n", lambda m: "\nfunction ssPrefs(){ return { on: false, min: 0, from: 'morning' }; }\n", js, flags=re.S)
+    if n != 1: raise SystemExit('share.py: ssPrefs in app3.js has changed')
     return js
 def home_shared(app_js):
-    app_js = no_tdx(app_js)
+    app_js = no_kaizen(app_js)
     # Your own elective, when no official list has it, is put on the student by home.js (myElective), one per semester.
     pick = "var currentHsElective = localStorage.getItem(HS_KEY) || '';"
     if app_js.count(pick) != 1: raise SystemExit('share.py: the elective line of app3.js has changed')
@@ -101,7 +96,7 @@ def home_shared(app_js):
             "var settings = { arrive: '07:45', prep: 75, buffer: 10, sleepTarget: 7.5, winddown: 30 };\n"
             'function renderTodayPanel(){ HOOK.paint(); } function render(){ HOOK.paint(); } function renderGroupsPanel(){ HOOK.paint(); }\n'
             'function renderHeatmapPanel(){} function renderCalendar(){} function renderHeader(){} function quietScroll(){}\n'
-            + shared_js(app_js, WANT + ALSO, set(OWN)) +
+            + shared_js(app_js, WANT, set(OWN)) +
             '\nreturn { state: state, settings: settings, fresh: function(){ groupDaysCache = {}; }, ' + ', '.join(n + ': ' + n for n in WANT) + ' };\n};')
 
 LOOK = open(__import__('os').path.dirname(__import__('os').path.abspath(__file__)) + '/embed.css', encoding='utf-8').read()

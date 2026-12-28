@@ -969,7 +969,7 @@ var API = {
     var inn = room; room = null;
     var was = { cam: Object.assign({}, cam), off: Object.assign({}, off), light: light, wx: wx, W: W, H: H, dpr: dpr, on: me.on, coins: coins, glow: glow }, out;
     me.on = false; coins = []; glow = -1; light = l; wx = sky || { cloud: .1, rain: 0, fog: 0, wind: [0, 0], gust: 0, storm: false }; shade(l.dir); W = w; H = h; dpr = 2; cv.width = w * 2; cv.height = h * 2; off.x = off.y = 0;
-    try { out = list.map(function(v){ Object.assign(cam, v); draw(true); var c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2; c.getContext('2d').drawImage(cv, 0, 0); return c; }); }
+    try { out = list.map(function(v){ if(v.light){ light = v.light; wx = v.sky; shade(light.dir); } ['x', 'z', 'd', 'yaw', 'pitch'].forEach(function(k){ if(v[k] != null) cam[k] = v[k]; }); draw(true); var c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2; c.getContext('2d').drawImage(cv, 0, 0); return c; }); }
     finally { Object.assign(cam, was.cam); Object.assign(off, was.off); light = was.light; wx = was.wx; W = was.W; H = was.H; dpr = was.dpr; me.on = was.on; coins = was.coins; glow = was.glow; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); shade(light.dir); room = inn; hi.still = false; draw(true); }
     return out;
   }

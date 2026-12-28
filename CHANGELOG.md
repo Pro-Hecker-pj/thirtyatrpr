@@ -20,6 +20,13 @@ It is an easter egg: nothing on the page mentions it, so please keep it a surpri
 | Change the view | View | V |
 | Leave | Leave | Esc frees the mouse, Esc again leaves |
 
+### The timetable has a new design
+- Each class is a block in its course's colour, with its building's picture from our own campus, in the light and weather of that hour.
+- The class that is on now is outlined in yellow and counts down. Finished classes shrink to a slim bar.
+- Free time between classes is shown, and the whole week sits on top as seven blocks.
+- Semester dates are now small calendar leaves, with a countdown to the next one.
+- Kaizen is no longer part of the new version. Meals can still be shown in the timetable.
+
 ### The campus is now a game
 - Walk, run and jump around IIT Ropar on foot, at its real size, in full screen on a phone or a computer.
 - Go inside the lecture halls, the Auditorium, Nalanda Library and the Super Academic Block.

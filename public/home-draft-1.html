@@ -144,11 +144,39 @@ a{ color:inherit; } button, input, textarea{ font:inherit; }
 .days{ display:flex; align-items:center; gap:10px; margin-bottom:14px; } .days b{ min-width:130px; text-align:center; font:400 22px/1.1 var(--pix); }
 .hit{ display:flex; width:100%; align-items:center; gap:12px; border:0; background:none; padding:7px 4px; font-weight:700; font-size:15px; color:var(--ink); text-align:left; text-decoration:none; cursor:pointer; } .hit:hover{ background:var(--well); } #found{ margin-top:14px; }
 
-/* a class opens to its note and its course's link */
-.cls + .cls{ border-top:1px solid var(--line); } .cls summary{ list-style:none; cursor:pointer;  } .cls summary::-webkit-details-marker{ display:none; } .cls summary:hover b{ text-decoration:underline; text-underline-offset:3px; }
-.note{ margin:0 0 10px !important; white-space:pre-line; overflow-wrap:anywhere; color:var(--ink) !important; } .cls .note{ padding-left:90px; } .cls[open] .note{ display:none; } .stray{ max-width:620px; margin-bottom:14px; } .stray label{ display:grid; gap:5px; font-size:13px; color:var(--ink-soft); } .stray .input{ font-size:16px; resize:vertical; } .now-text .note{ margin:8px 0 0 !important; }
-.edit{ display:grid; gap:12px; padding:4px 0 18px 90px; max-width:620px; } .edit label{ display:grid; gap:5px; font-size:13px; color:var(--ink-soft); } .edit .input{ font-size:16px; resize:vertical; } .edit small{ color:var(--ink-faint); font-size:12px; } .edit a{ color:var(--gold); }
-@media (max-width:760px){ .cls .note{ padding-left:88px; } .edit{ padding-left:0; } }
+/* the timetable: a day built of blocks */
+.week{ display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:6px; margin-bottom:18px; } .week button{ border:0; cursor:pointer; min-height:58px; padding:5px 4px 8px; display:flex; flex-direction:column; align-items:center; gap:1px; color:var(--ink); --n:4px; clip-path:var(--notch); background:linear-gradient(#fff3 3px, #0000 0), linear-gradient(#0000 calc(100% - 4px), #0002 0), var(--well); transition:transform .1s; } .week button:active{ transform:translateY(3px); }
+.week small{ font-weight:600; font-size:11.5px; line-height:1.2; color:var(--ink-soft); } .week b{ font:400 23px/.95 var(--pix); } .week span{ display:flex; flex-wrap:wrap; justify-content:center; align-content:flex-start; gap:2px; width:34px; max-width:100%; margin-top:4px; } .week i{ width:7px; height:6px; background:var(--c); } .week .today[aria-pressed="false"] b{ color:var(--rose); } .week [aria-pressed="true"]{ background:linear-gradient(#fff6 3px, #0000 0), linear-gradient(#0000 calc(100% - 4px), #0003 0), #ffd21f; } .week [aria-pressed="true"] *{ color:#1c1b3a; }
+.week button:not([aria-pressed="true"]):hover{ background:var(--tip); } .week button:not([aria-pressed="true"]):hover *{ color:var(--tip-ink); }
+.sum{ font:400 21px/1.1 var(--pix); color:var(--ink-soft); }
+.brick{ --mix:74%; --face:color-mix(in srgb, var(--c) var(--mix), #1c1b3a); margin-bottom:9px; } :root[data-look="dark"] .brick{ --mix:54%; } .row3{ display:grid; grid-template-columns:66px minmax(0,1fr); gap:10px; align-items:stretch; list-style:none; } summary.row3{ cursor:pointer; } .row3::-webkit-details-marker{ display:none; }
+.brick time{ padding-top:9px; font-size:12px; line-height:1.35; color:var(--ink-soft); } .brick time b{ font:400 25px/1 var(--pix); color:var(--ink); } .brick time small{ display:block; font-size:12px; }
+.brick .face{ position:relative; display:flex; color:#fff; padding:11px 14px 16px; --n:5px; clip-path:var(--notch); background:linear-gradient(#fff5 4px, #0000 0), linear-gradient(90deg, #fff2 4px, #0000 0), linear-gradient(#0000 calc(100% - 6px), #0005 0), var(--face); transition:transform .1s; } summary:hover .face{ filter:brightness(1.07); } summary:active .face{ transform:translateY(3px); }
+.says{ position:relative; min-width:0; flex:1; padding-right:92px; } .says .what{ display:block; font:400 24px/1.02 var(--pix); text-wrap:balance; } .says small{ display:block; margin-top:3px; font-size:13px; } .says .spot{ display:flex; flex-wrap:wrap; align-items:center; gap:5px 9px; margin-top:8px; font-size:13px; } .spot b{ background:#14132ecc; font:700 13px/1.2 Figtree, sans-serif; padding:4px 9px 5px; --n:3px; clip-path:var(--notch); } .spot i{ font-style:normal; }
+.says .moved{ font-weight:700; } .memo{ margin:9px 0 0 !important; padding:7px 10px; background:var(--note); color:var(--note-ink); font-size:13px; white-space:pre-line; overflow-wrap:anywhere; } .brick[open] .memo{ display:none; }
+.view{ background-size:cover; background-position:50% 50%; opacity:0; transition:opacity .4s; } .view.in{ opacity:1; } .face .view{ background-position:60% 55%; position:absolute; top:4px; right:0; bottom:6px; width:46%; max-width:210px; -webkit-mask-image:linear-gradient(90deg, #0000, #000 62%); mask-image:linear-gradient(90deg, #0000, #000 62%); }
+.brick.past{ --face:color-mix(in srgb, color-mix(in srgb, var(--c) 45%, #7d7a96) 72%, #1c1b3a); } .brick.past:not([open]) .face{ min-height:0 !important; padding:8px 12px 11px; } .brick.past .view, .brick.past:not([open]) .says small{ display:none; } .brick.past .says{ padding:0; } .brick.past:not([open]) .says{ display:flex; flex-wrap:wrap; align-items:center; gap:3px 12px; } .brick.past .what{ font-size:20px; } .brick.past .spot{ margin:0; } .brick.past .spot b{ background:none; padding:0; font:500 13px/1.3 Figtree, sans-serif; clip-path:none; } .brick.past:not([open]) time small{ display:none; } .brick.past time b{ color:var(--ink-soft); } .brick.on .face{ padding-bottom:26px; box-shadow:inset 0 0 0 4px #ffd21f; } .brick.on time b{ color:var(--rose); } .face em{ position:absolute; right:12px; bottom:20px; font:400 18px/1 var(--pix); background:#ffd21f; color:#1c1b3a; padding:4px 8px 6px; --n:3px; clip-path:var(--notch); } .gone-by{ position:absolute; left:4px; right:4px; bottom:4px; height:9px; background:#14132e; } .gone-by i{ display:block; height:100%; background:#ffd21f; }
+.brick.extra{ --c:#8a90a8; } .brick.extra .face{ padding:8px 14px 12px; } .brick.extra .says{ display:flex; flex-wrap:wrap; align-items:center; gap:2px 12px; padding:0; } .brick.extra .says .what{ font-size:21px; } .brick.extra .spot{ margin:0; }
+.gap{ margin:0 0 9px 76px !important; height:30px; display:flex; align-items:center; gap:10px; color:var(--ink-soft); font-size:13px; } .gap::before, .gap::after{ content:''; flex:1; height:4px; background:repeating-linear-gradient(90deg, var(--rail) 0 8px, #0000 0 14px); } .gap::before{ flex:0 0 22px; } .gap.on span{ background:#ffd21f; color:#1c1b3a; font:400 18px/1 var(--pix); padding:5px 9px 7px; --n:3px; clip-path:var(--notch); }
+.none{ background:var(--well2); padding:0 18px 18px; margin-bottom:14px; } .none .view{ display:block; height:150px; margin:0 -18px 16px; } .none h2{ margin-top:0 !important; }
+.leaf-row{ display:grid; grid-template-columns:52px minmax(0,1fr) auto; gap:14px; align-items:center; margin-bottom:10px; } .leaf-row small{ display:block; color:var(--ink-soft); font-size:13px; } .leaf-row > div b{ font-size:15px; } .leaf-row em{ font:400 18px/1 var(--pix); background:#ffd21f; color:#1c1b3a; padding:5px 9px 7px; --n:3px; clip-path:var(--notch); }
+.leaf{ --l:#2f86e0; text-align:center; background:linear-gradient(#0000 calc(100% - 4px), #0002 0), var(--well); --n:4px; clip-path:var(--notch); padding-bottom:7px; } .leaf.exam{ --l:#d13220; } .leaf.off{ --l:#1f8a3b; } .leaf small{ background:color-mix(in srgb, var(--l) 86%, #1c1b3a); color:#fff !important; font-weight:700; font-size:11.5px !important; padding:3px 0; } .leaf b{ display:block; font:400 26px/1 var(--pix); margin-top:4px; }
+.fresh .brick, .fresh .gap, .fresh .none, .fresh .leaf-row{ animation:land .34s cubic-bezier(.3,1.5,.5,1) backwards; } .fresh .week i{ animation:land .3s backwards; }
+#appBody.fresh > :nth-child(4){ animation-delay:32ms; }
+#appBody.fresh > :nth-child(5){ animation-delay:64ms; }
+#appBody.fresh > :nth-child(6){ animation-delay:96ms; }
+#appBody.fresh > :nth-child(7){ animation-delay:128ms; }
+#appBody.fresh > :nth-child(8){ animation-delay:160ms; }
+#appBody.fresh > :nth-child(9){ animation-delay:192ms; }
+#appBody.fresh > :nth-child(10){ animation-delay:224ms; }
+#appBody.fresh > :nth-child(11){ animation-delay:256ms; }
+#appBody.fresh > :nth-child(12){ animation-delay:288ms; }
+#appBody.fresh > :nth-child(13){ animation-delay:320ms; }
+#appBody.fresh > :nth-child(14){ animation-delay:352ms; }
+@keyframes land{ from{ opacity:0; transform:translateY(-22px); } }
+.note{ margin:0 0 10px !important; white-space:pre-line; overflow-wrap:anywhere; color:var(--ink) !important; } .stray{ max-width:620px; margin-bottom:14px; } .stray label{ display:grid; gap:5px; font-size:13px; color:var(--ink-soft); } .stray .input{ font-size:16px; resize:vertical; } .now-text .note{ margin:8px 0 0 !important; }
+.edit{ display:grid; gap:12px; margin-left:76px; padding:14px 16px 16px; background:var(--well2); } .edit label{ display:grid; gap:5px; font-size:13px; color:var(--ink-soft); } .edit .input{ font-size:16px; resize:vertical; } .edit small{ color:var(--ink-soft); font-size:12px; } .edit a{ color:var(--gold); }
+@media (max-width:760px){ .brick time small{ display:none; } .row3{ grid-template-columns:52px minmax(0,1fr); gap:8px; } .gap{ margin-left:60px !important; } .edit{ margin-left:0; } .week{ gap:4px; } .says{ padding-right:56px; } .says .what{ font-size:23px; } .brick time b{ display:block; font-size:23px; } }
 
 /* attendance: a calendar to tap, then that day's classes, then each course */
 .att{ display:grid; grid-template-columns:minmax(0, 340px) minmax(0,1fr); gap:32px; }
@@ -193,9 +221,8 @@ a{ color:inherit; } button, input, textarea{ font:inherit; }
 .b0{ background:var(--b0) !important; } .b1{ background:var(--b1) !important; } .b2{ background:var(--b2) !important; } .b3{ background:var(--b3) !important; } .b4{ background:var(--b4) !important; color:var(--card) !important; } .sem .off{ background:var(--boff) !important; } .pickday .today{ box-shadow:inset 0 0 0 3px var(--gold); } .pickday [aria-pressed="true"], .sem [aria-pressed="true"]{ background:var(--on) !important; color:var(--on-ink) !important; }
 .sem{ display:grid; grid-template-rows:repeat(7, 15px); grid-auto-flow:column; grid-auto-columns:15px; gap:3px; overflow-x:auto; } .sem button{ border:0; padding:0; cursor:pointer; }
 .where small, .slot small, .hit small{ display:block; font-size:12.5px; font-weight:500; color:var(--ink-soft); } .where{ overflow-wrap:anywhere; }
-.extra b{ font-weight:600 !important; } .extra input{ width:19px; height:19px; margin:0 9px 0 0; vertical-align:-4px; accent-color:var(--ok); } .gone{ text-decoration:line-through; } .under{ display:flex; flex-wrap:wrap; gap:4px 16px; margin-top:3px; font-size:13px; }
-.set{ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:16px; align-items:center; padding:12px 0; } .set + .set, .more-set .set, .kz-note + .more-set{ border-top:2px solid var(--line); } .set b{ display:block; } .set small{ color:var(--ink-soft); font-size:12.5px; } .set .input{ width:128px; } .set #alias{ width:170px; } .set .chips{ margin:0; } .thin{ padding:4px 0 10px; font-weight:700; }
-.more-set{ display:none; padding-left:18px; } .more-set.open{ display:block; }
+.gone{ text-decoration:line-through; } .under{ display:flex; flex-wrap:wrap; gap:4px 16px; margin-top:3px; font-size:13px; }
+.set{ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:16px; align-items:center; padding:12px 0; } .set + .set{ border-top:2px solid var(--line); } .set b{ display:block; } .set small{ color:var(--ink-soft); font-size:12.5px; } .set .input{ width:128px; } .set #alias{ width:170px; } .set .chips{ margin:0; } .thin{ padding:4px 0 10px; font-weight:700; }
 .switch{ border:0; width:62px; height:34px; padding:4px; background:var(--off); cursor:pointer; --n:4px; clip-path:var(--notch); transition:background .12s; } .switch i{ display:block; width:26px; height:26px; background:#fff; transition:transform .12s; } .switch.on{ background:var(--go); } .switch.on i{ transform:translateX(28px); } .switch.busy{ opacity:.6; pointer-events:none; }
 .notice{ background:var(--note); color:var(--note-ink); padding:13px 16px; margin-bottom:16px; } .notice p{ margin:4px 0 0 !important; } .see{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; } .see b{ font:400 24px/1.1 var(--pix); }
 .credits{ margin-top:22px !important; }
@@ -205,11 +232,6 @@ a{ color:inherit; } button, input, textarea{ font:inherit; }
 .room-timeline{ position:relative; height:12px; background:var(--rail); overflow:hidden; } .room-open-block{ position:absolute; top:0; bottom:0; background:var(--ok); } .room-now-marker{ position:absolute; top:0; bottom:0; width:3px; background:var(--ink); } #halls:empty{ display:none; } #halls h2:last-child{ margin-bottom:14px !important; }
 .stack{ display:grid; gap:12px; max-width:560px; } .stack label{ display:grid; gap:5px; font-weight:600; } .stack small{ color:var(--ink-soft); } select.input, input.input{ color-scheme:var(--scheme); min-width:0; }
 .walk{ display:grid; grid-template-columns:1fr 1fr auto; gap:9px; margin-bottom:10px; } @media (max-width:600px){ .walk{ grid-template-columns:1fr; } .walk .btn{ justify-self:start; } .fact{ grid-template-columns:112px minmax(0,1fr); } .date{ min-width:0; flex:1; } }
-/* the dashboard's Kaizen card and course lists, in this page's colours */
-.kz-panel{ background:var(--well2); padding:14px 16px; margin:22px 0 14px; } .kz-head, .kz-promo-title{ font:400 25px/1.1 var(--pix); display:flex; align-items:center; gap:10px; flex-wrap:wrap; } .kz-head::first-letter{ text-transform:uppercase; } .kz-sync{ font:600 12px/1.2 Figtree, sans-serif; color:var(--ink-soft); } .kz-sync.on{ color:var(--ok); } .kz-sec{ padding:12px 0; } .kz-sec + .kz-sec{ border-top:2px solid var(--line); }
-.kz-label{ display:flex; justify-content:space-between; gap:10px; margin-bottom:7px; } .kz-bar{ height:12px; background:var(--rail); } .kz-bar > span{ display:block; height:100%; background:var(--ok); } .kz-meta, .kz-promo-sub{ font-size:13px; color:var(--ink-soft); margin-top:6px; } .kz-next{ margin-top:8px; font-weight:600; } .kz-code{ margin-right:8px; }
-.kz-btn, .kz-cta{ border:0; background:var(--btn); color:#fff !important; font:400 18px/1 var(--pix) !important; padding:9px 13px 11px !important; cursor:pointer; text-decoration:none; } .kz-promo-tag{ display:none; } .kz-chips{ display:flex; gap:7px; flex-wrap:wrap; margin:10px 0; } .kz-chip{ background:var(--well); padding:6px 9px; font-size:13px; font-weight:600; } .kz-promo-row{ display:flex; align-items:center; gap:16px; margin:12px 0 4px; } .kz-grief{ margin-top:10px; font-size:13px; } .kz-grief-row{ display:flex; justify-content:space-between; gap:10px; padding:4px 0; } .kz-grief-row.lost, .kz-grief-sum{ color:var(--rose); }
-.course-checklist{ padding:8px 0; } .course-checklist .course-checklist{ padding-left:14px; } .course-checklist summary{ cursor:pointer; font-weight:700; padding:6px 0; } .checklist-progress{ margin-left:10px; color:var(--ink-soft); font-weight:500; } .check-item{ display:flex; gap:10px; align-items:center; padding:6px 0; } .check-item.checked{ color:var(--ink-soft); } .check-item input{ accent-color:var(--ok); color-scheme:var(--scheme); } .check-item input[type=checkbox]{ width:19px; height:19px; flex:none; }
 
 @media (max-width:1100px){ .tiles{ grid-template-columns:repeat(6, 84px); } #app{ width:min(680px, 62vw); } .att{ grid-template-columns:minmax(0,1fr); gap:22px; } }
 @media (max-width:1100px) and (min-width:761px){ .now{ align-self:center; width:528px; } }
@@ -2135,68 +2157,9 @@ var COURSE_PROGRESS_KEY = 'thirtyatrpr_course_progress';
 function loadCourseProgress(){
   try { return JSON.parse(localStorage.getItem(COURSE_PROGRESS_KEY) || '{}'); } catch(e){ return {}; }
 }
-function saveCourseProgress(p){ localStorage.setItem(COURSE_PROGRESS_KEY, JSON.stringify(p)); }
 var courseProgress = loadCourseProgress();
 function itemStartTime(course, item){ return item.startTime || course.startTime; }
-function computeSequentialCourseSchedule(course, priorResults){
-  var cal = DATA.calendar;
-  var items = course.items;
-  var n = items.length;
-  var completedCount = Math.min(courseProgress[course.code] || 0, n);
-  var startDate = course.startDate;
-  if(!startDate && course.startsAfter){
-    var dep = priorResults[course.startsAfter];
-    startDate = dep ? addDaysISO(dep.lastDate, 1) : cal.rangeStart;
-  }
-  var today = todayISO();
-  var all = [];
-  var iso = startDate;
-  var queueIndex = 0;
-  function slotOk(d){
-    var inPause = (course.pauseRanges||[]).some(function(p){ return d >= p.start && d <= p.end; });
-    var isHoliday = (cal.holidays && cal.holidays[d]) || (cal.noClassDays && cal.noClassDays[d]);
-    return !inPause && !isHoliday;
-  }
-  while(queueIndex < completedCount && iso <= cal.rangeEnd){
-    if(slotOk(iso) && items[queueIndex].weekday === weekdayNameOf(iso)){
-      all.push({date: iso, item: items[queueIndex], itemIndex: queueIndex, done: true});
-      queueIndex++;
-    }
-    iso = addDaysISO(iso, 1);
-  }
-  if(iso < today) iso = today;
-  while(queueIndex < n && iso <= cal.rangeEnd){
-    if(slotOk(iso) && items[queueIndex].weekday === weekdayNameOf(iso)){
-      all.push({date: iso, item: items[queueIndex], itemIndex: queueIndex, done: false});
-      queueIndex++;
-    }
-    iso = addDaysISO(iso, 1);
-  }
-  return {
-    all: all,
-    lastDate: all.length ? all[all.length-1].date : startDate,
-    completedCount: completedCount,
-    total: n
-  };
-}
-var SEQUENTIAL_COURSE_RESULTS = {};
 var SEQUENTIAL_COURSE_BY_DATE = {};
-function recomputeCourseSchedules(){
-  SEQUENTIAL_COURSE_RESULTS = {};
-  SEQUENTIAL_COURSE_BY_DATE = {};
-  (DATA.sequentialCourses||[]).forEach(function(course){
-    // Kaizen is planned by time inside buildDays (kzPlanner); a course queued after it (CS50) waits
-    // until the roadmap is done, which is beyond this calendar.
-    if(course.kaizen) return;
-    if(course.startsAfter && (DATA.sequentialCourses||[]).some(function(k){ return k.kaizen && k.code === course.startsAfter; })) return;
-    var result = computeSequentialCourseSchedule(course, SEQUENTIAL_COURSE_RESULTS);
-    SEQUENTIAL_COURSE_RESULTS[course.code] = result;
-    var map = {};
-    result.all.forEach(function(a){ map[a.date] = a; });
-    SEQUENTIAL_COURSE_BY_DATE[course.code] = map;
-  });
-}
-recomputeCourseSchedules();
 function sequentialCourseClassesForDate(iso, student){
   var out = [];
   (DATA.sequentialCourses||[]).forEach(function(course){
@@ -2220,382 +2183,16 @@ function sequentialCourseClassesForDate(iso, student){
   });
   return out;
 }
-function allSelfCoursesFor(student){
-  var list = [];
-  (DATA.sequentialCourses||[]).forEach(function(c){ if(c.students.indexOf(student.entry)!==-1) list.push(c); });
-  return list;
-}
-function renderCourseChecklist(){
-  var box = document.getElementById('courseSkipControls');
-  var field = document.getElementById('courseSkipField');
-  if(!box || !field || !state.student) return;
-  var courses = allSelfCoursesFor(state.student);
-  if(!courses.length){ field.style.display = 'none'; return; }
-  field.style.display = '';
-  box.innerHTML = courses.map(function(c){
-    if(c.kaizen) return kzChecklistHtml(c);
-    var completedCount = Math.min(courseProgress[c.code] || 0, c.items.length);
-    var result = SEQUENTIAL_COURSE_RESULTS[c.code];
-    var startInfo = !result ? ' · starts after the Kaizen roadmap' :
-      c.startsAfter ? ' · starts '+dateLabel(result.all.length ? result.all[0].date : c.startDate) : '';
-    var rows = c.items.map(function(item, i){
-      var checked = i < completedCount;
-      var isBoundary = checked && i === completedCount - 1;
-      var disabled = checked && !isBoundary;
-      return '<label class="check-item'+(checked?' checked':'')+'">'+
-        '<input type="checkbox"'+(checked?' checked':'')+(disabled?' disabled':'')+
-        ' onchange="window.__toggleCourseItem(\''+c.code+'\','+i+')">'+
-        '<span>'+item.title+'</span></label>';
-    }).join('');
-    return '<details class="course-checklist">'+
-      '<summary>'+c.title+'<span class="checklist-progress">'+completedCount+'/'+c.items.length+startInfo+'</span></summary>'+
-      '<div class="checklist-items">'+rows+'</div></details>';
-  }).join('');
-}
 function kzEsc(t){ return String(t).replace(/[&<>"]/g, function(ch){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]; }); }
-function kzChecklistHtml(c){
-  var dsaOn = kzDsaOn();
-  var tracks = [{ name: 'ML', items: c.items }].concat(dsaOn && KZ.dsa.length ? [{ name: 'DSA', items: KZ.dsa }] : []);
-  var all = tracks.reduce(function(a, t){ return a.concat(t.items); }, []);
-  var done = all.filter(function(it){ return kzDone(it.code); }).length;
-  var dailyMin = KZ.prefs.dailyMin != null ? KZ.prefs.dailyMin : c.dailyMin;
-  var dsaMin = KZ.prefs.dsaDailyMin != null ? KZ.prefs.dsaDailyMin : c.dsaDailyMin;
-  var status = (KZ.online ? 'synced with the Kaizen app' : 'Kaizen app not reachable from here')+
-    (window.__kzCloudStatus === 'on' ? ' &middot; private cloud copy on (phone + PC)' : ' &middot; sign in from the Kaizen card to sync phone and PC');
-  var controls = '<div class="checklist-items">'+
-    '<label class="check-item">ML minutes / day <input type="number" min="0" step="15" value="'+dailyMin+'" style="width:5em" onchange="window.__setKaizenPref(\'dailyMin\', this.value)"></label>'+
-    '<label class="check-item"><input type="checkbox"'+(dsaOn?' checked':'')+' onchange="window.__setKaizenPref(\'dsa\', this.checked)"> DSA track</label>'+
-    (dsaOn ? '<label class="check-item">DSA minutes / day <input type="number" min="0" step="15" value="'+dsaMin+'" style="width:5em" onchange="window.__setKaizenPref(\'dsaDailyMin\', this.value)"></label>' : '')+
-    '<div class="check-item">'+status+'</div></div>';
-  var units = [], byUnit = {};
-  all.forEach(function(it){ if(!byUnit[it.unit]){ byUnit[it.unit] = []; units.push(it.unit); } byUnit[it.unit].push(it); });
-  var unitHtml = units.map(function(u){
-    var list = byUnit[u], n = list.filter(function(it){ return kzDone(it.code); }).length;
-    return '<details class="course-checklist"><summary>'+kzEsc(u)+'<span class="checklist-progress">'+n+'/'+list.length+'</span></summary>'+
-      '<div class="checklist-items">'+list.map(function(it){
-        var on = kzDone(it.code);
-        return '<label class="check-item'+(on?' checked':'')+'"><input type="checkbox"'+(on?' checked':'')+
-          ' onchange="window.__toggleKaizen(\''+it.code+'\')"><span>'+it.code+' &middot; '+kzEsc(it.title)+'</span></label>';
-      }).join('')+'</div></details>';
-  }).join('');
-  return '<details class="course-checklist"><summary>'+kzEsc(c.title)+'<span class="checklist-progress">'+done+'/'+all.length+'</span></summary>'+
-    controls+unitHtml+'</details>';
-}
-window.__toggleCourseItem = function(code, index){
-  var completedCount = courseProgress[code] || 0;
-  if(index < completedCount){
-    if(index === completedCount - 1) courseProgress[code] = index; // boundary untick only
-    else { renderCourseChecklist(); return; } // guard; UI already disables this case
-  } else {
-    courseProgress[code] = index + 1; // tick this and everything before it
-  }
-  saveCourseProgress(courseProgress);
-  recomputeCourseSchedules();
-  state.DAYS = buildDays(state.student);
-  renderTodayPanel();
-  renderHeatmapPanel();
-  if(calState.open) renderCalendar();
-  renderCourseChecklist();
-};
-
-var KZ_API = 'http://127.0.0.1:8830/api/';
 var KZ_STORE_KEY = 'thirtyatrpr_kaizen_store', KZ_PREFS_KEY = 'thirtyatrpr_kaizen_prefs';
 var KZ_WEB_KEY = 'ml-roadmap-ticks-v4', KZ_DSA_OFF_KEY = 'ml-roadmap-dsa-off';
 function kzLoad(k, dflt){ try { return JSON.parse(localStorage.getItem(k) || 'null') || dflt; } catch(e){ return dflt; } }
 var KZ_DSA_CACHE_KEY = 'thirtyatrpr_kaizen_dsa';
 var KZ = { store: kzLoad(KZ_STORE_KEY, {}), prefs: kzLoad(KZ_PREFS_KEY, {}), dsa: kzLoad(KZ_DSA_CACHE_KEY, []), online: false, started: false,
   mobile: typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') };
-function kzHash(str){ var h = 0; for(var i = 0; i < str.length; i++){ h = (h * 31 + str.charCodeAt(i)) | 0; } return String(h); }
-function kzCloudReady(){ return window.__kzCloudStatus === 'on' && window.__kzCloudData && typeof window.__kzCloudWrite === 'function'; }
-function kzCloudPushTicks(){
-  if(!kzCloudReady()) return;
-  var cloud = window.__kzCloudData.ticks || {}, up = {}, n = 0;
-  Object.keys(KZ.store).forEach(function(c){ if(!cloud[c] || KZ.store[c].t > cloud[c].t){ up[c] = KZ.store[c]; n++; } });
-  if(n) window.__kzCloudWrite({ ticks: up });
-}
-function kzCloudPushDsa(){
-  if(!kzCloudReady() || !KZ.online || !KZ.dsa.length) return;
-  var h = kzHash(JSON.stringify(KZ.dsa));
-  if(window.__kzCloudData.dsaHash !== h) window.__kzCloudWrite({ dsa: KZ.dsa, dsaHash: h });
-}
 function kzCourse(){ return (DATA.sequentialCourses||[]).filter(function(c){ return c.kaizen; })[0] || null; }
 function kzDsaOn(){ try { return localStorage.getItem(KZ_DSA_OFF_KEY) !== '1'; } catch(e){ return true; } }
 function kzDone(code){ return !!(KZ.store[code] && KZ.store[code].v); }
-function kzSave(){
-  try { localStorage.setItem(KZ_STORE_KEY, JSON.stringify(KZ.store)); } catch(e){}
-  kzCloudPushTicks();
-  // Mirror ML ticks into the website roadmap's own key (keeping its migration flags).
-  var web = kzLoad(KZ_WEB_KEY, {});
-  Object.keys(KZ.store).forEach(function(c){ if(c.charAt(0) === 'U') web[c] = KZ.store[c].v; });
-  try { localStorage.setItem(KZ_WEB_KEY, JSON.stringify(web)); } catch(e){}
-}
-function kzAbsorbWebTicks(){
-  var web = kzLoad(KZ_WEB_KEY, {}), changes = {}, now = Date.now();
-  Object.keys(web).forEach(function(c){
-    if(c.indexOf('__') === 0 || !/^U\d\d-/.test(c)) return;
-    if(!!web[c] !== kzDone(c)) changes[c] = { v: !!web[c], t: KZ.store[c] ? now : 1 };
-  });
-  return changes;
-}
-function kzApply(remote){
-  var changed = false;
-  Object.keys(remote || {}).forEach(function(c){
-    var r = remote[c], l = KZ.store[c];
-    if(!l || r.t > l.t || (r.t === l.t && r.v !== l.v)){ KZ.store[c] = { v: !!r.v, t: r.t }; changed = true; }
-  });
-  return changed;
-}
-function kzRefresh(){
-  kzSave();
-  if(!state.student) return;
-  state.DAYS = buildDays(state.student);
-  renderTodayPanel();
-  renderHeatmapPanel();
-  if(calState.open) renderCalendar();
-  renderCourseChecklist();
-  kzWidget();
-}
-function kzFetch(path, opts){
-  return fetch(KZ_API + path, Object.assign({ cache: 'no-store' }, opts || {})).then(function(r){
-    if(!r.ok) throw new Error(r.status); return r.json();
-  });
-}
-function kzPush(changes){
-  if(!Object.keys(changes).length) return Promise.resolve();
-  return kzFetch('ticks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(changes) })
-    .then(function(store){ KZ.online = true; if(kzApply(store)) kzRefresh(); })
-    .catch(function(){ KZ.online = false; });
-}
-function kzSync(){
-  var local = kzAbsorbWebTicks();
-  if(kzApply(local)) kzRefresh();
-  return kzFetch('ticks').then(function(remote){
-    var wasOnline = KZ.online;
-    KZ.online = true;
-    if(!wasOnline) setTimeout(kzRefresh, 0);
-    // Ours the server lacks or holds older go up; then the server's newer ones come down.
-    var up = {};
-    Object.keys(KZ.store).forEach(function(c){ if(!remote[c] || KZ.store[c].t > remote[c].t) up[c] = KZ.store[c]; });
-    var changed = kzApply(remote);
-    // Re-read the DSA plan from the app once per page load (it may have changed since the cached copy).
-    var dsaWanted = kzDsaOn() && !KZ.dsaFresh;
-    KZ.dsaFresh = true;
-    return Promise.all([kzPush(up), dsaWanted ? kzFetch('plan').then(function(plan){
-      var dsa = [];
-      plan.forEach(function(part){ part[1].forEach(function(u){
-        if(!/^D\d\d /.test(u[0])) return;
-        u[2].forEach(function(t){ dsa.push({ code: t[0], title: t[1], unit: u[0], hours: t[4] || 1,
-          link: t[2][0] && /^https?:/.test(t[2][0][1]) ? t[2][0][1] : null,
-          roadmapLink: 'http://127.0.0.1:8830/ROADMAP.html#' + t[0] }); });
-      }); });
-      KZ.dsa = dsa; changed = true;
-      try { localStorage.setItem(KZ_DSA_CACHE_KEY, JSON.stringify(dsa)); } catch(e){}
-      kzCloudPushDsa();
-    }) : null]).then(function(){ if(changed) kzRefresh(); });
-  }).catch(function(){ if(KZ.online){ KZ.online = false; renderCourseChecklist(); kzWidget(); } });
-}
-function kzStart(){
-  var c = kzCourse();
-  if(KZ.started || !c || c.students.indexOf(state.loginEntry) === -1 || typeof fetch !== 'function') return;
-  KZ.started = true;
-  // The Kaizen app only ever runs on the Mac: a phone never probes 127.0.0.1 (Chrome would keep asking
-  // for local-network access) and relies on the private cloud copy instead (kaizen_bridge.js).
-  if(KZ.mobile) return;
-  kzSync();
-  setInterval(kzSync, 30000);
-  window.addEventListener('focus', kzSync);
-}
-document.addEventListener('thirty:kaizen', function(){
-  var data = window.__kzCloudData || {}, changed = kzApply(data.ticks || {});
-  // The cloud's DSA plan stands in whenever the Kaizen app can't be reached (the phone, always).
-  if(data.dsa && data.dsa.length && !KZ.online && data.dsaHash !== kzHash(JSON.stringify(KZ.dsa))){
-    KZ.dsa = data.dsa; changed = true;
-    try { localStorage.setItem(KZ_DSA_CACHE_KEY, JSON.stringify(KZ.dsa)); } catch(e){}
-  }
-  if(changed) kzRefresh(); else { kzCloudPushTicks(); kzWidget(); }
-  kzCloudPushDsa();
-});
-document.addEventListener('thirty:kaizen-status', function(){ kzWidget(); });
-document.addEventListener('thirty:kaizen-users', function(){
-  if(!state.student) return;
-  kpStart();
-  renderHeader(state.student);
-  state.DAYS = buildDays(state.student);
-  render();
-  kzWidget();
-  ssSettingsUI();
-  var gp = document.getElementById('groupsPanel');
-  if(gp && gp.classList.contains('open')) renderGroupsPanel();
-});
-window.__toggleKaizen = function(code){
-  KZ.store[code] = { v: !kzDone(code), t: Date.now() };
-  kzRefresh();
-  var ch = {}; ch[code] = KZ.store[code];
-  kzPush(ch);
-};
-window.__setKaizenPref = function(key, val){
-  if(key === 'dsa'){ try { localStorage.setItem(KZ_DSA_OFF_KEY, val ? '0' : '1'); } catch(e){} if(val) kzSync(); }
-  else { KZ.prefs[key] = Math.max(0, Number(val) || 0); try { localStorage.setItem(KZ_PREFS_KEY, JSON.stringify(KZ.prefs)); } catch(e){} }
-  kzRefresh();
-};
-function kzWidget(){
-  var el = document.getElementById('kaizenPanel'), c = kzCourse();
-  if(!el) return;
-  var stripEl = document.getElementById('kaizenStrip');
-  if(stripEl) stripEl.style.display = 'none';
-  // The Kaizen card is everyone's (when self-study is switched on in Settings), same name and look; only the
-  // Kaizen roadmap's own student also gets the roadmap sections and the sync chips.
-  var own = state.student && state.student.entry === state.loginEntry;
-  var mine = own && c && c.students.indexOf(state.loginEntry) !== -1;
-  var today = todayISO(), ssp = ssPrefs(), goal = ssp.min;
-  // Self-study off: the card pitches the feature instead (until "hide"); hidden + off = no card for non-members.
-  var promoHidden = false;
-  try { promoHidden = localStorage.getItem('thirtyatrpr_kaizen_promo_hidden') === '1'; } catch(e){}
-  var promo = !ssp.on && !promoHidden;
-  var strip = document.getElementById('kaizenStrip');
-  if(strip) strip.style.display = own && promo ? '' : 'none';
-  if(!own || (!mine && !ssp.on && !promo)){ el.style.display = 'none'; return; }
-  if(promo && window.__kzPreload) window.__kzPreload();
-  if(el.style.display === 'none' && kzWidget.shown){ el.classList.remove('kz-appear'); void el.offsetWidth; el.classList.add('kz-appear'); }
-  kzWidget.shown = true;
-  el.style.display = 'block';
-  if(!mine) c = { items: [], dailyMin: 0 };
-  var ml = c.items, dsaOn = kzDsaOn() && KZ.dsa.length;
-  function stats(items){
-    var done = 0, leftMin = 0, next = null;
-    items.forEach(function(it){
-      if(kzDone(it.code)) done++;
-      else { leftMin += Math.round((it.hours || 1) * 60); if(!next) next = it; }
-    });
-    return { done: done, total: items.length, leftMin: leftMin, next: next };
-  }
-  var m = stats(ml), d = (mine && dsaOn) ? stats(KZ.dsa) : null;
-  var dayRow = (state.DAYS || []).filter(function(x){ return x.d === today; })[0];
-  var todayPlan = { ML: 0, DSA: 0 };
-  ((dayRow && dayRow.items) || []).forEach(function(it){ if(it.kaizenTrack && !it.done && it.sMin != null) todayPlan[it.kaizenTrack] += it.eMin - it.sMin; });
-  var dailyMin = KZ.prefs.dailyMin != null ? KZ.prefs.dailyMin : c.dailyMin;
-  var eta = dailyMin > 0 && m.leftMin ? addDaysISO(today, Math.ceil(m.leftMin / dailyMin)) : null;
-  function hm(min){ var h = Math.floor(min / 60), r = min % 60; return h ? h + ' h' + (r ? ' ' + r + ' m' : '') : r + ' m'; }
-  function bar(done, total, cls){ return '<div class="kz-bar'+(cls?' '+cls:'')+'"><span style="width:'+(total ? Math.min(100, Math.round(100*done/total)) : 0)+'%"></span></div>'; }
-  function nextHtml(n){
-    if(!n) return '<div class="kz-next">Track complete.</div>';
-    var href = n.link || kzRoadmapHref(n.code) || '#';
-    return '<div class="kz-next"><span class="kz-code kz-grad">'+n.code+'</span><a href="'+href+'" target="_blank" rel="noopener">'+kzEsc(n.title)+'</a></div>'+
-      '<div class="kz-meta">'+kzEsc(n.unit)+' &middot; ~'+hm(Math.round((n.hours||1)*60))+'</div>';
-  }
-  // Every block cancelled or missed today, where it went, and what was lost for good — kept in plain sight.
-  function griefHtml(){
-    var recs = ssMissed()[today] || [];
-    if(!recs.length) return '';
-    function recFor(t){ return recs.filter(function(r){ return ssRecCovers(r, t); })[0]; }
-    // Follow each chain from its original block to where it finally landed, summing what fell off on the way.
-    var seen = [];                                       // each record counted once, even if two chains share it
-    function follow(r, acc){
-      if(seen.indexOf(r) !== -1) return acc;
-      seen.push(r);
-      acc.short += r.short || 0;
-      r.to.forEach(function(t){ var next = recFor(t); if(next){ if(seen.indexOf(next) === -1) acc.hops++; follow(next, acc); } else acc.to.push(t); });
-      return acc;
-    }
-    var roots = recs.filter(function(r){ return !recs.some(function(o){ return o !== r && o.to.some(function(t){ return ssRecCovers(r, t); }); }); });
-    var lost = 0;
-    var rows = roots.map(function(r){
-      var a = follow(r, { short: 0, to: [], hops: 0 });
-      lost += a.short;
-      var when = toHHMM(r.from[0])+'–'+toHHMM(r.from[1]);
-      var went = a.to.length ? 'now at '+a.to.map(function(t){ return toHHMM(t[0]); }).join(', ') : '';
-      return '<div class="kz-grief-row'+(a.short ? ' lost' : '')+'"><span>✗ '+when+' '+(r.kind || 'missed')+(a.hops ? ' ×'+(a.hops + 1) : '')+
-        (went ? ' &rarr; '+went : '')+(a.short ? (went ? ', ' : ' &mdash; ')+hm(a.short)+' lost' : '')+'</span>'+
-        '<a class="kz-undo" href="#" onclick="window.__ssUnmiss(\''+today+'\','+r.from[0]+','+r.from[1]+'); return false;">↺ undo</a></div>';
-    });
-    return '<div class="kz-grief">'+rows.join('')+
-    (lost ? '<div class="kz-grief-sum">'+hm(lost)+' of self-study gone today. it isn\'t coming back.</div>' : '')+'</div>';
-  }
-  // Self-study: nothing to log — today's planned blocks (Settings), filled in by the clock as they pass.
-  var ssBlocks = ((dayRow && dayRow.items) || []).filter(function(it){ return it.code === 'SELF-STUDY' && !it.missed; });
-  var nowM = nowMinutes(), ssPlanned = 0, ssPassed = 0, ssNext = null;
-  ssBlocks.forEach(function(b){
-    ssPlanned += b.eMin - b.sMin;
-    ssPassed += Math.max(0, Math.min(nowM, b.eMin) - b.sMin);
-    if(!ssNext && b.eMin > nowM) ssNext = b;
-  });
-  el.innerHTML =
-    (!mine ? '<div class="kz-head">kaizen'+
-      // Same day on every device: this one isn't signed in to the user's private copy yet (kaizen_bridge.js).
-      (ssp.on && (window.__kzPrivStatus === 'signed-out' || window.__kzPrivStatus === 'wrong-account') ?
-        '<button class="kz-btn" style="margin-left:auto;padding:1px 8px;font-size:9.5px" onclick="window.__kpLink()" title="Sign in with your @iitrpr.ac.in Google account so this device shows the same day as your others">'+
-          (window.__kzPrivStatus === 'wrong-account' ? 'wrong account — sign in' : 'sign in to sync')+'</button>' : '')+
-      '</div>'+(ssp.on ? '<div class="kz-note" style="display:none"></div>' : '') :
-    '<div class="kz-head">kaizen'+
-      (KZ.mobile ? '' : '<span class="kz-sync'+(KZ.online?' on':'')+'" title="Kaizen app on the Mac">'+(KZ.online ? 'mac ✓' : 'mac off')+'</span>')+
-      (window.__kzCloudStatus === 'on' ? '<span class="kz-sync on" style="margin-left:0" title="Private cloud copy — phone and PC">cloud ✓</span>' :
-        '<button class="kz-btn" style="margin-left:0;padding:1px 8px;font-size:9.5px" onclick="window.__kzCloudSignIn && window.__kzCloudSignIn()" title="Sign in with your @iitrpr.ac.in Google account to sync Kaizen (DSA included) between phone and PC">'+
-          (window.__kzCloudStatus === 'wrong-account' ? 'wrong account — sign in' : 'sign in to sync')+'</button>')+
-    '</div>')+
-    (promo ? '<div class="kz-sec kz-promo">'+
-      '<div class="kz-promo-tag">new &middot; self-study</div>'+
-      '<div class="kz-promo-title">2 hours a day.<br>on autopilot.</div>'+
-      '<div class="kz-promo-sub">kaizen slots revision into the gaps between your classes &mdash; and rescues every block you skip.</div>'+
-      '<div class="kz-chips"><span class="kz-chip c1">fits free time</span><span class="kz-chip c2">skips mess</span><span class="kz-chip c3">sleep-safe</span></div>'+
-      '<div class="kz-promo-row"><button class="kz-cta" onclick="window.__kzPromo(\'on\')">✦ switch it on</button>'+
-        '<a class="kz-promo-hide" href="#" onclick="window.__kzPromo(\'hide\'); return false;">not now</a></div>'+
-      '<div class="kz-meta">links your IIT Ropar Google account</div><div class="kz-note" style="display:none"></div>'+
-    '</div>' : '')+
-    (!ssp.on ? '' : '<div class="kz-sec">'+
-      '<div class="kz-label"><b>self-study</b><span class="kz-num">'+hm(ssPassed)+' / '+hm(ssPlanned)+'</span></div>'+
-      bar(ssPassed, ssPlanned, 'ss')+
-      '<div class="kz-meta">'+(!ssBlocks.length ? 'no self-study today' :
-        ssBlocks.map(function(b){ return b.t; }).join(' &middot; ')+
-        (ssNext ? (ssNext.sMin <= nowM ? ' &middot; on now' : ' &middot; next at '+toHHMM(ssNext.sMin)) : ' &middot; done for today'))+
-        (ssPlanned < goal && ssBlocks.length ? ' &middot; only '+hm(ssPlanned)+' of '+hm(goal)+' fits today' : '')+'</div>'+
-      griefHtml()+
-    '</div>')+
-    (!mine ? '' : '<div class="kz-sec">'+
-      '<div class="kz-label"><b>ML roadmap</b><span class="kz-num">'+m.done+' / '+m.total+'</span></div>'+
-      bar(m.done, m.total)+nextHtml(m.next)+
-      '<div class="kz-meta">'+(todayPlan.ML ? hm(todayPlan.ML)+' planned today' : 'nothing more planned today')+
-        ' &middot; '+Math.round(m.leftMin/60)+' h left'+(eta ? ' &middot; at '+hm(dailyMin)+'/day ≈ '+dateLabel(eta)+(eta.slice(0,4) !== today.slice(0,4) ? ' '+eta.slice(0,4) : '') : '')+'</div>'+
-    '</div>')+
-    (d ? '<div class="kz-sec">'+
-      '<div class="kz-label"><b>DSA track</b><span class="kz-num">'+d.done+' / '+d.total+'</span></div>'+
-      bar(d.done, d.total)+nextHtml(d.next)+
-      '<div class="kz-meta">'+(todayPlan.DSA ? hm(todayPlan.DSA)+' planned today' : 'nothing more planned today')+'</div>'+
-    '</div>' : '');
-}
-function kzSetOn(want, apply){
-  var c = kzCourse(), member = !!(c && c.students.indexOf(state.loginEntry) !== -1);
-  if(member){ apply(); return; }
-  var sws = document.querySelectorAll('#kaizenSwitch, .kz-cta');
-  kzNote('');
-  if(typeof window.__kzLink !== 'function'){ kzNote('Kaizen needs your IIT Ropar Google account — couldn\'t reach sign-in, try again.'); ssSettingsUI(); return; }
-  sws.forEach(function(el){ el.classList.add('busy'); });
-  window.__kzLink(state.loginEntry, want).then(function(){
-    var u = window.__kaizenUsers = window.__kaizenUsers || {};
-    u[state.loginEntry] = { on: want };                      // the listener confirms it a moment later
-    sws.forEach(function(el){ el.classList.remove('busy'); });
-    apply();
-    kpStart();
-    if(state.student) renderHeader(state.student);           // the greeting turns kaizen-style right away
-  }).catch(function(err){
-    sws.forEach(function(el){ el.classList.remove('busy'); });
-    var code = (err && err.message) || '';
-    kzNote(code === 'wrong-account' ? 'That Google account isn\'t ' + state.loginEntry.toLowerCase() + '@iitrpr.ac.in — sign in with your own.'
-      : code === 'cancelled' ? 'Kaizen needs your IIT Ropar Google account linked.'
-      : 'Couldn\'t link your Google account right now — try again.');
-    ssSettingsUI();
-  });
-}
-function kzNote(msg){
-  document.querySelectorAll('.kz-note').forEach(function(el){ el.textContent = msg; el.style.display = msg ? '' : 'none'; });
-}
-window.__kzPromo = function(action){
-  if(action === 'on') kzSetOn(true, function(){ ssSetPrefs({ on: true, min: 120 }); });
-  else { try { localStorage.setItem('thirtyatrpr_kaizen_promo_hidden', '1'); } catch(e){} kzWidget(); }
-};
-function kzRoadmapHref(code){
-  if(KZ.online) return 'http://127.0.0.1:8830/ROADMAP.html#' + code;
-  return code.charAt(0) === 'U' ? '/ml/#' + code : null;
-}
 function kzLocalISO(ms){ var d = new Date(ms); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
 var MEAL_MIN = 30 + 15;
 function mealSlots(iso, fixed){
@@ -2695,48 +2292,8 @@ function kzPlanner(student){
     return out;
   };
 }
-var SS_PREFS_KEY = 'thirtyatrpr_selfstudy_prefs';
 var SELF_STUDY_UNTIL = ((DATA.calendar && DATA.calendar.examWeeks) || []).reduce(function(m, w){ return w.end > m ? w.end : m; }, '2026-11-26');   // last day of End-Sem
-function ssPrefs(){
-  var p = kzLoad(SS_PREFS_KEY, null) || {};
-  var c = kzCourse(), member = !!(c && state.loginEntry && c.students.indexOf(state.loginEntry) !== -1);
-  // Kaizen on/off: for everyone but the roadmap's own students the online record (/kaizenUsers, which needs a
-  // linked Google account) is the truth once it has loaded; this device's last choice only bridges the moment before.
-  var online = typeof window !== 'undefined' ? window.__kaizenUsers : null;
-  var on = member ? (p.on != null ? !!p.on : true)
-    : (online ? !!(online[state.loginEntry] && online[state.loginEntry].on) : !!p.on);
-  return { on: on, min: p.min > 0 ? p.min : 120, from: p.from === 'evening' ? 'evening' : 'morning' };
-}
-function ssSetPrefs(patch){
-  var before = kzLoad(SS_PREFS_KEY, null) || {}, p = Object.assign(ssPrefs(), patch);
-  try { localStorage.setItem(SS_PREFS_KEY, JSON.stringify(p)); } catch(e){}
-  kpTouch(Object.keys(patch || {}).filter(function(k){ return KP_FIELDS.indexOf(k) !== -1 && before[k] !== p[k]; }));
-  ssSettingsUI();
-  if(!state.student) return;
-  state.DAYS = buildDays(state.student);
-  renderTodayPanel();
-  renderHeatmapPanel();
-  if(calState.open) renderCalendar();
-  kzWidget();
-}
-function ssSettingsUI(){
-  var p = ssPrefs();
-  var ks = document.getElementById('kaizenSwitch'), ms = document.getElementById('messSwitch');
-  var more = document.getElementById('kaizenMore'), mins = document.getElementById('selfStudyMins');
-  var from = document.getElementById('selfStudyFrom');
-  if(ks){ ks.classList.toggle('on', p.on); ks.setAttribute('aria-checked', String(p.on)); }
-  if(ms){ var mOn = messItemsOn(); ms.classList.toggle('on', mOn); ms.setAttribute('aria-checked', String(mOn)); }
-  if(more) more.classList.toggle('open', p.on);
-  if(mins) mins.value = p.min;
-  if(from) from.querySelectorAll('[data-from]').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-from') === p.from); });
-  segThumb(from);
-}
-function segThumb(seg){
-  var thumb = seg && seg.querySelector('.seg-thumb'), act = seg && seg.querySelector('button.active');
-  if(!thumb || !act || !act.offsetWidth) return;
-  thumb.style.width = act.offsetWidth + 'px';
-  thumb.style.transform = 'translateX(' + act.offsetLeft + 'px)';
-}
+function ssPrefs(){ return { on: false, min: 0, from: 'morning' }; }
 var MESS_ITEMS_KEY = 'thirtyatrpr_mess_items';
 function messItemsOn(){ try { return localStorage.getItem(MESS_ITEMS_KEY) === 'on'; } catch(e){ return false; } }
 function messItems(iso, items){
@@ -2752,11 +2309,6 @@ function messItems(iso, items){
 }
 var SS_MISSED_KEY = 'thirtyatrpr_selfstudy_missed';
 function ssMissed(){ return kzLoad(SS_MISSED_KEY, {}); }
-function ssSaveMissed(m){
-  var cutoff = addDaysISO(todayISO(), -14);
-  Object.keys(m).forEach(function(d){ if(d < cutoff || !m[d].length) delete m[d]; });
-  try { localStorage.setItem(SS_MISSED_KEY, JSON.stringify(m)); } catch(e){}
-}
 function selfStudyBlocks(iso, busyItems){
   var p = ssPrefs();
   if(!p.on || iso < CLASSES_START || iso > SELF_STUDY_UNTIL) return [];
@@ -2826,139 +2378,6 @@ function ssOverlap(a, b){ return a[0] < b[1] && b[0] < a[1]; }
 function ssRecCovers(rec, blk){
   return ssOverlap(rec.from, blk) || (rec.parts || []).some(function(p){ return ssOverlap(p, blk); });
 }
-function ssReplace(iso, s, e, kind){
-  var day = (state.DAYS || []).filter(function(d){ return d.d === iso; })[0];
-  if(!day) return;
-  var item = day.items.filter(function(it){ return it.code === 'SELF-STUDY' && it.sMin === s && it.eMin === e; })[0];
-  // Everything but Kaizen (which re-flows around whatever this decides) and the block itself.
-  var fixed = day.items.filter(function(it){ return !it.kaizenCode && it !== item; });
-  var from = kind === 'cancelled' ? Math.max(nowMinutes() + 5, e, s + 60) : nowMinutes() + 5;
-  var free = kzFreeRanges(iso, fixed, from), need = e - s, to = [];
-  while(need > 0 && free.length){
-    var r = free.shift(), use = Math.min(need, r[1] - r[0]);
-    to.push([r[0], r[0] + use]); need -= use;
-  }
-  var m = ssMissed();
-  (m[iso] = m[iso] || []).push({ from: [s, e], parts: (item && item.parts) || [[s, e]], to: to, short: need, kind: kind });
-  ssSaveMissed(m);
-  kpTouchMoves(iso);
-  ssSetPrefs({});
-}
-window.__ssMissed = function(iso, s, e){ ssReplace(iso, s, e, 'missed'); };
-window.__ssCancel = function(iso, s, e){ ssReplace(iso, s, e, 'cancelled'); };
-window.__ssUnmiss = function(iso, s, e){
-  var m = ssMissed(), recs = m[iso] || [];
-  function drop(blk){                                   // a re-cancelled rescheduled block goes with it
-    recs.filter(function(r){ return ssRecCovers(r, blk); }).forEach(function(rec){
-      recs = recs.filter(function(r){ return r !== rec; });
-      rec.to.forEach(drop);
-    });
-  }
-  drop([s, e]);
-  m[iso] = recs;
-  ssSaveMissed(m);
-  kpTouchMoves(iso);
-  ssSetPrefs({});
-};
-var KP_META_KEY = 'thirtyatrpr_kaizen_sync', KP_FIELDS = ['on', 'min', 'from', 'mess', 'extras'];
-function kpMeta(){
-  var m = kzLoad(KP_META_KEY, null);
-  if(m && m.entry === state.loginEntry) return m;
-  return { entry: state.loginEntry, t: {}, moves: {}, seed: !m };   // seed: nothing synced on this device yet
-}
-function kpSaveMeta(m){ try { localStorage.setItem(KP_META_KEY, JSON.stringify(m)); } catch(e){} }
-function kpGet(f){
-  if(f === 'mess' || f === 'extras'){ try { return localStorage.getItem(f === 'mess' ? MESS_ITEMS_KEY : EXTRAS_KEY); } catch(e){ return null; } }
-  var p = kzLoad(SS_PREFS_KEY, null) || {};
-  return p[f] == null ? null : p[f];
-}
-function kpSet(f, v){
-  if(f === 'mess' || f === 'extras'){ try { localStorage.setItem(f === 'mess' ? MESS_ITEMS_KEY : EXTRAS_KEY, v); } catch(e){} return; }
-  var p = kzLoad(SS_PREFS_KEY, null) || {};
-  p[f] = v;
-  try { localStorage.setItem(SS_PREFS_KEY, JSON.stringify(p)); } catch(e){}
-}
-function kpReady(){ return window.__kzPrivStatus === 'on' && !!window.__kzPrivData && typeof window.__kzPrivWrite === 'function'; }
-function kpStart(){
-  if(state.loginEntry && typeof window.__kzPrivStart === 'function' && ssPrefs().on) window.__kzPrivStart(state.loginEntry);
-}
-function kpTouch(fields){
-  if(!fields.length || !state.loginEntry) return;
-  var m = kpMeta(), now = Date.now();
-  fields.forEach(function(f){ m.t[f] = now; });
-  kpSaveMeta(m);
-  kpPush();
-}
-function kpTouchMoves(iso){
-  if(!state.loginEntry) return;
-  var m = kpMeta();
-  m.moves[iso] = Date.now();
-  kpSaveMeta(m);
-  kpPush();
-}
-var kpValid = { on: function(v){ return typeof v === 'boolean'; }, min: function(v){ return typeof v === 'number' && v > 0 && v <= 1440; },
-  from: function(v){ return v === 'morning' || v === 'evening'; }, mess: function(v){ return v === 'on' || v === 'off'; },
-  extras: function(v){ return v === '0' || v === '1'; } };
-function kpPush(){
-  if(!kpReady()) return;
-  var remote = window.__kzPrivData, m = kpMeta(), up = {}, n = 0, cutoff = addDaysISO(todayISO(), -14);
-  KP_FIELDS.forEach(function(f){
-    var v = kpGet(f), lt = m.t[f] || 0, rt = (remote[f] && remote[f].t) || 0;
-    if(lt === 0 && m.seed && !remote[f] && v != null) lt = m.t[f] = 1;   // first sync: this device's old choices seed the doc
-    if(lt > rt && v != null && kpValid[f](v)){ up[f] = { v: v, t: lt }; n++; }
-  });
-  var missed = ssMissed(), rm = remote.moves || {}, mv = {};
-  if(m.seed) Object.keys(missed).forEach(function(d){ if(!rm[d] && !m.moves[d]) m.moves[d] = 1; });
-  Object.keys(m.moves).forEach(function(d){
-    if(d < cutoff){ delete m.moves[d]; return; }
-    if(m.moves[d] > ((rm[d] && rm[d].t) || 0)){ mv[d] = { v: JSON.stringify(missed[d] || []), t: m.moves[d] }; n++; }
-  });
-  if(Object.keys(mv).length) up.moves = mv;
-  var drop = Object.keys(rm).filter(function(d){ return d < cutoff; });
-  delete m.seed;
-  kpSaveMeta(m);
-  if(n || drop.length) window.__kzPrivWrite(up, drop);
-}
-function kpApply(){
-  var remote = window.__kzPrivData;
-  if(!remote) return false;
-  var m = kpMeta(), changed = false;
-  KP_FIELDS.forEach(function(f){
-    var r = remote[f];
-    if(r && r.t > (m.t[f] || 0) && kpValid[f](r.v)){
-      m.t[f] = r.t;
-      if(kpGet(f) !== r.v){ kpSet(f, r.v); changed = true; }
-    }
-  });
-  var rm = remote.moves || {}, missed = null;
-  Object.keys(rm).forEach(function(d){
-    var r = rm[d];
-    if(!r || !(r.t > (m.moves[d] || 0))) return;
-    var v; try { v = JSON.parse(r.v); } catch(e){ return; }
-    if(!Array.isArray(v)) return;
-    m.moves[d] = r.t;
-    missed = missed || ssMissed();
-    if(JSON.stringify(missed[d] || []) !== JSON.stringify(v)){ missed[d] = v; changed = true; }
-  });
-  if(missed) ssSaveMissed(missed);
-  kpSaveMeta(m);
-  return changed;
-}
-document.addEventListener('thirty:kaizen-private', function(){
-  if(kpApply() && state.student){
-    state.DAYS = buildDays(state.student);
-    render();
-    if(calState.open) renderCalendar();
-  }
-  kpPush();
-  kzWidget();
-  ssSettingsUI();
-});
-window.__kpLink = function(){
-  if(typeof window.__kzLink !== 'function') return;
-  window.__kzLink(state.loginEntry, true).then(function(){ kpStart(); kzWidget(); })
-    .catch(function(err){ kzNote((err && err.message) === 'wrong-account' ? 'That Google account isn\'t ' + state.loginEntry.toLowerCase() + '@iitrpr.ac.in — sign in with your own.' : 'Couldn\'t link your Google account right now — try again.'); });
-};
 function buildDays(student){
   var cal = DATA.calendar;
   var ismpByDate = {};
@@ -3345,27 +2764,10 @@ function contributionSummaryFor(entry){
   });
   return parts.join('; ');
 }
-function isKaizenUser(entry){
-  var c = kzCourse();
-  if(c && c.students.indexOf(entry) !== -1) return true;
-  var online = window.__kaizenUsers;
-  if(online && online[entry]) return !!online[entry].on;
-  return entry === state.loginEntry && ssPrefs().on;
-}
-var KZ_GREETINGS = ['Konnichiwa', 'Yōkoso', 'Okaeri', 'Yoroshiku', 'Ganbatte', 'Ganbarou', 'Faito', 'Ikuzo', 'Yosh',
-  'Benkyō shiyō', 'Shūchū', 'Mada mada', 'Kaizen da'];
 var KZ_HONORIFICS = ['senpai', 'senpai', 'senpai', 'kun', 'sama'];
 var kzHonorPick = {};
 function kzHonorific(entry){
   return kzHonorPick[entry] || (kzHonorPick[entry] = KZ_HONORIFICS[Math.floor(Math.random() * KZ_HONORIFICS.length)]);
-}
-var kzGreetPick = {};                                      // one pick per person per page load (no flicker on re-render)
-function kzGreeting(entry){
-  if(kzGreetPick[entry]) return kzGreetPick[entry];
-  var h = new Date().getHours(), pool = KZ_GREETINGS.slice();
-  if(h >= 4 && h < 11) pool.push('Ohayō', 'Ohayō');
-  if(h >= 17 || h < 4) pool.push('Konbanwa', 'Konbanwa', 'Otsukare');
-  return (kzGreetPick[entry] = pool[Math.floor(Math.random() * pool.length)]);
 }
 function setNameAlias(value){
   var trimmed = value.trim();
@@ -3478,7 +2880,7 @@ function overlaySig(docs){
   }
   return canon((docs || []).slice().sort(function(a, b){ return a.id < b.id ? -1 : 1; }));
 }
-return { state: state, settings: settings, fresh: function(){ groupDaysCache = {}; }, buildDays: buildDays, groupTimeline: groupTimeline, groupShortNames: groupShortNames, loadGroups: loadGroups, saveGroups: saveGroups, searchRoster: searchRoster, verifierForStudent: verifierForStudent, brsForStudent: brsForStudent, personRolesFor: personRolesFor, personCardHeading: personCardHeading, contributionSummaryFor: contributionSummaryFor, branchNameFromEntry: branchNameFromEntry, titleCaseFirstName: titleCaseFirstName, CONTRIBUTOR_NAME_OVERRIDE: CONTRIBUTOR_NAME_OVERRIDE, currentNameAliases: currentNameAliases, setNameAlias: setNameAlias, isKaizenUser: isKaizenUser, kzGreeting: kzGreeting, kzHonorific: kzHonorific, roomStatusNow: roomStatusNow, dayWindowSegments: dayWindowSegments, formatDaySegments: formatDaySegments, timelineBarHtml: timelineBarHtml, selfStudyIsActive: selfStudyIsActive, isExtraItem: isExtraItem, extrasShown: extrasShown, EXTRAS_KEY: EXTRAS_KEY, MESS_ITEMS_KEY: MESS_ITEMS_KEY, messItemsOn: messItemsOn, ssPrefs: ssPrefs, ssSetPrefs: ssSetPrefs, ssSettingsUI: ssSettingsUI, kzSetOn: kzSetOn, kzWidget: kzWidget, kzStart: kzStart, kpStart: kpStart, kpTouch: kpTouch, kzCourse: kzCourse, kzRoadmapHref: kzRoadmapHref, renderCourseChecklist: renderCourseChecklist, dayBusyMinutes: dayBusyMinutes, heatLevel: heatLevel, toMin: toMin, overlaySig: overlaySig, OVERLAY_CACHE_KEY: OVERLAY_CACHE_KEY };
+return { state: state, settings: settings, fresh: function(){ groupDaysCache = {}; }, buildDays: buildDays, groupTimeline: groupTimeline, groupShortNames: groupShortNames, loadGroups: loadGroups, saveGroups: saveGroups, searchRoster: searchRoster, verifierForStudent: verifierForStudent, brsForStudent: brsForStudent, personRolesFor: personRolesFor, personCardHeading: personCardHeading, contributionSummaryFor: contributionSummaryFor, branchNameFromEntry: branchNameFromEntry, titleCaseFirstName: titleCaseFirstName, CONTRIBUTOR_NAME_OVERRIDE: CONTRIBUTOR_NAME_OVERRIDE, currentNameAliases: currentNameAliases, setNameAlias: setNameAlias, kzHonorific: kzHonorific, roomStatusNow: roomStatusNow, dayWindowSegments: dayWindowSegments, formatDaySegments: formatDaySegments, timelineBarHtml: timelineBarHtml, selfStudyIsActive: selfStudyIsActive, isExtraItem: isExtraItem, extrasShown: extrasShown, EXTRAS_KEY: EXTRAS_KEY, MESS_ITEMS_KEY: MESS_ITEMS_KEY, messItemsOn: messItemsOn, dayBusyMinutes: dayBusyMinutes, heatLevel: heatLevel, toMin: toMin, overlaySig: overlaySig, OVERLAY_CACHE_KEY: OVERLAY_CACHE_KEY };
 };
 </script>
 <script>
@@ -7303,7 +6705,7 @@ var API = {
     var inn = room; room = null;
     var was = { cam: Object.assign({}, cam), off: Object.assign({}, off), light: light, wx: wx, W: W, H: H, dpr: dpr, on: me.on, coins: coins, glow: glow }, out;
     me.on = false; coins = []; glow = -1; light = l; wx = sky || { cloud: .1, rain: 0, fog: 0, wind: [0, 0], gust: 0, storm: false }; shade(l.dir); W = w; H = h; dpr = 2; cv.width = w * 2; cv.height = h * 2; off.x = off.y = 0;
-    try { out = list.map(function(v){ Object.assign(cam, v); draw(true); var c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2; c.getContext('2d').drawImage(cv, 0, 0); return c; }); }
+    try { out = list.map(function(v){ if(v.light){ light = v.light; wx = v.sky; shade(light.dir); } ['x', 'z', 'd', 'yaw', 'pitch'].forEach(function(k){ if(v[k] != null) cam[k] = v[k]; }); draw(true); var c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2; c.getContext('2d').drawImage(cv, 0, 0); return c; }); }
     finally { Object.assign(cam, was.cam); Object.assign(off, was.off); light = was.light; wx = was.wx; W = was.W; H = was.H; dpr = was.dpr; me.on = was.on; coins = was.coins; glow = was.glow; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); shade(light.dir); room = inn; hi.still = false; draw(true); }
     return out;
   }
@@ -7446,7 +6848,7 @@ function store(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(
 var me = null, view = { iso: E.todayISO(), t: null }, live = 'wait', cal = null, sessCache = null, undo = null;
 try { me = D.roster[localStorage.getItem('thirtyatrpr_entry')] || null; } catch(e){}
 var FROM = 7 * 60, TO = 22 * 60;
-// The dashboard's own code (build/share.py lifts it out of app3.js): meals, self-study, Kaizen, study halls, squads, people.
+// The dashboard's own code (build/share.py lifts it out of app3.js): meals, study halls, squads, people.
 var RHYTHM = 'thirtyatrpr_rhythm', S = SHARED({ paint: function(){ if(started) renderAll(); } }), stale = true, started = false, seeing = null;
 Object.assign(S.settings, load(RHYTHM, {}));
 S.state.TODAY = E.todayISO(); S.state.loginEntry = me && me.entry;
@@ -7486,7 +6888,7 @@ function sessions(){ if(!sessCache || sessCache.v !== E.overlayVersion() || sess
 function marks(){ return load(ATT_KEY, {})[me.entry] || {}; }
 function saveMarks(m){ var all = load(ATT_KEY, {}); all[me.entry] = m; store(ATT_KEY, all); }
 
-// Private notes on a class, and one link per course (a Drive folder, slides): Prathmesh Jamdade's idea. Kept on this device.
+// Private notes on a class: Prathmesh Jamdade's idea. Kept on this device.
 var NOTE_KEY = 'thirtyatrpr_notes';
 function notes(){ var n = load(NOTE_KEY, {})[me.entry] || {}; return { c: n.c || {}, l: n.l || {} }; }
 function saveNote(kind, key, v){ var all = load(NOTE_KEY, {}), n = notes(); if(v.trim()) n[kind][key] = v; else delete n[kind][key]; all[me.entry] = n; store(NOTE_KEY, all); }
@@ -7825,8 +7227,10 @@ function menuFor(iso){ return (D.mess.menus || []).filter(function(m){ return is
 function monthName(iso){ return E.isoToDate(iso).toLocaleDateString('en-GB', { month: 'long' }); }
 function squads(){ var g = load('thirtyatrpr_groups', []); return Array.isArray(g) ? g : []; }
 function datesHtml(examsOnly){
-  var today = E.todayISO(), dm = function(iso){ return shortDay(iso).replace(/^\w+,? /, ''); };
-  return '<div class="dates">' + D.dates.filter(function(d){ return !examsOnly || d.exam; }).map(function(d){ return '<div class="row2' + ((d.to || d.from) < today ? ' past' : '') + '"><time>' + dm(d.from) + '</time><b>' + esc(d.text) + '</b><span class="where">' + (d.to ? 'till ' + dm(d.to) : E.weekdayNameOf(d.from)) + '</span></div>'; }).join('') + '</div>';
+  var today = E.todayISO(), soon = false;
+  return '<div class="dates">' + D.dates.filter(function(d){ return !examsOnly || d.exam; }).map(function(d){
+    var gone = (d.to || d.from) < today, next = !gone && !soon, n = daysTo(d.from), x = shortDay(d.from).replace(/^\w+,? /, '').split(' '); if(next) soon = true;
+    return '<div class="leaf-row' + (gone ? ' past' : '') + (next ? ' next' : '') + '"><time class="leaf' + (d.exam ? ' exam' : /no classes/i.test(d.text) ? ' off' : '') + '"><small>' + x[1] + '</small><b>' + x[0] + '</b></time><div><b>' + esc(d.text) + '</b><small>' + (d.to ? 'Till ' + shortDay(d.to) : E.weekdayNameOf(d.from)) + '</small></div>' + (next ? '<em>' + (n > 1 ? 'in ' + n + ' days' : n === 1 ? 'tomorrow' : 'today') + '</em>' : '') + '</div>'; }).join('') + '</div>';
 }
 function noTT(what){ return '<h2>Not yet</h2><p>' + NO_TT + ' ' + what + '</p>'; }
 var WAITS = { rooms: 'Free rooms open up here once it is, so nobody walks to a room that\'s taken.', time: 'Finding a time that suits everyone needs it too.', day: 'You\'ll be able to look at any branch or group once it is.', courses: 'Who takes and teaches each course shows here once it is.' };
@@ -7837,14 +7241,50 @@ function squadNow(g){
     return { s: s, on: on };
   });
 }
-function classRow(it, past){
-  var n = notes(), k = noteKey(it, view.iso), code = E.baseCode(it.subject) || it.subject || it.title, link = safeLink(n.l[code]);
-  return '<details class="cls" data-k="' + esc(k) + '"' + (openNote === k ? ' open' : '') + '><summary>' + listRow(it, past) + (n.c[k] ? '<p class="note">' + esc(n.c[k]) + '</p>' : '') + '</summary><div class="edit">' + (roomDesc(it.venue) ? '<small class="desc-in">' + esc(it.venue + ': ' + roomDesc(it.venue)) + '</small>' : '') +
+// A class is a block in its course's colour: when, what, who, where, and its building from our own campus. Longer classes are taller.
+function clock2(m){ var x = T(m).split(' '); return '<b>' + x[0] + '</b> ' + (x[1] || ''); }
+function brick(it, own, st, t){
+  var n = own ? notes() : null, k = noteKey(it, view.iso), at = placeOf(it.venue), long = it.eMin - it.sMin, desc = roomDesc(it.venue);
+  var face = '<time>' + clock2(it.sMin) + '<small>' + left(long) + '</small></time><div class="face" style="min-height:' + Math.round(Math.max(78, Math.min(168, long * 1.3))) + 'px">' + (at && st !== 'past' ? '<span class="view" data-view="' + at + '|' + (st === 'on' ? Math.floor(t / 15) * 15 : (it.sMin + it.eMin) / 2) + '"></span>' : '') + '<div class="says">' +
+    '<b class="what">' + esc(it.title.replace(/^[A-Z]{2,3}\d{3} \u2014 /, '')) + '</b>' + (whoTeaches(it) ? '<small>' + esc(whoTeaches(it)) + '</small>' : '') +
+    '<span class="spot">' + (it.venue ? '<b>' + ven(it.venue) + '</b>' : '') + '<i>till ' + T(it.eMin) + '</i></span>' + (it.venueMovedFrom ? '<small class="moved">Moved from ' + esc(it.venueMovedFrom) + '</small>' : '') + (/^Venue TBC/.test(it.venue || '') ? '<small>' + NO_HALL + '</small>' : '') +
+    (own && n.c[k] ? '<p class="memo">' + esc(n.c[k]) + '</p>' : '') + '</div>' + (st === 'on' ? '<span class="gone-by"><i style="width:' + Math.round((t - it.sMin) / long * 100) + '%"></i></span><em>' + left(it.eMin - t) + ' left</em>' : '') + '</div>';
+  var cls = 'brick ' + st, look = ' style="--c:' + it.color + '"';
+  if(!own) return '<div class="' + cls + '"' + look + '><div class="row3">' + face + '</div>' + (linkOf(it) ? '<div class="edit">' + linkOf(it) + '</div>' : '') + '</div>';
+  return '<details class="' + cls + '"' + look + ' data-k="' + esc(k) + '"' + (openNote === k ? ' open' : '') + '><summary class="row3">' + face + '</summary><div class="edit">' + (desc ? '<small>' + esc(it.venue + ': ' + desc) + '</small>' : '') +
     '<label>Note for this class<textarea class="input" rows="2" maxlength="600" data-note="' + esc(k) + '" placeholder="What was taught, or what to bring">' + esc(n.c[k] || '') + '</textarea></label>' +
-    '<label>' + esc(code) + ' material<input class="input" type="url" inputmode="url" data-link="' + esc(code) + '" placeholder="Paste a Drive link" value="' + esc(n.l[code] || '') + '"></label>' +
-    (link ? '<a href="' + esc(link) + '" target="_blank" rel="noopener">Open ' + esc(code) + ' material</a>' : '') + '<small>Only you can see these. They stay on this device.</small></div></details>';
+    linkOf(it) + '<small>Only you can see your note. It stays on this device.</small></div></details>';
 }
-function listRow(it, past){ return '<div class="row2' + (past ? ' past' : '') + '" style="--c:' + it.color + '"><time>' + T(it.sMin) + '</time><div><b class="sub">' + esc(it.title) + '</b>' + (whoTeaches(it) ? '<small class="by">' + esc(whoTeaches(it)) + '</small>' : '') + (linkOf(it) ? '<div class="under">' + linkOf(it) + '</div>' : '') + '</div><span class="where">' + (it.venue ? ven(it.venue) + ', ' : '') + 'till ' + T(it.eMin) + (roomDesc(it.venue) ? '<small class="desc">' + esc(roomDesc(it.venue)) + '</small>' : '') + (/^Venue TBC/.test(it.venue || '') ? '<small>' + NO_HALL + '</small>' : '') + (it.venueMovedFrom ? '<small>moved from ' + esc(it.venueMovedFrom) + '</small>' : '') + '</span></div>'; }
+// Pictures of the buildings from the campus itself, each in the sun and weather of its own class's hour, and in high graphics where the campus is.
+// How far off, and from which side nothing hides them. They are drawn a few at a time, once the blocks have landed, and kept.
+var VIEWS = { lhc: [40, 225], sab: [80, 315], aud: [44, 315], tink: [42, 180], senate: [42, 315], cse: [46, 45], ee: [46, 225], me: [46, 135], chem: [46, 45], sac: [36, 45] }, seen = {}, viewing = 0;
+function fillViews(){
+  if(!map3) return; var need = [], high = map3.graphics.state() === 'on';
+  $('appBody').querySelectorAll('[data-view]').forEach(function(e){
+    var x = e.getAttribute('data-view').split('|'), sky = SKY.at(view.iso, +x[1], isLive() && Math.abs(+x[1] - nowT()) < 30), k = [x[0], view.iso, x[1], sky.name, Math.round(sky.cloud * 5), high].join(); if(!places[x[0]]) return;
+    if(k in seen){ e.style.backgroundImage = seen[k]; e.classList.add('in'); } else if(need.length < 2 && !need.some(function(n){ return n.k === k; })) need.push({ k: k, id: x[0], t: +x[1], sky: sky });
+  });
+  clearTimeout(viewing); if(need.length) viewing = setTimeout(function(){ if(openId !== 'timetable') return; shootViews(need, high); fillViews(); }, dropping ? 450 : 40);
+}
+function shootViews(need, high){
+  if(Object.keys(seen).length > 60) seen = {};
+  try {
+    var l = need.map(function(n){ return SKY.light(view.iso, n.t, n.sky); });
+    map3.shots(need.map(function(n, i){ var p = places[n.id], v = VIEWS[n.id] || [50, 45], d = v[0], w = v[1] * Math.PI / 180, k = n.id === 'sac' ? 0 : d * .12; return { x: p[1] - Math.cos(w) * k, z: p[2] + Math.sin(w) * k, d: d, yaw: w, pitch: .22, light: l[i], sky: n.sky }; }), l[0], 230, 150, high, need[0].sky).forEach(function(c, i){
+      var o = document.createElement('canvas'), g = o.getContext('2d'), f; o.width = c.width; o.height = c.height; f = g.createLinearGradient(0, 0, 0, o.height); f.addColorStop(0, l[i].sky[0]); f.addColorStop(1, l[i].sky[1]); g.fillStyle = f; g.fillRect(0, 0, o.width, o.height); g.drawImage(c, 0, 0);
+      seen[need[i].k] = 'url(' + o.toDataURL('image/jpeg', .88) + ')'; });
+  } catch(e){ console.warn(e); }
+  need.forEach(function(n){ if(!(n.k in seen)) seen[n.k] = ''; });
+}
+// The week as seven blocks, each stacked with that day's classes.
+function weekBar(s){
+  var off = (E.isoToDate(view.iso).getDay() + 6) % 7, mon = E.addDaysISO(view.iso, -off), today = E.todayISO(), h = '';
+  for(var i = 0; i < 7; i++){
+    var iso = E.addDaysISO(mon, i), l = needsLive(iso) ? [] : E.studentDay(s, iso).items.filter(function(x){ return x.sMin != null; });
+    h += '<button data-pick="' + iso + '" class="' + (iso === today ? 'today' : '') + '" aria-pressed="' + (iso === view.iso) + '" aria-label="' + longDay(iso) + (l.length ? ', ' + l.length + (l.length === 1 ? ' class' : ' classes') : '') + '"><small>' + 'MTWTFSS'[i] + '</small><b>' + +iso.slice(8) + '</b><span>' + l.slice(0, 8).map(function(x){ return '<i style="--c:' + x.color + '"></i>'; }).join('') + '</span></button>';
+  }
+  return '<div class="days"><button class="icon-btn" data-pick="' + E.addDaysISO(view.iso, -7) + '" aria-label="Previous week">&#8249;</button><button class="date" data-act="cal" aria-expanded="' + calOpen + '" title="Pick a date">' + longDay(view.iso) + '</button><button class="icon-btn" data-pick="' + E.addDaysISO(view.iso, 7) + '" aria-label="Next week">&#8250;</button>' + (view.iso === today ? '' : '<button class="chip" data-pick="' + today + '">Today</button>') + '</div>' + (calOpen ? calHtml() : '') + '<div class="week">' + h + '</div>';
+}
 function dayBar(){ return '<div class="days"><button class="icon-btn" data-day="-1" aria-label="Previous day">&#8249;</button><button class="date" data-act="cal" aria-expanded="' + calOpen + '" title="Pick a date">' + longDay(view.iso) + '</button><button class="icon-btn" data-day="1" aria-label="Next day">&#8250;</button>' + (view.iso === E.todayISO() ? '' : '<button class="chip" data-pick="' + E.todayISO() + '">Today</button>') + '</div>' + (calOpen ? calHtml() : ''); }
 function waiting(){ return '<p>' + (live === 'fail' ? 'Can\'t check for live changes right now, so the timetable stays hidden. Check your connection and reload.' : 'Checking for live changes…') + '</p>'; }
 
@@ -7881,7 +7321,7 @@ var APPS = [
         '<h2>Your name here</h2><p>An idea, a sketch, a corrected room or a line of code all count. Send it in the 30@RPR Team group or read <a href="https://github.com/yatharth1011/thirtyatrpr/blob/main/CONTRIBUTING.md">how to contribute</a>.</p>'; } },
   { id: 'courses', c: '#2f86e0', name: 'Courses', off: true, tab: 'courses', words: 'course instructor teacher professor syllabus who takes' },
   { id: 'person', c: '#f0559b', name: 'Person', off: true, words: '', body: personBody },
-  { id: 'settings', c: '#c9d0e4', name: 'Settings', off: true, words: 'settings hostel mess room live log out switch account name sleep rhythm kaizen self study classic old dashboard disclaimer sources', body: setBody },
+  { id: 'settings', c: '#c9d0e4', name: 'Settings', off: true, words: 'settings hostel mess room live log out switch account name sleep rhythm meals classic old dashboard disclaimer sources', body: setBody },
   { id: 'find', c: '#fff0cc', name: 'Find', words: 'find search', body: function(){ return '<label><span class="sr">Find a feature, person, course, room or place</span><input class="input" id="find" type="search" placeholder="A friend, MA101, SRC-107, library" autocomplete="off"></label><div id="found">' + foundHtml('') + '</div>'; } }
 ];
 function hallName(v){ var m = /^SRC-?00([1-6])$/i.exec(v); return m ? 'M' + m[1] : ''; }   // SRC-001 is M1, and so on to 6
@@ -7924,16 +7364,8 @@ function calHtml(){
   }
   return h + '</div>';
 }
-// What the site adds to your own day: meals, self-study blocks and personal courses.
-function extraRow(it, own, today, t){
-  var past = today && it.eMin <= t, box = '', act = '';
-  if(it.selfCourse) box = '<input type="checkbox"' + (it.done ? ' checked' : '') + (it.checkDisabled || !own ? ' disabled' : '') + ' data-tick="' + esc(it.kaizenCode || it.code) + '"' + (it.kaizenCode ? '' : ' data-n="' + it.itemIndex + '"') + ' aria-label="Done">';
-  if(it.code === 'SELF-STUDY' && own && today && !it.missed) act = '<button class="link" data-ss="' + (it.sMin <= t ? 'missed' : 'cancel') + '" data-s="' + it.sMin + '" data-e="' + it.eMin + '">' + (it.sMin <= t ? 'Missed it, fit it in later' : 'Cancel, push it later') + '</button>';
-  if(it.kaizenCode && S.kzRoadmapHref(it.kaizenCode)) act += '<a href="' + esc(S.kzRoadmapHref(it.kaizenCode)) + '" target="_blank" rel="noopener">In the roadmap</a>';
-  if(it.materialLink) act += '<a href="' + esc(it.materialLink) + '" target="_blank" rel="noopener">Open material</a>';
-  if(it.materialLink2) act += '<a href="' + esc(it.materialLink2) + '" target="_blank" rel="noopener">Instructions</a>';
-  return '<div class="row2 extra' + (past || it.done || it.missed ? ' past' : '') + '" style="--c:' + (it.color || '#8a90a8') + '"><time>' + T(it.sMin) + '</time><div>' + box + '<b class="sub' + (it.missed ? ' gone' : '') + '">' + it.title + '</b>' + (act ? '<div class="under">' + act + '</div>' : '') + '</div><span class="where">till ' + T(it.eMin) + '</span></div>';
-}
+// What the site adds to your own day: meals.
+function extraRow(it, st){ return '<div class="brick extra ' + st + '"><div class="row3"><time>' + clock2(it.sMin) + '</time><div class="face"><div class="says"><b class="what">' + it.title.split(' \u2014 ')[0] + '</b><span class="spot"><i>till ' + T(it.eMin) + '</i></span></div></div></div></div>'; }
 function sleepLine(day, items){
   var x = S.settings, din = E.mealWindows(day.d).filter(function(w){ return w.label === 'dinner'; })[0], last = din ? din.e : 1260, wake = S.toMin(x.arrive) - x.prep - x.buffer;
   items.forEach(function(i){ if(i.eMin != null && i.eMin > last) last = i.eMin; });
@@ -7950,27 +7382,43 @@ function strayHtml(items){
   return '<h2>Notes from classes no longer at this time</h2>' + l.map(function(k){ var x = k.split('|');
     return '<div class="stray"><label>' + esc(E.baseCode(x[1]) || x[1]) + ', was at ' + T(+x[2]) + '<textarea class="input" rows="2" maxlength="600" data-note="' + esc(k) + '">' + esc(c[k]) + '</textarea></label></div>'; }).join('');
 }
+function emptyDay(own, note){
+  var x = own && nextDayWith();
+  return '<div class="none"><span class="view" data-view="sac|720"></span><h2>No classes</h2>' + (note ? '<p>' + esc(note.replace(/ \u2014 no class.*$/, '')) + '</p>' : '') + (x ? '<p>Next is ' + esc(x.items[0].title) + ', ' + longDay(x.iso) + ' at ' + T(x.items[0].sMin) + '.</p><button class="btn" data-pick="' + x.iso + '">See that day</button>' : '') + '</div>';
+}
+var shown = '', dropping = false;
+function dropIn(){   // the day's blocks fall into place when the day changes, not every time the page repaints
+  var k = openId === 'timetable' ? who() && who().entry + view.iso + altOn : ''; if(k === shown) return; shown = k; if(!k || calm) return;
+  var el = $('appBody'); el.classList.remove('fresh'); void el.offsetWidth; el.classList.add('fresh'); dropping = true; setTimeout(function(){ if(shown === k){ el.classList.remove('fresh'); dropping = false; } }, 900);
+}
 function ttBody(){
-  var s = who(), own = s === me, head = (seeing ? '<div class="notice see"><b>' + esc(nameOf(s)) + '\'s timetable</b>' + (me ? '<button class="btn" data-act="mine">Back to mine</button>' : '') + '</div>' : noticesHtml() + electiveHtml()) + dayBar();
+  var s = who(), own = s === me, head = (seeing ? '<div class="notice see"><b>' + esc(nameOf(s)) + '\'s timetable</b>' + (me ? '<button class="btn" data-act="mine">Back to mine</button>' : '') + '</div>' : noticesHtml() + electiveHtml()) + weekBar(s);
   if(needsLive(view.iso)) return head + waiting();
-  var d = E.studentDay(s, view.iso), day = dayOf(s, view.iso), t = nowT(), today = view.iso === E.todayISO(), alt = day && day.altSchedule, h = '';
+  var d = E.studentDay(s, view.iso), day = dayOf(s, view.iso), t = nowT(), today = view.iso === E.todayISO() || !!(D.debug && view.t != null), alt = day && day.altSchedule, h = '';
+  var core0 = !TT || d.items.some(function(i){ return i.sMin != null; }) || (day && day.examInfo);
   if(live === 'saved') h += '<p class="note">' + savedLine() + '</p>';
-  if(d.note) h += '<p>' + esc(d.note) + '</p>'; if(d.followsNote) h += '<p>This day ' + esc(d.followsNote) + '.</p>';
+  if(d.note && core0) h += '<p>' + esc(d.note) + '</p>'; if(d.followsNote) h += '<p>This day ' + esc(d.followsNote) + '.</p>';
   if(day && day.examInfo) h += '<p>' + esc(day.examInfo) + '</p>'; if(day && day.examDisputeNote) h += '<p>The sources disagree here: ' + esc(day.examDisputeNote) + '</p>';
   if(alt) h += '<p>The sources disagree here: ' + esc(alt.note) + ' Showing the <b>' + esc(altOn ? alt.label : day.altLabel) + '</b>. <button class="link" data-act="alt">Show the ' + esc(altOn ? day.altLabel : alt.label) + '</button></p>';
   var core = alt && altOn ? alt.items.map(function(i){ return Object.assign({ subject: i.code }, i); }) : d.items, extras = own && day && !altOn ? day.items.filter(function(i){ return S.isExtraItem(i) && i.sMin != null; }) : [];
-  var kzc = S.kzCourse(), can = own && (S.ssPrefs().on || S.messItemsOn() || !!(kzc && kzc.students.indexOf(me.entry) !== -1)), show = extras.length && (!can || S.extrasShown());
-  var rows = core.filter(function(i){ return i.sMin != null; }).map(function(i){ var past = today && i.eMin <= t; return { s: i.sMin, h: own ? classRow(i, past) : listRow(i, past) }; });
-  if(show) extras.forEach(function(i){ rows.push({ s: i.sMin + .5, h: extraRow(i, own, today, t) }); });
+  var can = own && S.messItemsOn(), show = can && extras.length && S.extrasShown(), rows = [], end = null;
+  var put = function(i, h){ rows.push({ s: i.sMin, e: i.eMin, h: h }); }, state = function(i){ return !today ? '' : i.eMin <= t ? 'past' : i.sMin <= t ? 'on' : ''; };
+  core.forEach(function(i){ if(i.sMin != null) put(i, brick(i, own, state(i), t)); }); if(show) extras.forEach(function(i){ put(i, extraRow(i, state(i))); });
   rows.sort(function(a, b){ return a.s - b.s; });
-  if(can && extras.length) h += '<div class="set thin"><div>Meals, self-study and my courses</div>' + toggle('extras', !!show, 'Show meals, self-study and personal courses') + '</div>';
-  h += rows.map(function(r){ return r.h; }).join('') || (d.note ? '' : TT ? '<p>Nothing scheduled.</p>' : '<p>' + NO_TT + '</p>');
+  if(can && extras.length) h += '<div class="set thin"><div>Meals</div>' + toggle('extras', !!show, 'Show meals') + '</div>';
+  var n = core.filter(function(i){ return i.sMin != null; }), last = n.reduce(function(m, i){ return Math.max(m, i.eMin); }, 0);
+  if(n.length) h += '<p class="sum">' + n.length + (n.length === 1 ? ' class' : ' classes') + ', ' + T(Math.min.apply(null, n.map(function(i){ return i.sMin; }))) + ' to ' + T(last) + '</p>';
+  if(!n.length && !core0) h += emptyDay(own, d.note);
+  h += rows.map(function(x){   // the free time between two blocks is part of the day
+    var gap = end == null ? 0 : x.s - end, here = today && end != null && t >= end && t < x.s, g = gap >= 20 ? '<p class="gap' + (here ? ' on' : '') + '"><span>' + (here ? 'Free now, ' + left(x.s - t) + ' left' : left(gap) + ' free') + '</span></p>' : '';
+    end = Math.max(end || 0, x.e); return g + x.h; }).join('');
+  if(!rows.length && !d.note && core0) h += TT ? emptyDay(own) : '<p>' + NO_TT + '</p>';
   if(own && !altOn && rows.length && !Object.keys(notes().c).length) h += '<p class="quiet">Tap a class to write a note on it. Only you can see it.</p>';
   if(own && !altOn) h += strayHtml(core);
   if(!TT) h += '<h2>Semester 2 dates</h2>' + datesHtml() + '<p class="quiet">From the Academic Section\'s calendar of 19 November 2026. It names no other holidays yet.</p>';
   h += core.filter(function(i){ return i.sMin == null; }).map(function(i){ return '<div class="row2"><time>No time</time><b>' + esc(i.title) + '</b><span class="where">' + esc(i.rawTime || i.venue || '') + '</span></div>'; }).join('');
   if(own && isRep()) h += '<div class="acts"><a class="btn" href="#br">Change a class (BR Tools)</a></div>';
-  if(own && day) h += '<div id="kaizenPanel" class="kz-panel"></div>' + sleepLine(day, core.concat(extras));
+  if(own && day) h += sleepLine(day, core.concat(show ? extras : []));
   // who to thank, and who to ask
   var shared = {}; if(day) day.items.forEach(function(i){ if(i.contributedBy) shared[i.contributedBy] = 1; });
   var by = Object.keys(shared), v = S.verifierForStudent(s), br = S.brsForStudent(s), c = [];
@@ -8100,11 +7548,9 @@ function setBody(){
       (map3 ? row('My mess', 'Where the walk goes at meal times', '<select class="input" id="myMess" aria-label="My mess">' + ['mess1', 'mess2'].map(function(m){ return '<option value="' + m + '"' + (mess() === m ? ' selected' : '') + '>' + esc(places[m][6].replace(' Mess', '')) + '</option>'; }).join('') + '</select>') : '') +
       (map3 ? row('High graphics', '<span id="gfxNote">' + gfxNote() + '</span>', '<select class="input" id="gfx" aria-label="High graphics">' + [['auto', 'If it runs smoothly'], ['on', 'Always'], ['off', 'Never']].map(function(o){ return '<option value="' + o[0] + '"' + (load(GFX, 'auto') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>') : '') +
       (me.pickedElective ? row('My elective', 'You picked this. The college\'s list will replace it', '<select class="input" id="myElective" aria-label="My elective">' + D.electives.map(function(x){ return '<option' + (x.code === me.hsElective ? ' selected' : '') + ' value="' + esc(x.code) + '">' + esc(x.code) + '</option>'; }).join('') + '</select>') : '') +
-      row('Meals in my timetable', '30 min to eat and 15 to wind down, fitted between classes', '<button class="switch" id="messSwitch" data-flip="mess" role="switch" aria-label="Meals in my timetable"><i></i></button>') +
-      row('Kaizen self-study', 'Fits study blocks into your free time every day. Uses your IIT Ropar Google account', '<button class="switch" id="kaizenSwitch" data-flip="kaizen" role="switch" aria-label="Kaizen self-study"><i></i></button>') + '<div class="kz-note err" style="display:none"></div>' +
-      '<div id="kaizenMore" class="more-set">' + row('Minutes a day', 'From 15 to 480', '<input class="input" type="number" id="selfStudyMins" min="15" max="480" step="15">') + row('Start from', 'Which end of the day fills first', '<span class="chips" id="selfStudyFrom"><button class="chip" data-from="morning">Morning</button><button class="chip" data-from="evening">Evening</button></span>') + '</div>' +
-      '<div id="courseSkipField" style="display:none"><h2>Your courses</h2><p class="quiet">Tick things off as you finish them. The rest move forward to today.</p><div id="courseSkipControls"></div></div>' : loginHtml()) +
-    '<h2>Your rhythm</h2><p class="quiet">Used to work out when to sleep, and to keep study blocks out of your night.</p>' +
+      row('Meals in my timetable', '30 min to eat and 15 to wind down, fitted between classes', toggle('mess', S.messItemsOn(), 'Meals in my timetable')) +
+      '' : loginHtml()) +
+    '<h2>Your rhythm</h2><p class="quiet">Used to work out when to sleep.</p>' +
       row('At breakfast by', 'When you like to reach the mess', '<input class="input" type="time" data-rhythm="arrive" value="' + esc(x.arrive) + '">') + row('Getting ready', 'Minutes from waking to leaving', num('prep', 15, 180, 5)) + row('Extra time before that', 'Minutes for slow mornings', num('buffer', 0, 60, 5)) + row('Sleep you want', 'Hours a night', num('sleepTarget', 5, 10, .5)) + row('Winding down', 'Minutes after the day\'s last thing', num('winddown', 0, 90, 5)) +
       '<div class="acts"><button class="btn" data-act="rhythm">Reset my rhythm</button></div>' +
     '' +
@@ -8148,9 +7594,7 @@ function appClick(b, act){
   else if(act === 'alt'){ altOn = !altOn; renderApp(); }
   else if(act === 'mine'){ seeing = null; renderApp(); }
   else if(has('see')){ g = D.roster[v('see')]; seeing = g === me ? null : g; location.hash = 'timetable'; }
-  else if(has('ss')) window[v('ss') === 'missed' ? '__ssMissed' : '__ssCancel'](view.iso, +v('s'), +v('e'));
   else if(has('flip')) flip(v('flip'));
-  else if(has('from')) S.ssSetPrefs({ from: v('from') });
   else if(has('sq')){ sq.id = v('sq'); sq.make = false; renderApp(); }
   else if(act === 'newsquad'){ sq.make = !sq.make; renderApp(); if(sq.make) $('squadName').focus(); }
   else if(has('kick')){ editSquad(squad().id, function(x){ x.members = x.members.filter(function(e){ return e !== v('kick'); }); }); renderAll(); }
@@ -8174,9 +7618,8 @@ function appClick(b, act){
 }
 function flip(id){
   var on;
-  if(id === 'mess'){ on = S.messItemsOn(); try { localStorage.setItem(S.MESS_ITEMS_KEY, on ? 'off' : 'on'); } catch(e){} S.kpTouch(['mess']); S.ssSetPrefs({}); }
-  else if(id === 'extras'){ on = S.extrasShown(); try { localStorage.setItem(S.EXTRAS_KEY, on ? '0' : '1'); } catch(e){} S.kpTouch(['extras']); renderApp(); }
-  else if(id === 'kaizen'){ on = S.ssPrefs().on; $('kaizenSwitch').classList.toggle('on', !on); S.kzSetOn(!on, function(){ S.ssSetPrefs({ on: !on }); }); }
+  if(id === 'mess'){ on = S.messItemsOn(); try { localStorage.setItem(S.MESS_ITEMS_KEY, on ? 'off' : 'on'); } catch(e){} stale = true; renderAll(); }
+  else if(id === 'extras'){ on = S.extrasShown(); try { localStorage.setItem(S.EXTRAS_KEY, on ? '0' : '1'); } catch(e){} renderApp(); }
 }
 function appSubmit(f){
   if(f.id === 'squadForm'){ var n = $('squadName').value.trim(), g = S.loadGroups(); if(!n) return; sq.id = 'g' + Date.now().toString(36); g.push({ id: sq.id, name: n, members: me ? [me.entry] : [] }); S.saveGroups(g); sq.make = false; document.activeElement.blur(); renderAll(); $('sqAdd').focus(); }
@@ -8196,17 +7639,15 @@ function appInput(el){
 function appChange(el){
   var k = el.getAttribute('data-rhythm'), n;
   if(k){ n = k === 'arrive' ? el.value : +el.value; if(n === '' || (k !== 'arrive' && !(n >= +el.min && n <= +el.max))){ el.value = S.settings[k]; return; } S.settings[k] = n; store(RHYTHM, S.settings); stale = true; }
-  else if(el.hasAttribute('data-tick')) el.hasAttribute('data-n') ? window.__toggleCourseItem(el.getAttribute('data-tick'), +el.getAttribute('data-n')) : window.__toggleKaizen(el.getAttribute('data-tick'));
   else if(el.id === 'myElective'){ myElective(el.value); el.blur(); renderAll(); }
   else if(el.id === 'myMess'){ live_ = { h: live_ ? live_.h : 'away', m: el.value }; store(LIVE_AT, live_); el.blur(); goTo(false); }
   else if(el.id === 'gfx'){ store(GFX, el.value); el.blur(); map3.graphics(el.value); $('gfxNote').textContent = gfxNote(); }
-  else if(el.id === 'selfStudyMins') S.ssSetPrefs({ min: Math.max(15, Math.min(480, +el.value || 120)) });
   else if(el.hasAttribute('data-walk')){ walk[el.getAttribute('data-walk')] = el.value; el.blur(); renderApp(); }
 }
-// Kaizen greetings, short ones only, so the name always fits beside them on a phone. One pick per visit.
+// The creator's greetings, short ones only, so the name always fits beside them on a phone. One pick per visit.
 var greet = null;
 function greeting(){ if(!greet){ var h = new Date().getHours(), l = ['Yosh', 'Ikuzo', 'Faito'].concat(h >= 4 && h < 11 ? ['Ohayo', 'Ohayo'] : []); greet = l[Math.floor(Math.random() * l.length)]; } return greet; }
-function hello(){ $('hello').textContent = me ? (S.isKaizenUser(me.entry) || S.personRolesFor(me.entry).isCreator ? greeting() + ', ' + aka() + '-' + S.kzHonorific(me.entry) : 'Hi, ' + aka()) : ''; }
+function hello(){ $('hello').textContent = me ? (S.personRolesFor(me.entry).isCreator ? greeting() + ', ' + aka() + '-' + S.kzHonorific(me.entry) : 'Hi, ' + aka()) : ''; }
 function sizeName(){ var on = $('app').classList.contains('wide'); $('sizeBtn').setAttribute('aria-label', on ? 'Make smaller' : 'Make bigger'); $('sizeBtn').title = on ? 'Make smaller' : 'Make bigger'; }
 var BY_ID = {}; APPS.forEach(function(a){ BY_ID[a.id] = a; });
 
@@ -8257,8 +7698,7 @@ function renderApp(){
   if(!TT && (a.tab || a.id === 'br')) return setHtml(el, noTT(a.tab ? WAITS[a.tab] : 'There are no classes to change until it is.'));
   if(a.tab || a.id === 'br') return showBox(a, el);
   setHtml(el, a.me && !me && !(a.id === 'timetable' && seeing) ? loginHtml() : a.body());
-  if(a.id === 'timetable' && $('kaizenPanel')) S.kzWidget();
-  if(a.id === 'settings' && me){ S.ssSettingsUI(); S.renderCourseChecklist(); }
+  if(a.id === 'timetable'){ dropIn(); fillViews(); }
 }
 // Spectate's tabs and BR Tools are the real pages in a box; each is made once and kept.
 function showBox(a, el){
@@ -8298,7 +7738,6 @@ function route(first){
   if(id && !from) homeY = scrollY;
   openId = id; $('home').hidden = !!id; $('app').hidden = !id; $('pin').hidden = !!id || !places[spot]; undo = null;
   document.title = 'Home (draft) — THIRTY@RPR'; if(id === 'resources') NATIVE.open(function(){ if(openId === 'resources') renderApp(); });
-  if(id === 'settings' && window.__kzPreload) window.__kzPreload();   // so a Kaizen sign-in can open straight from a tap
   if(id){ heading(BY_ID[id]); $('appBody').__h = null; }
   renderAll(); showNames(); if(map3) map3.rest(!!openId); if(id) $('appBody').scrollTop = 0; scrollTo(0, id ? 0 : homeY);
   if(first) return;
@@ -8348,7 +7787,7 @@ function init(){
     var v = $('entry').value.trim().toUpperCase();
     if(!D.roster[v]){ $('loginErr').textContent = 'That entry number isn\'t in the 2026 batch list. It looks like 2026AIB1001.'; return; }
     me = D.roster[v]; myElective(); stale = true; document.activeElement.blur(); renderTiles(); try { localStorage.setItem('thirtyatrpr_entry', v); } catch(err){}
-    daysOf(me); renderAll(); S.kzStart(); S.kpStart(); setTimeout(firstAsk, 400);
+    daysOf(me); renderAll(); setTimeout(firstAsk, 400);
   });
   $('calPop').addEventListener('click', function(e){
     var b = e.target.closest('button'), g; if(!b){ if(e.target === this) this.close(); return; } e.stopPropagation();
@@ -8358,9 +7797,9 @@ function init(){
   $('hostels').addEventListener('click', function(e){ var b = e.target.closest('[data-hostel], [data-mess]'); if(b) b.hasAttribute('data-mess') ? pickMess(b.getAttribute('data-mess')) : pickHostel(b.getAttribute('data-hostel')); });
   $('hostels').addEventListener('cancel', function(e){ e.preventDefault(); if(this.querySelector('[data-mess]')) pickMess(''); else pickHostel(''); });
   $('appBody').addEventListener('input', function(e){
-    var el = e.target; if(el.hasAttribute('data-note')) saveNote('c', el.getAttribute('data-note'), el.value); else if(el.hasAttribute('data-link')) saveNote('l', el.getAttribute('data-link'), el.value);
+    var el = e.target; if(el.hasAttribute('data-note')) saveNote('c', el.getAttribute('data-note'), el.value);
   });
-  $('appBody').addEventListener('change', function(e){ if(e.target.matches('[data-note],[data-link]')) setTimeout(renderApp, 0); });
+  $('appBody').addEventListener('change', function(e){ if(e.target.matches('[data-note]')) setTimeout(renderApp, 0); });
   $('appBody').addEventListener('toggle', function(e){ var k = e.target.getAttribute('data-k'); if(!k) return; if(e.target.open) openNote = k; else if(openNote === k) openNote = null; }, true);
   $('scrub').addEventListener('input', function(){ view.t = +this.value; moveTime(); });
   $('scrub').addEventListener('change', renderTiles);
@@ -8377,8 +7816,8 @@ function init(){
   $('app').classList.toggle('wide', load('thirtyatrpr_home_wide', false)); sizeName();
   $('gear').innerHTML = ICONS('settings'); swipes(); if(D.debug) document.querySelector('.draft').textContent = 'Sem 1 data';
   started = true; document.body.classList.add('ready');
-  myElective(); if(me){ daysOf(me); S.kzStart(); S.kpStart(); }
-  setInterval(function(){ if(!document.hidden && openId === 'timetable' && $('kaizenPanel')) S.kzWidget(); if(!document.hidden && openId === 'rooms') halls(); }, 60000);
+  myElective(); if(me){ daysOf(me); }
+  setInterval(function(){ if(!document.hidden && openId === 'rooms') halls(); }, 60000);
   route(true); startMap(); keepOffline();
   setTimeout(function(){ if(live === 'wait') noLive(); }, 12000);
 }
@@ -8655,135 +8094,6 @@ function start() {
 }
 if (document.readyState === 'complete') start();
 else window.addEventListener('load', start, { once: true });
-
-</script>
-<script type="module">
-// Creator-only cloud copy of the Kaizen roadmap state, so the dashboard shows the same Kaizen tasks — DSA track
-// included — on the phone as on the Mac. Main dashboard only, and it does nothing at all (not even loading the
-// Firebase auth SDK) unless the logged-in entry is 2026AIB1099.
-//
-// One Firestore doc, /kaizen/state, readable and writable ONLY by the creator's signed-in @iitrpr.ac.in Google
-// account (see firestore.rules): { ticks: {code: {v, t}}, dsa: [task...], dsaHash }. The DSA track stays unpublished — it is never in the public bundle, only in this private doc,
-// which the Mac's dashboard fills from the Kaizen app. Talks to app3.js through window.__kzCloud* and a
-// 'thirty:kaizen' event, the same tiny-surface pattern as live_overlay_bridge.js.
-const CREATOR = '2026AIB1099';
-let entry = null;
-try { entry = localStorage.getItem('thirtyatrpr_entry'); } catch (e) {}
-
-// ---- Kaizen linking, for every student ---------------------------------------------------------------------
-// Using Kaizen requires linking the student's own @iitrpr Google account: turning it on (or off) signs them in
-// once and writes their public /kaizenUsers/{entry} record (firestore.rules lets only that account write it).
-// The Firebase auth SDK is loaded lazily — window.__kzPreload() is called as soon as a kaizen switch or pitch is
-// on screen, so the sign-in popup can still open straight from the tap (browsers block popups opened later).
-const FB_V = 'https://www.gstatic.com/firebasejs/12.19.0/';
-let fbPromise = null;
-function loadFb() {
-  if (!fbPromise) fbPromise = Promise.all([import(FB_V + 'firebase-app.js'), import(FB_V + 'firebase-auth.js'), import(FB_V + 'firebase-firestore.js')])
-    .then(([{ initializeApp, getApps, getApp }, A, F]) => {
-      const app = getApps().length ? getApp() : initializeApp({
-        projectId: 'thirtyatrpr', appId: '1:179913818545:web:5b9ac08846032badbafd90',
-        storageBucket: 'thirtyatrpr.firebasestorage.app', apiKey: atob('QUl6YVN5QWhCVHNmdVV6X0htc1FJMGl5blVQRVhhbGdTbEJ0c1p3'),
-        authDomain: 'thirtyatrpr.firebaseapp.com', messagingSenderId: '179913818545' });
-      const auth = A.getAuth(app);
-      const ready = new Promise((res) => { const off = A.onAuthStateChanged(auth, (u) => { off(); res(u); }); });
-      return { A, F, auth, db: F.getFirestore(app), ready };
-    });
-  return fbPromise;
-}
-const localPart = (u) => (u && u.email ? u.email.split('@')[0].toUpperCase() : '');
-window.__kzPreload = () => { loadFb().catch(() => {}); };
-// Resolves when the record is written; rejects with Error('wrong-account' | 'cancelled' | firebase code).
-window.__kzLink = async (forEntry, on) => {
-  const { A, F, auth, db, ready } = await loadFb();
-  let user = auth.currentUser || await ready;
-  if (localPart(user) !== forEntry) {
-    const p = new A.GoogleAuthProvider();
-    p.setCustomParameters({ hd: 'iitrpr.ac.in', login_hint: forEntry.toLowerCase() + '@iitrpr.ac.in', prompt: 'select_account' });
-    try { user = (await A.signInWithPopup(auth, p)).user; }
-    catch (err) { throw new Error(err && /popup-closed|cancelled/.test(err.code || '') ? 'cancelled' : (err && err.code) || 'sign-in-failed'); }
-  }
-  if (localPart(user) !== forEntry) throw new Error('wrong-account');
-  await F.setDoc(F.doc(db, 'kaizenUsers', forEntry), { on: !!on, t: F.serverTimestamp() });
-  return true;
-};
-
-// ---- One Kaizen user's day, the same on every device ---------------------------------------------------------
-// /kaizenPrivate/{entry} = { on, min, from, mess, extras: {v, t}, moves: {iso: {v: JSON, t}} } — readable and
-// writable ONLY by that entry's signed-in @iitrpr Google account (firestore.rules). app3.js owns the merging
-// (newest t wins per field / per date) and keeps localStorage as the offline cache; this side only listens and
-// writes. Surface: window.__kzPrivStart(entry), __kzPrivStatus ('on' | 'signed-out' | 'wrong-account' | 'error'),
-// __kzPrivData, __kzPrivWrite(partial, dropDates) and a 'thirty:kaizen-private' event on every change.
-let privFor = null;
-window.__kzPrivStart = (forEntry) => {
-  if (privFor || !forEntry) return;
-  privFor = forEntry;
-  loadFb().then(({ A, F, auth, db }) => {
-    const ref = F.doc(db, 'kaizenPrivate', forEntry);
-    const signal = () => document.dispatchEvent(new CustomEvent('thirty:kaizen-private'));
-    let unsub = null;
-    window.__kzPrivWrite = (partial, drop) => {
-      if (window.__kzPrivStatus !== 'on') return Promise.resolve();
-      const data = Object.assign({}, partial);
-      if (drop && drop.length) { data.moves = Object.assign({}, data.moves); drop.forEach((d) => { data.moves[d] = F.deleteField(); }); }
-      return F.setDoc(ref, data, { merge: true }).catch((err) => console.warn('kaizen private write failed:', err && err.code));
-    };
-    A.onAuthStateChanged(auth, (user) => {
-      if (unsub) { unsub(); unsub = null; }
-      window.__kzPrivData = null;
-      if (localPart(user) !== forEntry) { window.__kzPrivStatus = user ? 'wrong-account' : 'signed-out'; signal(); return; }
-      unsub = F.onSnapshot(ref, (snap) => {
-        window.__kzPrivStatus = 'on';
-        window.__kzPrivData = snap.exists() ? snap.data() : {};
-        signal();
-      }, (err) => { console.warn('kaizen private sync unavailable:', err && err.code); window.__kzPrivStatus = 'error'; signal(); });
-    });
-  }).catch((err) => { privFor = null; console.warn('kaizen private sync failed to init:', err); });
-};
-// Start right away when this device already knows its user is on Kaizen (app3.js also starts it as soon as the
-// online /kaizenUsers record says so, or the moment Kaizen is switched on).
-try {
-  const p = JSON.parse(localStorage.getItem('thirtyatrpr_selfstudy_prefs') || 'null');
-  if (entry && (entry === CREATOR || (p && p.on))) window.__kzPrivStart(entry);
-} catch (e) {}
-
-if (entry === CREATOR) {
-  (async () => {
-    try {
-      const V = 'https://www.gstatic.com/firebasejs/12.19.0/';
-      const [{ initializeApp, getApps, getApp }, A, F] = await Promise.all([
-        import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-firestore.js')]);
-      const app = getApps().length ? getApp() : initializeApp({
-        projectId: 'thirtyatrpr', appId: '1:179913818545:web:5b9ac08846032badbafd90',
-        storageBucket: 'thirtyatrpr.firebasestorage.app', apiKey: atob('QUl6YVN5QWhCVHNmdVV6X0htc1FJMGl5blVQRVhhbGdTbEJ0c1p3'),
-        authDomain: 'thirtyatrpr.firebaseapp.com', messagingSenderId: '179913818545' });
-      const auth = A.getAuth(app), db = F.getFirestore(app), ref = F.doc(db, 'kaizen', 'state');
-      let unsub = null;
-      const signal = (status) => { window.__kzCloudStatus = status; document.dispatchEvent(new CustomEvent('thirty:kaizen-status')); };
-      window.__kzCloudSignIn = () => {
-        const p = new A.GoogleAuthProvider();
-        p.setCustomParameters({ hd: 'iitrpr.ac.in', login_hint: CREATOR.toLowerCase() + '@iitrpr.ac.in' });
-        return A.signInWithPopup(auth, p).catch((err) => console.warn('kaizen sign-in failed:', err && err.code));
-      };
-      // merge:true deep-merges maps, so {ticks: {CODE: {...}}} touches only that one code.
-      window.__kzCloudWrite = (partial) => {
-        if (window.__kzCloudStatus !== 'on') return Promise.resolve();
-        return F.setDoc(ref, partial, { merge: true }).catch((err) => console.warn('kaizen cloud write failed:', err && err.code));
-      };
-      A.onAuthStateChanged(auth, (user) => {
-        if (unsub) { unsub(); unsub = null; }
-        const mine = user && user.email && user.email.split('@')[0].toUpperCase() === CREATOR;
-        if (!mine) { signal(user ? 'wrong-account' : 'signed-out'); return; }
-        signal('on');
-        unsub = F.onSnapshot(ref, (snap) => {
-          window.__kzCloudData = snap.exists() ? snap.data() : {};
-          document.dispatchEvent(new CustomEvent('thirty:kaizen'));
-        }, (err) => { console.warn('kaizen cloud unavailable:', err && err.code); signal('error'); });
-      });
-    } catch (err) {
-      console.warn('kaizen bridge failed to init (the dashboard still works from this device alone):', err);
-    }
-  })();
-}
 
 </script>
 </body>
