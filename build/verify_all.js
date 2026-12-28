@@ -1954,6 +1954,22 @@ const old = {}; vm.runInNewContext(require('fs').readFileSync(require('path').jo
   } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 800)); return false; }
 })();
 
+// Without a connection: the kept changes with the time they are from, never "no changes", and the newest ones by itself once it is back.
+const offline = (async function(){
+  const name = 'Lost connection: the kept changes stay and say so, and a new edit arrives by itself when it is back';
+  try {
+    const p = homePage(), a = p.indexOf('function noLive(ev){'), b = p.indexOf("window.addEventListener('online', askAgain)", a), code = p.slice(a, b); assert(a > 0 && b > a, 'the code moved: update this test');
+    const make = (o) => { const x = Object.assign({ live: 'ok', savedAt: 0, stale: false, started: true, drawn: 0, kept: null, sent: 0, now: 1e7, D: {}, S: { OVERLAY_CACHE_KEY: 'k' }, reply: null }, o); x.window = { __liveOverlay: x.has || [], __liveOverlaySdk: x.sdk, __overlayAsk: () => { x.asked = (x.asked || 0) + 1; return Promise.resolve(x.reply); } };
+      x.document = { hidden: false, addEventListener: () => {}, dispatchEvent: () => { x.sent++; } }; x.CustomEvent = function(){}; x.Date = { now: () => x.now }; x.store = (k, v) => { x.kept = v; }; x.load = () => x.kept; x.renderAll = () => { x.drawn++; }; x.useOverlay = (d, how) => { x.live = how; }; x.Promise = Promise; vm.createContext(x); vm.runInContext(code, x); return x; };
+    let x = make({ has: [{ id: 'a' }] }); x.noLive({ detail: 'offline' }); assert(x.live === 'saved' && x.savedAt === 1e7 && x.kept.docs.length === 1 && x.drawn === 1, 'losing the connection: ' + x.live);
+    x.reply = [{ id: 'a' }, { id: 'b' }]; x.askAgain(); await 0; await 0; await 0; assert(x.sent === 1 && x.window.__liveOverlay.length === 2, 'the edit made meanwhile did not arrive');
+    x = make({ live: 'saved', has: [{ id: 'a' }], reply: null }); x.askAgain(); await 0; await 0; await 0; assert(x.sent === 0 && x.window.__liveOverlay.length === 1, 'a failed ask must not empty the changes'); x.askAgain(); assert(x.asked === 1, 'asks too often');
+    x = make({ sdk: true }); x.askAgain(); assert(!x.asked, 'it spends reads while the connection is fine'); x = make({ D: { changes: [] } }); x.noLive({ detail: 'offline' }); assert(x.live === 'ok', 'semester 1');
+    assert(/if\(snap\.metadata\.fromCache\) return void document\.dispatchEvent/.test(p), 'an empty memory would count as "no changes"'); assert(/snap\.metadata\.fromCache && !overlay\.length\) return/.test(fs.readFileSync(path.join(__dirname, '../public/home/embed.js'), 'utf8')), 'the same in BR Tools');
+    console.log('PASS', name); return true;
+  } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 800)); return false; }
+})();
+
 // The download page: what an Android phone gets at launch. Nobody else is sent there, and the waiting page doesn't give it away.
 allPass &= (function(){
   const name = 'Download page: Android phones get it at launch, everyone else the web version; its button is honest until the app is out';
@@ -1985,7 +2001,7 @@ allPass &= (function(){
   } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 800)); return false; }
 })();
 
-liveRead.then(function(ok){
+Promise.all([liveRead, offline]).then(function(all){ const ok = all.every(Boolean);
   allPass &= ok;
   console.log(allPass ? '\nALL SCENARIOS PASSED' : '\nSOME SCENARIOS FAILED');
   process.exit(allPass ? 0 : 1);

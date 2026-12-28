@@ -28,6 +28,7 @@ It is an easter egg: nothing on the page mentions it, so please keep it a surpri
 - Semester dates are now small calendar leaves, with a countdown to the next one.
 - First floor lecture halls show the stairs that lead up to them, and a day off shows your own hostel.
 - Kaizen is no longer part of the new version. Meals can still be shown in the timetable.
+- Without a connection you see the last changes your phone knows, with the time they are from. When the connection is back, new ones appear by themselves.
 
 ### An Android app has begun
 

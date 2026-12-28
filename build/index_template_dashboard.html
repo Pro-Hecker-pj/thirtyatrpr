@@ -45,10 +45,12 @@ window.__overlayFast = (function(){
     if('mapValue' in v){ var o = {}, f = v.mapValue.fields || {}; for(var k in f) o[k] = val(f[k]); return o; }
     return null;
   }
-  return fetch(base, { cache: 'no-store' })
+  function ask(){ return fetch(base, { cache: 'no-store' })
     .then(function(r){ if(r.status === 404) return {}; if(!r.ok) throw new Error(r.status); return r.json(); })   // 404: no change made yet
     .then(function(d){ var all = val({ mapValue: { fields: d.fields || {} } }).docs || {}; return Object.keys(all).map(function(id){ return Object.assign({}, all[id], { id: id }); }); })
-    .catch(function(){ return null; });
+    .catch(function(){ return null; }); }
+  window.__overlayAsk = ask;   // the home page asks again after a lost connection
+  return ask();
 })();
 </script>
 <meta name="description" content="THIRTY@RPR — 2026-2030 batch portal: your days, classes &amp; mess timings in one place.">

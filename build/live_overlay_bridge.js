@@ -31,7 +31,11 @@ function init(appMod, fsMod) {
     const db = getFirestore(fbApp);
     window.__liveOverlay = [];
     // /scheduleNow/now holds every change in one document (see firestore.rules): one read per opening.
-    onSnapshot(doc(db, 'scheduleNow', 'now'), function(snap){
+    // Without a connection the SDK answers from its own empty memory (fromCache): that is "I don't know", never "no changes".
+    // It also says so when a connection is lost later on, and again when it is back.
+    onSnapshot(doc(db, 'scheduleNow', 'now'), { includeMetadataChanges: true }, function(snap){
+      if(snap.metadata.fromCache) return void document.dispatchEvent(new CustomEvent('thirty:overlay-failed', { detail: 'offline' }));
+      if(snap.metadata.hasPendingWrites) return;
       window.__liveOverlaySdk = true;   // from here on the SDK is the source; app3's REST fast path stands down
       var all = snap.exists() && snap.data().docs || {};
       window.__liveOverlay = Object.keys(all).map(function(id){ return Object.assign({ id: id }, all[id]); });

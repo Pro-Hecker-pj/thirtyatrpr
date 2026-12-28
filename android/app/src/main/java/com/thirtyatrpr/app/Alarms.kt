@@ -66,7 +66,7 @@ object Alarms {
         val nm = c.getSystemService(NotificationManager::class.java); nm.createNotificationChannel(NotificationChannel(CHANNEL, "Class reminders", NotificationManager.IMPORTANCE_HIGH).apply { description = "A few minutes before each class" })
         val left = ((x.start - now + MIN / 2) / MIN).toInt(); val checked = said(c)?.optLong("at") ?: 0L
         val words = listOf(x.where, "${hour(x.start)} to ${hour(x.end)}").filter { it.isNotBlank() }.joinToString(", ")
-        val old = if (now - checked > 12 * 60 * MIN) "\nLast checked for changes " + Instant.ofEpochMilli(checked).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMMM", Locale.UK)) + ", " + hour(checked) else ""
+        val old = if (now - checked > 6 * 60 * MIN) "\nLast checked for changes " + Instant.ofEpochMilli(checked).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMMM", Locale.UK)) + ", " + hour(checked) else ""
         val open = PendingIntent.getActivity(c, 2, Intent(c, MainActivity::class.java).putExtra("open", "timetable"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         nm.notify((x.start / MIN).toInt() + x.title.hashCode(), Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.bell).setColor(0xFF1F62B8.toInt()).setContentTitle(if (left > 0) "In $left min: ${x.title}" else "Now: ${x.title}").setContentText(words)
             .setStyle(Notification.BigTextStyle().bigText(words + old)).setCategory(Notification.CATEGORY_REMINDER).setVisibility(Notification.VISIBILITY_PUBLIC).setShowWhen(false).setAutoCancel(true).setTimeoutAfter((x.end - now).coerceAtLeast(MIN)).setContentIntent(open).build())

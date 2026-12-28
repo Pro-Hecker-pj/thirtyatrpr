@@ -2155,7 +2155,8 @@ function saveChange(ref, data){
   b.set(NOW, { docs: docs, last: ref.id }, { mergeFields: [at, 'last'] });
   return b.commit();
 }
-onSnapshot(DATA.term ? NOW : COL, function(snap){
+onSnapshot(DATA.term ? NOW : COL, { includeMetadataChanges: true }, function(snap){
+  if(snap.metadata.fromCache && !overlay.length) return;   // no connection yet: not the same as no changes
   var all = snap.docs ? null : snap.exists() && snap.data().docs || {};
   overlay = (all ? Object.keys(all).map(function(id){ return Object.assign({ id: id }, all[id]); }) : snap.docs.map(function(d){ return Object.assign({ id: d.id }, d.data()); })).filter(E.thisTerm);
   E.setOverlay(overlay);

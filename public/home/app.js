@@ -1081,7 +1081,7 @@ var BY_ID = {}; APPS.forEach(function(a){ BY_ID[a.id] = a; });
 var att = { month: null, iso: null };
 function attBody(){
   if(!TT) return noTT('Classes start on ' + longDay(D.calendar.classesStart) + ', and you can mark them here once it is.');
-  if(live !== 'ok') return waiting();
+  if(live !== 'ok' && live !== 'saved') return waiting();
   var all = sessions(), m = marks(), today = E.todayISO(), min = E.nowMinutes(), byDay = {};
   all.forEach(function(s){ (byDay[s.iso] = byDay[s.iso] || []).push(s); });
   if(!att.iso){ var past = Object.keys(byDay).filter(function(d){ return d <= today; }); att.iso = past[past.length - 1] || all[0].iso; att.month = att.iso.slice(0, 7); }
@@ -1266,7 +1266,10 @@ function keepOffline(){
 function useOverlay(docs, how){ E.setOverlay(docs); S.fresh(); stale = true; live = how; if(started) renderAll(); }
 // Semester 1 (?data=sem1) brings its own changes along; anything saved since then comes on top.
 function withOld(docs){ return D.changes ? D.changes.filter(function(c){ return !docs.some(function(d){ return d.id === c.id; }); }).concat(docs) : docs; }
-function noLive(){
+function noLive(ev){
+  if(live === 'ok' && !D.changes && ev && ev.detail === 'offline'){   // it was up to date until this moment
+    savedAt = Date.now(); store(S.OVERLAY_CACHE_KEY, { t: savedAt, docs: window.__liveOverlay || [] }); live = 'saved'; stale = true; if(started) renderAll(); return;
+  }
   if(live === 'ok' || live === 'saved') return; if(D.changes) return useOverlay(D.changes, 'ok');
   var c = load(S.OVERLAY_CACHE_KEY, null);
   if(c && c.docs && c.t && Date.now() - c.t < 864e5){ savedAt = c.t; useOverlay(c.docs, 'saved'); } else { live = 'fail'; if(started) renderAll(); }
@@ -1278,6 +1281,14 @@ document.addEventListener('thirty:overlay', function(){
   sig = x; useOverlay(docs, 'ok');
 });
 document.addEventListener('thirty:overlay-failed', noLive);
+// Asks once more: after a lost connection, or every few minutes when the SDK (which would say it by itself) never loaded.
+var asked_ = 0;
+function askAgain(){
+  if(!window.__overlayAsk || document.hidden || live === 'wait' || D.changes || (live === 'ok' && (window.__liveOverlaySdk || Date.now() - asked_ < 3e5)) || Date.now() - asked_ < 5000) return; asked_ = Date.now();
+  window.__overlayAsk().then(function(docs){ if(!docs || (live === 'ok' && window.__liveOverlaySdk)) return; window.__liveOverlay = docs; document.dispatchEvent(new CustomEvent('thirty:overlay')); });
+}
+window.addEventListener('online', askAgain); document.addEventListener('visibilitychange', askAgain); setInterval(askAgain, 30000);
+window.addEventListener('offline', function(){ noLive({ detail: 'offline' }); });
 if(window.__overlayFast && window.__overlayFast.then) window.__overlayFast.then(function(docs){ if(docs && !window.__liveOverlaySdk){ window.__liveOverlay = docs; document.dispatchEvent(new CustomEvent('thirty:overlay')); } });
 /* ---- the game: the campus at its real size, on foot ---- */
 // An easter egg: nothing on the page mentions it, and a tap on the logo opens it. It fills the screen, sideways on a phone. The engine (WORLD.play) does the walking and the camera; this is the controls and what shows on top.
@@ -1517,7 +1528,7 @@ var PHONE = (function(){
       title: h ? h.textContent : '', lines: Array.prototype.map.call($('nowText').querySelectorAll('p:not(:has(a))'), lines), acts: buttons().map(function(b){ return b.textContent; }),
       whose: other ? nameOf(other) : '', deep: !!openId && trail.length > 0,
       items: l.map(function(i){ var r = row(i, t, today); if(other) r.note = ''; return r; }), week: w, wait: (me || other) && needsLive(view.iso) ? (live === 'fail' ? 'Can\'t check for live changes right now, so the timetable stays hidden. Check your connection.' : 'Checking for live changes\u2026') : '', saved: live === 'saved' ? savedLine() : '',
-      rest: me && !other && !l.length ? viewKey(restView().id, restView().t).k : '', note: ctx.note ? ctx.note.replace(/ \u2014 no class.*$/, '') : '', empty: !TT ? NO_TT : x ? 'Next is ' + x.items[0].title + ', ' + longDay(x.iso) + ' at ' + T(x.items[0].sMin) + '.' : '', next: x ? x.iso : '', free: TT || !D.dates ? [] : D.dates.map(leaf), pane: openId && PANES[openId] && own(openId) ? { id: openId, d: PANES[openId]() } : null, ask: asking(),
+      rest: me && !other && !l.length ? viewKey(restView().id, restView().t).k : '', note: [ctx.note ? ctx.note.replace(/ \u2014 no class.*$/, '') : '', live === 'saved' && l.length ? savedLine() : ''].filter(Boolean).join('. '), empty: !TT ? NO_TT : x ? 'Next is ' + x.items[0].title + ', ' + longDay(x.iso) + ' at ' + T(x.items[0].sMin) + '.' : '', next: x ? x.iso : '', free: TT || !D.dates ? [] : D.dates.map(leaf), pane: openId && PANES[openId] && own(openId) ? { id: openId, d: PANES[openId]() } : null, ask: asking(),
       tiles: APPS.filter(function(a){ return !a.off; }).map(function(a){ return { id: a.id, name: a.name, c: a.c, badge: a.badge && (me || !a.me) ? a.badge() : '' }; }), names: namesOn, room: $('roomBtn').hidden ? '' : $('roomBtn').textContent };
   }
   // Pictures of buildings the screens ask for, two at a time and never in the way of something moving.
@@ -1539,7 +1550,7 @@ var PHONE = (function(){
     },
     attendance: function(){
       if(!TT) return { text: NO_TT + ' Classes start on ' + longDay(D.calendar.classesStart) + ', and you can mark them here once it is.' };
-      if(live !== 'ok') return { text: wait_() };
+      if(live !== 'ok' && live !== 'saved') return { text: wait_() };
       var all = sessions(), m = marks(), saw = autos(), today = E.todayISO(), by = {}, days = []; all.forEach(function(s){ (by[s.iso] = by[s.iso] || []).push(s); });
       if(!att.iso){ var past = Object.keys(by).filter(function(d){ return d <= today; }); att.iso = past[past.length - 1] || all[0].iso; att.month = att.iso.slice(0, 7); }
       for(var d = att.month + '-01'; d.slice(0, 7) === att.month; d = E.addDaysISO(d, 1)) days.push((by[d] || []).map(function(s){ return m[s.key] || '-'; }).join(''));
