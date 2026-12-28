@@ -41,7 +41,7 @@ It is an easter egg: nothing on the page mentions it, so please keep it a surpri
 - Go inside the lecture halls, the Auditorium, Nalanda Library and the Super Academic Block.
 - Take a cycle from any parking row, and leave it wherever you get off.
 - A small map, place names and a marker for your next class show the way.
-- Stuck somewhere? Teleport shows a picture of every place and drops you on open ground outside it.
+- Stuck somewhere? Teleport shows a picture of every place and drops you on open ground outside it. The pictures follow the time of day and the weather.
 
 ### Play together
 - Join with your institute account to see others on campus, with first names over their heads.

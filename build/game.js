@@ -34,21 +34,22 @@ var GAME = (function(){
 
   /* ---- teleport ---- */
   // A picture of every place; a tap drops you outside its door. On a keyboard / opens it with the command begun, so "/tp library" and Enter does it all.
-  var tpAt = 0, tpBest = '', tpLeft = null;
+  var tpAt = 0, tpBest = '', tpAll = null, tpLeft = [], tpWhen = '';
   function tpOpen(){ return !el('gameTp').hidden; }
   function busy(){ return tpOpen() || !el('gameCard').hidden; }
   function tp(show, words){
     var box = el('gameTp'), q = el('gameTpQ'); clearTimeout(tpAt); if(!show){ if(box.hidden) return; box.hidden = true; q.blur(); map3.freeze(false); if(on && !touch){ el('game').focus({ preventScroll: true }); grab(); } return; }
     keys = {}; stick = look = null; knob(); push(); el('gameHint').classList.remove('show'); el('gameCard').hidden = true; box.hidden = false; box.scrollTop = 0; map3.freeze(true); if(document.pointerLockElement) document.exitPointerLock();
-    if(!tpLeft){
-      tpLeft = []; var by = {}; Object.keys(places).forEach(function(k){ var s = SORT[k] || 'Around campus'; (by[s] = by[s] || []).push(k); });
-      el('gameTpList').innerHTML = ['Hostels', 'Eat', 'Study', 'Play', 'Around campus'].map(function(s){ var l = by[s].sort(function(a, b){ return places[a][0] < places[b][0] ? -1 : 1; }); tpLeft = tpLeft.concat(l); return '<section><h2>' + s + '</h2><div>' + l.map(function(k){ return '<button data-tp="' + k + '"><span class="pic" aria-hidden="true"></span><b>' + esc(places[k][0]) + '</b></button>'; }).join('') + '</div></section>'; }).join('');
+    if(!tpAll){
+      tpAll = []; var by = {}; Object.keys(places).forEach(function(k){ var s = SORT[k] || 'Around campus'; (by[s] = by[s] || []).push(k); });
+      el('gameTpList').innerHTML = ['Hostels', 'Eat', 'Study', 'Play', 'Around campus'].map(function(s){ var l = by[s].sort(function(a, b){ return places[a][0] < places[b][0] ? -1 : 1; }); tpAll = tpAll.concat(l); return '<section><h2>' + s + '</h2><div>' + l.map(function(k){ return '<button data-tp="' + k + '"><span class="pic" aria-hidden="true"></span><b>' + esc(places[k][0]) + '</b></button>'; }).join('') + '</div></section>'; }).join('');
     }
+    var when = [view.iso, Math.floor(nowT() / 15), air.name].join(); if(when !== tpWhen){ tpWhen = when; tpLeft = tpAll.slice(); el('gameTpList').style.setProperty('--sky', 'linear-gradient(' + lit.sky[0] + ',' + lit.sky[1] + ')'); }   // the pictures are in the light and weather of now, and are taken again when that has changed
     q.value = words || ''; sift(); if(!touch){ q.focus({ preventScroll: true }); q.setSelectionRange(q.value.length, q.value.length); } tpAt = setTimeout(tpPics, 60);
   }
   function tpPics(){   // a few at a time, so the menu can already be used
-    if(!on || !tpOpen() || !tpLeft.length) return; var l = tpLeft.splice(0, 3), day = Object.assign({}, SKY.light('2026-10-15', 720, { cloud: .1, rain: 0, fog: 0, storm: false }), { dir: [.5, .68, -.54] });
-    try { map3.shots(l.map(function(id){ var p = places[id], v = SORT[id] === 'Eat' && p[5] > 1 && id !== 'duc' ? [21, facingDoor(p) * 180 / Math.PI, .36] : aimAt(id); return { x: v[3] || p[1], z: v[4] || p[2], d: v[0], yaw: v[1] * Math.PI / 180, pitch: v[2] || .42 }; }), day, 260, 170).forEach(function(c, i){ el('gameTpList').querySelector('[data-tp="' + l[i] + '"] .pic').replaceChildren(c); }); } catch(e){ console.warn(e); }
+    if(!on || !tpOpen() || !tpLeft.length) return; var l = tpLeft.splice(0, 3);
+    try { map3.shots(l.map(function(id){ var p = places[id], v = SORT[id] === 'Eat' && p[5] > 1 && id !== 'duc' ? [21, facingDoor(p) * 180 / Math.PI, .36] : aimAt(id); return { x: v[3] || p[1], z: v[4] || p[2], d: v[0], yaw: v[1] * Math.PI / 180, pitch: v[2] || .42 }; }), lit, 260, 170, false, air).forEach(function(c, i){ el('gameTpList').querySelector('[data-tp="' + l[i] + '"] .pic').replaceChildren(c); }); } catch(e){ console.warn(e); }
     tpAt = setTimeout(tpPics, 30);
   }
   function sift(){   // the names that fit what is typed; the best one is gold, and Enter goes there
