@@ -1927,7 +1927,9 @@ const liveRead = (async function(){
     let r = await run(200, { name: 'x/scheduleNow/now', fields: { last: s('9ab'), docs: { mapValue: { fields: { '9ab': one, b: one } } } } });
     assert(r.asked.length === 1 && /\/scheduleNow\/now\?key=\w/.test(r.asked[0]), 'asked for ' + r.asked); assert(r.docs.length === 2 && r.docs[0].id === '9ab' && r.docs[0].show.startMin === 540 && r.docs[0].show.scope.entries[1] === 'E2' && r.docs[0].hide === null, JSON.stringify(r.docs));
     assert((await run(200, { fields: { last: s('a'), docs: { mapValue: {} } } })).docs.length === 0, 'all removed'); assert((await run(404, {})).docs.length === 0, 'no change yet'); assert((await run(429, {})).docs === null, 'a refusal must not look like "no changes"');
-    r = await run(200, { documents: [{ name: 'x/scheduleOverlay/q', fields: one.mapValue.fields }] }, '?data=sem1'); assert(r.docs[0].id === 'q' && /scheduleOverlay\?/.test(r.asked[0]), 'semester 1');
+const old = {}; vm.runInNewContext(require('fs').readFileSync(require('path').join(__dirname, '../public/home/sem1.js'), 'utf8'), old); assert(old.THIRTY_DATA.changes.length === 74 && old.THIRTY_DATA.changes.every((c) => c.id && (c.show || c.hide)), 'semester 1 has lost its changes');
+    const live = p.slice(a), wo = p.match(/function withOld\(docs\)\{.*\}/)[0], mix = vm.runInNewContext(wo + ';withOld', { D: { changes: [{ id: 'a' }, { id: 'b', v: 1 }] } }), none = vm.runInNewContext(wo + ';withOld', { D: {} }); assert(mix([{ id: 'b', v: 2 }]).map((c) => c.id + (c.v || '')).join() === 'a,b2' && none([]).length === 0, 'old and new changes together');
+    assert(!/onSnapshot\([^;]{0,80}collection\(db, 'scheduleOverlay'\)/.test(live), 'the page still reads the whole collection'); assert(!old.THIRTY_DATA.term && !p.includes('"changes":['), 'semester 1 changes on the real page');
     console.log('PASS', name); return true;
   } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 800)); return false; }
 })();

@@ -334,6 +334,7 @@ _dash = _read('index_template_dashboard.html')
 _new = {k: v for k, v in _sem2.items() if k != 'hsElectives'}
 _old = json.load(open(BASE + '/build/thirty_data.json', 'r', encoding='utf-8'))
 _old['sequentialCourses'] = []; _old['debug'] = True   # nobody's personal courses, in either semester
+_old['changes'] = json.load(open(BASE + '/build/sem1_changes.json', 'r', encoding='utf-8'))   # what the branch reps changed that semester, saved on 28 December 2026, so debugging costs no database reads
 _js = lambda d: 'var THIRTY_DATA = ' + json.dumps(d, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/') + ';\n'
 os.makedirs(PUB + '/home', exist_ok=True)
 open(PUB + '/home/sem1.js', 'w', encoding='utf-8').write(_js(_old))

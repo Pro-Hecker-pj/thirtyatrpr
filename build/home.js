@@ -1108,13 +1108,15 @@ function keepOffline(){
   }).catch(function(){});
 }
 function useOverlay(docs, how){ E.setOverlay(docs); S.fresh(); stale = true; live = how; if(started) renderAll(); }
+// Semester 1 (?data=sem1) brings its own changes along; anything saved since then comes on top.
+function withOld(docs){ return D.changes ? D.changes.filter(function(c){ return !docs.some(function(d){ return d.id === c.id; }); }).concat(docs) : docs; }
 function noLive(){
-  if(live === 'ok' || live === 'saved') return;
+  if(live === 'ok' || live === 'saved') return; if(D.changes) return useOverlay(D.changes, 'ok');
   var c = load(S.OVERLAY_CACHE_KEY, null);
   if(c && c.docs && c.t && Date.now() - c.t < 864e5){ savedAt = c.t; useOverlay(c.docs, 'saved'); } else { live = 'fail'; if(started) renderAll(); }
 }
 document.addEventListener('thirty:overlay', function(){
-  var docs = window.__liveOverlay || [], x = S.overlaySig(docs);
+  var docs = withOld(window.__liveOverlay || []), x = S.overlaySig(docs);
   store(S.OVERLAY_CACHE_KEY, { t: Date.now(), docs: docs });
   if(live === 'ok' && x === sig) return;
   sig = x; useOverlay(docs, 'ok');

@@ -15,8 +15,8 @@
 window.__noKaizenUsers = true;   // only the classic dashboard shows who uses Kaizen
 window.__overlayFast = (function(){
   if(!window.fetch || !window.Promise) return null;
-  var base = 'https://firestore.googleapis.com/v1/projects/thirtyatrpr/databases/(default)/documents/scheduleOverlay' +
-    '?pageSize=300&key=' + atob('QUl6YVN5QWhCVHNmdVV6X0htc1FJMGl5blVQRVhhbGdTbEJ0c1p3');
+  var base = 'https://firestore.googleapis.com/v1/projects/thirtyatrpr/databases/(default)/documents/scheduleNow/now' +
+    '?key=' + atob('QUl6YVN5QWhCVHNmdVV6X0htc1FJMGl5blVQRVhhbGdTbEJ0c1p3');
   function val(v){
     if(!v || 'nullValue' in v) return null;
     if('stringValue' in v) return v.stringValue;
@@ -28,23 +28,10 @@ window.__overlayFast = (function(){
     if('mapValue' in v){ var o = {}, f = v.mapValue.fields || {}; for(var k in f) o[k] = val(f[k]); return o; }
     return null;
   }
-  if(!/[?&]data=sem1\b/.test(location.search)) return fetch(base.split('/scheduleOverlay')[0] + '/scheduleNow/now?key=' + base.split('key=')[1], { cache: 'no-store' })
+  return fetch(base, { cache: 'no-store' })
     .then(function(r){ if(r.status === 404) return {}; if(!r.ok) throw new Error(r.status); return r.json(); })   // 404: no change made yet
     .then(function(d){ var all = val({ mapValue: { fields: d.fields || {} } }).docs || {}; return Object.keys(all).map(function(id){ return Object.assign({}, all[id], { id: id }); }); })
     .catch(function(){ return null; });
-  function page(token, acc){
-    return fetch(base + (token ? '&pageToken=' + encodeURIComponent(token) : ''), { cache: 'no-store' })
-      .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function(j){
-        (j.documents || []).forEach(function(d){
-          var doc = val({ mapValue: { fields: d.fields || {} } });
-          doc.id = d.name.split('/').pop();
-          acc.push(doc);
-        });
-        return j.nextPageToken ? page(j.nextPageToken, acc) : acc;
-      });
-  }
-  return page(null, []).catch(function(){ return null; });
 })();
 </script>
 <link rel="icon" type="image/png" sizes="64x64" href="/icons/v5/favicon-64.png">
@@ -8064,13 +8051,15 @@ function keepOffline(){
   }).catch(function(){});
 }
 function useOverlay(docs, how){ E.setOverlay(docs); S.fresh(); stale = true; live = how; if(started) renderAll(); }
+// Semester 1 (?data=sem1) brings its own changes along; anything saved since then comes on top.
+function withOld(docs){ return D.changes ? D.changes.filter(function(c){ return !docs.some(function(d){ return d.id === c.id; }); }).concat(docs) : docs; }
 function noLive(){
-  if(live === 'ok' || live === 'saved') return;
+  if(live === 'ok' || live === 'saved') return; if(D.changes) return useOverlay(D.changes, 'ok');
   var c = load(S.OVERLAY_CACHE_KEY, null);
   if(c && c.docs && c.t && Date.now() - c.t < 864e5){ savedAt = c.t; useOverlay(c.docs, 'saved'); } else { live = 'fail'; if(started) renderAll(); }
 }
 document.addEventListener('thirty:overlay', function(){
-  var docs = window.__liveOverlay || [], x = S.overlaySig(docs);
+  var docs = withOld(window.__liveOverlay || []), x = S.overlaySig(docs);
   store(S.OVERLAY_CACHE_KEY, { t: Date.now(), docs: docs });
   if(live === 'ok' && x === sig) return;
   sig = x; useOverlay(docs, 'ok');
@@ -8544,12 +8533,11 @@ function init(appMod, fsMod) {
     const fbApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
     const db = getFirestore(fbApp);
     window.__liveOverlay = [];
-    // /scheduleNow/now holds every change in one document (see firestore.rules): one read per opening. Semester 1 is only
-    // for debugging and stays in the old collection.
-    onSnapshot(/[?&]data=sem1\b/.test(location.search) ? collection(db, 'scheduleOverlay') : doc(db, 'scheduleNow', 'now'), function(snap){
+    // /scheduleNow/now holds every change in one document (see firestore.rules): one read per opening.
+    onSnapshot(doc(db, 'scheduleNow', 'now'), function(snap){
       window.__liveOverlaySdk = true;   // from here on the SDK is the source; app3's REST fast path stands down
-      var all = snap.docs ? null : snap.exists() && snap.data().docs || {};
-      window.__liveOverlay = all ? Object.keys(all).map(function(id){ return Object.assign({ id: id }, all[id]); }) : snap.docs.map(function(d){ return Object.assign({id: d.id}, d.data()); });
+      var all = snap.exists() && snap.data().docs || {};
+      window.__liveOverlay = Object.keys(all).map(function(id){ return Object.assign({ id: id }, all[id]); });
       document.dispatchEvent(new CustomEvent('thirty:overlay'));
     }, function(err){
       // Read is public (no sign-in) — students never authenticate on this page at all. A failure

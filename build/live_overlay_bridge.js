@@ -30,12 +30,11 @@ function init(appMod, fsMod) {
     const fbApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
     const db = getFirestore(fbApp);
     window.__liveOverlay = [];
-    // /scheduleNow/now holds every change in one document (see firestore.rules): one read per opening. Semester 1 is only
-    // for debugging and stays in the old collection.
-    onSnapshot(/[?&]data=sem1\b/.test(location.search) ? collection(db, 'scheduleOverlay') : doc(db, 'scheduleNow', 'now'), function(snap){
+    // /scheduleNow/now holds every change in one document (see firestore.rules): one read per opening.
+    onSnapshot(doc(db, 'scheduleNow', 'now'), function(snap){
       window.__liveOverlaySdk = true;   // from here on the SDK is the source; app3's REST fast path stands down
-      var all = snap.docs ? null : snap.exists() && snap.data().docs || {};
-      window.__liveOverlay = all ? Object.keys(all).map(function(id){ return Object.assign({ id: id }, all[id]); }) : snap.docs.map(function(d){ return Object.assign({id: d.id}, d.data()); });
+      var all = snap.exists() && snap.data().docs || {};
+      window.__liveOverlay = Object.keys(all).map(function(id){ return Object.assign({ id: id }, all[id]); });
       document.dispatchEvent(new CustomEvent('thirty:overlay'));
     }, function(err){
       // Read is public (no sign-in) — students never authenticate on this page at all. A failure
