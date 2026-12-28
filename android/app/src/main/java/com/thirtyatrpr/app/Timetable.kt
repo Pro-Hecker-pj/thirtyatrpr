@@ -84,7 +84,7 @@ fun Modifier.clickableTile(touch: MutableInteractionSource, onClick: () -> Unit)
 @Composable fun MutableInteractionSource.collectIsPressed() = collectIsPressedAsState()
 
 /** The timetable, in the sheet every screen shares. */
-@Composable fun Timetable(act: MainActivity, day: Day, o: Opened, calendar: () -> Unit, gone: () -> Unit) = Sheet(act, day, o, gone) { Body(act, day, Modifier.weight(1f).nestedScroll(it), calendar) }
+@Composable fun Timetable(act: MainActivity, day: Day, o: Opened, calendar: () -> Unit, gone: () -> Unit, leave: () -> Unit) = Sheet(act, day, o, gone, leave) { Body(act, day, Modifier.weight(1f).nestedScroll(it), calendar) }
 
 @Composable private fun Body(act: MainActivity, day: Day, modifier: Modifier, calendar: () -> Unit) = Column(modifier) {
     Column(Modifier.padding(14.dp, 14.dp, 14.dp, 0.dp)) { DayBar(act, day, 7, calendar); Spacer(Modifier.height(12.dp)); Week(act, day); Spacer(Modifier.height(14.dp)) }

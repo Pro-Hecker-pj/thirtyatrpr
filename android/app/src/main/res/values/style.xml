@@ -5,5 +5,5 @@
         <item name="android:forceDarkAllowed" xmlns:tools="http://schemas.android.com/tools" tools:targetApi="29">false</item>
         <item name="android:statusBarColor">#00000000</item><item name="android:navigationBarColor">#00000000</item>
     </style>
-    <color name="sky">#6FC3FF</color><color name="icon_back">#FFFFFF</color>
+    <color name="sky">#1B1A38</color><color name="icon_back">#FFFFFF</color>
 </resources>

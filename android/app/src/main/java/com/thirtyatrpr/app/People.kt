@@ -157,7 +157,7 @@ private class Busy(val s: Int, val e: Int, val c: Color, val title: String, val 
     val look = LocalLook.current; var q by remember { mutableStateOf("") }; var found by remember { mutableStateOf<List<Pair<String, String>>?>(null) }
     LaunchedEffect(q) { if (q.isBlank()) found = null else { delay(160); act.js("find(${JSONObject.quote(q)})") { s -> lift(); found = runCatching { val a = org.json.JSONArray(s); (0 until a.length()).map { a.getJSONObject(it).let { o -> o.getString("e") to o.getString("name") } } }.getOrNull() } } }
     Column(Modifier.padding(bottom = 12.dp), Arrangement.spacedBy(6.dp)) {
-        Field(q, "Add someone by name or entry number", Modifier.onFocusChanged { if (it.isFocused) lift() }, one = true, plain = true) { q = it }
+        Field(q, "Add someone by name or entry number", Modifier.onFocusChanged { if (it.isFocused) { act.high++; lift() } }, one = true, plain = true) { q = it }
         found?.let { l -> if (l.isEmpty()) Plain("Nobody by that name.", 13.sp, look.soft); l.forEach { (e, n) -> Row(Modifier.fillMaxWidth().press { act.js("tap({add:'$e'})"); q = "" }.clip(rememberNotch(4.dp)).background(look.well).padding(13.dp, 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Plain(n, 15.sp, weight = 700, maxLines = 1); Plain(e, 13.sp, look.soft) }; Pixel("+", 26.sp) } } }
     }
 }

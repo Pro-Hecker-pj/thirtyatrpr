@@ -3,12 +3,14 @@ package com.thirtyatrpr.app
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color as AColor
 import android.net.Uri
 import android.os.Bundle
 import android.util.Base64
+import android.webkit.GeolocationPermissions
 import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
@@ -21,8 +23,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -36,7 +40,9 @@ import org.json.JSONObject
 const val HOME = "https://thirtyatrpr.web.app/home-draft-1"
 
 /** The screens drawn here. The page still draws the rest. */
-val OWN = listOf("timetable", "attendance", "mess", "exams", "squads", "settings")
+val OWN = listOf("timetable", "attendance", "mess", "exams", "squads", "settings", "map")
+
+private val PLACE = arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)
 
 /** What the page and the app say to each other. The page's side is build/phone.js. */
 class Bridge(private val act: MainActivity) {
@@ -57,6 +63,10 @@ class MainActivity : ComponentActivity() {
     /** A question a screen asks, drawn over everything. */
     var over by mutableStateOf<(@Composable () -> Unit)?>(null)
     var update by mutableStateOf<Update?>(null)
+    /** Counts up when a screen wants to sit low, so the campus above it can be watched. */
+    var low by mutableIntStateOf(0)
+    /** And when it wants the whole height, because the keyboard takes half. */
+    var high by mutableIntStateOf(0)
     lateinit var web: WebView
     private lateinit var home: String
 
@@ -68,15 +78,20 @@ class MainActivity : ComponentActivity() {
     fun peek(id: String?) { if (id != null) js("pane('$id')") { if (it.startsWith("{")) panes[id] = Pane(id, it) } }
     fun reload() { failed = false; web.loadUrl(home) }
 
+    /** Android's own question about location, asked only when someone presses "Show where I am". */
+    private var located: ((Boolean) -> Unit)? = null
+    private val mayLocate = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r -> located?.invoke(r.values.any { it }); located = null }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(saved: Bundle?) {
         super.onCreate(saved)
+        if (android.os.Build.VERSION.SDK_INT >= 31) splashScreen.setOnExitAnimationListener { it.remove() }   // ours starts from the same picture
         enableEdgeToEdge(SystemBarStyle.dark(AColor.TRANSPARENT), SystemBarStyle.dark(AColor.TRANSPARENT))
         home = (if (BuildConfig.TEST) intent.getStringExtra("page") else null) ?: HOME
         val host = Uri.parse(home).host
         if (BuildConfig.TEST) WebView.setWebContentsDebuggingEnabled(true)
         web = WebView(this).apply {
-            setBackgroundColor(AColor.rgb(111, 195, 255))
+            setBackgroundColor(AColor.rgb(27, 26, 56))
             overScrollMode = WebView.OVER_SCROLL_NEVER
             isVerticalScrollBarEnabled = false
             settings.javaScriptEnabled = true
@@ -85,7 +100,12 @@ class MainActivity : ComponentActivity() {
             settings.allowFileAccess = false
             settings.allowContentAccess = false
             addJavascriptInterface(Bridge(this@MainActivity), "ThirtyApp")
-            webChromeClient = WebChromeClient()   // without one, the page's "Are you sure?" boxes answer no by themselves
+            webChromeClient = object : WebChromeClient() {   // without one, the page's "Are you sure?" boxes answer no by themselves
+                override fun onGeolocationPermissionsShowPrompt(origin: String, answer: GeolocationPermissions.Callback) {
+                    if (Uri.parse(origin).host != host) return answer.invoke(origin, false, false)
+                    if (PLACE.any { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) answer.invoke(origin, true, false) else { located = { answer.invoke(origin, it, false) }; mayLocate.launch(PLACE) }
+                }
+            }
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
                     if (!r.isForMainFrame || r.url.host == host && r.url.path == Uri.parse(home).path) return false   // the site's other pages open in the browser: they know nothing of this app

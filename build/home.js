@@ -116,7 +116,7 @@ var KIND = { senate: 'admin' }, TILT = 'ontouchstart' in window ? .72 : .62;
 var map3 = null, places = {}, spot = null, sign = null, signOff = 0;
 var calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
 function freeSpace(){   // the part of the screen nothing covers
-  if(PHONE.on && !(openId && !document.documentElement.classList.contains('own-screen'))) return PHONE.free();
+  if(PHONE.on && !(openId && !PHONE.own(openId))) return PHONE.free();
   var w = innerWidth, h = innerHeight, l = 0, r = w, t = 56, b = h, box;
   if(openId){ box = $('app').getBoundingClientRect(); if(box.left > w * .3) r = box.left; else b = Math.max(t + 60, Math.min(h, $('panel').offsetTop + $('app').offsetTop)); }
   else if(down) b = h - PEEK;
@@ -132,7 +132,7 @@ function ownSpot(){ return places[spot] ? spot : null; }
 // The same middle of the picture, put in the middle of the part of the screen that is free now: further back when there is less room, closer when there is more.
 function reframe(ms){
   if(GAME.on()) return;
-  if(!map3 || openId || indoors || !(mine || map3.running())) return lookAt(openId ? openPlace() : ownSpot(), ms);
+  if(!map3 || (openId && openId !== 'map') || indoors || !(mine || map3.running())) return lookAt(openId ? openPlace() : ownSpot(), ms);
   var f = freeSpace(), k = framed && map3.cam.pitch > .12 ? Math.max(.5, Math.min(2, Math.sqrt(framed.h / f.h))) : 1; framed = f;
   map3.look({ d: Math.max(22, Math.min(900, map3.cam.d * k)), follow: map3.following() }, f, ms);
 }
@@ -149,7 +149,7 @@ function lookAt(id, ms, extra){
   if(wide && !tall) f = { x: f.x, y: f.y - .12 };   // room for the sky; a phone's strip is too short for it, so the campus gets the middle
   for(var k in extra) to[k] = extra[k];
   while(to.yaw - map3.cam.yaw > Math.PI) to.yaw -= 2 * Math.PI; while(map3.cam.yaw - to.yaw > Math.PI) to.yaw += 2 * Math.PI;
-  map3.look(to, f, ms); mine = !openId && (extra ? !extra.follow : id !== ownSpot()); framed = f;
+  map3.look(to, f, ms); mine = openId ? openId === 'map' && !!(id || extra) && !(extra && extra.follow) : extra ? !extra.follow : id !== ownSpot(); framed = f;
 }
 /* ---- where the student probably is: in class, at a meal, on the way, or at their hostel ---- */
 var LIVE_AT = 'thirtyatrpr_hostel', HOSTELS = ['satluj', 'beas', 'chenab', 'brahma', 'raavi', 'chint'], looks = {}, live_ = load(LIVE_AT, null), leaving = false;   // { h: hostel or 'away', m: mess }, only on this device
@@ -298,7 +298,7 @@ function drawNames(){
   if(!nameEls){ nameEls = Object.keys(places).sort(function(a, b){ return places[a][5] - places[b][5]; }).map(function(k){ var el = document.createElement('span'), p = places[k]; el.textContent = p[6]; box.appendChild(el); return { el: el, x: p[1], y: map3.roof(p[1], p[2], 1) + 1.5, z: p[2], w: el.offsetWidth / 2 + 5 }; }); }
   var used = [], w = innerWidth, h = innerHeight;
   nameEls.forEach(function(n){
-    var p = map3.project(n.x, n.y, n.z), ok = p && p.x > 0 && p.x < w && p.y > 60 && p.y < h && !used.some(function(u){ return Math.abs(u.x - p.x) < u.w + n.w && Math.abs(u.y - p.y) < 23; });
+    var p = map3.project(n.x, n.y, n.z), ok = p && !(sign && Math.hypot(sign.x - n.x, sign.z - n.z) < 1) && p.x > 0 && p.x < w && p.y > 60 && p.y < h && !used.some(function(u){ return Math.abs(u.x - p.x) < u.w + n.w && Math.abs(u.y - p.y) < 23; });
     if(ok){ used.push({ x: p.x, y: p.y, w: n.w }); n.el.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px) translate(-50%,-100%)'; }
     n.el.style.visibility = ok ? '' : 'hidden';
   });
@@ -778,27 +778,31 @@ function setBody(){
 }
 
 /* ================= walking the campus ================= */
-var walk = { a: '', b: '' }, hereSay = '';
+var walk = { a: '', b: '' }, hereSay = '', here = null;   // here: the block you were last found on
+function walkEnd(k){ return k === 'here' ? here && ['Where I am', here[0], here[1], here[0], here[1]] : places[k]; }
+function walkFar(){ var a = walkEnd(walk.a), b = walkEnd(walk.b); return a && b && walk.a !== walk.b ? map3.way([a[3], a[4]], [b[3], b[4]]) : null; }
+function farWords(m){ return 'About ' + Math.round(m * 3.07 / 10) * 10 + ' m, ' + Math.max(1, Math.round(m * 3.07 / 80)) + ' min on foot'; }
 function whereAmI(){
-  if(!navigator.geolocation){ hereSay = 'This browser can\'t share a location.'; return renderApp(); }
-  hereSay = 'Finding you\u2026'; renderApp();
+  if(!navigator.geolocation){ hereSay = 'This browser can\'t share a location.'; return tell(); }
+  hereSay = 'Finding you\u2026'; tell();
   navigator.geolocation.getCurrentPosition(function(g){
     var c = cellOf(g.coords.latitude, g.coords.longitude), off = Math.round(g.coords.accuracy);
     if(c[0] < 2 || c[1] < 2 || c[0] > 697 || c[1] > 469) hereSay = 'You\'re outside the campus map.';
     else {
       var near = Object.keys(places).sort(function(a, b){ var d = function(k){ return Math.hypot(places[k][1] - c[0], places[k][2] - c[1]); }; return d(a) - d(b); })[0];
       hereSay = 'You\'re near ' + places[near][0] + ', give or take ' + off + ' m. A phone can\'t tell which room or floor you\'re in.';
-      spot = 'walk'; map3.glow(null); map3.stand(c[0], c[1]); lookAt(near, 1200, { x: c[0], z: c[1], d: 150 }); showSign('You are here', c[0], map3.roof(c[0], c[1], 1) + 6, c[1]);
+      here = c; walk.a = 'here'; spot = 'walk'; map3.glow(null); map3.stand(c[0], c[1]); lookAt(near, 1200, { x: c[0], z: c[1], d: 150 }); showSign('You are here', c[0], map3.roof(c[0], c[1], 1) + 6, c[1]);
     }
-    renderApp();
-  }, function(e){ hereSay = e.code === 1 ? 'Location is switched off for this site. You can allow it in your browser\'s site settings.' : 'Couldn\'t find your location. Try again outdoors.'; renderApp(); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 });
+    tell();
+  }, function(e){ hereSay = e.code === 1 ? PHONE.on ? 'Location is off for this app. You can allow it in your phone\'s settings.' : 'Location is switched off for this site. You can allow it in your browser\'s site settings.' : 'Couldn\'t find your location. Try again outdoors.'; tell(); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 });
 }
+function tell(){ renderApp(); PHONE.push(); }
 // One block is 6 pixels of the zoom-18 world map (build/surroundings.py uses the same corner).
 function cellOf(la, lo){ var n = 256 * Math.pow(2, 18), xy = function(a, o){ return [(o + 180) / 360 * n, (1 - Math.asinh(Math.tan(a * Math.PI / 180)) / Math.PI) / 2 * n]; }, o = xy(30.9735, 76.4590), q = xy(la, lo); return [(q[0] - Math.floor(o[0])) / 6, (q[1] - Math.floor(o[1]) - 140) / 6]; }
 function walkHtml(){
   if(!map3) return '';
-  var opts = function(v, first){ return '<option value="">' + first + '</option>' + Object.keys(places).sort(function(a, b){ return places[a][0] < places[b][0] ? -1 : 1; }).map(function(k){ return '<option value="' + k + '"' + (k === v ? ' selected' : '') + '>' + esc(places[k][0]) + '</option>'; }).join(''); }, far = '';
-  if(walk.a && walk.b && walk.a !== walk.b){ var a = places[walk.a], b = places[walk.b], m = map3.way([a[3], a[4]], [b[3], b[4]]); far = m == null ? '<p>I can\'t find a path between those two.</p>' : '<p>About ' + Math.round(m * 3.07 / 10) * 10 + ' m, ' + Math.max(1, Math.round(m * 3.07 / 80)) + ' min on foot.</p>'; }
+  var opts = function(v, first){ return '<option value="">' + first + '</option>' + (here && first === 'From' ? '<option value="here"' + (v === 'here' ? ' selected' : '') + '>Where I am</option>' : '') + Object.keys(places).sort(function(a, b){ return places[a][0] < places[b][0] ? -1 : 1; }).map(function(k){ return '<option value="' + k + '"' + (k === v ? ' selected' : '') + '>' + esc(places[k][0]) + '</option>'; }).join(''); }, far = '';
+  if(walk.a && walk.b && walk.a !== walk.b){ var m = walkFar(); far = m == null ? '<p>I can\'t find a path between those two.</p>' : '<p>' + farWords(m) + '.</p>'; }
   return '<h2>Walk there</h2><div class="walk"><select class="input" data-walk="a" aria-label="From">' + opts(walk.a, 'From') + '</select><select class="input" data-walk="b" aria-label="To">' + opts(walk.b, 'To') + '</select><button class="btn" data-act="walk"' + (far.indexOf('About') > 0 ? '' : ' disabled') + '>Walk</button></div>' + far + '<div class="acts"><button class="btn" data-act="here">Show where I am</button></div><p class="quiet">' + esc(hereSay || 'Your browser asks first. Your location is only used on this device, and is never sent to us.') + '</p>';
 }
 
@@ -830,7 +834,7 @@ function appClick(b, act){
   else if(act === 'rhythm'){ Object.assign(S.settings, { arrive: '07:45', prep: 75, buffer: 10, sleepTarget: 7.5, winddown: 30 }); try { localStorage.removeItem(RHYTHM); } catch(e){} stale = true; $('appBody').__h = null; renderApp(); }
   else if(act === 'logout'){ try { localStorage.removeItem('thirtyatrpr_entry'); } catch(e){} location.hash = ''; location.reload(); }
   else if(act === 'here') whereAmI();
-  else if(act === 'walk'){ var a = places[walk.a], z = places[walk.b]; spot = 'walk'; map3.glow(walk.b); map3.stand(a[3], a[4]); lookAt(null, 0, { x: a[3], z: a[4], d: 120, pitch: TILT }); map3.go(z[3], z[4], function(){ map3.inside(); showSign(z[0], z[1], map3.roof(z[1], z[2]) + 1, z[2]); }, false, true); lookAt(walk.b, 900, { x: map3.me.x, z: map3.me.z, follow: map3.running(), d: innerWidth < innerHeight ? 95 : 75 }); }
+  else if(act === 'walk'){ var a = walkEnd(walk.a), z = walkEnd(walk.b); spot = 'walk'; map3.glow(walk.b); map3.stand(a[3], a[4]); lookAt(null, 0, { x: a[3], z: a[4], d: 120, pitch: TILT }); map3.go(z[3], z[4], function(){ map3.inside(); showSign(z[0], z[1], map3.roof(z[1], z[2]) + 1, z[2]); }, false, true); lookAt(walk.b, 900, { x: map3.me.x, z: map3.me.z, follow: map3.running(), d: innerWidth < innerHeight ? 95 : 75 }); }
   else if(b.id === 'backBtn') location.hash = trail[trail.length - 1] || '';
   else return false;
   return true;

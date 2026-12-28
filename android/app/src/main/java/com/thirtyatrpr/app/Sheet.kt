@@ -90,13 +90,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 
 /** A sheet that grows out of its tile, rests under the campus, and goes full when you scroll. */
-@Composable fun Sheet(act: MainActivity, day: Day, o: Opened, gone: () -> Unit, body: @Composable ColumnScope.(NestedScrollConnection) -> Unit) {
+@Composable fun Sheet(act: MainActivity, day: Day, o: Opened, gone: () -> Unit, leave: () -> Unit = {}, sit: Float = .24f, body: @Composable ColumnScope.(NestedScrollConnection) -> Unit) {
     val look = LocalLook.current; val d = LocalDensity.current; val go = rememberCoroutineScope(); val hap = LocalHapticFeedback.current; val grow = remember { Animatable(0f) }; val back = remember { Animatable(0f) }; val done by rememberUpdatedState(gone); var leaving by remember { mutableStateOf(false) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat(); val full = WindowInsets.statusBars.getTop(d) + with(d) { 6.dp.toPx() }; val rest = h * .24f; val y = remember { Animatable(rest) }
-        fun close() { if (leaving) return; leaving = true; act.js("home()"); go.launch { launch { back.animateTo(0f) }; grow.animateTo(0f, spring(1f, 520f)); done() } }
+        val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat(); val full = WindowInsets.statusBars.getTop(d) + with(d) { 6.dp.toPx() }; val rest = h * sit; val y = remember { Animatable(rest) }
+        fun close() { if (leaving) return; leaving = true; leave(); act.js("home()"); go.launch { launch { back.animateTo(0f) }; grow.animateTo(0f, spring(1f, 520f)); done() } }
         fun settle(v: Float) { val to = when { v > 1800 && y.value > rest * .8f || y.value > rest + h * .16f -> null; v < -700 || (y.value < (rest + full) / 2 && v < 700) -> full; else -> rest }; if (to == null) close() else go.launch { y.animateTo(to, spring(.84f, 420f), v) } }
-        LaunchedEffect(Unit) { hap.performHapticFeedback(HapticFeedbackType.TextHandleMove); act.hold("sheet", true); grow.animateTo(1f, spring(.84f, 380f)); act.hold("sheet", false); if (!leaving) act.js("open('${o.tile.id}')") }
+        LaunchedEffect(Unit) { hap.performHapticFeedback(HapticFeedbackType.TextHandleMove); act.hold("sheet", true); grow.animateTo(1f, spring(.84f, 380f)); act.hold("sheet", false); if (!leaving) { act.js("free(${((full + 50 * d.density) / d.density).toInt()},${(rest / d.density).toInt()})"); act.js("open('${o.tile.id}')") } }
+        LaunchedEffect(act.high) { if (grow.value == 1f && !leaving) y.animateTo(full, spring(.9f, 420f)) }
+        LaunchedEffect(act.low) { if (grow.value == 1f && !leaving) y.animateTo(rest, spring(.9f, 380f)) }
         LaunchedEffect(Unit) { snapshotFlow { y.isRunning || y.value < rest * .5f || leaving }.collect { act.hold("pull", it) } }
         DisposableEffect(Unit) { onDispose { act.hold("sheet", false); act.hold("pull", false); act.hold("list", false) } }
         var reached by remember { mutableStateOf(false) }
@@ -122,6 +124,7 @@ import androidx.compose.ui.unit.IntOffset
                 }
                 body(link)
             }
+            if (k < .5f) Box(Modifier.fillMaxSize().graphicsLayer { alpha = (1f - k * 2.2f).coerceIn(0f, 1f) }, Alignment.Center) { PixelIcon(o.tile.id, Modifier.offset(y = (-2.5f).dp).size(36.dp)) }   // it leaves and lands as its own tile
         }
     }
 }
