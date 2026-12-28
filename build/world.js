@@ -57,10 +57,10 @@ var RV = '#version 300 es\nprecision highp float;uniform mat4 uVP;uniform vec2 u
 'float ln=.032+.02*z;vec4 A=uVP*vec4(p,1),E=uVP*vec4(p+d*ln,1);vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1);if(A.w<3.||E.w<3.){gl_Position=vec4(2,2,2,1);return;}vec2 P=A.xy/A.w,Q=E.xy/E.w,t=(Q-P)*uPx;float L=max(length(t),.001);vec2 nn=vec2(-t.y,t.x)/L;' +
 'float wd=clamp(46./A.w,.9,2.6);vec2 S=mix(P,Q,q.y)+nn*(q.x-.5)*2.*wd/uPx*1.6;v=vec2(q.x*2.-1.,q.y);a=smoothstep(3.,12.,A.w)*(1.-smoothstep(46.,74.,A.w))*(.35+.65*z)*min(1.,L/6.);gl_Position=vec4(S+uOff,0,1);}';
 var RF = '#version 300 es\nprecision highp float;in vec2 v;in float a;out vec4 o;uniform vec3 uS1,uS2;uniform float uNight,uRain;void main(){float e=(1.-v.x*v.x)*smoothstep(0.,.55,v.y)*(1.-smoothstep(.86,1.,v.y));o=vec4(mix(uS1*.4+uS2*.6,vec3(.93,.97,1.),.62-.3*uNight),1.)*e*a*(.2+.22*uRain)*(1.-.35*uNight);}';
-var VS = '#version 300 es\nprecision highp float;layout(location=0) in vec3 p;layout(location=1) in uvec2 k;\n#ifdef HI\nuniform int uMir;\n#endif\nuniform mat4 uVP,uM;uniform int uMat;uniform vec2 uOff,uWind,uBlow;uniform float uTime;out vec3 w;flat out vec3 n;flat out int m;' +
-'const vec3 N[7]=vec3[7](vec3(0,1,0),vec3(1,0,0),vec3(-1,0,0),vec3(0,0,1),vec3(0,0,-1),vec3(0,-1,0),vec3(0));' +
-'void main(){vec4 q=uM*vec4(p*.03125,1);w=q.xyz;n=k.x==6u?vec3(0):normalize(mat3(uM)*N[k.x]);m=uMat<0?int(k.y):uMat;if(m>=8&&m<15){float a=length(uWind),L=min(.4,.008*a+.001*a*a);vec2 dr=uWind/max(a,.01),g=q.xz-uBlow;float ph=q.x*.1+q.z*.07;q.xz+=(dr*(.5+.32*sin(dot(g,dr)*.09)+.22*sin(uTime*1.7+ph))+vec2(dr.y,-dr.x)*.3*sin(uTime*2.3+ph*1.3))*L*q.y;}gl_Position=uVP*q;gl_Position.xy+=uOff*gl_Position.w;\n#ifdef HI\nif(uMir>0&&k.x==0u&&q.y<.3)gl_Position=vec4(2.,2.,2.,1.);\n#endif\n}';
-var FS = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;\n#ifdef HI\nprecision highp sampler2DShadow;uniform sampler2DShadow uSh;uniform sampler2D uMi;uniform mat4 uLV;uniform vec4 uLp;uniform vec2 uPx;uniform int uMir;\n#endif\nin vec3 w;flat in vec3 n;flat in int m;out vec4 o;' +
+var VS = '#version 300 es\nprecision highp float;layout(location=0) in vec3 p;layout(location=1) in uvec2 k;\n#ifdef HI\nuniform int uMir;\n#endif\nuniform mat4 uVP,uM;uniform int uMat;uniform vec2 uOff,uWind,uBlow;uniform float uTime;out vec3 w;flat out vec3 vn;flat out int m;' +
+'const vec3 N[8]=vec3[8](vec3(0,1,0),vec3(1,0,0),vec3(-1,0,0),vec3(0,0,1),vec3(0,0,-1),vec3(0,-1,0),vec3(0),vec3(0));' +
+'void main(){vec4 q=uM*vec4(p*.03125,1);w=q.xyz;vn=k.x==6u?vec3(0):k.x==7u?vec3(9):normalize(mat3(uM)*N[k.x]);m=uMat<0?int(k.y):uMat;if(m>=8&&m<15){float a=length(uWind),L=min(.4,.008*a+.001*a*a);vec2 dr=uWind/max(a,.01),g=q.xz-uBlow;float ph=q.x*.1+q.z*.07;q.xz+=(dr*(.5+.32*sin(dot(g,dr)*.09)+.22*sin(uTime*1.7+ph))+vec2(dr.y,-dr.x)*.3*sin(uTime*2.3+ph*1.3))*L*q.y;}gl_Position=uVP*q;gl_Position.xy+=uOff*gl_Position.w;\n#ifdef HI\nif(uMir>0&&k.x==0u&&q.y<.3)gl_Position=vec4(2.,2.,2.,1.);\n#endif\n}';
+var FS = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;\n#ifdef HI\nprecision highp sampler2DShadow;uniform sampler2DShadow uSh;uniform sampler2D uMi;uniform mat4 uLV;uniform vec4 uLp;uniform vec2 uPx;uniform int uMir;\n#endif\nin vec3 w;flat in vec3 vn;flat in int m;out vec4 o;' +
 'uniform sampler2D uH,uS;uniform vec3 uSun,uSunC,uAmb;uniform sampler2D uL;uniform vec2 uTent;uniform int uGlow,uMat;uniform float uNight,uTime;uniform vec3 uEye;uniform vec2 uDrift;uniform float uRoom;uniform sampler2D uLm;uniform vec2 uHall;uniform vec4 uMs[2];uniform vec2 uSl[5];' + SKYF + HAZE +
 'float h1(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}' +
 '\n#ifdef HI\nfloat bmp(vec2 p){return ns(p)*.6+ns(p*2.3+5.)*.4;}\n#endif\n' +
@@ -71,9 +71,9 @@ var FS = '#version 300 es\nprecision highp float;precision highp int;precision h
 ' vec3 col=W;int L=3;if(cl>.5){float k=b<.6?h1(vec3(i,g,sd+6.)):a;bool red=c==9.||(c==10.&&a<.45)||(g==1.&&(c==2.||c==5.||c==12.||(c==8.&&a<.5)))||a>.94;if(red){col=R;L=0;}else if(k<.3){col=vec3(.66,.68,.69);L=1;}else if(k<.52){col=E;L=2;}else if(k<.68)col=vec3(.82,.83,.84);}' +
 ' float d=.06+.2*t;vec3 base=col;col*=.9+.14*t+.05*f.y;if(f.y<d)col=W*.55;else if(f.x<.05+.1*a)col*=.74;if(cl>.5&&far>.35){ivec2 p=ivec2(floor((f-vec2(.38,d+.18))/.1));if(p.x>=0&&p.x<3&&p.y>=0&&p.y<5){int B=L==0?11245:L==1?29263:L==2?23407:29551;if((B>>(p.y*3+p.x)&1)==1)col=mix(col,L==0?vec3(1):base*(L==3?.72:1.32),far);}}' +
 ' return mix(base*.93,col,.2+.8*far);}' +
-'const vec3 SL=vec3(.29,.3,.32);void main(){vec3 q=w-n*.02;ivec2 c=ivec2(floor(q.xz*2.));bool dyn=uMat>=0;vec3 px=floor(q*8.);float grain=clamp(1.3-length(fwidth(w*16.))*.62,0.,1.);float far=clamp(1.3-length(fwidth(w*8.))*.62,0.,1.);' +
+'const vec3 SL=vec3(.29,.3,.32);void main(){vec3 n=vn,gn=vn;bool sk=vn.x>5.;if(sk||dot(vn,vn)<.1){gn=normalize(cross(dFdx(w),dFdy(w)));if(dot(gn,w-uEye)>0.)gn=-gn;if(sk)n=abs(gn.y)>.5?vec3(0,sign(gn.y),0):abs(gn.x)>abs(gn.z)?vec3(sign(gn.x),0,0):vec3(0,0,sign(gn.z));}vec3 q=w-n*.02;ivec2 c=ivec2(floor(q.xz*2.));bool dyn=uMat>=0;vec3 px=floor(q*8.);float grain=clamp(1.3-length(fwidth(w*16.))*.62,0.,1.);float far=clamp(1.3-length(fwidth(w*8.))*.62,0.,1.);' +
 'float r=mix((h1(px)-.5)*far*.8,h1(floor(q*16.)+31.)-.5,grain*.65),rb=h1(floor(q)+7.);vec3 col;float em=0.,gs=0.,pj=0.;vec3 nn=n;float ao=1.;' +
-'if(m>=16){int k=m-16;vec4 K=texelFetch(uL,ivec2(k,0),0);vec3 A=texelFetch(uL,ivec2(k,2),0).rgb,B2=texelFetch(uL,ivec2(k,3),0).rgb,RF=texelFetch(uL,ivec2(k,1),0).rgb;int st=int(K.a*255.+.5);col=K.rgb;float ys=texelFetch(uL,ivec2(k,1),0).a*4.,top=uRoom>.5?0.:ht(c)*ys;bool air=top<.5;if(uRoom>.5)ys=1.;' +
+'if(m>=16){int k=m-16;vec4 K=texelFetch(uL,ivec2(k,0),0);vec3 A=texelFetch(uL,ivec2(k,2),0).rgb,B2=texelFetch(uL,ivec2(k,3),0).rgb,RF=texelFetch(uL,ivec2(k,1),0).rgb;int st=int(K.a*255.+.5);col=K.rgb;float ys=texelFetch(uL,ivec2(k,1),0).a*4.,top=uRoom>.5?0.:ht(c)*ys;bool air=top<.5||sk;if(uRoom>.5)ys=1.;' +
 ' if(dyn){}else if(st==23){col=K.rgb;em=max(uRoom,uNight);}else if(n.y>.5){col=RF;if(st>=25&&st<=28||st==33||st==34){vec2 g=w.xz;float sm=clamp(1.4-length(fwidth(g))*3.2,0.,1.),t=0.,av=.4;' +
 '   if(st==25){t=step(.5,fract(g.y*1.9+abs(fract(g.x*1.25)-.5)*1.4));av=.5;}else if(st==26){float b=max(step(fract(g.x*.25),.12),step(fract(g.y*.25),.12));t=b;av=.23;col*=1.-.1*sm*max(step(fract(g.x),.06),step(fract(g.y),.06));}' +
 '   else if(st==27){vec2 e=abs(fract(g*.8)-.5);t=step(e.x+e.y,.14);av=.05;col*=1.-.09*sm*max(step(fract(g.x*1.6),.08),step(fract(g.y*1.6),.08));}else if(st>=33){vec2 e=st==33?g.yx:g;float b=fract(e.x/.85);t=step(b,.14);av=.14;col*=1.-.13*sm*(1.-t)*max(step(fract(e.y*1.1+.5*step(.57,b)),.045),step(abs(b-.57),.022));t*=1.-.55*step(fract(e.y*5.),.14)-.4*step(abs(b-.07),.012);}else{t=step(.5,fract(g.y*1.));av=.5;}' +
@@ -126,7 +126,7 @@ var FS = '#version 300 es\nprecision highp float;precision highp int;precision h
 '  else if(st==10){float cr=floor(q.y*2.4);if(fract(q.y*2.4)<.16||fract(u*1.2+cr*.5)<.07)col=A;else col*=.93+.14*h1(vec3(floor(u*1.2+cr*.5),cr,sd));}' +
 '  if(st==8)col=mix(col,A,.15);if(!air&&st!=1&&st!=12&&st!=31&&st!=35&&y>top-.14*ys&&y<top){col=mix(K.rgb,vec3(1),.5);win=false;}col*=1.+r*.1;' +
 '  if(win){pj=h1(vec3(pane,s,sd));float on=step(h1(vec3(pane,s,sd+3.)),k==uGlow?1.:.6)*uNight;gs=1.-on;col=mix(gl*(uRoom>.5?1.+.35*step(.62,fract(fs+fu*.4)):.85),(pj>.7?vec3(.93,.94,.9):vec3(1.,.8,.45))*(.78+.3*fs+.12*fract(pj*9.)),on);col=mix(col,gl*.35,uNight*(1.-on)*.7);em=on;}}' +
-' else col*=.7;if(!dyn&&em<.5&&k==uGlow)col=mix(col,vec3(1.,.93,.5),.16);}' +
+' else if(uRoom<.5)col*=.7;if(!dyn&&em<.5&&k==uGlow)col=mix(col,vec3(1.,.93,.5),.16);}' +
 'else if(m==0||m==1){vec3 a=m==0?vec3(.45,.58,.27):vec3(.43,.61,.27);float dr=ns(w.xz*.11)*.6+ns(w.xz*.43+7.)*.4;a=mix(a,vec3(.6,.58,.33),smoothstep(.42,.72,dr)*.6);a=mix(a,vec3(.56,.46,.33),smoothstep(.68,.8,dr)*.6);col=a*(1.+r*.24+(rb-.5)*.07);if(n.y>.5&&far>.3){float fl=h1(px+91.);if(fl>.994)col=mix(col,fl>.9994?vec3(1.,.42,.62):fl>.9988?vec3(1.,.93,.45):fl>.997?vec3(.5,.33,.18):vec3(.66,.47,.24),far*.9);}' +
 ' if(n.y<.5&&q.y<-.28-.25*step(.5,h1(vec3(px.x+px.z,1.,2.))))col=vec3(.62,.41,.25)*(1.+r*.3);if(q.y<-2.2)col=vec3(.5,.49,.56)*(1.+r*.25);}' +
 'else if(m==2)col=vec3(.9,.77,.52)*(1.+r*.14);else if(m==3)col=vec3(.79,.75,.68)*(1.+r*.1);else if(m==4)col=vec3(.9,.82,.7)*(1.+r*.12);' +
@@ -155,7 +155,7 @@ var FS = '#version 300 es\nprecision highp float;precision highp int;precision h
 'if(uRoom<.5&&uCl>.12&&uCl<.93)lit*=1.-.6*smoothstep(.62-uCl*.3,.72-uCl*.3,cl(floor(w.xz/2.)*.16+uDrift*.5));' +
 'float wet=0.;if(uRain>0.&&!dyn){col*=1.-.24*uRain;if(n.y>.5&&w.y<.3){wet=smoothstep(.6,.68,ns(floor(w.xz*2.)*.11))*uRain*((m>1&&m<7)?.55:.16);float near=clamp(1.5-length(fwidth(w.xz))*9.,0.,1.);if(near>0.){vec2 u=w.xz*1.6,i=floor(u);float t=fract(uTime*1.3+h1(vec3(i,1.)));vec2 e=fract(u)-.5-.25*(vec2(h1(vec3(i,2.)),h1(vec3(i,3.)))-.5);float d=length(e),on=step(h1(vec3(i,floor(uTime*1.3+h1(vec3(i,1.))))),.25+.6*uRain);' +
 'col+=on*near*((1.-smoothstep(0.,.05,abs(d-t*.42)))*(1.-t)*(.1+wet*.6)+(1.-smoothstep(.03,.07,d))*step(t,.12)*.4);}}}' +
-'bool sk=dot(n,n)<.1;if(sk){nn=normalize(cross(dFdx(w),dFdy(w)));if(dot(nn,w-uEye)>0.)nn=-nn;col=vec3(.56,.57,.6);ao=1.;}float d=max(dot(nn,uSun),0.);float side=n.y>.5?1.:n.y<-.5?.5:mix(.9,.8,nn.x*nn.x);vec3 L=uAmb*side*ao+uSunC*d*lit;' +
+'bool st0=dot(vn,vn)<.1;if(sk){nn=normalize(nn-n+gn);if(n.y>.5&&m>=16){vec2 rd=normalize(vec2(-gn.z,gn.x)+1e-5);col*=1.-.2*step(fract(dot(w.xz,rd)*5.),.1)*clamp(1.3-length(fwidth(w.xz*5.))*1.4,0.,1.);}}if(st0){nn=gn;col=vec3(.56,.57,.6);ao=1.;}float d=max(dot(nn,uSun),0.);float side=n.y>.5?1.:n.y<-.5?(uRoom>.5?1.15:.5):mix(.9,.8,nn.x*nn.x);vec3 L=uAmb*side*ao+uSunC*d*lit;' +
 '\n#ifdef HI\n' +
 'if(m>=8&&m<14)L+=uSunC*vec3(.75,1.,.35)*lit*.5*pow(max(dot(normalize(w-uEye),uSun),0.),3.);if(uMir==0)L*=1.03;' +   // leaves glow when the sun is behind them
 '\n#endif\n' +
@@ -168,7 +168,7 @@ var FS = '#version 300 es\nprecision highp float;precision highp int;precision h
 '\n#endif\n' +
 // Glass mirrors the sky across from it, clouds and all; each pane sits a hair off its neighbour, and a low sun flares in it.
 // Polished steel at any slant (the Spiral): it mirrors the sky, the sun and the lawn, a little wavy from the hand-beaten sheets.
-'if(sk){vec2 bw=vec2(ns(w.xy*1.7+w.z),ns(w.zy*1.7+w.x+9.))-.5;vec3 e=reflect(normalize(V),normalize(nn+vec3(bw.x,bw.y*.6,bw.y)*.11));vec3 up=base(normalize(vec3(e.x,max(e.y,.02),e.z)));vec3 e0=reflect(normalize(V),nn);vec2 p=e0.xz/(max(e0.y,0.)+.075)*9.+uDrift;float t=.74-uCl*.52;up=mix(up,uS2*1.02+uSunC*.3,.7*smoothstep(t-.05,t+.1,cl(p))*smoothstep(.02,.2,e0.y));vec3 dn=vec3(.33,.34,.33)*(uAmb+uSunC*.4);vec3 e2=mix(dn,up,smoothstep(-.12,.06,e.y));c3=mix(c3,e2,.6)+uSunC*vec3(1.,.8,.55)*(pow(max(dot(e,uSd),0.),60.)*.9+pow(max(dot(e,uSd),0.),7.)*.22)*step(0.,uSd.y)*(1.-uCl*.8);}' +
+'if(st0){vec2 bw=vec2(ns(w.xy*1.7+w.z),ns(w.zy*1.7+w.x+9.))-.5;vec3 e=reflect(normalize(V),normalize(nn+vec3(bw.x,bw.y*.6,bw.y)*.11));vec3 up=base(normalize(vec3(e.x,max(e.y,.02),e.z)));vec3 e0=reflect(normalize(V),nn);vec2 p=e0.xz/(max(e0.y,0.)+.075)*9.+uDrift;float t=.74-uCl*.52;up=mix(up,uS2*1.02+uSunC*.3,.7*smoothstep(t-.05,t+.1,cl(p))*smoothstep(.02,.2,e0.y));vec3 dn=vec3(.33,.34,.33)*(uAmb+uSunC*.4);vec3 e2=mix(dn,up,smoothstep(-.12,.06,e.y));c3=mix(c3,e2,.6)+uSunC*vec3(1.,.8,.55)*(pow(max(dot(e,uSd),0.),60.)*.9+pow(max(dot(e,uSd),0.),7.)*.22)*step(0.,uSd.y)*(1.-uCl*.8);}' +
 'if(gs>0.&&uRoom<.5&&!dyn){vec3 D=normalize(V),e3=reflect(D,n);e3.y=abs(e3.y)*.75+.03;e3=normalize(e3+(vec3(pj,fract(pj*7.),fract(pj*13.))-.5)*.05);vec3 e=base(e3);vec2 p=floor(e3.xz/(e3.y+.075)*9.+uDrift);float t=.74-uCl*.52;e=mix(e,uS2*1.02+uSunC*.3,.8*smoothstep(t,t+.06,cl(p)));float fr=.26+.55*pow(1.-abs(dot(D,n)),2.5);c3=mix(c3,e*.92,fr*gs*(.55+.45*lit))+vec3(1.,.84,.58)*(pow(max(dot(e3,uSd),0.),240.)*1.8+pow(max(dot(e3,uSd),0.),24.)*.16)*gs*lit*(1.-uCl*.8)*(1.-uFog)*step(0.,uSd.y);}float hzz=haze(V,w,uDrift);o=vec4(uRoom>.5?c3:mix(c3,hz,hzz),1);' +
 '\n#ifdef HI\n' +
 'if(uMir==0)o.a=1.-clamp(gw*.42+gs*lit*pow(max(dot(reflect(normalize(V),n),uSd),0.),90.),0.,1.)*(1.-hzz);' +   // what is left of the alpha tells the bloom how much this spot shines
@@ -291,6 +291,10 @@ function treeSizes(T){
 }
 
 function span(q){ var x = [q[0], q[3], q[6], q[9]], y = [q[1], q[4], q[7], q[10]], z = [q[2], q[5], q[8], q[11]], lo = Math.min, hi = Math.max; return [lo.apply(0, x), lo.apply(0, z), hi.apply(0, x), hi.apply(0, z), lo.apply(0, y), hi.apply(0, y)]; }   // x0, z0, x1, z1, y0, y1
+function patches(q, step, each){   // a slanted sheet as many small upright boxes, for shade and for walking into
+  var at = function(u, v){ return [0, 1, 2].map(function(i){ return (q[i] * (1 - u) + q[3 + i] * u) * (1 - v) + (q[9 + i] * (1 - u) + q[6 + i] * u) * v; }); }, d = function(a, b){ return Math.hypot(q[a] - q[b], q[a + 1] - q[b + 1], q[a + 2] - q[b + 2]); }, n = Math.ceil(Math.max(d(0, 3), d(9, 6)) / step), m = Math.ceil(Math.max(d(0, 9), d(3, 6)) / step), i, j;
+  for(i = 0; i < n; i++) for(j = 0; j < m; j++) each(span([].concat(at(i / n, j / m), at((i + 1) / n, j / m), at((i + 1) / n, (j + 1) / m), at(i / n, (j + 1) / m))));
+}
 /* ---- the mesh: equal neighbours merge into one big face ---- */
 function mesh(){
   var nx = D.nx * 2, ny = D.ny * 2, cap = 1 << 17, vb = new ArrayBuffer(cap * 8), pi = new Int16Array(vb), by = new Uint8Array(vb), nv = 0;
@@ -298,6 +302,7 @@ function mesh(){
     if((nv + 4) > cap){ cap *= 2; var b = new ArrayBuffer(cap * 8); new Uint8Array(b).set(by); vb = b; pi = new Int16Array(vb); by = new Uint8Array(vb); }
     for(var i = 0; i < 4; i++, nv++){ pi[nv * 4] = Math.round(a[i * 3] * 32); pi[nv * 4 + 1] = Math.round(a[i * 3 + 1] * 32); pi[nv * 4 + 2] = Math.round(a[i * 3 + 2] * 32); by[nv * 8 + 6] = n; by[nv * 8 + 7] = m; }
   }
+  function under(x0, y0, z0, x1, z1, m){ face(5, m, [x0,y0,z0, x1,y0,z0, x1,y0,z1, x0,y0,z1]); }   // seen only from the ground, looking up
   function box(x0, y0, z0, x1, y1, z1, m){
     face(0, m, [x0,y1,z0, x0,y1,z1, x1,y1,z1, x1,y1,z0]); face(1, m, [x1,y0,z0, x1,y1,z0, x1,y1,z1, x1,y0,z1]); face(2, m, [x0,y0,z1, x0,y1,z1, x0,y1,z0, x0,y0,z0]);
     face(3, m, [x1,y0,z1, x1,y1,z1, x0,y1,z1, x0,y0,z1]); face(4, m, [x0,y0,z0, x0,y1,z0, x1,y1,z0, x1,y0,z0]);
@@ -333,15 +338,18 @@ function mesh(){
     box(tx - stem, 0, tz - stem, tx + stem, base + .4, tz + stem, 14);
     box(tx - z4[0], base + .25, tz - z4[1], tx + z4[0], z4[4], tz + z4[1], lm); box(tx - z4[1], base + .32, tz - z4[0], tx + z4[1], z4[5], tz + z4[0], lm);
     box(tx - z4[2], base, tz - z4[2], tx + z4[2], z4[6], tz + z4[2], lm); box(tx - z4[3], z4[6], tz - z4[3], tx + z4[3], z4[7], tz + z4[3], lm);
+    under(tx - z4[0], base + .25, tz - z4[1], tx + z4[0], tz + z4[1], lm); under(tx - z4[1], base + .32, tz - z4[0], tx + z4[1], tz + z4[0], lm); under(tx - z4[2], base, tz - z4[2], tx + z4[2], tz + z4[2], lm);
     tall(tx - z4[0], tz - z4[1], tx + z4[0], tz + z4[1], mid); tall(tx - z4[1], tz - z4[0], tx + z4[1], tz + z4[0], mid); tall(tx - z4[3], tz - z4[3], tx + z4[3], tz + z4[3], top);
   }
   // Things that hang in the air: bridges, the SAB canopy, the frames on the gate.
-  for(k = 0; k < D.decks.length; k += 7){ var d = D.decks.slice(k, k + 7).map(function(v, q){ return q < 6 ? v / 4 : v; }); box(d[0], d[4], d[1], d[2], d[5], d[3], 16 + d[6]); if(d[5] > .3 && !/lattice|slats/.test(D.kinds[d[6]][0])) tall(d[0], d[1], d[2], d[3], d[5]); }
-  for(k = 0; k < (D.skew || []).length; k += 13){ var sk = D.skew.slice(k + 1, k + 13), sb = span(sk); face(6, 16 + D.skew[k], sk); tall(sb[0], sb[1], sb[2], sb[3], sb[5]); }   // flat faces at any slant
+  for(k = 0; k < D.decks.length; k += 7){ var d = D.decks.slice(k, k + 7).map(function(v, q){ return q < 6 ? v / 4 : v; }); box(d[0], d[4], d[1], d[2], d[5], d[3], 16 + d[6]); if(d[4] >= .15) under(d[0], d[4], d[1], d[2], d[3], 16 + d[6]); if(d[5] > .3 && !/lattice|slats/.test(D.kinds[d[6]][0])) tall(d[0], d[1], d[2], d[3], d[5]); }
+  for(k = 0; k < (D.skew || []).length; k += 13){ var sk = D.skew.slice(k + 1, k + 13); face(D.skew[k] > 999 ? 7 : 6, 16 + D.skew[k] % 1000, sk); patches(sk, .4, function(b){ tall(b[0], b[1], b[2], b[3], b[5]); }); }   // flat faces at any slant
   // The person: round-numbered little boxes are drawn one by one from this unit cube.
   var cubeAt = nv / 4; box(-.5, 0, -.5, .5, 1, .5, 0);
   sheets = [0, nv / 4 * 24]; for(k = 0; k < (D.clear || []).length; k += 6){ var g = D.clear, gk = D.kinds.findIndex(function(q){ return q[0] === 'glass'; }); box(g[k], g[k + 4], g[k + 1], g[k + 2], g[k + 5], g[k + 3], 16 + Math.max(0, gk)); face(5, 16 + Math.max(0, gk), [g[k],g[k + 4],g[k + 1], g[k + 2],g[k + 4],g[k + 1], g[k + 2],g[k + 4],g[k + 3], g[k],g[k + 4],g[k + 3]]); sheets[0] += 36; }   // see-through roofs
-  inner = {}; Object.keys(D.rooms || {}).forEach(function(id){ var R = D.rooms[id].r, a = nv / 4; for(var q = 0; q < R.length; q += 7) box(R[q] / 4, R[q + 4] / 4, R[q + 1] / 4, R[q + 2] / 4, R[q + 5] / 4, R[q + 3] / 4, 16 + R[q + 6]); inner[id] = [(nv / 4 - a) * 6, a * 24]; });
+  inner = {}; Object.keys(D.rooms || {}).forEach(function(id){ var R = D.rooms[id].r, a = nv / 4; for(var q = 0; q < R.length; q += 7) box(R[q] / 4, R[q + 4] / 4, R[q + 1] / 4, R[q + 2] / 4, R[q + 5] / 4, R[q + 3] / 4, 16 + R[q + 6]); inner[id] = [(nv / 4 - a) * 6, a * 24];
+    var all = R.concat(D.rooms[id].shut || []); for(q = R.length; q < all.length; q += 7) box(all[q] / 4, all[q + 4] / 4, all[q + 1] / 4, all[q + 2] / 4, all[q + 5] / 4, all[q + 3] / 4, 16 + all[q + 6]);   // closed for whoever walks in: the other walls, the ceiling and every underside
+    for(q = 0; q < all.length; q += 7) if(all[q + 4] > 0) under(all[q] / 4, all[q + 4] / 4, all[q + 1] / 4, all[q + 2] / 4, all[q + 3] / 4, 16 + all[q + 6]); inner[id][2] = (nv / 4 - a) * 6; });
   var faces = nv / 4;
   var idx = new Uint32Array(faces * 6); for(i = 0; i < faces; i++) idx.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6);
   vao = gl.createVertexArray(); gl.bindVertexArray(vao);
@@ -371,18 +379,26 @@ function shade(s){
 }
 
 /* ---- on foot: the campus at its real size (a block is 3.07 m, the student 1.8 m) ---- */
-var play = null, solids = null, TALL = .5, STEP = .2, GIRTH = .09;
+var ROOMY = 5.2;   // the rooms are built 5.2 times larger than the campus; you walk in them in campus sizes and only the picture is scaled
+var play = null, solids = null, others = [], TALL = .5, STEP = .2, GIRTH = .105;
 function solidGrid(){   // every wall, rail, step and trunk, listed under the blocks of ground it stands over
   if(solids) return solids; solids = { at: {}, b: [] };
   var add = function(x0, z0, x1, z1, y0, y1){ var n = solids.b.push([x0, z0, x1, z1, y0, y1]) - 1; for(var j = Math.floor(z0); j <= Math.floor(z1); j++) for(var i = Math.floor(x0); i <= Math.floor(x1); i++){ var k = j * D.nx + i; (solids.at[k] = solids.at[k] || []).push(n); } };
   for(var k = 0; k < D.decks.length; k += 7){ var d = D.decks; add(d[k] / 4, d[k + 1] / 4, d[k + 2] / 4, d[k + 3] / 4, d[k + 4] / 4, d[k + 5] / 4); }
   for(k = 0; k < D.trees.length; k += 3){ var w = [.13, .17, .21][D.trees[k + 2]], x = D.trees[k] + .5, z = D.trees[k + 1] + .5; add(x - w, z - w, x + w, z + w, 0, 1.6); }
-  for(k = 0; k < (D.skew || []).length; k += 13) add.apply(null, span(D.skew.slice(k + 1, k + 13)));
+  for(k = 0; k < (D.skew || []).length; k += 13) patches(D.skew.slice(k + 1, k + 13), .15, function(b){ add.apply(null, b); });
   var g = D.clear || []; for(k = 0; k < g.length; k += 6) add(g[k], g[k + 1], g[k + 2], g[k + 3], g[k + 4], g[k + 5]);
   return solids;
 }
 // What a body this wide meets around (x, z): is anything between y0 and y1, and the highest floor not above `y0`.
+function meetIn(x, z, r, y0, y1){
+  var R = D.rooms[play.room], k = ROOMY * 4, o = { hit: false, floor: 0 }, x0 = (x - r) * k, x1 = (x + r) * k, z0 = (z - r) * k, z1 = (z + r) * k; y0 *= k; y1 *= k;
+  if(x0 < 0 || z0 < 0 || x1 > R.size[0] * 4 || z1 > R.size[1] * 4) o.hit = true;
+  [R.r, R.shut].forEach(function(L){ for(var q = 0; q < L.length; q += 7){ if(L[q] >= x1 || L[q + 2] <= x0 || L[q + 1] >= z1 || L[q + 3] <= z0) continue; if(L[q + 5] <= y0){ if(L[q + 5] / k > o.floor) o.floor = L[q + 5] / k; } else if(L[q + 4] < y1) o.hit = true; } });
+  return o;
+}
 function meet(x, z, r, y0, y1){
+  if(play && play.room) return meetIn(x, z, r, y0, y1);
   var x0 = x - r, x1 = x + r, z0 = z - r, z1 = z + r, o = { hit: false, floor: 0 }, S = solidGrid(), i, j;
   if(x0 < 1 || z0 < 1 || x1 > D.nx - 1 || z1 > D.ny - 1){ o.hit = true; return o; }
   for(j = Math.floor(z0 * 2); j <= Math.floor(z1 * 2); j++) for(i = Math.floor(x0 * 2); i <= Math.floor(x1 * 2); i++){ var h = H2[j * D.nx * 2 + i]; if(h > y0) o.hit = true; else if(h > o.floor) o.floor = h; }
@@ -390,27 +406,32 @@ function meet(x, z, r, y0, y1){
   return o;
 }
 function walk(dt){
-  var P = play, s = Math.min(.05, dt / 1000), c = Math.cos(P.yaw), n = Math.sin(P.yaw), top = P.run ? 2.75 : 1.3, k = 1 - Math.exp(-s * (P.air ? 3 : 11));   // an easy jog of 4 m/s, a sprint of 8.5
-  P.vx += ((c * P.mx - n * P.my) * top - P.vx) * k; P.vz += ((-n * P.mx - c * P.my) * top - P.vz) * k;
+  var P = play, s = Math.min(.05, dt / 1000), c = Math.cos(P.yaw), n = Math.sin(P.yaw), top = P.run ? 2.75 : 1.3, k = 1 - Math.exp(-s * (P.air ? 3 : 11)), m = Math.min(1, Math.hypot(P.mx, P.my));   // an easy jog of 4 m/s, a sprint of 8.5
+  if(P.ride){   // a cycle goes where it points: it turns toward where you push, tighter when slow, and rolls on when you let go. 9 m/s, 15 flat out
+    var v = P.vx * Math.sin(P.a) + P.vz * Math.cos(P.a), t0 = m > .1 ? Math.atan2(c * P.mx - n * P.my, -n * P.mx - c * P.my) - P.a : 0; t0 = Math.atan2(Math.sin(t0), Math.cos(t0));
+    P.a += Math.max(-1, Math.min(1, t0 * 2.5)) * (3.4 - Math.min(1.6, v * .4)) * s; var want = m > .1 ? (P.run ? 4.9 : 2.9) * m * Math.max(.2, Math.cos(t0)) : 0; v += (want - v) * (1 - Math.exp(-s * (want > v ? 1.6 : m > .1 ? 3 : 1.3))); if(v < .03) v = 0;
+    P.vx = Math.sin(P.a) * v; P.vz = Math.cos(P.a) * v; P.jump = false;
+  } else P.vx += ((c * P.mx - n * P.my) * top - P.vx) * k, P.vz += ((-n * P.mx - c * P.my) * top - P.vz) * k;
   if(P.jump && !P.air){ P.vy = 2.6; P.air = true; }
   var go = Math.hypot(P.vx, P.vz) * s, parts = Math.max(1, Math.ceil(go / .05)), dx = P.vx * s / parts, dz = P.vz * s / parts, lift = P.air ? .06 : STEP;
+  if(meet(P.x, P.z, GIRTH, P.y + lift, P.y + TALL).hit) free: for(var r = .03; r < .6; r += .03) for(var w = 0; w < 6.28; w += .4) if(!meet(P.x + Math.cos(w) * r, P.z + Math.sin(w) * r, GIRTH, P.y + lift, P.y + TALL).hit){ P.x += Math.cos(w) * r; P.z += Math.sin(w) * r; break free; }   // caught on the edge of a bench: slip off it
   for(var i = 0; i < parts; i++){   // each way on its own, so you slide along a wall and don't stick to it
     if(!meet(P.x + dx, P.z, GIRTH, P.y + lift, P.y + TALL).hit) P.x += dx; else P.vx = 0;
     if(!meet(P.x, P.z + dz, GIRTH, P.y + lift, P.y + TALL).hit) P.z += dz; else P.vz = 0;
   }
-  var floor = meet(P.x, P.z, GIRTH * .8, P.y + lift, P.y + TALL).floor;
-  if(P.air || floor < P.y - STEP * 1.1){ P.air = true; P.vy -= 7.2 * s; var y = P.y + P.vy * s; if(P.vy > 0 && meet(P.x, P.z, GIRTH * .8, P.y + lift, y + TALL).hit){ P.vy = 0; y = P.y; } if(y <= floor && P.vy <= 0){ y = floor; P.vy = 0; P.air = false; } P.y = y; } else P.y = floor;
+  var floor = meet(P.x, P.z, GIRTH, P.y + lift, P.y + TALL).floor;
+  if(P.air || floor < P.y - STEP * 1.1){ P.air = true; P.vy -= 7.2 * s; var y = P.y + P.vy * s; if(P.vy > 0 && meet(P.x, P.z, GIRTH, P.y + lift, y + TALL).hit){ P.vy = 0; y = P.y; } if(y <= floor && P.vy <= 0){ y = floor; P.vy = 0; P.air = false; } P.y = y; } else P.y = floor;
   P.eyeY += (P.y - P.eyeY) * (1 - Math.exp(-s * (P.air ? 30 : 14)));
-  P.pace = Math.hypot(P.vx, P.vz); P.step += Math.min(P.pace, 1.75) * 8.5 * s;
-  if(P.pace > .08){ var t = Math.atan2(P.vx, P.vz) - P.a; t = Math.atan2(Math.sin(t), Math.cos(t)); P.a += t * (1 - Math.exp(-s * 12)); }
-  P.wide += ((P.run && P.pace > 1.6 ? 1 : 0) - P.wide) * (1 - Math.exp(-s * 5)); P.dt = s;
+  P.pace = Math.hypot(P.vx, P.vz); P.step += P.ride ? Math.min(P.pace, 3) * 3 * s : Math.min(P.pace, 1.75) * 8.5 * s;
+  if(P.pace > .08 && !P.ride){ var t = Math.atan2(P.vx, P.vz) - P.a; t = Math.atan2(Math.sin(t), Math.cos(t)); P.a += t * (1 - Math.exp(-s * 12)); }
+  P.wide += ((P.pace > (P.ride ? 3.2 : 1.6) && P.run ? 1 : 0) - P.wide) * (1 - Math.exp(-s * 5)); P.dt = s;
 }
 // Over the right shoulder. The camera is a small ball pushed out from the head; a wall in its way keeps it nearer.
 function follow(){
-  var P = play, cp = Math.cos(P.pitch), sp = Math.sin(P.pitch), cy = Math.cos(P.yaw), sy = Math.sin(P.yaw), at = [P.x, P.eyeY + (P.first ? .52 : .54), P.z];
+  var P = play, cp = Math.cos(P.pitch), sp = Math.sin(P.pitch), cy = Math.cos(P.yaw), sy = Math.sin(P.yaw), at = [P.x, P.eyeY + (P.first ? .52 : .54) + (P.ride ? .06 : 0), P.z];
   cam.x = P.x; cam.z = P.z; cam.yaw = P.yaw; cam.pitch = P.pitch; cam.d = 26;
   if(P.first) return at;
-  var free = function(d, m){ for(var t = 0; t < m; t += .05){ var u = Math.min(m, t + .05), y = at[1] + d[1] * u; if(y < .09 || meet(at[0] + d[0] * u, at[2] + d[2] * u, .085, y - .085, y + .085).hit) return t; } return m; };
+  var free = function(d, m){ for(var t = 0; t < m; t += .05){ var u = Math.min(m, t + .05), y = at[1] + d[1] * u; if(y < .09 || meet(at[0] + d[0] * u, at[2] + d[2] * u, .1, y - .1, y + .1).hit) return t; } return m; };
   var s = free([cy, 0, -sy], .36); at = [at[0] + cy * s, at[1], at[2] - sy * s];
   var b = [sy * cp, sp, cy * cp], m = free(b, P.dist); P.gap = m < P.gap ? m : P.gap + (m - P.gap) * (1 - Math.exp(-(P.dt || .016) * 6)); return [at[0] + b[0] * P.gap, at[1] + b[1] * P.gap, at[2] + b[2] * P.gap];
 }
@@ -421,8 +442,8 @@ var F = 1 / Math.tan(.26), VP, eye, B;
 function matrices(){
   var cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch), cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
   var f = [-sy * cp, -sp, -cy * cp], r = [cy, 0, -sy], u = [-sy * sp, cp, -cy * sp], low = Math.max(.1, cam.pitch), back = Math.cos(low) * cam.d;
-  if(play){ eye = play.eye = follow(); cp = Math.cos(cam.pitch); } else eye = [cam.x + sy * back, 1.5 + Math.sin(low) * cam.d, cam.z + cy * back]; B = { f: f, r: r, u: u };   // below that the camera stays where it is and tilts up at the sky
-  var dot = function(a){ return a[0] * eye[0] + a[1] * eye[1] + a[2] * eye[2]; }, n = play ? .07 : Math.max(2, cam.d * .2), z = play ? 2600 : cam.d * 4 + 2500, asp = Math.min(W / H, 1.5);
+  if(play){ var K = play.room ? ROOMY : 1; eye = play.eye = follow().map(function(v){ return v * K; }); cp = Math.cos(cam.pitch); } else eye = [cam.x + sy * back, 1.5 + Math.sin(low) * cam.d, cam.z + cy * back]; B = { f: f, r: r, u: u };   // below that the camera stays where it is and tilts up at the sky
+  var dot = function(a){ return a[0] * eye[0] + a[1] * eye[1] + a[2] * eye[2]; }, n = play ? .055 * (K || 1) : Math.max(2, cam.d * .2), z = play ? 2600 : cam.d * 4 + 2500, asp = Math.min(W / H, 1.5);
   // On a wide screen the height sets the scale; on a tall one the width does, so a phone doesn't see only a sliver.
   // Looking up at the sky takes in twice as much of it, so a whole constellation fits.
   var up = Math.max(0, Math.min(1, (.02 - cam.pitch) * 3)), fy = F * Math.min(1, W / H / .8) * (1 - .5 * up * up * (3 - 2 * up)), fx;
@@ -464,16 +485,27 @@ function boxAt(m, sx, sy, sz, ox, oy, oz, base, piv, ang){   // a scaled cube at
 }
 function place(x, y, z, a, s){ var c = Math.cos(a) * s, n = Math.sin(a) * s; return new Float32Array([c,0,-n,0, 0,s,0,0, n,0,c,0, x,y,z,1]); }
 function person(at){
-  if(play){ var Q = play; if(Q.first || Q.gap < .22) return; var go = Math.min(1, Q.pace / 1.3), up = Q.air ? 0 : Math.abs(Math.sin(Q.step)) * .1 * go * .19; return body(place(Q.x, Q.y + up, Q.z, Q.a, .19), Q.air ? .5 : Math.sin(Q.step) * (.55 * go + .3 * Q.wide)); }
+  if(play){ others.forEach(function(q){ if((q.room || null) === (play.room || null) && Math.hypot(q.x - play.x, q.z - play.z) < 70) walker(q); }); if(play.bike && !play.room) cycle(place(play.bike.x, play.bike.y, play.bike.z, play.bike.a, .19), EX.bag); if(!play.first && play.gap >= .22) walker(play); return; }
   if(at){ var P0 = place(at[0], at[1], at[2], at[3] + Math.sin(tick * .5) * .12, 1); return body(P0, 0); }
   // Life size close up (1.8 m), and never taller than the smallest hut. From far off a small red arrow over the head shows where to look.
   var s = Math.max(.19, Math.min(.34, cam.d * .0045)), y = (D.rise || []).reduce(function(h, q){ return me.x >= q[0] && me.x < q[2] && me.z >= q[1] && me.z < q[3] ? Math.max(h, q[4]) : h; }, H0[(me.z | 0) * D.nx + (me.x | 0)]), hop = run ? Math.abs(Math.sin(me.step)) * .7 * s : 0, sw = run ? Math.sin(me.step) * .9 : 0;
   body(place(me.x, y + hop, me.z, me.a, s), sw);
   if(cam.d > 45){ gl.disable(gl.DEPTH_TEST); var q = place(me.x, y + hop + 3.2 * s, me.z, cam.yaw, Math.min(.9, cam.d * .0055)), up = .35 + .2 * Math.sin(tick * 3); for(var i = 0; i < 4; i++) boxAt(EX.bag, .22 + i * .26, .24, .22 + i * .26, 0, up + i * .24, 0, q); gl.enable(gl.DEPTH_TEST); }   // nothing hides the arrow
 }
-function body(P, sw){
-  boxAt(EX.jeans, .42, .95, .5, -.27, 0, 0, P, .95, sw); boxAt(EX.jeans, .42, .95, .5, .27, 0, 0, P, .95, -sw);
-  boxAt(EX.shirt, 1.05, 1.05, .6, 0, .95, 0, P); boxAt(EX.shirt, .32, .95, .4, -.7, 1.02, 0, P, 1.95, -sw); boxAt(EX.shirt, .32, .95, .4, .7, 1.02, 0, P, 1.95, sw);
+function walker(Q){   // you, or someone playing with you
+  var k = play.room ? ROOMY : 1, go = Math.min(1, Q.pace / 1.3), up = Q.air || Q.ride ? 0 : Math.abs(Math.sin(Q.step)) * .1 * go * .19, P = place(Q.x * k, (Q.y + up + (Q.ride ? .1 : 0)) * k, Q.z * k, Q.a, .19 * k);
+  if(Q.ride) cycle(place(Q.x, Q.y, Q.z, Q.a, .19), Q.shirt == null ? EX.bag : Q.shirt);
+  body(P, Q.air ? .5 : Math.sin(Q.step) * (.55 * go + .3 * (Q.wide || 0)), Q.shirt, Q.ride);
+}
+function cycle(P, paint){   // wheels of turned bars, a frame, a seat and handlebars
+  [-.9, .9].forEach(function(z){ var b = mul(P, new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,z,1])); for(var i = 0; i < 4; i++){ boxAt(EX.hair, .1, 1.14, .47, 0, 0, 0, b, .57, i * .785); boxAt(EX.rim, .13, .86, .355, 0, .14, 0, b, .57, i * .785); } });
+  boxAt(paint, .11, .12, 1.15, 0, 1.18, .12, P); boxAt(paint, .1, .75, .11, 0, .55, -.38, P, .55, -.12); boxAt(paint, .1, 1.05, .11, 0, .52, .78, P, .57, -.12); boxAt(paint, .1, .1, .95, 0, .52, -.45, P);
+  boxAt(EX.hair, .34, .13, .5, 0, 1.32, -.42, P); boxAt(EX.hair, .95, .09, .1, 0, 1.6, .64, P);
+}
+function body(P, sw, shirt, ride){
+  if(shirt == null) shirt = EX.shirt; var leg = ride ? [-.75 + sw * .8, -.75 - sw * .8] : [sw, -sw], arm = ride ? [-.95, -.95] : [-sw, sw];
+  boxAt(EX.jeans, .42, .95, .5, -.27, 0, 0, P, .95, leg[0]); boxAt(EX.jeans, .42, .95, .5, .27, 0, 0, P, .95, leg[1]);
+  boxAt(shirt, 1.05, 1.05, .6, 0, .95, 0, P); boxAt(shirt, .32, .95, .4, -.7, 1.02, 0, P, 1.95, arm[0]); boxAt(shirt, .32, .95, .4, .7, 1.02, 0, P, 1.95, arm[1]);
   boxAt(EX.bag, .8, .85, .35, 0, 1.05, -.47, P); boxAt(EX.skin, .95, .9, .9, 0, 2, 0, P); boxAt(EX.hair, 1.05, .38, 1.02, 0, 2.62, -.02, P); boxAt(EX.hair, 1.05, .6, .3, 0, 2.2, -.38, P);
   boxAt(EX.hair, .14, .2, .06, -.2, 2.33, .44, P); boxAt(EX.hair, .14, .2, .06, .2, 2.33, .44, P);
 }
@@ -619,7 +651,7 @@ function hiMirror(){   // for wet ground: the campus upside down
   campusPass(M.p, u, mul(VP, new Float32Array([1,0,0,0, 0,-1,0,0, 0,0,1,0, 0,0,0,1]))); gl.frontFace(gl.CCW); gl.bindTexture(gl.TEXTURE_2D, T.t[0]); gl.activeTexture(gl.TEXTURE0);
 }
 function hiFinish(to){   // everything after the scene itself
-  var T = hi.T, quad = function(L, t, set){ gl.bindFramebuffer(gl.FRAMEBUFFER, t ? t.f : null); gl.viewport(0, 0, t ? t.w : cv.width, t ? t.h : cv.height); gl.useProgram(L.p); set(L.u); gl.drawArrays(gl.TRIANGLES, 0, 3); }, n = play ? .07 : Math.max(2, cam.d * .2), z = play ? 2600 : cam.d * 4 + 2500, m = T.main;
+  var T = hi.T, quad = function(L, t, set){ gl.bindFramebuffer(gl.FRAMEBUFFER, t ? t.f : null); gl.viewport(0, 0, t ? t.w : cv.width, t ? t.h : cv.height); gl.useProgram(L.p); set(L.u); gl.drawArrays(gl.TRIANGLES, 0, 3); }, n = play ? .055 : Math.max(2, cam.d * .2), z = play ? 2600 : cam.d * 4 + 2500, m = T.main;
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER, T.ms.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, m.f); gl.blitFramebuffer(0, 0, m.w, m.h, 0, 0, m.w, m.h, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
   if(gl.invalidateFramebuffer) gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
   gl.bindVertexArray(bare); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
@@ -691,9 +723,10 @@ function scene(){
 // The inside of a place, in its own even light, over whatever the page puts behind the canvas.
 function drawRoom(){
   var one = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]); matrices(); gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  if(play && D.rooms[room].open) drawSky();
   gl.useProgram(prog); gl.bindVertexArray(vao); shared(prog, U); gl.uniform1f(U.uRoom, 1); gl.uniform1f(U.uRain, 0); gl.uniform1f(U.uNight, 0); gl.uniform3f(U.uAmb, .74, .72, .7); gl.uniform3f(U.uSunC, .42, .38, .3); gl.uniform3f(U.uSun, .42, .8, .43);
   gl.uniform3fv(U.uEye, eye); gl.uniform1f(U.uD, cam.d); gl.uniform2f(U.uWind, 0, 0); gl.uniform2f(U.uBlow, 0, 0); gl.uniformMatrix4fv(U.uVP, false, VP); gl.uniform1i(U.uGlow, -1); gl.uniformMatrix4fv(U.uM, false, one); gl.uniform1i(U.uMat, -1);
-  gl.drawElements(gl.TRIANGLES, inner[room][0], gl.UNSIGNED_INT, inner[room][1]); person(D.rooms[room].me); gl.uniform1f(U.uRoom, 0);
+  gl.drawElements(gl.TRIANGLES, inner[room][play ? 2 : 0], gl.UNSIGNED_INT, inner[room][1]); person(D.rooms[room].me); gl.uniform1f(U.uRoom, 0);
 }
 function ease(t){ return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
 function frame(now){
@@ -763,6 +796,7 @@ var API = {
     kinds = new Uint8Array(256 * 4 * 4);
     var put = function(i, row, c, a){ kinds.set(c.map(function(v){ return Math.round(v * 255); }).concat(a), (row * 256 + i) * 4); };
     D.kinds.forEach(function(k, i){ put(i, 0, rgb(k[2]), k[4]); put(i, 1, rgb(k[3]), Math.round((k[7] || 1) * 255 / 4)); put(i, 2, rgb(k[5]), 255); put(i, 3, rgb(k[6]), 255); });
+    EX.rim = 16 + Math.max(0, D.kinds.findIndex(function(q){ return q[0] === 'steel'; }));
     Object.keys(extra).forEach(function(k, i){ EX[k] = 16 + 184 + i; put(184 + i, 0, rgb(extra[k]), 1); });
     var setup = function(){
       var link = function(v, f){ var p = gl.createProgram(), u = {}; gl.attachShader(p, sh(gl.VERTEX_SHADER, v)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f)); gl.linkProgram(p); if(!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p));
@@ -836,14 +870,28 @@ var API = {
   roof: function(x, z, r){ r = r || 4; var h = 0; for(var j = -r; j <= r; j++) for(var i = -r; i <= r; i++) h = Math.max(h, H0[Math.max(0, Math.min(D.ny - 1, (z + j) | 0)) * D.nx + Math.max(0, Math.min(D.nx - 1, (x + i) | 0))]); return h; },
   redraw: touch,
   // On foot from (x, z), or back with null. What it returns is steered from outside: mx, my, run, jump, yaw, pitch, dist, first.
-  play: function(x, z, yaw){
-    if(x == null){ if(play){ Object.assign(cam, play.was.cam); Object.assign(off, play.was.off); glow = play.was.glow; play = null; touch(); } return null; }
-    if(!ready || room) return null; fly = null; run = null; coins = []; var p = route([x, z], [x, z]), g = p ? p[0] : [x, z];
-    for(var r = 0; r < 12 && meet(g[0], g[1], GIRTH, STEP, TALL).hit; r += .25) for(var a = 0; a < 6.28; a += .5){ var q = [g[0] + Math.cos(a) * r, g[1] + Math.sin(a) * r]; if(!meet(q[0], q[1], GIRTH, STEP, TALL).hit){ g = q; break; } }
-    var y = meet(g[0], g[1], GIRTH, STEP, TALL).floor;
-    play = { x: g[0], y: y, z: g[1], eyeY: y, vx: 0, vy: 0, vz: 0, a: yaw + Math.PI, yaw: yaw, pitch: .14, dist: 1.7, gap: 1.7, step: 0, pace: 0, wide: 0, air: false, mx: 0, my: 0, run: false, jump: false, first: false, was: { cam: Object.assign({}, cam), off: Object.assign({}, off), glow: glow } };
+  play: function(x, z, yaw, y0){   // y0: stand exactly there, at that height, if nothing is in the way
+    if(x == null){ if(play){ Object.assign(cam, play.was.cam); Object.assign(off, play.was.off); glow = play.was.glow; play = null; room = null; touch(); } return null; }
+    if(!ready || room) return null; fly = null; run = null; coins = []; var same = y0 != null && !meet(x, z, GIRTH, y0 + STEP, y0 + TALL).hit, lift = same ? y0 + STEP : STEP, p = same ? null : route([x, z], [x, z]), g = p ? p[0] : [x, z];
+    if(!same) for(var r = 0; r < 12 && meet(g[0], g[1], GIRTH, STEP, TALL).hit; r += .25) for(var a = 0; a < 6.28; a += .5){ var q = [g[0] + Math.cos(a) * r, g[1] + Math.sin(a) * r]; if(!meet(q[0], q[1], GIRTH, STEP, TALL).hit){ g = q; break; } }
+    var y = meet(g[0], g[1], GIRTH, lift, lift + TALL - STEP).floor;
+    play = { x: g[0], y: y, z: g[1], eyeY: y, vx: 0, vy: 0, vz: 0, a: yaw + Math.PI, yaw: yaw, pitch: .14, dist: 1.7, gap: 1.7, step: 0, pace: 0, wide: 0, air: false, ride: false, bike: null, room: null, out: null, mx: 0, my: 0, run: false, jump: false, first: false, was: { cam: Object.assign({}, cam), off: Object.assign({}, off), glow: glow } };
     glow = -1; last = performance.now(); kick(); return play;
   },
+  // Through a door on foot, and back out to where you came from.
+  enter: function(id, at){
+    var P = play, R = D.rooms[id]; if(!P || !R || !R.door) return false; if(P.ride) this.ride(false); P.out = P.out || { x: P.x, y: P.y, z: P.z, yaw: P.yaw }; P.room = room = id;
+    var d = R.door; P.x = d[0] / ROOMY; P.z = d[1] / ROOMY; P.y = d[2] / ROOMY; P.yaw = d[3]; P.pitch = .1; if(at && !meetIn(at.x, at.z, GIRTH, at.y + STEP, at.y + TALL).hit) Object.assign(P, at);
+    P.eyeY = P.y; P.a = P.yaw + Math.PI; P.vx = P.vy = P.vz = 0; P.air = false; P.gap = .4; return true;
+  },
+  exit: function(){ var P = play; if(!P || !P.room) return; P.room = room = null; Object.assign(P, P.out); P.out = null; P.yaw += Math.PI; P.a = P.yaw + Math.PI; P.eyeY = P.y; P.vx = P.vy = P.vz = 0; P.air = false; P.gap = .4; },
+  // Get on a cycle, or off it and leave it standing there.
+  ride: function(on){
+    var P = play; if(!P || P.room || P.ride === on) return; P.ride = on; if(on){ P.bike = null; return; }
+    P.bike = { x: P.x, y: P.y, z: P.z, a: P.a }; P.vx = P.vz = 0; for(var i = 0; i < 8; i++){ var w = P.a + Math.PI / 2 + i * .785, x = P.x + Math.sin(w) * .22, z = P.z + Math.cos(w) * .22; if(!meet(x, z, GIRTH, P.y + STEP, P.y + TALL).hit){ P.x = x; P.z = z; break; } }
+  },
+  cycles: function(){ return D.cycles || []; }, stairs: function(){ return D.flight; }, others: function(l){ others = l; }, shirt: function(k){ return 16 + Math.max(0, D.kinds.findIndex(function(q){ return q[0] === k; })); },
+  over: function(q, up){ var k = play && play.room ? ROOMY : 1; return project(q.x * k, (q.y + up) * k, q.z * k); },
   // The campus from above, one dot to a block.
   plan: function(){
     var c = document.createElement('canvas'), g, m, i, tone = ['#8fae5e', '#8bb35c', '#ecd9a8', '#d8d0c0', '#ecdcc0', '#e6d2b8', '#cf9a7c', '#a8a868'], hex = function(h){ var v = parseInt(h.slice(1), 16); return [v >> 16, v >> 8 & 255, v & 255]; }; c.width = D.nx; c.height = D.ny; g = c.getContext('2d'); m = g.createImageData(D.nx, D.ny);

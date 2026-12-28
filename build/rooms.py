@@ -14,7 +14,18 @@ def build(kind):
     def b(x0, z0, x1, z1, lo, hi, k): r.append([round(v * 4) for v in (x0, z0, x1, z1, lo, hi)] + [kind(k)])
     def pupil(x, y, z, k): b(x - .5, z - .25, x + .5, z + .5, y, y + 1.25, k); b(x - .375, z - .25, x + .375, z + .5, y + 1.25, y + 2, 'rskin')
     def shell(w, d, h, wall, floor): b(0, 0, w, d, -.5, 0, floor); b(-.75, -.75, w, 0, -.5, h, wall); b(-.75, 0, 0, d, -.5, h, wall)
-    def done(i, name, me, cam): out[i] = dict(name=name, r=[v for q in r for v in q], me=me, cam=cam); r.clear()
+    def done(i, name, me, cam, door, w, d, h, top, wall='rwall', at=None):
+        # `shut` closes the doll's house for the game, where you stand in it: the south and east walls, a ceiling (none over the open
+        # courtyard) and the way out. door = its side ('s' or 'e'), where along it, and the floor there.
+        n = len(r); side, q, y = door
+        b(0, d, w + .75, d + .75, -.5, top, wall); b(w, -.75, w + .75, d, -.5, top, wall)
+        if top > h: b(-.75, -.75, w, 0, h, top, wall); b(-.75, 0, 0, d, h, top, wall)
+        if i != 'sab': b(-.75, -.75, w + .75, d + .75, top, top + .5, 'lines')
+        put = (lambda u0, u1, t, lo, hi, k: b(u0, d - t, u1, d, lo, hi, k)) if side == 's' else (lambda u0, u1, t, lo, hi, k: b(w - t, u0, w, u1, lo, hi, k))
+        put(q - 2, q - 1.5, .5, y, y + 4.5, 'wood'); put(q + 1.5, q + 2, .5, y, y + 4.5, 'wood'); put(q - 1.5, q + 1.5, .5, y + 4, y + 4.5, 'wood'); put(q - 1.5, q + 1.5, .25, y, y + 4, 'rwood')
+        put(q - .25, q, .5, y + 1.75, y + 2, 'steel'); put(q - 1, q + 1, .25, y + 4.75, y + 5.5, 'kgreen')
+        spot = [q, d - 1.6, y, 0] if side == 's' else [w - 1.6, q, y, 1.571]
+        out[i] = dict(name=name, r=[v for e in r[:n] for v in e], shut=[v for e in r[n:] for v in e], me=me, cam=cam, door=spot, size=[w, d], open=int(i == 'sab')); r.clear()
     shirts = ('kblue', 'lines', 'kgreen', 'kyellow', 'steel', 'kred', 'teal')
 
     # A ground-floor lecture hall (SRC-0xx): rows of curved wooden desks sloping down to a long board, with the two projector screens
@@ -33,7 +44,7 @@ def build(kind):
             if abs(q) < 2 or z > 29: continue
             b(x, z, x + 1, z + .75, y, y + 1.5, 'wood'); b(x, z + 2.5, x + 1, z + 3, y + .75, y + 2, 'rorange' if q % 2 else 'kdark')
             if (q * 7 + n * 5) % 11 in (0, 3) and not (n == 2 and abs(q - 6) < 2): pupil(x + .5, y + .5, z + 1.75, shirts[(q + n * 3) % 7])
-    ra = 19; done('lhc', 'Inside a ground-floor lecture hall', [26.5, 1.5, 4 - 17 + math.sqrt(36 ** 2 - 36) + 1.8, 3.14], [20, 14, 92, .5, .62])
+    ra = 19; done('lhc', 'Inside a ground-floor lecture hall', [26.5, 1.5, 4 - 17 + math.sqrt(36 ** 2 - 36) + 1.8, 3.14], [20, 14, 92, .5, .62], ('e', 2.6, 0), 40, 31, 12, 12)
 
     # A first-floor one (SRC-1xx), from Yatharth's photo: a flat floor, brown panelling under a beige wall, a long green board with the two
     # projector screens hanging from white cases over its ends, straight rows of wood-fronted desks and black chairs with open backs.
@@ -54,7 +65,7 @@ def build(kind):
                 c = x0 + .5 + q * 2; b(c, z + 1.5, c + 1.5, z + 2.75, .75, 1, 'kdark'); b(c + .5, z + 1.75, c + 1, z + 2.25, 0, .75, 'kdark')
                 b(c, z + 2.75, c + .25, z + 3, .75, 2.25, 'kdark'); b(c + 1.25, z + 2.75, c + 1.5, z + 3, .75, 2.25, 'kdark'); b(c, z + 2.75, c + 1.5, z + 3, 2.25, 2.5, 'kdark'); b(c + .5, z + 2.75, c + 1, z + 3, 1, 2, 'kdark')
                 if (q * 3 + n * 5 + int(x0)) % 5 in (0, 2) and not (n == 2 and x0 == 15.5 and abs(q - 2) < 2): pupil(x0 + 1.25 + q * 2, 1, z + 1.75, shirts[(q + n * 3 + int(x0)) % 7])
-    done('lhc1', 'Inside a first-floor lecture room', [20.75, 0, 17.8, 3.14], [20, 14, 92, .5, .62])
+    done('lhc1', 'Inside a first-floor lecture room', [20.75, 0, 17.8, 3.14], [20, 14, 92, .5, .62], ('e', 7.1, 0), 40, 31, 9.5, 9.5)
 
     # The Auditorium: maroon seats in rows that bend round the stage and step down to it, wood on walls that curve with them, a bow-fronted
     # wooden stage between red and blue curtains, curved cream bands of ceiling with spotlights (Yatharth: it is curved inside).
@@ -83,7 +94,7 @@ def build(kind):
             if abs(q) == 5 or z < lip(x + .75) + 1.5 or x < side(z) + .5 or x + 1.5 > 47.5 - side(z): continue   # two aisles, and room by the walls
             b(x, z, x + 1.5, z + 1.25, y, y + .75, 'rseat'); b(x, z + 1.25, x + 1.5, z + 1.75, y, y + 2, 'maroon')
             if ((q + 11) * 5 + n * 7) % 9 in (0, 4) and not (n == 3 and abs(q - 2) < 2): pupil(x + .75, y + .75, z + .5, shirts[(q + n) % 7])
-    done('aud', 'Inside the Auditorium', [28, 2.2, row(3, 28) + .6, 3.14], [24, 17, 112, .46, .6])
+    done('aud', 'Inside the Auditorium', [28, 2.2, row(3, 28) + .6, 3.14], [24, 17, 112, .46, .6], ('s', 34, 4), 48, 40, 13, 14.75, 'rwood')
 
     # Nalanda Library: shelves of books along the walls and in short rows, blue study cubicles, long tables.
     shell(40, 30, 8, 'rwall', 'cream')
@@ -108,7 +119,7 @@ def build(kind):
                 for s in (-1.5, 3): b(x + 1 + q * 2.75, z + s, x + 2.25 + q * 2.75, z + s + 1, 0, .75, 'kdark')
                 if (q + x + z) % 3 == 0 and (x, z) != (22, 18): pupil(x + 1.6 + q * 2.75, .75, z + 3.25, shirts[(q + z) % 7])
             b(x + 5, z + .75, x + 6, z + 1.5, 1.5, 1.75, 'kred')
-    done('lib', 'Inside Nalanda Library', [26.4, 0, 22.6, 3.14], [20, 14, 88, .48, .66])
+    done('lib', 'Inside Nalanda Library', [26.4, 0, 22.6, 3.14], [20, 14, 88, .48, .66], ('s', 20, 0), 40, 30, 8, 8)
 
     # The messes have no inside here: what was drawn didn't look like them, so the student just goes in at the door (Yatharth).
 
@@ -126,5 +137,5 @@ def build(kind):
     for q in range(28): t = q * math.pi / 14; b(24 + 5 * math.cos(t) - .5, 18.5 + 5 * math.sin(t) - .5, 24 + 5 * math.cos(t) + .5, 18.5 + 5 * math.sin(t) + .5, 13, 13.75, 'kred')
     for x, z in ((8, 7), (39, 7), (8, 30), (39, 30)): b(x - 1, z - 1, x + 1, z + 1, 0, .75, 'lines'); b(x - .75, z - .75, x + .75, z + .75, .75, 2.75, 'hedge')
     for x, z, k in ((10, 12, 0), (11.5, 12.5, 1), (33, 30, 2), (37, 14, 3), (15, 29, 4), (30, 6, 5)): b(x - .5, z - .25, x + .5, z + .25, 0, 1, 'kdark'); pupil(x, 1, z, shirts[k])
-    done('sab', 'Inside the Super Academic Block', [27, 0, 29.5, .4], [22, 17, 100, .5, .55])
+    done('sab', 'Inside the Super Academic Block', [27, 0, 29.5, .4], [22, 17, 100, .5, .55], ('s', 24, 0), 44, 34, 15, 15, 'sabin')
     return out

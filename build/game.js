@@ -2,6 +2,7 @@
 // An easter egg: nothing on the page mentions it, and a tap on the logo opens it. It fills the screen, sideways on a phone. The engine (WORLD.play) does the walking and the camera; this is the controls and what shows on top.
 var GAME = (function(){
   var on = false, P = null, turned = false, keys = {}, stick = null, look = null, plan = null, here = '', hereOff = 0, hintOff = 0, full = false, touch = false, W = 0, H = 0, aim = null;
+  var SAVE = 'thirty_walk', saved = 0, todo = null;
   function el(id){ return document.getElementById(id); }
   function fit(){   // a phone held upright (or one that won't turn by itself) gets the picture turned for it
     if(!on) return; var w = innerWidth, h = innerHeight; turned = touch && h > w; W = turned ? h : w; H = turned ? w : h;
@@ -13,36 +14,110 @@ var GAME = (function(){
     P.mx = x / n; P.my = y / n; P.run = !!(keys.ShiftLeft || keys.ShiftRight); P.jump = !!keys.Space || !!keys.tap;
     if(stick){ P.mx = stick.x; P.my = -stick.y; P.run = Math.hypot(stick.x, stick.y) > .92; }
   }
+  // Where you stopped, kept on this device, so the next game goes on from there.
+  function keep(){
+    if(!on) return; saved = performance.now(); var r3 = function(v){ return Math.round(v * 1e3) / 1e3; }, o = P.room ? P.out : P;
+    store(SAVE, { x: r3(o.x), y: r3(o.y), z: r3(o.z), yaw: r3(o.yaw), pitch: r3(P.pitch), first: P.first, ride: P.ride, bike: P.bike, room: P.room, at: P.room ? { x: r3(P.x), y: r3(P.y), z: r3(P.z), yaw: r3(P.yaw) } : null });
+  }
+  // What the one action button (or E) does here: through a door, on to a cycle, or back off.
+  function act(){
+    if(P.room) return { t: 'Go outside', f: function(){ map3.exit(); } };
+    if(P.ride) return { t: 'Get off', f: function(){ map3.ride(false); } };
+    var st = map3.stairs() || [], rooms = map3.rooms() || {}, door = P.y > .8 && st.length && Math.hypot(P.x - st[2], P.z - st[3]) < 2 ? 'lhc1' : ['lhc', 'aud', 'lib', 'sab'].filter(function(id){ return P.y < .8 && places[id] && Math.hypot(P.x - places[id][3], P.z - places[id][4]) < 2.5; })[0];
+    if(door && rooms[door]) return { t: 'Go inside', f: function(){ map3.enter(door); title(rooms[door].name); } };
+    var near = P.bike && Math.hypot(P.x - P.bike.x, P.z - P.bike.z) < .8; if(!near && P.y < .5) for(var c = map3.cycles(), i = 0; i < c.length && !near; i += 3) near = Math.hypot(P.x - c[i], P.z - c[i + 1]) < .8;
+    return near ? { t: 'Ride', f: function(){ map3.ride(true); } } : null;
+  }
+  function doIt(){ if(!on || !todo) return; var f = todo.f; todo = null; f(); push(); keep(); }
+  function title(s){ var t = el('gameName'); t.textContent = s; t.classList.add('show'); clearTimeout(hereOff); hereOff = setTimeout(function(){ t.classList.remove('show'); }, 3500); }
+
+  /* ---- playing together ---- */
+  // Only for people who press Join, signed in with their institute account. While they play, /walk/{uid} = { e: entry number, p: 'x,z,y,angle,riding,room' }
+  // is live for the others who joined, and it is removed the moment they leave or lose connection. database.rules.json guards it.
+  var T = null, net = null, joined = false, joining = false, mates = {}, offs = [], sent = '', sentAt = 0, was = 0, SHIRTS = [['kblue', '#3b8fe4'], ['kgreen', '#35b468'], ['kred', '#ef4038'], ['teal', '#2aa79c'], ['lilac', '#a884e6'], ['pink', '#f0639c'], ['lines', '#ffffff']];
+  function first(e){ var s = D.roster[e]; return s ? S.titleCaseFirstName(s.name) : e; }
+  function where(){ return [P.x.toFixed(2), P.z.toFixed(2), P.y.toFixed(2), P.a.toFixed(1), P.ride ? 1 : 0, P.room || ''].join(); }
+  function card(show){ el('gameCard').hidden = !show; if(show){ keys = {}; stick = look = null; knob(); push(); if(document.pointerLockElement) document.exitPointerLock(); say(); } else if(on && !touch) grab(); }
+  function say(err){
+    var w = net && net.who(), n = Object.keys(mates).length, b = el('gameJoin');
+    el('gameCardP').textContent = err || (joined ? (n ? n + (n === 1 ? ' other is' : ' others are') + ' on campus with you.' : 'No one else is on campus right now.') + ' They can see your first name and where you are.' : 'You see the others who are playing, and they see your first name and where you are, until you leave.');
+    b.textContent = joined ? 'Leave the group' : joining ? 'Connecting' : w ? 'Join as ' + first(w) : 'Sign in and join'; b.disabled = joining; el('gameAlone').textContent = joined ? 'Keep playing' : 'Not now';
+  }
+  function team(){ var n = Object.keys(mates).length, b = el('gameTeam'); b.setAttribute('aria-pressed', joined); el('gameBar').hidden = !joined; el('game').classList.toggle('together', joined); b.textContent = joined ? (n + 1) + ' here' : 'Together'; if(!el('gameCard').hidden) say(); }
+  function reach(){ return net ? Promise.resolve(net) : NATIVE.live().then(function(n){ net = n; return n; }); }
+  function join(){
+    var w = net.who(); if(!w){ joining = false; return say('Choose your @iitrpr.ac.in account to play together.'); }
+    var R = net.R, id = net.auth.currentUser.uid, mine = R.ref(net.db, 'walk/' + id), all = R.query(R.ref(net.db, 'walk'), R.limitToFirst(60));
+    joining = false; joined = true; mates = {}; store('thirty_together', true); T = { set: function(p){ R.set(R.child(mine, 'p'), p).catch(function(){}); }, end: function(){ R.remove(mine).catch(function(){}); R.goOffline(net.db); } }; R.goOnline(net.db);
+    var put = function(s){ if(s.key === id) return; var v = s.val() || {}, q = String(v.p || '').split(','), n = q.slice(0, 4).map(Number); if(n.length < 4 || n.some(isNaN)) return;
+      var m = mates[s.key], room = q[5] || null; if(!m || m.room !== room || Math.hypot(m.tx - n[0], m.tz - n[1]) > 12) m = mates[s.key] = { e: String(v.e), name: first(String(v.e)), x: n[0], z: n[1], y: n[2], a: n[3], pace: 0, step: 0, room: room }, m.look = SHIRTS[(String(v.e).split('').reduce(function(a, c){ return a * 31 + c.charCodeAt(0) | 0; }, 7) >>> 0) % SHIRTS.length], m.shirt = map3.shirt(m.look[0]);
+      m.tx = n[0]; m.tz = n[1]; m.ty = n[2]; m.ta = n[3]; m.ride = q[4] === '1'; team(); };
+    var fail = function(){ quit(); say('Could not connect. Try again in a moment.'); };
+    offs = [R.onValue(R.ref(net.db, '.info/connected'), function(s){ if(!s.val() || !joined) return; R.onDisconnect(mine).remove(); sent = where(); R.set(mine, { e: w, p: sent }).catch(fail); }),
+      R.onChildAdded(all, put, fail), R.onChildChanged(all, put), R.onChildRemoved(all, function(s){ delete mates[s.key]; team(); })];
+    team(); say();
+  }
+  function quit(){ offs.forEach(function(f){ f(); }); offs = []; if(T) T.end(); T = null; joined = joining = false; mates = {}; map3.others([]); el('gameMates').textContent = ''; team(); }
+  function ask(){ card(true); if(!net){ joining = true; say(); reach().then(function(){ joining = false; say(); }).catch(function(){ joining = false; say('Could not connect. Try again in a moment.'); }); } }
+  function press(){   // the Join button. The sign-in window has to open straight from the tap, so everything it needs is loaded when the card opens
+    if(joined){ store('thirty_together', false); quit(); return card(false); } if(!net) return ask(); joining = true; say();
+    if(net.who()) return join(); full = false;   // the sign-in window closes full screen; the game stays
+    net.signIn().then(function(){ if(on) join(); }).catch(function(e){ joining = false; say(/popup-closed|cancelled/.test(e.code) ? '' : 'Sign-in did not go through. Try again.'); });
+  }
+  function group(){   // move the others smoothly between the few places a second that arrive, and write their names over their heads
+    var now = performance.now(), dt = Math.min(.1, (now - was) / 1000); was = now; if(!joined) return;
+    if(now - sentAt > 400){ sentAt = now; var p = where(); if(p !== sent){ sent = p; T.set(p); } }
+    var box = el('gameMates'), L = Object.keys(mates).map(function(k){ return mates[k]; }), k = 1 - Math.exp(-dt * 5); map3.others(L);
+    L.forEach(function(m, i){
+      var x = m.x, z = m.z, t = m.ta - m.a; m.x += (m.tx - m.x) * k; m.z += (m.tz - m.z) * k; m.y += (m.ty - m.y) * k; m.a += Math.atan2(Math.sin(t), Math.cos(t)) * k; var v = dt ? Math.hypot(m.x - x, m.z - z) / dt : 0; m.pace += (v - m.pace) * Math.min(1, dt * 10); if(m.pace < .05) m.pace = 0; m.step += Math.min(m.pace, m.ride ? 3 : 1.75) * (m.ride ? 3 : 8.5) * dt;
+      var b = box.children[i] || box.appendChild(document.createElement('b')), far = Math.hypot(m.x - P.x, m.z - P.z), q = m.room === (P.room || null) && far < 45 && map3.over(m, .66); b.textContent = m.name; b.style.display = q && q.x > -80 && q.x < W + 80 && q.y > 0 && q.y < H ? '' : 'none'; if(q) b.style.transform = 'translate(' + q.x.toFixed(1) + 'px,' + q.y.toFixed(1) + 'px) translate(-50%,-100%)';
+    });
+    while(box.children.length > L.length) box.lastChild.remove();
+    // The bar holds what is within 75 degrees of where you look. Someone in another building is shown at its door.
+    var bar = el('gameBar'), wide = bar.clientWidth, out = function(q){ var p = q.room ? places[q.room === 'lhc1' ? 'lhc' : q.room] : null; return p ? [p[3], p[4]] : [q.x, q.z]; };
+    L.forEach(function(m, i){
+      var d = bar.children[i] || bar.appendChild(document.createElement('i')), one = m.room === (P.room || null), a = one ? [m.x, m.z] : out(m), c = one ? [P.x, P.z] : out(P), dx = a[0] - c[0], dz = a[1] - c[1], r = Math.hypot(dx, dz) * (one && P.room ? .2 : 1), w = P.yaw - Math.atan2(-dx, -dz); w = Math.atan2(Math.sin(w), Math.cos(w)) / 1.31;
+      var s = r < 8 ? 18 : r < 25 ? 14 : r < 70 ? 10 : 6; d.style.display = Math.abs(w) < 1 && r > .05 ? '' : 'none'; d.style.width = d.style.height = s + 'px'; d.style.background = m.look[1]; d.style.transform = 'translate(' + ((w + 1) / 2 * wide - s / 2).toFixed(1) + 'px,-50%)';
+    });
+    while(bar.children.length > L.length) bar.lastChild.remove();
+  }
+
   function start(){
     if(on || !map3) return; if(indoors) leaveRoom();
     touch = matchMedia('(pointer:coarse)').matches; keys = {}; stick = look = null; here = ''; aim = places[spot] || null;
     var h = places[hostel()] || places.mess1, p = map3.me.on ? [map3.me.x, map3.me.z] : aim ? [aim[3], aim[4]] : [h[3], h[4]], from = aim || h;
-    P = map3.play(p[0], p[1], map3.me.on ? map3.cam.yaw : Math.atan2(p[0] - from[1], p[1] - from[2])); if(!P) return;
-    on = true; document.body.classList.add('playing'); el('game').hidden = false; el('game').classList.toggle('touch', touch); el('gameView').setAttribute('aria-pressed', 'false');
+    var o = load(SAVE, null); if(!o || ![o.x, o.y, o.z, o.yaw].every(isFinite)) o = null; P = o ? map3.play(o.x, o.z, o.yaw, o.y) : map3.play(p[0], p[1], map3.me.on ? map3.cam.yaw : Math.atan2(p[0] - from[1], p[1] - from[2])); if(!P) return;
+    if(o){ P.pitch = +o.pitch || 0; P.first = !!o.first; if(o.bike && isFinite(o.bike.x + o.bike.y + o.bike.z + o.bike.a)) P.bike = o.bike; if(o.ride) map3.ride(true); else if(/^(lhc1?|aud|lib|sab)$/.test(o.room)) map3.enter(o.room, o.at); }
+    on = true; todo = null; was = performance.now(); team(); document.body.classList.add('playing'); el('game').hidden = false; el('game').classList.toggle('touch', touch); el('gameView').setAttribute('aria-pressed', P.first); el('gameCard').hidden = true;
     var root = document.documentElement, ask = root.requestFullscreen || root.webkitRequestFullscreen; full = false;
     if(ask) try { Promise.resolve(ask.call(root, { navigationUI: 'hide' })).then(function(){ if(!on) return leave(); full = !!(document.fullscreenElement || document.webkitFullscreenElement); if(touch && screen.orientation && screen.orientation.lock) return screen.orientation.lock('landscape'); }).catch(function(){}); } catch(e){}
     if(!touch) grab(); plan = plan || map3.plan();
-    var t = el('gameHint'); t.textContent = touch ? 'Left thumb walks, push it far to run. Right thumb looks around.' : 'W A S D to walk, Shift to run, Space to jump, V changes the view, Esc leaves'; t.classList.add('show'); clearTimeout(hintOff); hintOff = setTimeout(function(){ t.classList.remove('show'); }, 7000);
+    var t = el('gameHint'); t.textContent = touch ? 'Left thumb walks, push it far to run. Right thumb looks around.' : 'W A S D to walk, Shift to run, Space to jump, E for doors and cycles, V changes the view, T plays together, Esc leaves'; t.classList.add('show'); clearTimeout(hintOff); hintOff = setTimeout(function(){ t.classList.remove('show'); }, 7000);
     fit(); el('game').focus({ preventScroll: true });
+    if(load('thirty_together', false)) reach().then(function(n){ if(on && !joined && n.who()) join(); }).catch(function(){});
   }
   function grab(){ var g = el('game'); if(g.requestPointerLock) try { var r = g.requestPointerLock(); if(r && r.catch) r.catch(function(){}); } catch(e){} }
   function leave(){ if(document.fullscreenElement) document.exitFullscreen().catch(function(){}); else if(document.webkitFullscreenElement) document.webkitExitFullscreen(); }
   function stop(){
-    if(!on) return; on = false; clearTimeout(hintOff); clearTimeout(hereOff); if(document.pointerLockElement) document.exitPointerLock();
+    if(!on) return; keep(); if(joined || joining) quit(); on = false; clearTimeout(hintOff); clearTimeout(hereOff); if(document.pointerLockElement) document.exitPointerLock();
     try { if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch(e){} leave();
     document.body.classList.remove('playing', 'turned'); turned = false; el('game').hidden = true; map3.play(null); P = null; map3.size(innerWidth, innerHeight); roomUi(); showNames(); goTo(); reframe(0);
   }
   function chart(){   // the little map turns with you; ahead is always up
     var c = el('gameMap'), r = Math.min(window.devicePixelRatio || 1, 2), n = c.clientWidth, g = c.getContext('2d'), k = n / 62 * r; if(!n) return; if(c.width !== Math.round(n * r)) c.width = c.height = Math.round(n * r); var m = c.width / 2;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#8fae5e'; g.fillRect(0, 0, c.width, c.height); g.translate(m, m); g.rotate(P.yaw); g.scale(k, k); g.translate(-P.x, -P.z); g.imageSmoothingEnabled = false; g.drawImage(plan, 0, 0);
+    var C = P.out || P;   // indoors the map stays at the door
+    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#8fae5e'; g.fillRect(0, 0, c.width, c.height); g.translate(m, m); g.rotate(P.yaw); g.scale(k, k); g.translate(-C.x, -C.z); g.imageSmoothingEnabled = false; g.drawImage(plan, 0, 0);
     var dot = function(x, y, s, a, b){ g.fillStyle = a; g.fillRect(x - s, y - s, s * 2, s * 2); g.fillStyle = b; s *= .6; g.fillRect(x - s, y - s, s * 2, s * 2); };
-    if(aim){ var dx = aim[3] - P.x, dz = aim[4] - P.z, co = Math.cos(P.yaw), si = Math.sin(P.yaw), x = (dx * co - dz * si) * k, y = (dx * si + dz * co) * k, f = Math.min(1, (m - 6 * r) / Math.max(Math.abs(x), Math.abs(y), 1)); g.setTransform(1, 0, 0, 1, m, m); dot(x * f, y * f, 5 * r, '#1c1b3a', '#ffd21f'); }
+    Object.keys(mates).forEach(function(q){ q = mates[q]; if(q.room) return; var a = q.x - C.x, b = q.z - C.z, c = Math.cos(P.yaw), s = Math.sin(P.yaw); g.setTransform(1, 0, 0, 1, m, m); dot((a * c - b * s) * k, (a * s + b * c) * k, 4 * r, '#1c1b3a', q.look[1]); });
+    if(aim){ var dx = aim[3] - C.x, dz = aim[4] - C.z, co = Math.cos(P.yaw), si = Math.sin(P.yaw), x = (dx * co - dz * si) * k, y = (dx * si + dz * co) * k, f = Math.min(1, (m - 6 * r) / Math.max(Math.abs(x), Math.abs(y), 1)); g.setTransform(1, 0, 0, 1, m, m); dot(x * f, y * f, 5 * r, '#1c1b3a', '#ffd21f'); }
     g.setTransform(1, 0, 0, 1, m, m); g.rotate(P.yaw - P.a + Math.PI); g.beginPath(); g.moveTo(0, -8 * r); g.lineTo(6 * r, 6 * r); g.lineTo(0, 3 * r); g.lineTo(-6 * r, 6 * r); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 4 * r; g.strokeStyle = '#1c1b3a'; g.stroke(); g.fillStyle = '#e8362f'; g.fill();
   }
   function frame(){   // after every picture
-    if(!on) return; chart();
+    if(!on) return; chart(); group(); if(performance.now() - saved > 2000) keep();
+    todo = act(); var u = el('gameDo'); u.hidden = !todo || !el('gameCard').hidden; if(todo) u.textContent = todo.t; el('game').classList.toggle('riding', P.ride);
+    if(P.room){ el('gameGoal').style.visibility = 'hidden'; return; }
     var best = '', bd = 7; Object.keys(places).forEach(function(k){ var p = places[k], d = Math.min(Math.hypot(p[3] - P.x, p[4] - P.z), Math.hypot(p[1] - P.x, p[2] - P.z) + 2); if(d < bd){ bd = d; best = p[0]; } });
-    if(best && best !== here){ here = best; var t = el('gameName'); t.textContent = best; t.classList.add('show'); clearTimeout(hereOff); hereOff = setTimeout(function(){ t.classList.remove('show'); }, 3500); }
+    if(best && best !== here){ here = best; title(best); }
     var g = el('gameGoal'), far = aim ? Math.hypot(aim[3] - P.x, aim[4] - P.z) : 0, q = aim && far > 3 && map3.project(aim[3], 1.6, aim[4]); g.style.visibility = q && q.x > 0 && q.x < W && q.y > 0 && q.y < H ? '' : 'hidden';
     if(q){ setHtml(g, esc(aim[6] || aim[0]) + '<span>' + Math.round(far * 3.07 / 10) * 10 + ' m</span>'); g.style.transform = 'translate(' + q.x.toFixed(1) + 'px,' + q.y.toFixed(1) + 'px) translate(-50%,-100%)'; }
   }
@@ -52,10 +127,12 @@ var GAME = (function(){
   document.addEventListener('DOMContentLoaded', function(){
     var g = el('game'), R = 52;
     el('gameExit').addEventListener('click', stop); el('gameView').addEventListener('click', view);
+    el('gameDo').addEventListener('click', doIt); el('gameTeam').addEventListener('click', ask); el('gameAlone').addEventListener('click', function(){ card(false); }); el('gameJoin').addEventListener('click', press);
+    addEventListener('pagehide', keep); document.addEventListener('visibilitychange', function(){ if(document.hidden) keep(); });
     var jump = el('gameJump'), up = function(){ keys.tap = false; if(on) push(); };
     jump.addEventListener('pointerdown', function(e){ e.stopPropagation(); keys.tap = true; push(); }); jump.addEventListener('pointerup', up); jump.addEventListener('pointercancel', up); jump.addEventListener('pointerleave', up);
     g.addEventListener('pointerdown', function(e){
-      if(e.target.closest('button')) return; var p = at(e);
+      if(e.target.closest('button, #gameCard')) return; var p = at(e);
       if(e.pointerType === 'mouse'){ if(!document.pointerLockElement) grab(); look = { id: e.pointerId, x: p.x, y: p.y }; }
       else {
         if(e.isPrimary){ stick = look = null; }   // the first finger down: anything still held was lost by the phone
@@ -75,8 +152,8 @@ var GAME = (function(){
     g.addEventListener('touchmove', function(e){ e.preventDefault(); }, { passive: false });
     g.addEventListener('wheel', function(e){ e.preventDefault(); if(on) P.dist = Math.max(.6, Math.min(4, P.dist * Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * .003))); }, { passive: false });
     addEventListener('keydown', function(e){
-      if(!on || e.metaKey || e.altKey) return; if(e.code === 'Escape'){ e.preventDefault(); return stop(); }
-      if(e.code === 'KeyV' && !e.repeat) view(); if(e.code === 'Space' && e.target.closest('button')) e.target.blur();
+      if(!on || e.metaKey || e.altKey) return; if(e.code === 'Escape'){ e.preventDefault(); return el('gameCard').hidden ? stop() : card(false); }
+      if(!el('gameCard').hidden){ if(e.code === 'KeyT'){ e.preventDefault(); card(false); } return; } if(e.code === 'KeyV' && !e.repeat) view(); if(e.code === 'KeyE' && !e.repeat){ e.preventDefault(); return doIt(); } if(e.code === 'KeyT' && !e.repeat){ e.preventDefault(); return ask(); } if(e.code === 'Space' && e.target.closest('button')) e.target.blur();
       if(/^(Key[WASDV]|Arrow|Space|Shift)/.test(e.code)){ e.preventDefault(); keys[e.code] = true; push(); }
     });
     addEventListener('keyup', function(e){ if(!on) return; delete keys[e.code]; push(); });

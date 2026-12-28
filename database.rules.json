@@ -1,0 +1,16 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "walk": {
+      ".read": "auth != null && auth.token.email_verified == true && auth.token.email.endsWith('@iitrpr.ac.in')",
+      "$uid": {
+        ".write": "auth != null && auth.uid == $uid && auth.token.email_verified == true && auth.token.email.endsWith('@iitrpr.ac.in')",
+        ".validate": "newData.hasChildren(['e', 'p'])",
+        "e": { ".validate": "newData.isString() && auth.token.email.toUpperCase() == newData.val() + '@IITRPR.AC.IN'" },
+        "p": { ".validate": "newData.isString() && newData.val().length <= 48 && newData.val().matches(/^-?[0-9.]+,-?[0-9.]+,-?[0-9.]+,-?[0-9.]+,[01],(lhc|lhc1|aud|lib|sab)?$/)" },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

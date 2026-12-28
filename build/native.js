@@ -60,8 +60,16 @@ function open(paint){
   }).catch(function(e){ console.warn(e); api = null; res.fail = true; tell(); });
 }
 function need(){ if(!api || !api.F) throw Error('Not connected yet. Try again in a moment.'); return api; }
+// The game's live positions (Realtime Database): loaded only when someone chooses to play together. Settles once the sign-in state is known.
+function live(){
+  return Promise.all([firebase(), import(V + 'database.js')]).then(function(l){
+    var m = l[0], R = l[1], app = m.app.getApps().length ? m.app.getApp() : m.app.initializeApp(EMBED.firebase), auth = m.auth.getAuth(app);
+    return auth.authStateReady().then(function(){ return { R: R, db: R.getDatabase(app, 'https://thirtyatrpr-default-rtdb.asia-southeast1.firebasedatabase.app'), auth: auth, who: function(){ return entryOf(auth.currentUser); },
+      signIn: function(){ var p = new m.auth.GoogleAuthProvider(); p.setCustomParameters({ hd: 'iitrpr.ac.in', prompt: 'select_account' }); return m.auth.signInWithPopup(auth, p); } }; });
+  });
+}
 return {
-  box: box, res: res, open: open, link: function(u){ u = String(u || '').trim(); return GOOD_LINK.test(u) ? u : ''; },
+  live: live, box: box, res: res, open: open, link: function(u){ u = String(u || '').trim(); return GOOD_LINK.test(u) ? u : ''; },
   signIn: function(){ var a = need(), p = new a.A.GoogleAuthProvider(); p.setCustomParameters({ hd: 'iitrpr.ac.in', prompt: 'select_account' }); return a.A.signInWithPopup(a.auth, p); },
   signOut: function(){ var a = need(); return a.A.signOut(a.auth); },
   add: function(d){ var a = need(), s = ENGINE.DATA.roster[res.user]; return a.F.addDoc(a.F.collection(a.db, 'resources'), { title: d.title.trim(), url: d.url.trim(), course: d.course || '', note: (d.note || '').trim(), createdBy: res.user, createdByName: s ? ENGINE.titleCase(s.name) : res.user, createdAt: a.F.serverTimestamp() }); },

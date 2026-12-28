@@ -315,6 +315,22 @@ def quad(q): return [lp(*p) for p in q]
 HALLS = [([(537, 330), (433, 392), (682, 655), (772, 600)], 2.25, 3), ([(540, 315), (600, 265), (700, 385), (640, 420)][::-1], 2.25, 2.8), ([(655, 440), (752, 378), (910, 555), (795, 635)], 2.25, 2.95), ([(420, 540), (487, 497), (548, 545), (480, 603)], 2.25, 2.75), ([(497, 625), (567, 562), (635, 628), (553, 688)], 2.25, 2.75)]
 for q, lo, hi in HALLS: m = (cover(polys=[quad(q)]) > .55) & (hgt < 3); mat[m] = 16 + kind('lhc'); hgt[m] = np.maximum(hgt[m], int(lo))
 build('misc2', 1, [(lambda q: [tuple(np.mean(q, 0) + (np.array(p) - np.mean(q, 0)) * .8) for p in q])(quad([(380, 430), (432, 393), (487, 480), (420, 505)]))], .99, pid='lhc', name='Lecture Hall Complex'); build('misc2', 2, [quad([(690, 640), (745, 597), (775, 622), (718, 678)])], pid='lhc', name='Lecture Hall Complex')
+SKEW = []   # flat faces at any slant: a look, then four corners in blocks, seen from the side they turn to
+def facet(k, q, out, steel=False):
+    q = [np.array(p, float) for p in q]; q = q if np.dot(np.cross(q[1] - q[0], q[2] - q[0]) + np.cross(q[2] - q[0], q[3] - q[0]), out) > 0 else q[::-1]
+    SKEW.append([(kind(k) if isinstance(k, str) else k) + (0 if steel else 1000)] + [round(float(v), 4) for p in q for v in p])
+def roof(q, lo, hi, k, edge, wall=None, over=.1, thick=.09):   # a pitched roof over four corners as true flat sheets, ridge from the middle of the first side to the middle of the third, on straight walls
+    a, b, c, d = [np.array([(x - X0) / C, (y - Y0) / C]) for x, y in q]; up = np.array([0, 1, 0]); at = lambda p, y: np.array([p[0], y, p[1]]); fall = (hi - lo) / (np.linalg.norm(b - a) / 2)
+    if wall:
+        mid = (a + b + c + d) / 4
+        for p, r in ((b, c), (d, a)): facet(wall, [at(p, 0), at(r, 0), at(r, lo), at(p, lo)], at((p + r) / 2 - mid, 0))
+        for p, r in ((a, b), (c, d)): m_ = (p + r) / 2; [facet(wall, [at(e, 0), at(m_, 0), at(m_, hi), at(e, lo)], at(m_ - mid, 0)) for e in (p, r)]
+    e1 = (b - a) / np.linalg.norm(b - a); r0, r1 = (a + b) / 2, (c + d) / 2; e2 = (r1 - r0) / np.linalg.norm(r1 - r0); r0, r1 = r0 - e2 * over, r1 + e2 * over
+    for p, r, s_ in ((a, d, -1), (b, c, 1)):
+        p, r = p + e1 * s_ * over - e2 * over, r + e1 * s_ * over + e2 * over; y = lo - fall * over; n_ = at(e1 * s_, 0) * (hi - lo) + up * np.linalg.norm(b - a) / 2
+        facet(k, [at(p, y + thick), at(r, y + thick), at(r1, hi + thick), at(r0, hi + thick)], n_); facet(edge, [at(p, y), at(r, y), at(r1, hi), at(r0, hi)], -n_)
+        facet(edge, [at(p, y), at(r, y), at(r, y + thick), at(p, y + thick)], at(e1 * s_, 0))
+        for u, g, o_ in ((p, r0, -1), (r, r1, 1)): facet(edge, [at(u, y), at(g, hi), at(g, hi + thick), at(u, y + thick)], at(e2 * o_, 0))
 def slope(q, lo, hi, k, edge, wall=None, thin=False):   # a pitched roof over four corners, ridge from the middle of the first side to the middle of the third
     a, b, c, d = [np.array([(x - X0) / C * 4, (y - Y0) / C * 4]) for x, y in q]; f = np.array([a, b, c, d]); got = {}
     M = np.array([b - a, (d - a + c - b) / 2]).T; inv = np.linalg.inv(M)
@@ -328,9 +344,9 @@ def slope(q, lo, hi, k, edge, wall=None, thin=False):   # a pitched roof over fo
         while got.get((e, z)) == v: e += 1
         decks.append([x, z, e, z + 1, v[0] - .25 if thin or v[2] else min(int(lo * 4) - 1, int(lo) * 4), v[0] + .25, kind(v[1])])
         if v[2]: decks.append([x, z, e, z + 1, int(lo) * 4, v[0] - .25, kind(wall)])
-for q, lo, hi in HALLS: slope(quad(q), lo, hi, 'roofblue', 'eave', 'lhc')
+for q, lo, hi in HALLS: roof(quad(q), lo, hi, 'roofblue', 'eave', 'lhc')
 # Brahmaputra's tin: the ridge runs straight in between the two wings, on the same slant as they do, and the sheet falls to each side
-slope([(352, 1100.5), (350, 1119), (292, 1111), (296, 1095.5)], 1.9, 2.7, 'tin', 'tin', thin=True)
+roof([(352, 1100.5), (350, 1119), (292, 1111), (296, 1095.5)], 1.93, 2.7, 'tin', 'tin', over=0, thick=.05)
 # Its back is closed by an iron jaali you can see through (Yatharth), up to the slope of the tin.
 for q in range(14):
     y = 1095.75 + q * 1.2; x = 293.7 - q * .16; roof_ = lambda t: 1.93 + .7 * (1 - abs(t / 6.5 - 1)); w = .1875 if q % 13 else .375
@@ -339,7 +355,7 @@ for q in range(14):
         a = y + t * .3; e = x - t * .04; fine(e, a, e + .1875, a + .3, roof_(q + t / 4) - .04, roof_(q + t / 4), 'kdark')
     if q < 13: [fine(x, y, x + .1875, y + 1.2, z, z + .032, 'kdark') for z in (.06, .56, 1.06, 1.56, 2.06) if z < roof_(q) - .05 and z < roof_(q + 1) - .05]
 for x, y in ((347.5, 1102), (346, 1115.5)): fine(x, y, x + 2.2, y + 2.2, 0, 1.95, 'misc2')
-slope(quad([(690, 640), (745, 597), (775, 622), (718, 678)]), 2, 2.5, 'maroon', 'maroon')
+roof(quad([(690, 640), (745, 597), (775, 622), (718, 678)]), 2, 2.5, 'maroon', 'maroon', 'misc2')
 Z = .65; hole([R(1267, 873, 1307, 913)], PLAZA)
 # the porch: out from the gable toward the north-west, steps, glass doors, two posts, and the name across the front
 pa, pb = np.array(lp(526, 337)), np.array(lp(444, 386)); pw = (pb - pa) / np.linalg.norm(pb - pa); po = np.array([pw[1], -pw[0]]); po = -po if po[1] > 0 else po; pm = (pa + pb) / 2; half = np.linalg.norm(pb - pa) / 2
@@ -362,6 +378,7 @@ for t0, t1, h in ((3.5, 9.5, .42), (11, 16.5, .38)): strip(wa, wb, t0, t1, 1.6, 
 sa, sb = (1254, 967.5), (1281, 956.5); FL = 1.0
 def flight(t0, z0):
     for q in range(8): strip(sa, sb, t0 + q * 1.05, t0 + (q + 1) * 1.05, -.6, 3.8, 0, z0 + FL / 2 * (q + 1) / 8, 'slab')
+fl_ = (np.array(sb, float) - sa) / np.linalg.norm(np.array(sb, float) - sa); FLIGHT = [v for t, o in ((.5, 1.6), (28.6, 1.6)) for p in [np.array(sa) + fl_ * t + np.array([fl_[1], -fl_[0]]) * o] for v in ((p[0] - X0) / C, (p[1] - Y0) / C)]   # its foot and its head
 flight(2, 0); strip(sa, sb, 10.4, 15.4, -.6, 4.2, 0, FL / 2, 'slab', .375); flight(15.4, FL / 2); strip(sa, sb, 23.8, 31, -.6, 4, 0, FL, 'slab', .375)
 for o in (-.6, 3.6):
     for q in range(8):
@@ -586,7 +603,7 @@ for v in (.1, .45): fine(1537, 217, 1552, 217.4, v, v + .06, 'lines')
 # The Spiral, from a photo of 2020 on Wikimedia Commons and a campus tour of 2024: one square tube of polished steel climbing in a square
 # corkscrew, three turns, its last piece lifted to the sky, on a block of black granite. Sizes: the granite's top is level with the eye in both
 # pictures (1.6 m), which makes the steel 15 m tall, 6 m wide and 2.1 m thick; the satellite gives the path round it, 25 m a side.
-SPX, SPY, M = 1549, 481, 1 / .512; SKEW = []
+SPX, SPY, M = 1549, 481, 1 / .512
 fine(SPX - 4.3 * M, SPY - 4.3 * M, SPX + 4.3 * M, SPY + 4.3 * M, 0, .5, 'kdark'); fine(SPX - 4.5 * M, SPY - 4.5 * M, SPX + 4.5 * M, SPY + 4.5 * M, .4375, .53125, 'slate')
 for q in ((-12.3, -9.2, -11, 12.3), (11, -9.2, 12.3, 12.3), (-11, 11, 11, 12.3)): fine(SPX + q[0] * M, SPY + q[1] * M, SPX + q[2] * M, SPY + q[3] * M, 0, .03125, 'slab')
 for n in range(28):   # clipped shrubs round the granite, some of them tall cones
@@ -607,8 +624,7 @@ def corkscrew():   # a square section pushed along the path, cut on the slant at
         ring = nxt
     out_.append((ring, pts[-2])); return out_
 for q, mid in corkscrew():
-    if np.dot(np.cross(q[1] - q[0], q[2] - q[0]), sum(q) / 4 - mid) < 0: q = q[::-1]
-    SKEW += [kind('steel')] + [round(float(v), 4) for p in q for v in ((SPX - X0) / C + p[0] / 3.072, .53 + max(0, p[1]) / 3.072, (SPY - Y0) / C + p[2] / 3.072)]
+    facet('steel', [((SPX - X0) / C + p[0] / 3.072, .53 + max(0, p[1]) / 3.072, (SPY - Y0) / C + p[2] / 3.072) for p in q], sum(q) / 4 - mid, True)
 # Shiv Mandir, from the user's photo inside it: an open shed of white corrugated sheets under a grey sloping tin roof, on black granite. The
 # back wall has two small windows, a framed picture and garlands; the right wall is open in the middle. In front of the picture the murti in
 # red on a steel table; to its right the shivling on its granite block, under a copper pot on a tall stand, with Nandi beside it.
@@ -811,11 +827,13 @@ def shelter(x, y, up=False, lift=.1, ramp=False):
         for q in (0, 1): fine(a + p * (w / 2 + .75), b + q * (h / 2 + .75), a + w / 2 - .75 + p * (w / 2 + .75), b + h / 2 - .75 + q * (h / 2 + .75), .9 + lift, 1 + lift, 'lines')
         for q in (0, 1): fine(a + p * (w - .5), b + q * (h - .5), a + p * (w - .5) + .5, b + q * (h - .5) + .5, lift, .9 + lift, 'kdark')
 for x, y, up in ((721.5, 884.5, 0), (649.5, 901, 0), (594, 1027, 0), (841, 937, 1), (1147.5, 890.5, 0), (1194, 890, 0)): shelter(x, y, up, *((.36, True) if x == 841 else ()))
+CYCLES = []   # where each stands, and which way it points
 def cycles(x0, y0, x1, y1):   # a row of parked cycles from one end to the other: two wheels, a frame and a seat each
     up = y1 - y0 > x1 - x0; n = int(max(x1 - x0, y1 - y0) // 1.5)
     for q in range(n):   # 1.7 m long, 1 m tall
         x, y = (x0, y0 + q * 1.5) if up else (x0 + q * 1.5, y0); k = ('kblue', 'kdark', 'kred', 'kdark', 'steel', 'kgreen', 'kdark', 'kyellow')[(q * 5 + int(x0)) % 8]
         if hgt[int((y - Y0) // C), int((x - X0) // C)] or hgt[int((y + (1 if up else 3) - Y0) // C), int((x + (3 if up else 1) - X0) // C)]: continue
+        CYCLES.append((x + 1.7, y, math.pi / 2) if up else (x, y + 1.7, 0))
         f = (lambda a, b, w, lo, hi, k: fine(x + a, y - w, x + b, y + w, lo, hi, k)) if up else (lambda a, b, w, lo, hi, k: fine(x - w, y + a, x + w, y + b, lo, hi, k))
         f(0, 1.25, .1, 0, .2, 'kdark'); f(2.1, 3.35, .1, 0, .2, 'kdark'); f(.8, 2.6, .1, .16, .26, k); f(.9, 1.4, .2, .26, .32, 'kdark'); f(2.4, 2.65, .45, .28, .34, 'kdark')
 surface('slab', polys=[R(546, 1096, 566, 1122)]); surface('slab', polys=[[(352, 1101), (408, 1107), (406, 1121), (352, 1120)]])
@@ -831,6 +849,7 @@ def slant(p0, p1, away):   # p0 to p1 is the wall; the row stands that far out f
     for q in range(int(L_ // 1.6)):
         c = p0 + u * (q * 1.6 + .8) + o * away; k = ('kblue', 'kdark', 'kred', 'kdark', 'steel', 'kgreen', 'kdark', 'kyellow')[(q * 5 + int(away)) % 8]
         if any(hgt[row(v[1]), col(v[0])] for v in (c, c + o * 3.4)): continue
+        CYCLES.append((*(c + o * 1.7), math.atan2(o[0], o[1])))
         for a, b, n_, w, lo, hi, kk in ((0, 1.25, 2, .12, 0, .2, 'kdark'), (2.1, 3.35, 2, .12, 0, .2, 'kdark'), (.8, 2.6, 3, .12, .16, .26, k), (.9, 1.4, 1, .2, .26, .32, 'kdark'), (2.4, 2.65, 1, .4, .28, .34, 'kdark')):
             for i in range(n_):
                 e0, e1 = c + o * (a + (b - a) * i / n_), c + o * (a + (b - a) * (i + 1) / n_); fine(min(e0[0], e1[0]) - w, min(e0[1], e1[1]) - w, max(e0[0], e1[0]) + w, max(e0[1], e1[1]) + w, lo, hi, kk)
@@ -1038,6 +1057,11 @@ mat2 = np.vectorize(lambda v: at_.get(v, v))(F2['mat']).astype(int); hgt2 = F2['
 far_ = np.isin(mat, [16 + n for n, k in enumerate(names) if k[0] in ('crop0', 'crop1', 'crop2', 'earth', 'wild', 'river')]) & (hgt == 0); far_ = cv2.erode(far_.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0   # open farmland gains nothing from smaller cells
 up2 = lambda a: a.repeat(2, 0).repeat(2, 1)
 mat2 = np.where(up2(far_), up2(mat), mat2); hgt2 = np.where(up2(far_), 0, hgt2)
+# The Lecture Halls' walls are flat sheets along their true lines; cells that stick out past a line would show as steps, so only whole ones stay, hidden inside.
+inside_ = [cv2.convexHull(np.array(quad(q), np.float32)) for q, _, _ in HALLS]; hall_ = (mat2 == 16 + kind('lhc')) & (hgt2 > 0); cut_ = np.zeros_like(hall_)
+for j, i in zip(*np.nonzero(hall_)):
+    x, y = X0 + i * 3, Y0 + j * 3; cut_[j, i] = not any(all(cv2.pointPolygonTest(h_, (float(x + u), float(y + v)), True) > .3 for u in (0, 3) for v in (0, 3)) for h_ in inside_)
+hgt2[cut_] = 0; mat2[cut_] = PLAZA; print('hall cells', hall_.sum(), 'hidden', cut_.sum())
 # Two different surfaces in exactly the same plane flicker, because the graphics card keeps swapping between them. Wherever two boxes, or a
 # box and a building, share a plane and overlap in it, the later box is made a tenth of a metre larger on that side until none are left.
 def apart(boxes, ground=None):
@@ -1113,8 +1137,9 @@ def balconies(ids, d=.3):
     print('balconies', n_ * 3)
 balconies(('satluj', 'beas', 'chenab'))
 decks = apart(decks, (mat2, hgt2)); inside = rooms.build(kind)
-for r_ in inside.values(): r_['r'] = [v for d in apart([r_['r'][k:k + 7] for k in range(0, len(r_['r']), 7)]) for v in d]
-out = dict(skew=SKEW, lamps=[round(v, 1) for x, y in lamps for v in ((x - X0) / C, (y - Y0) / C)], mat2=rle(mat2), hgt2=rle(hgt2), rooms=inside, nx=NX, ny=NY, kinds=names, mat=rle(mat), hgt=rle(hgt), decks=[v for t in decks for v in t], trees=[v for t in trees for v in t], places=places, tent=cell(1802, 1040), hall=cell(1549, 964), mess=[round(v, 4) for v in MESS], rise=RISE, fenced=sorted(FENCED), clear=[round(v, 3) for a, b, c, d, lo, hi in CLEAR for v in ((a - X0) / C, (b - Y0) / C, (c - X0) / C, (d - Y0) / C, lo, hi)], slant=SLANT, signs=SIGNS)
+for r_ in inside.values():
+    n_ = len(r_['r']); all_ = [v for d in apart([(r_['r'] + r_['shut'])[k:k + 7] for k in range(0, n_ + len(r_['shut']), 7)]) for v in d]; r_['r'], r_['shut'] = all_[:n_], all_[n_:]
+out = dict(skew=[v for t in SKEW for v in t], cycles=[round(v, 2) for x, y, a in CYCLES for v in ((x - X0) / C, (y - Y0) / C, a)], flight=[round(v, 3) for v in FLIGHT], lamps=[round(v, 1) for x, y in lamps for v in ((x - X0) / C, (y - Y0) / C)], mat2=rle(mat2), hgt2=rle(hgt2), rooms=inside, nx=NX, ny=NY, kinds=names, mat=rle(mat), hgt=rle(hgt), decks=[v for t in decks for v in t], trees=[v for t in trees for v in t], places=places, tent=cell(1802, 1040), hall=cell(1549, 964), mess=[round(v, 4) for v in MESS], rise=RISE, fenced=sorted(FENCED), clear=[round(v, 3) for a, b, c, d, lo, hi in CLEAR for v in ((a - X0) / C, (b - Y0) / C, (c - X0) / C, (d - Y0) / C, lo, hi)], slant=SLANT, signs=SIGNS)
 missing = [p[0] for p in geo.PL if p[0] not in places]; print('places', len(places), 'of', len(geo.PL), 'missing', missing); assert not missing
 os.makedirs(ROOT + '/public/home', exist_ok=True)
 json.dump(out, open(ROOT + '/public/home/campus.json', 'w'), separators=(',', ':'), ensure_ascii=False)

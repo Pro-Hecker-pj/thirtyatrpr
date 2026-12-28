@@ -49,11 +49,15 @@
 <section id="game" tabindex="-1" aria-label="Walk around the campus" hidden>
   <canvas id="gameMap" aria-hidden="true"></canvas>
   <div id="gameGoal" class="sign" aria-hidden="true"></div>
+  <div id="gameBar" aria-hidden="true" hidden></div>
   <div id="gameName" role="status"></div>
   <p id="gameHint"></p>
   <div id="gameStick" aria-hidden="true"><i></i></div>
   <button class="btn" id="gameJump">Jump</button>
-  <div class="game-top"><button class="btn" id="gameView" aria-pressed="false">View</button><button class="btn" id="gameExit">Leave</button></div>
+  <button class="btn" id="gameDo" hidden></button>
+  <div id="gameMates" aria-hidden="true"></div>
+  <div id="gameCard" role="dialog" aria-labelledby="gameCardT" hidden><h2 id="gameCardT">Play together</h2><p id="gameCardP"></p><div class="row"><button class="btn" id="gameJoin"></button><button class="btn" id="gameAlone">Not now</button></div></div>
+  <div class="game-top"><button class="btn" id="gameTeam" aria-pressed="false">Together</button><button class="btn" id="gameView" aria-pressed="false">View</button><button class="btn" id="gameExit">Leave</button></div>
 </section>
 
 <button class="finder" id="finder" aria-label="Back to the student" title="Back to the student" hidden><svg viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="#3a2418" d="M1 1h8v4h-8z"/><path fill="#e2a06f" d="M2 4h6v4h-6z"/><path fill="#1c1b3a" d="M3 5h1v1h-1zM6 5h1v1h-1z"/><path fill="#ffcf1a" d="M1 8h8v2h-8z"/></svg></button>
