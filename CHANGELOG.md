@@ -4,6 +4,22 @@
 
 All of this is in the team's draft of the new block campus. The public site has not changed.
 
+### How to open the game
+It is an easter egg: nothing on the page mentions it, so please keep it a surprise for everyone else.
+
+1. Open the team draft: https://thirtyatrpr.web.app/home-draft-1
+2. Tap the **THIRTY@RPR logo** at the top. If you are inside an app, the first tap takes you home, so tap it again.
+
+| | Phone | Computer |
+|---|---|---|
+| Walk | Left thumb; push far to run | W A S D or arrows; Shift to run |
+| Look around | Right thumb | Mouse |
+| Jump | Jump button | Space |
+| Doors and cycles | Yellow button when you are near one | E |
+| Play with others | Together | T |
+| Change the view | View | V |
+| Leave | Leave | Esc |
+
 ### The campus is now a game
 - Walk, run and jump around IIT Ropar on foot, at its real size, in full screen on a phone or a computer.
 - Go inside the lecture halls, the Auditorium, Nalanda Library and the Super Academic Block.
