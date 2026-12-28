@@ -1,5 +1,5 @@
 /* ---- the game: the campus at its real size, on foot ---- */
-// Play fills the screen, sideways on a phone. The engine (WORLD.play) does the walking and the camera; this is the controls and what shows on top.
+// An easter egg: nothing on the page mentions it, and a tap on the logo opens it. It fills the screen, sideways on a phone. The engine (WORLD.play) does the walking and the camera; this is the controls and what shows on top.
 var GAME = (function(){
   var on = false, P = null, turned = false, keys = {}, stick = null, look = null, plan = null, here = '', hereOff = 0, hintOff = 0, full = false, touch = false, W = 0, H = 0, aim = null;
   function el(id){ return document.getElementById(id); }
@@ -30,7 +30,7 @@ var GAME = (function(){
   function stop(){
     if(!on) return; on = false; clearTimeout(hintOff); clearTimeout(hereOff); if(document.pointerLockElement) document.exitPointerLock();
     try { if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch(e){} leave();
-    document.body.classList.remove('playing', 'turned'); turned = false; el('game').hidden = true; map3.play(null); P = null; map3.size(innerWidth, innerHeight); roomUi(); showNames(); goTo(); reframe(0); el('playBtn').focus({ preventScroll: true });
+    document.body.classList.remove('playing', 'turned'); turned = false; el('game').hidden = true; map3.play(null); P = null; map3.size(innerWidth, innerHeight); roomUi(); showNames(); goTo(); reframe(0);
   }
   function chart(){   // the little map turns with you; ahead is always up
     var c = el('gameMap'), r = Math.min(window.devicePixelRatio || 1, 2), n = c.clientWidth, g = c.getContext('2d'), k = n / 62 * r; if(!n) return; if(c.width !== Math.round(n * r)) c.width = c.height = Math.round(n * r); var m = c.width / 2;
@@ -51,7 +51,7 @@ var GAME = (function(){
   function knob(){ var s = el('gameStick'), i = s.firstElementChild; if(!stick){ s.classList.remove('held'); s.style.transform = i.style.transform = ''; return; } s.classList.add('held'); s.style.transform = 'translate(' + stick.dx + 'px,' + stick.dy + 'px)'; i.style.transform = 'translate(' + stick.x * 44 + 'px,' + stick.y * 44 + 'px)'; }
   document.addEventListener('DOMContentLoaded', function(){
     var g = el('game'), R = 52;
-    el('playBtn').addEventListener('click', start); el('gameExit').addEventListener('click', stop); el('gameView').addEventListener('click', view);
+    el('gameExit').addEventListener('click', stop); el('gameView').addEventListener('click', view);
     var jump = el('gameJump'), up = function(){ keys.tap = false; if(on) push(); };
     jump.addEventListener('pointerdown', function(e){ e.stopPropagation(); keys.tap = true; push(); }); jump.addEventListener('pointerup', up); jump.addEventListener('pointercancel', up); jump.addEventListener('pointerleave', up);
     g.addEventListener('pointerdown', function(e){
@@ -84,5 +84,5 @@ var GAME = (function(){
     ['fullscreenchange', 'webkitfullscreenchange'].forEach(function(n){ document.addEventListener(n, function(){ if(on && full && !document.fullscreenElement && !document.webkitFullscreenElement) stop(); fit(); }); });
     addEventListener('resize', fit); addEventListener('hashchange', stop);
   });
-  return { on: function(){ return on; }, frame: frame, fit: fit, stop: stop, aim: function(p){ aim = p || null; } };
+  return { start: start, on: function(){ return on; }, frame: frame, fit: fit, stop: stop, aim: function(p){ aim = p || null; } };
 })();

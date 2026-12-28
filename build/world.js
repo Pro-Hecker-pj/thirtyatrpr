@@ -469,7 +469,7 @@ function person(at){
   // Life size close up (1.8 m), and never taller than the smallest hut. From far off a small red arrow over the head shows where to look.
   var s = Math.max(.19, Math.min(.34, cam.d * .0045)), y = (D.rise || []).reduce(function(h, q){ return me.x >= q[0] && me.x < q[2] && me.z >= q[1] && me.z < q[3] ? Math.max(h, q[4]) : h; }, H0[(me.z | 0) * D.nx + (me.x | 0)]), hop = run ? Math.abs(Math.sin(me.step)) * .7 * s : 0, sw = run ? Math.sin(me.step) * .9 : 0;
   body(place(me.x, y + hop, me.z, me.a, s), sw);
-  if(cam.d > 45){ var q = place(me.x, y + hop + 3.2 * s, me.z, cam.yaw, Math.min(.9, cam.d * .0055)), up = .35 + .2 * Math.sin(tick * 3); for(var i = 0; i < 4; i++) boxAt(EX.bag, .22 + i * .26, .24, .22 + i * .26, 0, up + i * .24, 0, q); }
+  if(cam.d > 45){ gl.disable(gl.DEPTH_TEST); var q = place(me.x, y + hop + 3.2 * s, me.z, cam.yaw, Math.min(.9, cam.d * .0055)), up = .35 + .2 * Math.sin(tick * 3); for(var i = 0; i < 4; i++) boxAt(EX.bag, .22 + i * .26, .24, .22 + i * .26, 0, up + i * .24, 0, q); gl.enable(gl.DEPTH_TEST); }   // nothing hides the arrow
 }
 function body(P, sw){
   boxAt(EX.jeans, .42, .95, .5, -.27, 0, 0, P, .95, sw); boxAt(EX.jeans, .42, .95, .5, .27, 0, 0, P, .95, -sw);

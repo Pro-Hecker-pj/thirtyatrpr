@@ -264,7 +264,7 @@ function arrived(id){   // give the visitor a moment to see the door before step
 // The sun, moon and stars hang where they really are. Nothing on the page points them out: dragging the view up finds them, and only then
 // does a way back show.
 var skyward = false;
-function skyUi(){ $('playBtn').hidden = !map3 || !!openId; $('skyBtn').hidden = !map3 || !!indoors || !!openId || !skyward; }
+function skyUi(){ $('skyBtn').hidden = !map3 || !!indoors || !!openId || !skyward; }
 function lookDown(){ skyward = false; lookAt(places[spot] ? spot : null, 1200); skyUi(); }
 var starSet = null, starEls = null;
 function starNames(){ return (starSet = starSet || SKY.stars()).names; }
@@ -289,8 +289,17 @@ function drawNames(){
   });
 }
 function showNames(){ $('namesBtn').hidden = !map3 || !!indoors; var on = !!map3 && !indoors && (namesOn || openId === 'map'); $('names').hidden = !on; $('namesBtn').setAttribute('aria-pressed', namesOn); if(on) map3.redraw(); }
+// The student is easy to lose once the map has been moved: a small face waits at the edge nearest to them, and a tap brings them back.
+function finder(){
+  var el = $('finder'), m = map3.me, p = places[spot], x = m.on ? m.x : p && p[1], z = m.on ? m.z : p && p[2], show = !indoors && !openId && x != null; if(!show){ el.hidden = true; return; }
+  var f = freeSpace(), cx = (f.x + 1) / 2 * innerWidth, cy = (1 - f.y) / 2 * innerHeight, q = map3.project(x, 1, z), dx, dy, c = map3.cam;
+  if(q){ dx = q.x - cx; dy = q.y - cy; } else { dx = (x - c.x) * Math.cos(c.yaw) - (z - c.z) * Math.sin(c.yaw); dy = 1e3; }   // behind you
+  var a = f.w / 2 - 34, b = Math.max(30, f.h / 2 - 30), k = Math.max(Math.abs(dx) / a, Math.abs(dy) / b); el.hidden = k <= 1; if(k <= 1) return;
+  el.style.transform = 'translate(' + (cx + dx / k).toFixed(1) + 'px,' + (cy + dy / k).toFixed(1) + 'px) translate(-50%,-50%)'; el.style.setProperty('--to', Math.atan2(dy, dx).toFixed(2) + 'rad');
+}
 function onFrame(){
   if(GAME.on()) return GAME.frame();
+  finder();
   if(indoors){ var m = map3.rooms()[roomOf(indoors)].me; if(!$('pin').hidden) pinTo($('pin'), m[0], m[1] + 3.4, m[2], innerHeight < 700 && innerWidth < 760 ? 122 : 156); return; }
   drawNames(); drawStarNames(); if((map3.cam.pitch < .06) !== skyward){ skyward = !skyward; skyUi(); }
   if(spot && places[spot]) pinTo($('pin'), places[spot][1], map3.roof(places[spot][1], places[spot][2]) + 2, places[spot][2], innerHeight < 700 && innerWidth < 760 ? 122 : 156); if(sign) pinTo($('sign'), sign.x, sign.y, sign.z); }
@@ -951,7 +960,8 @@ function init(){
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && openId && !$('calPop').open && !e.target.closest('.embed')) location.hash = ''; });
   var w = 0; addEventListener('resize', function(){ cancelAnimationFrame(w); w = requestAnimationFrame(function(){ if(!map3 || GAME.on()) return; map3.size(innerWidth, innerHeight); if(down) $('home').style.transform = 'translateY(' + dropBy() + 'px)'; reframe(0); }); });
   addEventListener('hashchange', function(){ route(); });
-  $('mark').addEventListener('click', function(e){ if(!location.hash) e.preventDefault(); });
+  $('mark').addEventListener('click', function(e){ if(!location.hash){ e.preventDefault(); GAME.start(); } });   // in an app it still leads home
+  $('finder').addEventListener('click', function(){ var m = map3.me; mine = false; lookAt(ownSpot(), 700, m.on ? { x: m.x, z: m.z, follow: map3.running(), d: innerWidth < innerHeight ? 150 : 120 } : null); });
   SKY.load(moveTime); setInterval(function(){ if(document.hidden) return; SKY.load(moveTime); if(isLive()){ moveTime(); renderTiles(); } }, 30000);
   $('appBody').addEventListener('change', function(e){ appChange(e.target); });
   $('sizeBtn').addEventListener('click', function(){ var on = $('app').classList.toggle('wide'); store('thirtyatrpr_home_wide', on); sizeName(); });
