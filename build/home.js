@@ -207,14 +207,28 @@ function askHostel(){
   var b = $('hostels'); if(!map3 || b.open) return;
   b.innerHTML = '<div class="in"><h1>Which hostel do you live in?</h1><p>You\'ll walk out of its door each morning. This stays on this device.</p><div class="hostels">' + HOSTELS.map(function(id){ return '<button data-hostel="' + id + '" aria-pressed="' + (hostel() === id) + '"><span class="pic">' + hostelArt(id) + '</span><b>' + esc(places[id][6]) + '</b></button>'; }).join('') + '</div><div class="acts"><button class="btn" data-hostel="away">I live somewhere else</button><button class="link" data-hostel="">' + (live_ ? 'Cancel' : 'Not now') + '</button></div></div>';
   var pics = hostelPics(), at = b.querySelectorAll('.pic'); pics.forEach(function(c, i){ c.setAttribute('aria-hidden', 'true'); at[i].replaceChildren(c); });
-  b.showModal();
+  b.setAttribute('aria-label', 'Which hostel do you live in?'); b.showModal();
 }
 function pickHostel(id){
   var b = $('hostels'); if(!id && live_){ b.close(); return; }
-  live_ = { h: id || 'away', m: live_ && live_.m || '' }; store(LIVE_AT, live_); b.close(); leaving = !!hostel();
-  if(openId && leaving) location.hash = ''; else goTo(false); renderApp();
+  live_ = { h: id || 'away', m: live_ && live_.m || '' }; store(LIVE_AT, live_); leaving = !!hostel();
+  if(id) askMess(); else settled();
 }
-function firstAsk(){ if(me && map3 && !live_ && !openId) askHostel(); }
+// Then the mess, in the same banner. 'near' (or nothing) means the one closer to the hostel.
+var MESSES = ['mess1', 'mess2'];
+function messPics(){
+  var l = Object.assign({}, SKY.light('2026-10-15', 720, { cloud: .1, rain: 0, fog: 0, storm: false }), { dir: [.5, .68, -.54] });
+  try { return map3.shots(MESSES.map(function(id){ var p = places[id]; return { x: p[1], z: p[2], d: 58, yaw: facingDoor(p), pitch: .42 }; }), l, 260, 170); } catch(e){ console.warn(e); return []; }
+}
+function askMess(){
+  var b = $('hostels'); if(!map3) return;
+  b.innerHTML = '<div class="in"><h1 tabindex="-1">Which mess do you eat in?</h1><p>You\'ll walk there at meal times. You can change it in Settings.</p><div class="hostels two">' + MESSES.map(function(id){ return '<button data-mess="' + id + '" aria-pressed="' + (!!live_.m && live_.m === id) + '"><span class="pic"></span><b>' + esc(places[id][6]) + '</b></button>'; }).join('') + '</div><div class="acts"><button class="link" data-mess="">I\'m not sure yet</button></div></div>';
+  var at = b.querySelectorAll('.pic'); messPics().forEach(function(c, i){ c.setAttribute('aria-hidden', 'true'); at[i].replaceChildren(c); });
+  b.setAttribute('aria-label', 'Which mess do you eat in?'); if(!b.open) b.showModal(); b.scrollTop = 0; b.querySelector('h1').focus();
+}
+function pickMess(id){ live_ = { h: live_ ? live_.h : 'away', m: id || live_ && live_.m || 'near' }; store(LIVE_AT, live_); settled(); }
+function settled(){ $('hostels').close(); if(openId && leaving) location.hash = ''; else goTo(false); renderApp(); }
+function firstAsk(){ if(!me || !map3 || openId) return; if(!live_) askHostel(); else if(hostel() && !live_.m) askMess(); }
 // The day card and the apps slide down to a strip, so the campus has the whole screen.
 var down = false, PEEK = 54;
 function dropBy(){ return innerHeight - PEEK - $('now').offsetTop; }
@@ -946,8 +960,8 @@ function init(){
     if(b.hasAttribute('data-calm')){ g = E.isoToDate(calMonth + '-15'); g.setMonth(g.getMonth() + +b.getAttribute('data-calm')); calMonth = g.getFullYear() + '-' + String(g.getMonth() + 1).padStart(2, '0'); fillCal(); this.querySelector('[data-calm="' + b.getAttribute('data-calm') + '"]').focus(); }
     else { this.close(); if(b.hasAttribute('data-pick')) toDay(b.getAttribute('data-pick')); }
   });
-  $('hostels').addEventListener('click', function(e){ var b = e.target.closest('[data-hostel]'); if(b) pickHostel(b.getAttribute('data-hostel')); });
-  $('hostels').addEventListener('cancel', function(e){ e.preventDefault(); pickHostel(''); });
+  $('hostels').addEventListener('click', function(e){ var b = e.target.closest('[data-hostel], [data-mess]'); if(b) b.hasAttribute('data-mess') ? pickMess(b.getAttribute('data-mess')) : pickHostel(b.getAttribute('data-hostel')); });
+  $('hostels').addEventListener('cancel', function(e){ e.preventDefault(); if(this.querySelector('[data-mess]')) pickMess(''); else pickHostel(''); });
   $('appBody').addEventListener('input', function(e){
     var el = e.target; if(el.hasAttribute('data-note')) saveNote('c', el.getAttribute('data-note'), el.value); else if(el.hasAttribute('data-link')) saveNote('l', el.getAttribute('data-link'), el.value);
   });

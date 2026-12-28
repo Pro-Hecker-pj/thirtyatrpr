@@ -2,6 +2,7 @@
 // An easter egg: nothing on the page mentions it, and a tap on the logo opens it. It fills the screen, sideways on a phone. The engine (WORLD.play) does the walking and the camera; this is the controls and what shows on top.
 var GAME = (function(){
   var on = false, P = null, turned = false, keys = {}, stick = null, look = null, plan = null, here = '', hereOff = 0, hintOff = 0, full = false, touch = false, W = 0, H = 0, aim = null;
+  var AHEAD = /^(KeyW|ArrowUp)$/, tapped = {};   // forward twice, quickly, and held: a sprint, as in Minecraft
   var SAVE = 'thirty_walk', saved = 0, todo = null;
   function el(id){ return document.getElementById(id); }
   function fit(){   // a phone held upright (or one that won't turn by itself) gets the picture turned for it
@@ -11,7 +12,7 @@ var GAME = (function(){
   function at(e){ return turned ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY }; }
   function push(){   // keys and stick together say where to go
     var x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), y = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0), n = Math.hypot(x, y) || 1;
-    P.mx = x / n; P.my = y / n; P.run = !!(keys.ShiftLeft || keys.ShiftRight); P.jump = !!keys.Space || !!keys.tap;
+    P.mx = x / n; P.my = y / n; P.run = !!(keys.ShiftLeft || keys.ShiftRight || keys.dash); P.jump = !!keys.Space || !!keys.tap;
     if(stick){ P.mx = stick.x; P.my = -stick.y; P.run = Math.hypot(stick.x, stick.y) > .92; }
   }
   // Where you stopped, kept on this device, so the next game goes on from there.
@@ -92,7 +93,7 @@ var GAME = (function(){
     var root = document.documentElement, ask = root.requestFullscreen || root.webkitRequestFullscreen; full = false;
     if(ask) try { Promise.resolve(ask.call(root, { navigationUI: 'hide' })).then(function(){ if(!on) return leave(); full = !!(document.fullscreenElement || document.webkitFullscreenElement); if(touch && screen.orientation && screen.orientation.lock) return screen.orientation.lock('landscape'); }).catch(function(){}); } catch(e){}
     if(!touch) grab(); plan = plan || map3.plan();
-    var t = el('gameHint'); t.textContent = touch ? 'Left thumb walks, push it far to run. Right thumb looks around.' : 'W A S D to walk, Shift to run, Space to jump, E for doors and cycles, V changes the view, T plays together, Esc leaves'; t.classList.add('show'); clearTimeout(hintOff); hintOff = setTimeout(function(){ t.classList.remove('show'); }, 7000);
+    var t = el('gameHint'); t.textContent = touch ? 'Left thumb walks, push it far to run. Right thumb looks around.' : 'W A S D to walk, W W or Shift to run, Space to jump, E for doors and cycles, V changes the view, T plays together, Esc leaves'; t.classList.add('show'); clearTimeout(hintOff); hintOff = setTimeout(function(){ t.classList.remove('show'); }, 7000);
     fit(); el('game').focus({ preventScroll: true });
     if(load('thirty_together', false)) reach().then(function(n){ if(on && !joined && n.who()) join(); }).catch(function(){});
   }
@@ -154,9 +155,9 @@ var GAME = (function(){
     addEventListener('keydown', function(e){
       if(!on || e.metaKey || e.altKey) return; if(e.code === 'Escape'){ e.preventDefault(); return el('gameCard').hidden ? stop() : card(false); }
       if(!el('gameCard').hidden){ if(e.code === 'KeyT'){ e.preventDefault(); card(false); } return; } if(e.code === 'KeyV' && !e.repeat) view(); if(e.code === 'KeyE' && !e.repeat){ e.preventDefault(); return doIt(); } if(e.code === 'KeyT' && !e.repeat){ e.preventDefault(); return ask(); } if(e.code === 'Space' && e.target.closest('button')) e.target.blur();
-      if(/^(Key[WASDV]|Arrow|Space|Shift)/.test(e.code)){ e.preventDefault(); keys[e.code] = true; push(); }
+      if(/^(Key[WASDV]|Arrow|Space|Shift)/.test(e.code)){ e.preventDefault(); if(AHEAD.test(e.code) && !e.repeat){ if(tapped.k === e.code && e.timeStamp - tapped.t < 300) keys.dash = true; tapped = { k: e.code, t: e.timeStamp }; } keys[e.code] = true; push(); }
     });
-    addEventListener('keyup', function(e){ if(!on) return; delete keys[e.code]; push(); });
+    addEventListener('keyup', function(e){ if(!on) return; delete keys[e.code]; if(AHEAD.test(e.code)) delete keys.dash; push(); });
     addEventListener('blur', function(){ keys = {}; stick = look = null; knob(); if(on) push(); });
     ['fullscreenchange', 'webkitfullscreenchange'].forEach(function(n){ document.addEventListener(n, function(){ if(on && full && !document.fullscreenElement && !document.webkitFullscreenElement) stop(); fit(); }); });
     addEventListener('resize', fit); addEventListener('hashchange', stop);

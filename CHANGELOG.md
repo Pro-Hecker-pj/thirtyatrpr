@@ -12,7 +12,7 @@ It is an easter egg: nothing on the page mentions it, so please keep it a surpri
 
 | | Phone | Computer |
 |---|---|---|
-| Walk | Left thumb; push far to run | W A S D or arrows; Shift to run |
+| Walk | Left thumb; push far to run | W A S D or arrows; W twice (hold the second) or Shift to run |
 | Look around | Right thumb | Mouse |
 | Jump | Jump button | Space |
 | Doors and cycles | Yellow button when you are near one | E |
@@ -38,12 +38,16 @@ It is an easter egg: nothing on the page mentions it, so please keep it a surpri
 - Shadows under the people walking.
 - On devices that can handle it: blades of grass that bend with the wind, film-style colours and motion blur.
 
+### For the team
+- A [starter kit](STARTER_KIT.md) for building new features: sign-in, saving, editing, photos and our look are ready, with a prompt for Gemini or any other AI.
+
 ### Buildings
 - Lecture Halls: smooth sloping roofs, straight walls and a rebuilt entrance. The circle in front has its roof back, spotted by Abhishek.
 - The Spiral is rebuilt as a steel corkscrew about 15 m tall.
 - Walls and roofs that looked cut open from the ground are closed.
 
 ### Easier to use
+- After your hostel, the page asks which mess you eat in.
 - Phone gestures work like Google Maps: one finger moves, two fingers pinch, twist and tilt.
 - A small face at the edge of the screen leads back to your student when you scroll away.
 - Fixed: getting caught on the edge of benches.

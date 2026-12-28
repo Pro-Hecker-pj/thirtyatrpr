@@ -239,6 +239,7 @@ a{ color:inherit; } button, input, textarea{ font:inherit; }
 /* the hostel picker */
 #hostels{ border:0; padding:0; margin:auto; width:min(860px, 100vw - 24px); max-width:none; max-height:calc(100dvh - 24px); overflow:auto; background:none; color:var(--ink); } #hostels::backdrop{ background:#14143099; } #hostels .in{ padding:28px 30px 26px; } #hostels h1{ font:400 40px/1.05 var(--pix); margin:0 0 6px; } #hostels p{ margin:0 0 20px; }
 .hostels{ display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; } .hostels button{ border:0; background:#bfe3fb; padding:0; cursor:pointer; color:var(--deep); --n:5px; clip-path:var(--notch); display:grid; gap:0; justify-items:center; } .hostels .pic{ display:grid; justify-items:center; width:100%; aspect-ratio:260 / 170; overflow:hidden; } .hostels canvas{ width:100%; height:100%; display:block; transition:transform .25s; } .hostels svg{ width:min(82%, 190px); height:auto; display:block; align-self:end; } .hostels b{ width:100%; padding:9px 4px 13px; background:#6fbf45; font:400 23px/1.1 var(--pix); } .hostels button:hover canvas{ transform:scale(1.06); } .hostels button:hover, .hostels button:focus-visible{ background:#ffe88a; } .hostels [aria-pressed="true"] b{ background:var(--deep); color:#fff; }
+.hostels.two{ grid-template-columns:1fr 1fr; } #hostels:has(.two){ width:min(600px, 100vw - 24px); } #hostels h1:focus{ outline:none; }
 #hostels .acts{ display:flex; gap:22px; align-items:center; margin-top:22px; }
 @media (max-width:600px){ #hostels .in{ padding:20px 16px; } #hostels h1{ font-size:31px; } .hostels{ grid-template-columns:1fr 1fr; gap:10px; } }
 @media (prefers-reduced-motion:reduce){ .hostels canvas{ transition:none; } }
@@ -7601,14 +7602,28 @@ function askHostel(){
   var b = $('hostels'); if(!map3 || b.open) return;
   b.innerHTML = '<div class="in"><h1>Which hostel do you live in?</h1><p>You\'ll walk out of its door each morning. This stays on this device.</p><div class="hostels">' + HOSTELS.map(function(id){ return '<button data-hostel="' + id + '" aria-pressed="' + (hostel() === id) + '"><span class="pic">' + hostelArt(id) + '</span><b>' + esc(places[id][6]) + '</b></button>'; }).join('') + '</div><div class="acts"><button class="btn" data-hostel="away">I live somewhere else</button><button class="link" data-hostel="">' + (live_ ? 'Cancel' : 'Not now') + '</button></div></div>';
   var pics = hostelPics(), at = b.querySelectorAll('.pic'); pics.forEach(function(c, i){ c.setAttribute('aria-hidden', 'true'); at[i].replaceChildren(c); });
-  b.showModal();
+  b.setAttribute('aria-label', 'Which hostel do you live in?'); b.showModal();
 }
 function pickHostel(id){
   var b = $('hostels'); if(!id && live_){ b.close(); return; }
-  live_ = { h: id || 'away', m: live_ && live_.m || '' }; store(LIVE_AT, live_); b.close(); leaving = !!hostel();
-  if(openId && leaving) location.hash = ''; else goTo(false); renderApp();
+  live_ = { h: id || 'away', m: live_ && live_.m || '' }; store(LIVE_AT, live_); leaving = !!hostel();
+  if(id) askMess(); else settled();
 }
-function firstAsk(){ if(me && map3 && !live_ && !openId) askHostel(); }
+// Then the mess, in the same banner. 'near' (or nothing) means the one closer to the hostel.
+var MESSES = ['mess1', 'mess2'];
+function messPics(){
+  var l = Object.assign({}, SKY.light('2026-10-15', 720, { cloud: .1, rain: 0, fog: 0, storm: false }), { dir: [.5, .68, -.54] });
+  try { return map3.shots(MESSES.map(function(id){ var p = places[id]; return { x: p[1], z: p[2], d: 58, yaw: facingDoor(p), pitch: .42 }; }), l, 260, 170); } catch(e){ console.warn(e); return []; }
+}
+function askMess(){
+  var b = $('hostels'); if(!map3) return;
+  b.innerHTML = '<div class="in"><h1 tabindex="-1">Which mess do you eat in?</h1><p>You\'ll walk there at meal times. You can change it in Settings.</p><div class="hostels two">' + MESSES.map(function(id){ return '<button data-mess="' + id + '" aria-pressed="' + (!!live_.m && live_.m === id) + '"><span class="pic"></span><b>' + esc(places[id][6]) + '</b></button>'; }).join('') + '</div><div class="acts"><button class="link" data-mess="">I\'m not sure yet</button></div></div>';
+  var at = b.querySelectorAll('.pic'); messPics().forEach(function(c, i){ c.setAttribute('aria-hidden', 'true'); at[i].replaceChildren(c); });
+  b.setAttribute('aria-label', 'Which mess do you eat in?'); if(!b.open) b.showModal(); b.scrollTop = 0; b.querySelector('h1').focus();
+}
+function pickMess(id){ live_ = { h: live_ ? live_.h : 'away', m: id || live_ && live_.m || 'near' }; store(LIVE_AT, live_); settled(); }
+function settled(){ $('hostels').close(); if(openId && leaving) location.hash = ''; else goTo(false); renderApp(); }
+function firstAsk(){ if(!me || !map3 || openId) return; if(!live_) askHostel(); else if(hostel() && !live_.m) askMess(); }
 // The day card and the apps slide down to a strip, so the campus has the whole screen.
 var down = false, PEEK = 54;
 function dropBy(){ return innerHeight - PEEK - $('now').offsetTop; }
@@ -8340,8 +8355,8 @@ function init(){
     if(b.hasAttribute('data-calm')){ g = E.isoToDate(calMonth + '-15'); g.setMonth(g.getMonth() + +b.getAttribute('data-calm')); calMonth = g.getFullYear() + '-' + String(g.getMonth() + 1).padStart(2, '0'); fillCal(); this.querySelector('[data-calm="' + b.getAttribute('data-calm') + '"]').focus(); }
     else { this.close(); if(b.hasAttribute('data-pick')) toDay(b.getAttribute('data-pick')); }
   });
-  $('hostels').addEventListener('click', function(e){ var b = e.target.closest('[data-hostel]'); if(b) pickHostel(b.getAttribute('data-hostel')); });
-  $('hostels').addEventListener('cancel', function(e){ e.preventDefault(); pickHostel(''); });
+  $('hostels').addEventListener('click', function(e){ var b = e.target.closest('[data-hostel], [data-mess]'); if(b) b.hasAttribute('data-mess') ? pickMess(b.getAttribute('data-mess')) : pickHostel(b.getAttribute('data-hostel')); });
+  $('hostels').addEventListener('cancel', function(e){ e.preventDefault(); if(this.querySelector('[data-mess]')) pickMess(''); else pickHostel(''); });
   $('appBody').addEventListener('input', function(e){
     var el = e.target; if(el.hasAttribute('data-note')) saveNote('c', el.getAttribute('data-note'), el.value); else if(el.hasAttribute('data-link')) saveNote('l', el.getAttribute('data-link'), el.value);
   });
@@ -8396,6 +8411,7 @@ if(window.__overlayFast && window.__overlayFast.then) window.__overlayFast.then(
 // An easter egg: nothing on the page mentions it, and a tap on the logo opens it. It fills the screen, sideways on a phone. The engine (WORLD.play) does the walking and the camera; this is the controls and what shows on top.
 var GAME = (function(){
   var on = false, P = null, turned = false, keys = {}, stick = null, look = null, plan = null, here = '', hereOff = 0, hintOff = 0, full = false, touch = false, W = 0, H = 0, aim = null;
+  var AHEAD = /^(KeyW|ArrowUp)$/, tapped = {};   // forward twice, quickly, and held: a sprint, as in Minecraft
   var SAVE = 'thirty_walk', saved = 0, todo = null;
   function el(id){ return document.getElementById(id); }
   function fit(){   // a phone held upright (or one that won't turn by itself) gets the picture turned for it
@@ -8405,7 +8421,7 @@ var GAME = (function(){
   function at(e){ return turned ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY }; }
   function push(){   // keys and stick together say where to go
     var x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), y = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0), n = Math.hypot(x, y) || 1;
-    P.mx = x / n; P.my = y / n; P.run = !!(keys.ShiftLeft || keys.ShiftRight); P.jump = !!keys.Space || !!keys.tap;
+    P.mx = x / n; P.my = y / n; P.run = !!(keys.ShiftLeft || keys.ShiftRight || keys.dash); P.jump = !!keys.Space || !!keys.tap;
     if(stick){ P.mx = stick.x; P.my = -stick.y; P.run = Math.hypot(stick.x, stick.y) > .92; }
   }
   // Where you stopped, kept on this device, so the next game goes on from there.
@@ -8486,7 +8502,7 @@ var GAME = (function(){
     var root = document.documentElement, ask = root.requestFullscreen || root.webkitRequestFullscreen; full = false;
     if(ask) try { Promise.resolve(ask.call(root, { navigationUI: 'hide' })).then(function(){ if(!on) return leave(); full = !!(document.fullscreenElement || document.webkitFullscreenElement); if(touch && screen.orientation && screen.orientation.lock) return screen.orientation.lock('landscape'); }).catch(function(){}); } catch(e){}
     if(!touch) grab(); plan = plan || map3.plan();
-    var t = el('gameHint'); t.textContent = touch ? 'Left thumb walks, push it far to run. Right thumb looks around.' : 'W A S D to walk, Shift to run, Space to jump, E for doors and cycles, V changes the view, T plays together, Esc leaves'; t.classList.add('show'); clearTimeout(hintOff); hintOff = setTimeout(function(){ t.classList.remove('show'); }, 7000);
+    var t = el('gameHint'); t.textContent = touch ? 'Left thumb walks, push it far to run. Right thumb looks around.' : 'W A S D to walk, W W or Shift to run, Space to jump, E for doors and cycles, V changes the view, T plays together, Esc leaves'; t.classList.add('show'); clearTimeout(hintOff); hintOff = setTimeout(function(){ t.classList.remove('show'); }, 7000);
     fit(); el('game').focus({ preventScroll: true });
     if(load('thirty_together', false)) reach().then(function(n){ if(on && !joined && n.who()) join(); }).catch(function(){});
   }
@@ -8548,9 +8564,9 @@ var GAME = (function(){
     addEventListener('keydown', function(e){
       if(!on || e.metaKey || e.altKey) return; if(e.code === 'Escape'){ e.preventDefault(); return el('gameCard').hidden ? stop() : card(false); }
       if(!el('gameCard').hidden){ if(e.code === 'KeyT'){ e.preventDefault(); card(false); } return; } if(e.code === 'KeyV' && !e.repeat) view(); if(e.code === 'KeyE' && !e.repeat){ e.preventDefault(); return doIt(); } if(e.code === 'KeyT' && !e.repeat){ e.preventDefault(); return ask(); } if(e.code === 'Space' && e.target.closest('button')) e.target.blur();
-      if(/^(Key[WASDV]|Arrow|Space|Shift)/.test(e.code)){ e.preventDefault(); keys[e.code] = true; push(); }
+      if(/^(Key[WASDV]|Arrow|Space|Shift)/.test(e.code)){ e.preventDefault(); if(AHEAD.test(e.code) && !e.repeat){ if(tapped.k === e.code && e.timeStamp - tapped.t < 300) keys.dash = true; tapped = { k: e.code, t: e.timeStamp }; } keys[e.code] = true; push(); }
     });
-    addEventListener('keyup', function(e){ if(!on) return; delete keys[e.code]; push(); });
+    addEventListener('keyup', function(e){ if(!on) return; delete keys[e.code]; if(AHEAD.test(e.code)) delete keys.dash; push(); });
     addEventListener('blur', function(){ keys = {}; stick = look = null; knob(); if(on) push(); });
     ['fullscreenchange', 'webkitfullscreenchange'].forEach(function(n){ document.addEventListener(n, function(){ if(on && full && !document.fullscreenElement && !document.webkitFullscreenElement) stop(); fit(); }); });
     addEventListener('resize', fit); addEventListener('hashchange', stop);

@@ -14,6 +14,12 @@ Whether you write code, design UI, or just want to keep timetables and mess menu
 
 ---
 
+## Building a new feature
+
+Start from the **[starter kit](STARTER_KIT.md)**. Signing in, saving, listing, editing and deleting already work, so you only make your feature's own screens. It also has a prompt you can paste into Gemini or any other AI.
+
+---
+
 ## First-time setup
 
 1. **Fork** this repository on GitHub.

@@ -235,6 +235,26 @@ service cloud.firestore {
       allow delete: if isCreator() || (canShare() && resource.data.createdBy == myEntry());
     }
 
+    // The team's starter kit (public/kit/kit.js, STARTER_KIT.md): a shared place to try out draft features.
+    //   /drafts/{app}/items/{autoId}   { json, by, byName, at }: json is the item's own fields as text, at most 60,000 characters.
+    // Signed-in institute accounts only. You can change or remove what you added; the creator can remove anything.
+    // Test data only. A finished feature gets its own collection with its own checks when it is merged.
+    function validDraft(d) {
+      return d.keys().hasOnly(['json', 'by', 'byName', 'at'])
+        && d.json is string && d.json.size() >= 2 && d.json.size() <= 60000
+        && d.by == myEntry()
+        && d.byName is string && d.byName.size() <= 100
+        && (d.byName == myEntry() || d.byName == request.auth.token.get('name', ''));
+    }
+    match /drafts/{app}/items/{itemId} {
+      allow read: if isIitrpr() && request.auth.token.email_verified == true;
+      allow create: if isIitrpr() && request.auth.token.email_verified == true && app.matches('^[a-z]{3,20}$') && itemId.matches('^[A-Za-z0-9_-]{1,40}$')
+        && validDraft(request.resource.data) && request.resource.data.at == request.time;
+      allow update: if isIitrpr() && request.auth.token.email_verified == true && resource.data.by == myEntry()
+        && validDraft(request.resource.data) && request.resource.data.at == resource.data.at;
+      allow delete: if isCreator() || (isIitrpr() && request.auth.token.email_verified == true && resource.data.by == myEntry());
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

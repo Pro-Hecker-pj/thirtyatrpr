@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Lend and borrow (draft)</title>
+<!-- Keep this line first: it lets the files below load on the website and from a folder on your laptop. -->
+<script>if(!/(\/|\.html)$/.test(location.pathname)) document.write('<base href="' + location.pathname + '/">');</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Jersey+15&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="kitBar"></div>
+<main class="box">
+  <header class="head"><h1>Lend and borrow</h1></header>
+  <div class="in">
+    <input class="input" id="search" type="search" placeholder="Search, like calculator" aria-label="Search">
+    <div class="chips" id="kinds"></div>
+    <div class="cards" id="list"></div>
+
+    <h2 id="formTitle">Lend something</h2>
+    <form class="stack" id="form">
+      <label>What is it? <input class="input" name="title" required minlength="2" maxlength="80"></label>
+      <div class="two">
+        <label>Type <select class="input" name="kind"></select></label>
+        <label>Free until <input class="input" name="until" type="date" required></label>
+      </div>
+      <label>Anything to know? <textarea class="input" name="note" maxlength="300"></textarea></label>
+      <label>Photo, if you have one <input class="input" name="photo" type="file" accept="image/*"></label>
+      <div class="err" id="formErr" role="alert"></div>
+      <div class="acts"><button class="btn go" id="save">Add it</button><button class="link" type="button" id="cancel" hidden>Cancel</button></div>
+    </form>
+  </div>
+</main>
+<script src="../kit/kit.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
