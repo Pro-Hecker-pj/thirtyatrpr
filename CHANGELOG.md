@@ -1,0 +1,33 @@
+# Changelog
+
+## 28 December 2026
+
+All of this is in the team's draft of the new block campus. The public site has not changed.
+
+### The campus is now a game
+- Walk, run and jump around IIT Ropar on foot, at its real size, in full screen on a phone or a computer.
+- Go inside the lecture halls, the Auditorium, Nalanda Library and the Super Academic Block.
+- Take a cycle from any parking row, and leave it wherever you get off.
+- A small map, place names and a marker for your next class show the way.
+- The game opens again exactly where you left it.
+
+### Play together
+- Join with your institute account to see others on campus, with first names over their heads.
+- A bar of coloured dots shows which way each player is. Bigger dots are nearer.
+- It is optional. Only people who join can be seen, and only until they leave.
+- Tested with simulated players so far, not yet with two real accounts.
+
+### Looks
+- Lens flare, spray from cycle wheels in the rain, and light in the air under the lamps at night.
+- Shadows under the people walking.
+- On devices that can handle it: blades of grass that bend with the wind, film-style colours and motion blur.
+
+### Buildings
+- Lecture Halls: smooth sloping roofs, straight walls and a rebuilt entrance. The circle in front has its roof back, spotted by Abhishek.
+- The Spiral is rebuilt as a steel corkscrew about 15 m tall.
+- Walls and roofs that looked cut open from the ground are closed.
+
+### Easier to use
+- Phone gestures work like Google Maps: one finger moves, two fingers pinch, twist and tilt.
+- A small face at the edge of the screen leads back to your student when you scroll away.
+- Fixed: getting caught on the edge of benches.
