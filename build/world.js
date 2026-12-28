@@ -384,6 +384,12 @@ function project(x, y, z){
   var w = VP[3] * x + VP[7] * y + VP[11] * z + VP[15]; if(w <= 0) return null;
   return { x: ((VP[0] * x + VP[4] * y + VP[8] * z + VP[12]) / w + off.x + 1) / 2 * W, y: (1 - (VP[1] * x + VP[5] * y + VP[9] * z + VP[13]) / w - off.y) / 2 * H };
 }
+// The spot on flat ground under a point of the screen, or null in the sky and in the last stretch before it, where a pixel is a mile.
+function ground(px, py){
+  var a = (px / W * 2 - 1 - off.x) / B.fx, b = (1 - py / H * 2 - off.y) / B.fy, d = [0, 1, 2].map(function(i){ return B.f[i] + B.r[i] * a + B.u[i] * b; });
+  if(d[1] > -.12 * Math.hypot(d[0], d[2])) return null;
+  var t = -eye[1] / d[1]; return [eye[0] + d[0] * t, eye[2] + d[2] * t];
+}
 function pick(px, py){
   if(!ready || room) return null;
   var a = (px / W * 2 - 1 - off.x) / B.fx, b = (1 - py / H * 2 - off.y) / B.fy, d = [0, 1, 2].map(function(i){ return B.f[i] + B.r[i] * a + B.u[i] * b; });
@@ -745,6 +751,14 @@ var API = {
     cam.x = lim(cam.x + c * a + s * b, room ? -5 : 0, room ? 50 : D.nx); cam.z = lim(cam.z - s * a + c * b, room ? -5 : 0, room ? 42 : D.ny); touch();
   },
   zoom: function(k){ fly = null; cam.d = room ? Math.max(24, Math.min(300, cam.d * k)) : Math.max(22, Math.min(900, cam.d * k)); touch(); },
+  // Fingers on the campus: what was under point a goes under point b, while the map grows k times, turns by dy and tilts by dp.
+  hold: function(a, b, k, dy, dp){
+    if(!ready || !B) return; matrices(); var g = ground(a.x, a.y);
+    if(k !== 1) this.zoom(1 / k); if(dy || dp) this.turn(dy, dp); fly = null; if(run) run.follow = false; matrices();
+    var h = g && ground(b.x, b.y); if(!h) return this.pan(b.x - a.x, b.y - a.y);
+    cam.x = Math.max(room ? -5 : 0, Math.min(room ? 50 : D.nx, cam.x + g[0] - h[0])); cam.z = Math.max(room ? -5 : 0, Math.min(room ? 42 : D.ny, cam.z + g[1] - h[1])); touch();
+  },
+  ground: function(x, y){ if(!ready) return null; matrices(); return ground(x, y); },
   // Step into a place, or back out with null. The camera that looks at the campus is kept for the way out.
   rooms: function(){ return D && D.rooms; },
   room: function(id, k, o, pitch){

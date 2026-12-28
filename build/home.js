@@ -297,20 +297,31 @@ function startMap(){
     WORLD.graphics(load(GFX, 'auto'), function(){ var n = $('gfxNote'); if(n) n.textContent = gfxNote(); }); starNames(); WORLD.stars(starSet); WORLD.size(innerWidth, innerHeight); moveTime(); $('world').classList.add('in'); goTo(true); showNames(); if(openId) lookAt(openPlace(), 0); setTimeout(firstAsk, 900);
     fetch('/home/around.json').then(function(r){ return r.ok ? r.json() : null; }).then(function(l){ if(l) WORLD.land(l); }).catch(function(){});
   }).catch(function(e){ map3 = null; if(e) console.warn(e); });
-  // Drag to turn the campus, two fingers to move over it or pinch, tap a building for its name.
-  var cv = $('world'), from = null, moved = 0, two = null, pts = {};
-  var pair = function(){ var k = Object.keys(pts), a = pts[k[0]], b = pts[k[1]]; return k.length === 2 ? { g: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 } : null; };
+  // Fingers work as in Google Maps: one moves the map; two pinch, twist to turn it, and slide up or down together to tilt it. A finger that
+  // starts in the sky looks around instead. A mouse turns the campus and slides it with Shift or the right button. Tap a building for its name.
+  var cv = $('world'), from = null, moved = 0, two = null, pts = {}, sky = false, how = '', was = null, spun = 0;
+  var pair = function(){ var k = Object.keys(pts), a = pts[k[0]], b = pts[k[1]]; return k.length === 2 ? { g: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2, a: Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX), ay: a.clientY, by: b.clientY, w: Math.abs(a.clientX - b.clientX) } : null; };
+  // Two fingers side by side, both going up or both going down, tilt. Anything else holds the map. Settled once per touch, after a few pixels.
+  var kind = function(p){
+    var a = p.ay - was.ay, b = p.by - was.by, far = Math.max(Math.abs(a), Math.abs(b), Math.abs(p.x - was.x), Math.abs(p.g - was.g)); if(far < 12) return '';
+    if(was.w > Math.abs(was.ay - was.by) && a * b >= 0 && Math.abs(p.y - was.y) > 1.5 * Math.max(Math.abs(p.x - was.x), Math.abs(p.g - was.g) / 2)) return Math.min(Math.abs(a), Math.abs(b)) > 4 ? 'tilt' : far > 30 ? 'hold' : '';
+    return 'hold';
+  };
+  var TWIST = .14;   // about 8 degrees before the map starts to turn, so a plain pinch keeps it straight
   // A phone doesn't always say when a finger lifts (a system swipe, a switch to another app). The first finger of a new touch clears any left over.
-  cv.addEventListener('pointerdown', function(e){ if(e.isPrimary) pts = {}; pts[e.pointerId] = e; from = { x: e.clientX, y: e.clientY }; moved = 0; two = pair(); try { cv.setPointerCapture(e.pointerId); } catch(x){} });
+  cv.addEventListener('pointerdown', function(e){ if(e.isPrimary) pts = {}; pts[e.pointerId] = e; from = { x: e.clientX, y: e.clientY }; moved = 0; two = was = pair(); how = ''; spun = 0; if(!two && map3) sky = !map3.ground(e.clientX, e.clientY); try { cv.setPointerCapture(e.pointerId); } catch(x){} });
   cv.addEventListener('pointermove', function(e){
     if(!map3) return;
     if(!pts[e.pointerId]){ var h = map3.pick(e.clientX, e.clientY); cv.style.cursor = h && h.name ? 'pointer' : 'grab'; return; }
     pts[e.pointerId] = e; var p = pair();
-    if(p){ mine = true; if(two){ map3.zoom(two.g / p.g); map3.pan(p.x - two.x, p.y - two.y); } two = p; moved = 99; return; }   // two fingers slide the campus and pinch it
-    var dx = e.clientX - from.x, dy = e.clientY - from.y; moved += Math.abs(dx) + Math.abs(dy); from = { x: e.clientX, y: e.clientY };
-    if(moved > 6){ mine = true; cv.style.cursor = 'grabbing'; if(e.shiftKey || e.buttons === 2) map3.pan(dx, dy); else map3.turn(-dx * .006, dy * .004); }   // with Shift or the right button a mouse slides it
+    if(p){ mine = true; moved = 99; if(!how){ how = two ? kind(p) : ''; if(!how) return; }
+      if(how === 'tilt') map3.turn(0, (p.y - two.y) * .006);
+      else { var d = p.a - two.a, was2 = spun; d = Math.atan2(Math.sin(d), Math.cos(d)); spun += d; if(Math.abs(was2) < TWIST){ d = Math.abs(spun) < TWIST ? 0 : spun - Math.sign(spun) * TWIST; if(d) spun = Math.sign(spun) * 9; } else spun = was2; map3.hold(two, p, p.g / two.g, d, 0); }
+      two = p; return; }
+    var dx = e.clientX - from.x, dy = e.clientY - from.y; moved += Math.abs(dx) + Math.abs(dy); var old = from; from = { x: e.clientX, y: e.clientY };
+    if(moved > 6){ mine = true; cv.style.cursor = 'grabbing'; if(e.pointerType !== 'mouse' && !sky) map3.hold(old, from, 1, 0, 0); else if(e.shiftKey || e.buttons === 2) map3.pan(dx, dy); else map3.turn(-dx * .006, dy * .004); }   // with Shift or the right button a mouse slides it
   });
-  var up = function(e){ delete pts[e.pointerId]; if(moved <= 6 && e.type === 'pointerup' && map3){ var h = map3.pick(e.clientX, e.clientY); if(h && h.name) showSign(h.name, h.x, h.h + 1, h.z); } var l = Object.keys(pts)[0]; if(l) from = { x: pts[l].clientX, y: pts[l].clientY }; two = null; cv.style.cursor = 'grab'; };
+  var up = function(e){ delete pts[e.pointerId]; if(moved <= 6 && e.type === 'pointerup' && map3){ var h = map3.pick(e.clientX, e.clientY); if(h && h.name) showSign(h.name, h.x, h.h + 1, h.z); } var l = Object.keys(pts)[0]; if(l) from = { x: pts[l].clientX, y: pts[l].clientY }; two = null; how = ''; if(l && map3) sky = !map3.ground(from.x, from.y); cv.style.cursor = 'grab'; };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); addEventListener('blur', function(){ pts = {}; two = null; });
   // Two fingers on a touchpad slide the campus and pinching zooms it; a mouse wheel zooms. A wheel moves in whole notches (120), which a
   // touchpad reports as three times its pixels or not at all. The first event of a gesture decides for the rest of it.
@@ -419,7 +430,7 @@ var APPS = [
   { id: 'timetable', c: '#2f86e0', badge: function(){ if(needsLive(view.iso)) return ''; var t = nowT(), n = timed(view.iso).filter(function(i){ return i.eMin > t; }).length; return n ? n + ' left' : ''; }, hint: 'Your classes, rooms and notes', name: 'Timetable', me: true, words: 'class classes schedule day week lecture lab tutorial today tomorrow note notes material slides drive',
     body: ttBody },
   { id: 'map', c: '#35b44a', name: 'Campus map', words: 'map campus way direction hostel building mess gate walk where guest',
-    body: function(){ return '<p>Drag to turn the campus. Slide it with two fingers, or with the right mouse button. Pinch or use the wheel to zoom, and tap a building for its name.</p><p>The sun, moon and weather follow Ropar right now. Tap the weather under the clock to try other skies. Weather by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. The land around the campus comes from <a href="https://esa-worldcover.org/" target="_blank" rel="noopener">ESA WorldCover</a> 2021 (CC BY 4.0, contains modified Copernicus Sentinel data) and the hills from <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a>.</p>' + walkHtml() + '<h2>The flat maps</h2><p>The team is choosing between two maps. Try both and say in the group which one you would use.</p><div class="maps"><a href="/map-draft-1"><b>Map 1</b>Walk or drive between 64 places, with the route drawn for you. Led by Yatharth Shrivastava.</a><a href="/map-draft-2"><b>Map 2</b>The campus as a 2D game world, with roads for cars and paths for walking. Built by Piyush Tiwari.</a></div>'; } },
+    body: function(){ return '<p>' + (TILT > .7 ? 'Move the map with one finger. Pinch with two to zoom, twist them to turn it, and slide both up or down to tilt it.' : 'Drag to turn the campus. Slide it with the right mouse button, or two fingers on a touchpad. Pinch or use the wheel to zoom.') + ' Tap a building for its name.</p><p>The sun, moon and weather follow Ropar right now. Tap the weather under the clock to try other skies. Weather by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. The land around the campus comes from <a href="https://esa-worldcover.org/" target="_blank" rel="noopener">ESA WorldCover</a> 2021 (CC BY 4.0, contains modified Copernicus Sentinel data) and the hills from <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a>.</p>' + walkHtml() + '<h2>The flat maps</h2><p>The team is choosing between two maps. Try both and say in the group which one you would use.</p><div class="maps"><a href="/map-draft-1"><b>Map 1</b>Walk or drive between 64 places, with the route drawn for you. Led by Yatharth Shrivastava.</a><a href="/map-draft-2"><b>Map 2</b>The campus as a 2D game world, with roads for cars and paths for walking. Built by Piyush Tiwari.</a></div>'; } },
   { id: 'attendance', c: '#ffc21a', badge: function(){ var m = marks(), l = sessions().filter(function(s){ return m[s.key] === 'a' || m[s.key] === 'm'; }), a = l.filter(function(s){ return m[s.key] === 'a'; }).length; return l.length ? Math.floor(a / l.length * 100) + '%' : ''; }, hint: 'How many more classes you can miss', name: 'Attendance', me: true, words: 'attendance bunk miss skip 75 percent present absent calculator tracker',
     body: attBody },
   { id: 'mess', c: '#ff8a1f', badge: function(){ var t = nowT(), w = E.mealWindows(view.iso).filter(function(x){ return t >= x.s && t < x.e; })[0]; return w && menuFor(view.iso) ? w.label[0].toUpperCase() + w.label.slice(1) : ''; }, name: 'Mess', words: 'mess food menu breakfast lunch dinner eat hungry timings',
