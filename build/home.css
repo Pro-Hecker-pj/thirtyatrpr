@@ -248,3 +248,5 @@ body.turned #game, body.turned #world, body.turned #sky{ inset:auto; left:0; top
 #gameTeam[aria-pressed="true"]{ background-color:#ffd21f; color:var(--deep); }
 #gameJump{ right:calc(var(--edge) + 14px); width:88px; height:88px; font-size:23px; touch-action:none; }
 @media (max-width:760px) and (orientation:portrait){ .touch #gameHint{ padding:0 170px; font-size:17px; } }
+/* inside the Android app, which draws the day card, the apps and the top bar itself */
+.in-app #home, .in-app .top, .in-app .trouble, .in-app .finder{ display:none !important; } .in-app.own-screen #app{ visibility:hidden; pointer-events:none; } .in-app #app, .in-app #app.roomy{ top:max(44px, env(safe-area-inset-top)); } .in-app #sizeBtn{ display:none; }

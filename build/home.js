@@ -116,6 +116,7 @@ var KIND = { senate: 'admin' }, TILT = 'ontouchstart' in window ? .72 : .62;
 var map3 = null, places = {}, spot = null, sign = null, signOff = 0;
 var calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
 function freeSpace(){   // the part of the screen nothing covers
+  if(PHONE.on && !(openId && !document.documentElement.classList.contains('own-screen'))) return PHONE.free();
   var w = innerWidth, h = innerHeight, l = 0, r = w, t = 56, b = h, box;
   if(openId){ box = $('app').getBoundingClientRect(); if(box.left > w * .3) r = box.left; else b = Math.max(t + 60, Math.min(h, $('panel').offsetTop + $('app').offsetTop)); }
   else if(down) b = h - PEEK;
@@ -378,18 +379,19 @@ function moveTime(){
   s.value = t; s.setAttribute('aria-valuetext', T(t)); $('thumb').style.left = k * 100 + '%'; setHtml($('thumb'), ICONS(l.up ? 'sun' : 'moon'));
   $('clock').textContent = T(t); $('dayName').textContent = view.iso === E.todayISO() ? 'Today' : shortDay(view.iso);
   $('backNow').hidden = isLive();
-  nowText(); goTo(); skyUi();
+  nowText(); goTo(); skyUi(); PHONE.push();
   var n = nazaara(), face = n == null ? '' : n.toFixed(1); if(map3 && !openId && !skyward && spot === 'none' && facing !== face && !(mine && isLive())) lookAt(null, facing == null ? 0 : 1600); facing = face;
 }
 var facing = null;
 function setHtml(el, h){ if(el.__h !== h){ el.innerHTML = h; el.__h = h; } }
 function left(m){ var h = Math.floor(m / 60); return (h ? h + '\u00a0h' : '') + (h && m % 60 ? ' ' : '') + (m % 60 || !h ? m % 60 + '\u00a0min' : ''); }
 // SRC-0xx rooms are on the ground floor, SRC-1xx on the first.
-function ven(v){ var m = /^SRC-?([01])\d\d/i.exec(v || ''), o = /^M-?([1-6])\b/i.exec(v || ''); if(o) return esc(v) + ' (SRC-00' + o[1] + ', ground floor)'; if(/^Venue TBC/.test(v || '')) return 'Hall not announced yet' + esc(v.slice(9)); return esc(v) + (m ? (m[1] === '0' ? ' (ground floor)' : ' (first floor)') : ''); }
+function ven(v){ if(/^https?:/i.test(v || '')) return 'Online'; var m = /^SRC-?([01])\d\d/i.exec(v || ''), o = /^M-?([1-6])\b/i.exec(v || ''); if(o) return esc(v) + ' (SRC-00' + o[1] + ', ground floor)'; if(/^Venue TBC/.test(v || '')) return 'Hall not announced yet' + esc(v.slice(9)); return esc(v) + (m ? (m[1] === '0' ? ' (ground floor)' : ' (first floor)') : ''); }
 // What the college's room list says about a room. A phone shows it only once the class is opened.
 function roomDesc(v){ var l = D.venueLegend[(v || '').replace(/[\s\-()]/g, '').toUpperCase()]; return l ? l.desc : ''; }
 function whoTeaches(it){ return it.ta ? 'TA: ' + it.ta : it.instructor || ''; }
-function linkOf(it, cls){ var l = safeLink(it.link); return l ? '<a' + (cls ? ' class="' + cls + '"' : '') + ' href="' + esc(l) + '" target="_blank" rel="noopener">' + esc(it.linkLabel || 'Open material') + '</a>' : ''; }
+function meetOf(it){ return safeLink(it.link || (/^https?:/i.test(it.venue || '') ? it.venue : '')); }
+function linkOf(it, cls){ var l = meetOf(it); return l ? '<a' + (cls ? ' class="' + cls + '"' : '') + ' href="' + esc(l) + '" target="_blank" rel="noopener">' + esc(it.linkLabel || (it.link ? 'Open material' : 'Join online')) + '</a>' : ''; }
 var NO_HALL = 'The seating sheet doesn\'t name your hall yet. Ask the Academic Section or your branch rep.';
 function whereTill(it){ return (it.venue ? ven(it.venue) + ', ' : '') + 'until ' + T(it.eMin); }
 function nowText(){
@@ -461,11 +463,12 @@ function brick(it, own, st, t){
 // Pictures of the buildings from the campus itself, each in the sun and weather of its own class's hour, and in high graphics where the campus is.
 // How far off, and from which side nothing hides them. They are drawn a few at a time, once the blocks have landed, and kept.
 var VIEWS = { lhc: [37, 255, .32], sab: [80, 315], aud: [44, 315], tink: [42, 180], senate: [42, 315], cse: [46, 45], ee: [46, 225], me: [46, 135], chem: [46, 45], sac: [36, 45] }, seen = {}, viewing = 0;
+function viewKey(id, t){ var sky = SKY.at(view.iso, t, isLive() && Math.abs(t - nowT()) < 30); return { sky: sky, k: [id, view.iso, t, sky.name, Math.round(sky.cloud * 5), !!map3 && map3.graphics.state() === 'on'].join() }; }
 function fillViews(){
   if(!map3) return; var need = [], high = map3.graphics.state() === 'on';
   $('appBody').querySelectorAll('[data-view]').forEach(function(e){
-    var x = e.getAttribute('data-view').split('|'), sky = SKY.at(view.iso, +x[1], isLive() && Math.abs(+x[1] - nowT()) < 30), k = [x[0], view.iso, x[1], sky.name, Math.round(sky.cloud * 5), high].join(); if(!places[x[0]]) return;
-    if(k in seen){ e.style.backgroundImage = seen[k]; e.classList.add('in'); } else if(need.length < 2 && !need.some(function(n){ return n.k === k; })) need.push({ k: k, id: x[0], t: +x[1], sky: sky });
+    var x = e.getAttribute('data-view').split('|'), v = viewKey(x[0], +x[1]), k = v.k; if(!places[x[0]]) return;
+    if(k in seen){ e.style.backgroundImage = seen[k]; e.classList.add('in'); } else if(need.length < 2 && !need.some(function(n){ return n.k === k; })) need.push({ k: k, id: x[0], t: +x[1], sky: v.sky });
   });
   clearTimeout(viewing); if(need.length) viewing = setTimeout(function(){ if(openId !== 'timetable') return; shootViews(need, high); fillViews(); }, dropping ? 450 : 40);
 }
@@ -475,7 +478,7 @@ function shootViews(need, high){
     var l = need.map(function(n){ return SKY.light(view.iso, n.t, n.sky); });
     map3.shots(need.map(function(n, i){ var p = places[n.id], v = VIEWS[n.id] || [50, 45], d = v[0], w = v[1] * Math.PI / 180, k = n.id === 'sac' ? 0 : d * .05; return { x: p[1] - Math.cos(w) * k, z: p[2] + Math.sin(w) * k, d: d, yaw: w, pitch: v[2] || .24, light: l[i], sky: n.sky }; }), l[0], 320, 208, high, need[0].sky).forEach(function(c, i){
       var o = document.createElement('canvas'), g = o.getContext('2d'), f; o.width = c.width; o.height = c.height; f = g.createLinearGradient(0, 0, 0, o.height); f.addColorStop(0, l[i].sky[0]); f.addColorStop(1, l[i].sky[1]); g.fillStyle = f; g.fillRect(0, 0, o.width, o.height); g.drawImage(c, 0, 0);
-      seen[need[i].k] = 'url(' + o.toDataURL('image/jpeg', .94) + ')'; });
+      var url = o.toDataURL('image/jpeg', .94); seen[need[i].k] = 'url(' + url + ')'; PHONE.picture(need[i].k, url); });
   } catch(e){ console.warn(e); }
   need.forEach(function(n){ if(!(n.k in seen)) seen[n.k] = ''; });
 }
@@ -892,7 +895,7 @@ function tilesHtml(){
     return '<a class="tile" data-id="' + a.id + '" style="--c:' + a.c + '" href="#' + a.id + '"><span class="blk"><span class="face">' + ICONS(a.id) + '</span></span><b>' + a.name + '</b>' + (b ? '<em>' + esc(b) + '</em>' : '') + '</a>';
   }).join('');
 }
-function renderTiles(){ setHtml($('tiles'), tilesHtml()); }
+function renderTiles(){ setHtml($('tiles'), tilesHtml()); PHONE.push(); }
 var openId = null, openArg = '', openNote = null, trail = [];
 function loginHtml(){ return '<p>Type your entry number. There is no password: it only looks up your schedule.</p><form class="login" id="login"><input class="input" id="entry" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="2026AIB1001" aria-label="Entry number"><button class="btn">Continue</button></form><div class="err" id="loginErr" role="alert"></div>'; }
 function renderApp(){
@@ -919,7 +922,7 @@ function showBox(a, el){
 }
 function halls(){ if($('halls')) setHtml($('halls'), openId === 'rooms' ? hallsHtml() : ''); }
 function heading(a){ $('app').style.setProperty('--c', a.c); $('appIcon').innerHTML = ICONS(a.id === 'person' ? 'squads' : a.id); $('appTitle').textContent = a.name; document.title = a.name + ' — THIRTY@RPR'; $('app').classList.toggle('roomy', !!a.tab || a.id === 'br'); }
-function renderAll(){ hello(); drawDay(); renderTiles(); if(openId) renderApp(); }
+function renderAll(){ hello(); drawDay(); renderTiles(); if(openId) renderApp(); PHONE.push(); }
 // Opening an app turns the campus to the place it is about.
 function openPlace(){
   var b = busySpot(), x;
@@ -957,6 +960,12 @@ function openCal(){ calMonth = view.iso.slice(0, 7); fillCal(); $('calPop').show
 function fillCal(){ $('calPop').innerHTML = '<div class="in">' + calHtml() + '<div class="acts"><button class="btn" data-pick="' + E.todayISO() + '">Today</button><button class="btn quiet" data-shut>Close</button></div></div>'; }
 function go(days){ toDay(E.addDaysISO(view.iso, days)); }
 
+function login(v){
+  v = v.trim().toUpperCase(); if(!D.roster[v]) return false;
+  me = D.roster[v]; myElective(); stale = true; document.activeElement.blur(); renderTiles(); try { localStorage.setItem('thirtyatrpr_entry', v); } catch(err){}
+  daysOf(me); renderAll(); setTimeout(firstAsk, 400);
+  return true;
+}
 function init(){
   $('scrub').min = FROM; $('scrub').max = TO;
   document.addEventListener('click', function(e){
@@ -987,10 +996,7 @@ function init(){
   });
   document.addEventListener('submit', function(e){
     e.preventDefault(); if(e.target.id !== 'login') return appSubmit(e.target);
-    var v = $('entry').value.trim().toUpperCase();
-    if(!D.roster[v]){ $('loginErr').textContent = 'That entry number isn\'t in the 2026 batch list. It looks like 2026AIB1001.'; return; }
-    me = D.roster[v]; myElective(); stale = true; document.activeElement.blur(); renderTiles(); try { localStorage.setItem('thirtyatrpr_entry', v); } catch(err){}
-    daysOf(me); renderAll(); setTimeout(firstAsk, 400);
+    if(!login($('entry').value)) $('loginErr').textContent = 'That entry number isn\'t in the 2026 batch list. It looks like 2026AIB1001.';
   });
   $('calPop').addEventListener('click', function(e){
     var b = e.target.closest('button'), g; if(!b){ if(e.target === this) this.close(); return; } e.stopPropagation();
@@ -1050,5 +1056,6 @@ document.addEventListener('thirty:overlay', function(){
 document.addEventListener('thirty:overlay-failed', noLive);
 if(window.__overlayFast && window.__overlayFast.then) window.__overlayFast.then(function(docs){ if(docs && !window.__liveOverlaySdk){ window.__liveOverlay = docs; document.dispatchEvent(new CustomEvent('thirty:overlay')); } });
 /*__GAME_JS__*/
+/*__PHONE_JS__*/
 document.addEventListener('DOMContentLoaded', init);
 })();

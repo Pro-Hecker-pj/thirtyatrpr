@@ -1,0 +1,212 @@
+package com.thirtyatrpr.app
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+/** A tile that was tapped: where it was, so its app can grow out of it. */
+data class Opened(val tile: Tile, val from: Rect)
+
+@Composable fun App(act: MainActivity) {
+    val day = act.day; val look = lookFor(day.dark)
+    var opened by remember { mutableStateOf<Opened?>(null) }
+    var asking by remember { mutableStateOf(false) }; var calendar by remember { mutableStateOf(false) }
+    val open = { t: Tile, r: Rect -> if (t.id == "timetable" && day.me.isEmpty()) asking = true else { opened = Opened(t, r); if (t.id == "timetable") act.js("open('timetable')") } }
+    LaunchedEffect(day.screen) { act.wide(day.screen == "game") }
+    BackHandler(day.screen == "web" || day.screen == "game" || day.room == "Go outside") { act.js("back()") }
+    CompositionLocalProvider(LocalLook provides look) {
+        Box(Modifier.fillMaxSize()) {
+            AndroidView({ act.web.apply { layoutParams = android.view.ViewGroup.LayoutParams(-1, -1) } }, Modifier.fillMaxSize())   // without a fixed size the page's vh is 0
+            Cover(day.ready)
+            AnimatedVisibility(day.screen == "home" && opened == null || !day.told, enter = fadeIn(tween(220)), exit = fadeOut(tween(160))) { TopBar(act, day) }
+            AnimatedVisibility(day.screen == "home" && opened == null || !day.told, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(spring(.82f, 380f)) { it / 2 } + fadeIn(), exit = slideOutVertically(tween(200)) { it / 3 } + fadeOut(tween(160))) {
+                Bottom(act, day, open, { asking = true }, { calendar = true })
+            }
+            opened?.let { o -> if (o.tile.id == "timetable") Timetable(act, day, o, { calendar = true }) { opened = null } else Grow(act, o, day.screen) { opened = null } }
+            if (day.screen == "timetable" && opened == null) LaunchedEffect(Unit) { opened = Opened(day.tiles.first { it.id == "timetable" }, Rect.Zero) }   // the page led there itself
+            act.update?.let { u -> if (day.screen == "home" && opened == null) UpdateCard(act, u) }
+            if (asking) Login(act) { asking = false }
+            if (calendar) Calendar(day, { calendar = false }) { act.js("day('$it')"); calendar = false }
+        }
+    }
+}
+
+/** A picture of the campus until the living one is drawn. */
+@Composable private fun Cover(ready: Boolean) {
+    val a by animateFloatAsState(if (ready) 0f else 1f, tween(700), label = "cover")
+    if (a > 0f) Image(painterResource(R.drawable.campus), null, Modifier.fillMaxSize().alpha(a), contentScale = ContentScale.Crop)
+}
+
+/** The tapped block swells into the page's app, then clears. */
+@Composable private fun Grow(act: MainActivity, o: Opened, screen: String, done: () -> Unit) {
+    val k = remember { Animatable(0f) }; val clear = remember { Animatable(1f) }; val d = LocalDensity.current; val gone by rememberUpdatedState(done); val here by rememberUpdatedState(screen)
+    LaunchedEffect(o) { launch { delay(170); act.js("open('${o.tile.id}')") }; k.animateTo(1f, spring(.86f, 420f)); var n = 0; while (here != "web" && n++ < 20) delay(16); clear.animateTo(0f, tween(180)); gone() }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val top = with(d) { 48.dp.toPx() }; val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat(); val v = k.value
+        fun m(a: Float, b: Float) = a + (b - a) * v
+        val l = m(o.from.left, 0f); val t = m(o.from.top, top); val r = m(o.from.right, w); val b = m(o.from.bottom, h)
+        Box(Modifier.offset { IntOffset(l.roundToInt(), t.roundToInt()) }.size(with(d) { (r - l).coerceAtLeast(0f).toDp() }, with(d) { (b - t).coerceAtLeast(0f).toDp() }).alpha(clear.value).clip(rememberNotch(5.dp)).background(o.tile.color), Alignment.Center) { PixelIcon(o.tile.id, Modifier.size(64.dp)) }
+    }
+}
+
+@Composable private fun TopBar(act: MainActivity, day: Day) {
+    Row(Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp, 8.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
+        val name = buildAnnotatedString { append("THIRTY"); withStyle(SpanStyle(Gold)) { append("@") }; append("RPR") }
+        Box(Modifier.press(sink = 2.dp, label = "THIRTY@RPR") { act.js("game()") }) {
+            for ((x, y) in listOf(3 to 3, 0 to 3, 3 to 0, -1 to 0, 0 to -1)) BasicText(name.text, Modifier.offset(x.dp * .8f, y.dp * .8f), TextStyle(Deep, 29.sp, fontFamily = Pix))
+            BasicText(name, style = TextStyle(Color.White, 29.sp, fontFamily = Pix, shadow = Shadow(Color(0x55000000), Offset(0f, 4f), 6f)))
+        }
+        Spacer(Modifier.weight(1f))
+        if (day.room.isNotEmpty()) BlockButton(day.room, fill = LocalLook.current.trayFrame, size = 18.sp, pad = PaddingValues(11.dp, 8.dp, 11.dp, 12.dp)) { act.js("room()") }
+        else BlockButton("Names", fill = if (day.names) Gold else LocalLook.current.trayFrame, ink = if (day.names) Deep else Color.White, size = 18.sp, pad = PaddingValues(11.dp, 8.dp, 11.dp, 12.dp)) { act.js("names()") }
+        Box(Modifier.press(label = "Settings") { act.js("open('settings')") }.clip(rememberNotch(4.dp)).background(Color(0xFFC9D0E4)).lit().padding(8.dp, 8.dp, 8.dp, 11.dp).semantics { contentDescription = "Settings" }) { PixelIcon("settings", Modifier.size(24.dp)) }
+    }
+}
+
+/** The day card and the tiles: one piece you can pull down to see the whole campus. */
+@Composable private fun Bottom(act: MainActivity, day: Day, open: (Tile, Rect) -> Unit, login: () -> Unit, calendar: () -> Unit) {
+    val d = LocalDensity.current; val hap = LocalHapticFeedback.current; val go = rememberCoroutineScope(); val drop = remember { Animatable(0f) }; var tall by remember { mutableIntStateOf(0) }; var top by remember { mutableFloatStateOf(0f) }
+    val bar = WindowInsets.navigationBars.getBottom(d); val far = (tall - with(d) { 62.dp.toPx() } - bar).coerceAtLeast(0f); var down by remember { mutableStateOf(false) }; val screenH = act.resources.displayMetrics
+    fun settle(to: Boolean, v: Float = 0f) { if (to != down) hap.performHapticFeedback(HapticFeedbackType.LongPress); down = to; go.launch { drop.animateTo(if (to) far else 0f, spring(.78f, Spring.StiffnessMediumLow), v) } }
+    LaunchedEffect(down, tall, day.ready, top) { if (day.ready && tall > 0) act.js("free(${(with(d) { WindowInsets_top(act) } / d.density + 56).roundToInt()},${((top + if (down) far else 0f) / d.density).roundToInt()})") }
+    BackHandler(down) { settle(false) }
+    val drag = rememberDraggableState { dy -> go.launch { drop.snapTo((drop.value + dy).coerceIn(-40f, far)) } }
+    Column(Modifier.fillMaxWidth().onSizeChanged { tall = it.height }.onGloballyPositioned { if (drop.value == 0f) top = it.boundsInRoot().top }.graphicsLayer { translationY = drop.value }
+        .draggable(drag, Orientation.Vertical, onDragStopped = { v -> settle(if (kotlin.math.abs(v) > 900) v > 0 else drop.value > far * .4f, v) })
+        .padding(10.dp, 0.dp, 10.dp, 8.dp).navigationBarsPadding(), Arrangement.spacedBy(10.dp)) {
+        Card(act, day, down, login, calendar) { settle(!down) }
+        Tray(day, open)
+    }
+}
+private fun WindowInsets_top(act: MainActivity): Float = act.window.decorView.rootWindowInsets?.let { @Suppress("DEPRECATION") it.systemWindowInsetTop.toFloat() } ?: 0f
+
+@Composable private fun Card(act: MainActivity, day: Day, down: Boolean, login: () -> Unit, calendar: () -> Unit, fold: () -> Unit) {
+    val look = LocalLook.current
+    Panel(Modifier.fillMaxWidth()) {
+        Column {
+            Column(Modifier.fillMaxWidth().background(look.head).padding(14.dp, 7.dp, 14.dp, 9.dp)) {
+                Box(Modifier.align(Alignment.CenterHorizontally).press(sink = 0.dp, label = if (down) "Bring the day card back" else "See the whole map", onClick = fold).padding(24.dp, 2.dp, 24.dp, 6.dp).size(44.dp, 4.dp).clip(rememberNotch(1.dp)).background(look.headInk.copy(alpha = .45f)))
+                if (day.hello.isNotEmpty()) Plain(day.hello, 14.sp, look.headInk, 700)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Rolling(day.clock.ifEmpty { "\u2013:\u2013\u2013" }, look.clock)
+                        if (day.weather.isNotEmpty()) Plain(day.weather + if (day.wind.isNotEmpty()) ", " + day.wind.replaceFirstChar { it.lowercase() } else "", 12.5.sp, look.headInk, 600, Modifier.press(sink = 1.dp, label = "Try another sky") { act.js("sky()") }, 1)
+                    }
+                    Step("\u2039", "Previous day") { act.js("day('${shift(day.iso, -1)}')") }
+                    Box(Modifier.widthIn(min = 84.dp).press(sink = 1.dp, label = "Pick a date") { if (day.iso.isNotEmpty()) calendar() }.padding(6.dp, 9.dp), Alignment.Center) { Pixel(day.name.ifEmpty { "Today" }, 21.sp, look.headInk, maxLines = 1) }
+                    Step("\u203a", "Next day") { act.js("day('${shift(day.iso, 1)}')") }
+                }
+            }
+            Column(Modifier.padding(14.dp, 10.dp, 14.dp, 12.dp)) {
+                AnimatedContent(Triple(day.title, day.lines, day.acts), transitionSpec = { (fadeIn(tween(200)) + slideInVertically { it / 5 }) togetherWith fadeOut(tween(110)) }, contentKey = { it.first }, label = "now") { (title, lines, acts) ->
+                    Column(Modifier.fillMaxWidth()) {
+                        if (act.failed) { Pixel("No connection", 27.sp); Plain("The campus needs the internet the first time.", color = look.soft); Spacer(Modifier.height(9.dp)); BlockButton("Try again") { act.reload() } }
+                        else {
+                            Pixel(title, 27.sp); lines.forEach { Plain(it, color = look.soft, modifier = Modifier.padding(top = 3.dp)) }
+                            acts.forEachIndexed { i, a -> Spacer(Modifier.height(9.dp)); BlockButton(a) { if (day.me.isEmpty()) login() else act.js("act($i)") } }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp)); Track(act, day)
+                AnimatedVisibility(!day.live && day.told) { Box(Modifier.padding(top = 8.dp)) { BlockButton("Back to now", size = 18.sp, pad = PaddingValues(12.dp, 7.dp, 12.dp, 11.dp)) { act.js("now()") } } }
+            }
+        }
+    }
+}
+@Composable fun Step(s: String, label: String, onClick: () -> Unit) = Box(Modifier.press(label = label, onClick = onClick).size(38.dp).clip(rememberNotch(4.dp)).background(LocalLook.current.headBtn).semantics { contentDescription = label }, Alignment.Center) { Pixel(s, 27.sp, LocalLook.current.headInk, Modifier.offset(y = (-2).dp)) }
+
+/** Each digit rolls to the next one. */
+@Composable private fun Rolling(text: String, color: Color) = Row { text.forEachIndexed { i, c -> key(i) { AnimatedContent(c, transitionSpec = { (slideInVertically { it / 2 } + fadeIn()) togetherWith (slideOutVertically { -it / 2 } + fadeOut()) }, label = "digit") { Pixel(it.toString(), 34.sp, color) } } } }
+
+/** The day as a strip of classes; the sun runs along it, and pulling it moves the day on the campus too. */
+@Composable private fun Track(act: MainActivity, day: Day) {
+    val look = LocalLook.current; val hap = LocalHapticFeedback.current; var held by remember { mutableStateOf<Float?>(null) }; var w by remember { mutableIntStateOf(1) }; val span = (day.to - day.from).toFloat()
+    val at by animateFloatAsState(held ?: ((day.t - day.from) / span).coerceIn(0f, 1f), if (held != null) spring(stiffness = Spring.StiffnessHigh) else spring(.9f, 300f), label = "sun")
+    val now by rememberUpdatedState(day)
+    fun send(x: Float) { val f = (x / w).coerceIn(0f, 1f); val m = ((now.from + f * span) / 5).roundToInt() * 5; val was = held?.let { ((now.from + it * span) / 5).roundToInt() * 5 }; held = f; if (m != was) { act.js("time($m)"); if (now.items.any { it.start == m || it.end == m }) hap.performHapticFeedback(HapticFeedbackType.TextHandleMove) } }
+    Box(Modifier.fillMaxWidth().height(36.dp).onSizeChanged { w = it.width }.semantics { contentDescription = "Time of day, " + day.clock }.pointerInput(Unit) {
+        awaitEachGesture { val p = awaitFirstDown(); send(p.position.x); p.consume(); horizontalDrag(p.id) { send(it.position.x); it.consume() }; held = null; act.js("timed()") }
+    }, Alignment.CenterStart) {
+        Box(Modifier.fillMaxWidth().height(17.dp).clip(rememberNotch(3.dp)).background(look.track).drawBehind {
+            day.items.forEach { val x = (it.start - day.from) / span * size.width; val e = (it.end - day.from) / span * size.width; drawRect(it.color, Offset(x + 1f, 0f), Size(e - x - 2f, size.height)); drawRect(Color(0x55FFFFFF), Offset(x + 1f, 0f), Size(e - x - 2f, 4.dp.toPx())); drawRect(Color(0x33000000), Offset(x + 1f, size.height - 4.dp.toPx()), Size(e - x - 2f, 4.dp.toPx())) }
+        })
+        Box(Modifier.offset { IntOffset((at * w - 18.dp.toPx()).roundToInt().coerceIn(-(6.dp.roundToPx()), w - 30.dp.roundToPx()), 0) }.size(36.dp).clip(rememberNotch(4.dp)).background(Deep).padding(4.dp)) { PixelIcon(if (day.sunUp) "sun" else "moon", Modifier.fillMaxSize()) }
+    }
+}
+
+@Composable private fun Tray(day: Day, open: (Tile, Rect) -> Unit) {
+    val look = LocalLook.current
+    Panel(Modifier.fillMaxWidth(), look.trayFrame, look.tray) {
+        Column(Modifier.padding(4.dp, 12.dp, 4.dp, 10.dp), Arrangement.spacedBy(9.dp)) { day.tiles.chunked(4).forEachIndexed { r, row -> Row(Modifier.fillMaxWidth()) { row.forEachIndexed { c, t -> TileView(t, r * 4 + c, Modifier.weight(1f), open) } } } }
+    }
+}
+
+@Composable private fun TileView(t: Tile, i: Int, modifier: Modifier, open: (Tile, Rect) -> Unit) {
+    var at by remember { mutableStateOf(Rect.Zero) }; val hap = LocalHapticFeedback.current; val touch = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val down by touch.collectIsPressed(); val sink by animateFloatAsState(if (down) 1f else 0f, spring(.4f, 900f), label = "sink"); val rise = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { delay(i * 22L); rise.animateTo(1f, spring(.62f, 420f)) }
+    Column(modifier.graphicsLayer { alpha = rise.value.coerceIn(0f, 1f); translationY = (1 - rise.value) * 26.dp.toPx() }
+        .then(Modifier.semantics { contentDescription = t.name + if (t.badge.isNotEmpty()) ", " + t.badge else "" }).clickableTile(touch) { hap.performHapticFeedback(HapticFeedbackType.LongPress); open(t, at) }, horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.size(52.dp, 57.dp).onGloballyPositioned { at = it.boundsInRoot() }.clip(rememberNotch(5.dp)).background(deepen(t.color, .58f))) {
+                Box(Modifier.offset(y = 4.dp * sink).size(52.dp).clip(rememberNotch(5.dp)).background(t.color).lit(Color(0x66FFFFFF), Color.Transparent, 4.dp, 0.dp, Color(0x33FFFFFF)).padding(8.dp)) { PixelIcon(t.id, Modifier.fillMaxSize()) }
+            }
+            if (t.badge.isNotEmpty()) { val gold = t.id == "exams"; Box(Modifier.offset(16.dp, (-7).dp).clip(rememberNotch(3.dp)).background(if (gold) Gold else Color(0xFFD13220)).padding(6.dp, 2.dp, 6.dp, 4.dp)) { Pixel(t.badge, 16.sp, if (gold) Deep else Color.White, maxLines = 1) } }
+        }
+        Spacer(Modifier.height(5.dp)); Plain(t.name, 12.sp, Color.White, 700, maxLines = 1)
+    }
+}

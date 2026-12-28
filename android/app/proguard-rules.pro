@@ -1,0 +1,1 @@
+-keepclassmembers class com.thirtyatrpr.app.Bridge { @android.webkit.JavascriptInterface <methods>; }
