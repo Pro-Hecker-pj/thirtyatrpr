@@ -121,6 +121,7 @@ var FS = '#version 300 es\nprecision highp float;precision highp int;precision h
 '   else if(two&&!fr&&v>4.1&&v<4.7&&yy>.4&&yy<.62){float c=fract((v-4.1)*5.);if(c<.12||yy<.44||yy>.58)col=Y;else{win=true;gl=vec3(.17,.38,.58);pane=floor(v*5.);}}}' +
 '  else if(st==35){vec2 e=w.xz-uSl[4];if(dot(e,e)<6.)nn=normalize(vec3(e.x,0.,e.y))*(dot(e,n.xz)<0.?-1.:1.);else{float bd=9.;int bi=0;vec2 bt=vec2(1,0);float bu=0.;for(int i=0;i<4;i++){vec2 a=uSl[i],t=uSl[(i+1)%4]-a;float L=length(t);t/=L;float ds=abs(dot(w.xz-a,vec2(t.y,-t.x)));if(ds<bd){bd=ds;bi=i;bt=t;bu=dot(w.xz-a,t);}}nn=vec3(bt.y,0.,-bt.x);' +   // the west block of the Lecture Halls and its circle
 '   if(y<.1&&y>=0.)col=SL;if((bi==0||bi==3)&&bu>.35){float a=fract((bu-.35)/.66)*.66;pane=floor((bu-.35)/.66);if(a>.1&&a<.44&&y>.84&&y<1.2){if(a<.14||a>.4||y<.88||y>1.16)col=A;else{win=true;gl=B2;}}}}}' +
+'  else if(st==36){vec2 t=vec2(-0.8584,0.5130),e=vec2(-0.5130,-0.8584);float a=dot(w.xz-vec2(397.8812,178.9483),t);bool out_=a<.0||a>4.5749;vec2 m=out_&&dot(n.xz,a<0.?-t:t)>0.?(a<0.?-t:t):dot(n.xz,e)>0.?e:-e;nn=vec3(m.x,0.,m.y);}' +   // the Lecture Halls' entrance: thin rows lit as straight walls
 '  else if(st==9){win=fu>.3&&fu<.72&&y>.7&&y<top-.9;gl=A;}' +
 '  else if(st==10){float cr=floor(q.y*2.4);if(fract(q.y*2.4)<.16||fract(u*1.2+cr*.5)<.07)col=A;else col*=.93+.14*h1(vec3(floor(u*1.2+cr*.5),cr,sd));}' +
 '  if(st==8)col=mix(col,A,.15);if(!air&&st!=1&&st!=12&&st!=31&&st!=35&&y>top-.14*ys&&y<top){col=mix(K.rgb,vec3(1),.5);win=false;}col*=1.+r*.1;' +

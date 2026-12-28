@@ -58,7 +58,7 @@ LOOKS = {k: [k] + v for k, v in dict(
   brahma=['Brahmaputra Hostel', '#efece4', '#e6e2d8', 16, '#978673', '#7d6d5d'], chint=['Chintpurni Hostel', '#f4f1ea', '#d8d3c8', 24, '#5d86a5', '#5d86a5'],
   admin=['Admin Block', '#dedcd3', '#2f3c56', 4, '#b9b4a4', '#3a4a5a'], mess1=['Annapurna Mess', '#ece7db', '#b9b4a8', 31, '#ff0000', '#7fa3bd'], mess2=['Shivalik Mess', '#ece7db', '#c4beb0', 31, '#000000', '#5f8fc0'],
   lhc=['Lecture Hall Complex', '#f0ead9', '#92a3c0', 32, '#3f8f52', '#47555c'], aud=['Auditorium', '#cdc6b8', '#d6cbb2', 14, '#2f74c8', '#3c6f92'], audp=['Auditorium', '#cdc6b8', '#d6cbb2', 13, '#2f74c8', '#3c6f92'], dome=['Auditorium', '#d6d1c6', '#2383e8', 13, '#2f74c8', '#3c6f92'], hallroof=['Auditorium', '#2383e8', '#2383e8', 1, '#fff', '#fff'], rim=['Auditorium', '#d6d1c6', '#e4e0d6', 30, '#2f74c8', '#3c6f92'], lib=['Nalanda Library', '#cdc6b8', '#c4bca9', 15, '#2f74c8', '#3c6f92'], libroof=['Nalanda Library', '#cdc6b8', '#3f8fd0', 1, '#2f74c8', '#3c6f92'],
-  slate=['', '#4b4d52', '#5f6166', 1, '#fff', '#fff'], door=['', '#9cc3d6', '#2f74c8', 20, '#2f74c8', '#fff'], sign=['', '#23262c', '#23262c', 1, '#fff', '#fff'], tank=['', '#8fc79a', '#a9d8b0', 1, '#fff', '#fff'], yellow=['', '#f0c12c', '#f0c12c', 1, '#fff', '#fff'],
+  slate=['', '#4b4d52', '#5f6166', 1, '#fff', '#fff'], door=['', '#9cc3d6', '#2f74c8', 20, '#2f74c8', '#fff'], lgate=['Lecture Hall Complex', '#f4f2ec', '#fbfaf5', 36, '#fff', '#fff'], lgatew=['Lecture Hall Complex', '#f3e8c8', '#f3e8c8', 36, '#fff', '#fff'], gdoor=['', '#9cc3d6', '#2f74c8', 20, '#2f9a44', '#fff'], sign=['', '#23262c', '#23262c', 1, '#fff', '#fff'], tank=['', '#8fc79a', '#a9d8b0', 1, '#fff', '#fff'], yellow=['', '#f0c12c', '#f0c12c', 1, '#fff', '#fff'],
   slant=['Lecture Hall Complex', '#f4f2ec', '#fbfaf5', 35, '#3f8f52', '#5d7f96'],   # walls that run at a slant: see SLANT
   balg=['', '#2f9e48', '#2f9e48', 1, '#fff', '#fff'], baly=['', '#d9dc4a', '#d9dc4a', 1, '#fff', '#fff'],
   sab=['Super Academic Block', '#efede6', '#648a93', 18, '#4f7186', '#c23b34'], sabw=['Super Academic Block', '#ebe9e2', '#d4d0c6', 29, '#4f7186', '#c23b34'], sabx=['Super Academic Block', '#f1efe8', '#dcd8cd', 9, '#4a5a66', '#4a5a66'], sabin=['Super Academic Block', '#ece3d2', '#cdbfa6', 5, '#33424e', '#c23b34'], tent=['Super Academic Block', '#fdf9ef', '#fdf9ef', 8, '#4c5148', '#b5382f'], red=['Super Academic Block', '#b8433a', '#b8433a', 1, '#fff', '#fff'],
@@ -343,13 +343,6 @@ slope(quad([(690, 640), (745, 597), (775, 622), (718, 678)]), 2, 2.5, 'maroon', 
 Z = .65; hole([R(1267, 873, 1307, 913)], PLAZA)
 # the porch: out from the gable toward the north-west, steps, glass doors, two posts, and the name across the front
 pa, pb = np.array(lp(526, 337)), np.array(lp(444, 386)); pw = (pb - pa) / np.linalg.norm(pb - pa); po = np.array([pw[1], -pw[0]]); po = -po if po[1] > 0 else po; pm = (pa + pb) / 2; half = np.linalg.norm(pb - pa) / 2
-def slab_(a0, a1, o0, o1, lo, hi, k):   # a turned slab: a along the front, o outward from it
-    q = [pm + pw * a0 + po * o0, pm + pw * a1 + po * o0, pm + pw * a1 + po * o1, pm + pw * a0 + po * o1]; x = [p[0] for p in q]; y = [p[1] for p in q]
-    for z in np.arange(math.floor(min(y) / 1.5) * 1.5, max(y) + 1.5, 1.5):
-        run = [v for v in np.arange(math.floor(min(x) / 1.5) * 1.5, max(x) + 1.5, 1.5) if a0 - .4 <= (np.array([v + .75, z + .75]) - pm) @ pw <= a1 + .4 and o0 - .4 <= (np.array([v + .75, z + .75]) - pm) @ po <= o1 + .4]
-        if run: deck(run[0], z, run[-1] + 1.5, z + 1.5, lo, hi, k)
-slab_(-half, half, 0, 11, 2.4, 3.1, 'misc2'); slab_(-half, half, 9.5, 12, 2.4, 3.6, 'misc2'); slab_(-half + 3, half - 3, 0, 1.5, .25, 2.2, 'door'); slab_(-half, half, 0, 9, 0, .25, 'slate')
-for a in (-half + 1, half - 1): slab_(a - .8, a + .8, 8.5, 10.5, 0, 2.4, 'misc2')
 # The block west of the porch, after the 2024 campus tour (YouTube HvesOdK6T34, 4:24): a plain cream wall with a row of small dark-framed windows,
 # a slightly higher roof set back behind it, hedges in front. It holds the washrooms (Yatharth).
 RX, RY = 1289, 896   # the middle of the circle
@@ -377,20 +370,45 @@ for o in (-.6, 3.6):
 strip(sa, sb, 10.4, 15.4, -.6, -.4, FL / 2 + .28, FL / 2 + .32, 'steel')
 strip(sa, sb, 15.4, 31, -1, 4.4, 1.92, 2.02, 'misc2', .375); strip(sa, sb, 30, 30.6, -.6, 4, FL, 1.92, 'kdark'); strip(sa, sb, 15.7, 16.3, -1.3, -.75, 0, 1.92, 'misc2', .28125)
 strip(sa, sb, 11.6, 14, 3.75, 4.2, FL / 2, FL / 2 + .72, 'door')
-# The circle: a low wall, posts and a white band above a long opening. Both ends run into the buildings: one into the wall of the hall beside
-# it, the other into the porch (Yatharth: they are joined). The only gap is the way in between those two. Its place is from the satellite view.
+# The circle: a low wall, wide pillars and a white band above a long opening. It is one unbroken ring that runs into the wall of the hall
+# beside it, open only on the side facing the entrance (Yatharth). Its place is from the satellite view.
 h2 = np.array(lp(540, 315)); n2 = np.array(lp(600, 265)) - h2; n2 = np.array([-n2[1], n2[0]]) / np.linalg.norm(n2); n2 = n2 if n2[1] > 0 else -n2
-def arc(r0, r1, lo, hi, posts=False):
+# Two wide pillars, not a ring of posts (Yatharth). The video shows one, facing the way the porch does, with one long opening from it to the
+# porch and another on its other side; where the second stands, a quarter turn further from the porch, is a guess.
+FACE = math.degrees(math.atan2(po[1], po[0])); AWAY = 1 if (pm - (RX, RY)) @ (-po[1], po[0]) < 0 else -1; PILLARS = (FACE, FACE + 90 * AWAY)
+print('gate for world.js', [round(float(v), 4) for v in ((pa[0] - X0) / C, (pa[1] - Y0) / C, *pw, 2 * half / C)])
+print('circle: faces', round(FACE), 'pillars', [round(v) for v in PILLARS], 'porch at', round(math.degrees(math.atan2(pm[1] - RY, pm[0] - RX))), 'open from', sorted(v for v in range(-180, 180, 5) if (np.array([RX + 11.7 * math.cos(math.radians(v)), RY + 11.7 * math.sin(math.radians(v))]) - h2) @ n2 < 4 and not 80 < v < 125))
+def arc(r0, r1, lo, hi, posts=False, k='slant', gap=True, wall=False):
     st = .375
     for z in np.arange(RY - r1, RY + r1, st):
         run = None
         for x in np.arange(RX - r1, RX + r1 + 2 * st, st):
             c = np.array([x + st / 2, z + st / 2]); r = math.hypot(c[0] - RX, c[1] - RY); a_, o_ = (c - pm) @ pw, (c - pm) @ po; g = math.degrees(math.atan2(c[1] - RY, c[0] - RX))
-            on = r0 <= r <= r1 and (c - h2) @ n2 < 4 and not (abs(a_) < half - 1.2 and o_ < 10.5) and not 80 < g < 125 and (not posts or g % 45 < 7)
+            on = r0 <= r <= r1 and (c - h2) @ n2 < 4 and not (abs(a_) < half - 1.2 and o_ < 10.5) and not (gap and 92 < g < 124) and (not wall or 25 < g < 92) and (not posts or any(abs((g - q + 180) % 360 - 180) < 7.5 for q in PILLARS))
             if on and run is None: run = x
-            if not on and run is not None: fine(run, z, x, z + st, lo, hi, 'slant'); run = None
+            if not on and run is not None: fine(run, z, x, z + st, lo, hi, k); run = None
 arc(11, 12.4, 0, .34); arc(11, 12.4, .34, 1, True); arc(10.8, 12.6, 1, 1.62)   # 12.7 m across
-sx, sy = pm + po * 13.6; SIGNS.append([round((sx - X0) / C, 2), 1.95, round((sy - Y0) / C, 2), [round(float(v), 4) for v in po], 2.6, .66, ['एस. राधाकृष्णन परिसर', 'S. RADHAKRISHNAN COMPLEX'], '#7b4636', 'silver', ''])
+# It is roofed all the way over (Abhishek; seen in the 2024 campus tour, YouTube HvesOdK6T34, 4:33): a dark ceiling just inside the band, and on
+# top a second, smaller ring set back from the edge. The satellite view shows the roof lying a little below that ring.
+arc(11, 12.4, .34, 1, wall=True)   # toward the halls a plain wall, floor to ceiling, as seen through the opening
+arc(0, 10.8, 1.08, 1.12, k='kdark', gap=False); arc(0, 10.8, 1.12, 1.5, k='misc2', gap=False); arc(8.9, 10.1, 1.5, 1.78, gap=False); arc(0, 8.9, 1.5, 1.64, k='slab', gap=False)
+# The entrance, from the same video at 4:30: a tall portal with a deep lintel that carries the name, a stout column at its free end, dark steps
+# right across, and far back a cream wall with pilasters and green-framed glass, only half as high as the portal. a runs along it, o out of it. Look 36: thin rows again, so world.js
+# lights them as the straight walls they stand for; it has pa, pw and the width written into it.
+WD = 2 * half
+def box(a0, a1, o0, o1, lo, hi, k): turned([pa + pw * a + po * o for a, o in ((a0, o0), (a1, o0), (a1, o1), (a0, o1))], lo * .65, hi * .65, k)
+box(0, WD, 0, 9.4, 0, .27, 'slate'); box(0, WD, 9.4, 11, 0, .18, 'slate'); box(0, WD, 11, 12.6, 0, .09, 'slate')
+box(0, WD, -.6, 9.2, 2.78, 3.02, 'lgate'); box(-.4, WD + .3, 9.2, 10.6, 2.7, 3.56, 'lgate'); box(WD - .9, WD + .3, 0, 9.2, 3.02, 3.56, 'lgate'); box(-.4, .8, 0, 9.2, 3.02, 3.56, 'lgate')
+box(0, WD, -.6, .9, .27, 2.78, 'lgatew'); box(WD - 1, WD, .9, 7, .27, 2.78, 'lgatew'); box(WD - 1.7, WD + .3, 8.4, 10.4, 0, 2.7, 'lgate')
+box(0, 1, .9, 2.4, .27, 2.78, 'lgatew'); box(0, 1, 2.4, 7.4, 1.5, 2.78, 'lgatew'); box(0, 1, 7.4, 10.4, 0, 2.7, 'lgate')   # the way through to the circle
+for a, b in ((.2, .49), (.55, .77)):
+    box(a * WD, b * WD, .9, 1.3, .27, 1.32, 'gdoor'); box(a * WD - .5, b * WD + .5, .9, 1.65, 1.32, 1.42, 'kgreen')
+    for x in (a * WD - .5, b * WD): box(x, x + .5, .9, 1.65, .27, 1.32, 'kgreen')
+for a in (.15, .505, .79): box(a * WD, a * WD + .95, .9, 2.7, .27, 2.78, 'lgatew')
+box(.31 * WD, .4 * WD, .9, 1.3, 1.56, 1.66, 'slab')
+for a in (.52, .74): box(a * WD, a * WD + .9, 3, 3.9, .27, .42, 'kred'); box(a * WD - .2, a * WD + 1.1, 2.8, 4.1, .42, .74, 'hedge')
+turned([(RX + 10.6 * math.cos(math.radians(v)), RY + 10.6 * math.sin(math.radians(v))) for v in (92, 124)] + [tuple(pa + po * 8.6 + pw * .1), tuple(pa + po * 1 + pw * .1)], 1.12, 1.5, 'misc2')   # a flat roof over the step between the two
+sx, sy = pm + po * 11; SIGNS.append([round((sx - X0) / C, 2), 2.03, round((sy - Y0) / C, 2), [round(float(v), 4) for v in po], 2.6, .52, ['एस. राधाकृष्णन परिसर', 'S. RADHAKRISHNAN COMPLEX'], '#7b4636', 'silver', ''])
 Z = 1   # Raavi's board, on the link between two wings.
 y = min(j for j in range(row(1100), row(1130)) if hgt[j, col(900)]) * C + Y0
 fine(894.5, y - .8, 905.5, y, 1.62, 2.38, 'sign'); sign(900, y - .8, 2, 'n', 1.75, .68, ['रावी छात्रावास', 'RAVI HOSTEL'], '#5c3029', 'silver', to=32)
