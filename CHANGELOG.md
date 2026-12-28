@@ -29,6 +29,7 @@ It is an easter egg: nothing on the page mentions it, so please keep it a surpri
 - First floor lecture halls show the stairs that lead up to them, and a day off shows your own hostel.
 - Kaizen is no longer part of the new version. Meals can still be shown in the timetable.
 - Without a connection you see the last changes your phone knows, with the time they are from. When the connection is back, new ones appear by themselves.
+- Small changes in the institute's timetable, a new room or a new time for one class, will reach the site by themselves. Anything bigger is looked at first.
 
 ### An Android app has begun
 

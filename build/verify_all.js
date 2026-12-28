@@ -2001,7 +2001,9 @@ allPass &= (function(){
   } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 800)); return false; }
 })();
 
-Promise.all([liveRead, offline]).then(function(all){ const ok = all.every(Boolean);
+// The timetable sheet check has its own tests (build/test_sheet.js).
+const sheet = new Promise((done) => require('child_process').execFile(process.execPath, [require('path').join(__dirname, 'test_sheet.js')], (e, out) => { console.log(String(out).trim()); done(!e); }));
+Promise.all([liveRead, offline, sheet]).then(function(all){ const ok = all.every(Boolean);
   allPass &= ok;
   console.log(allPass ? '\nALL SCENARIOS PASSED' : '\nSOME SCENARIOS FAILED');
   process.exit(allPass ? 0 : 1);
