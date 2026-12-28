@@ -38,9 +38,6 @@ It is an easter egg: nothing on the page mentions it, so please keep it a surpri
 - Shadows under the people walking.
 - On devices that can handle it: blades of grass that bend with the wind, film-style colours and motion blur.
 
-### For the team
-- A [starter kit](STARTER_KIT.md) for building new features: sign-in, saving, editing, photos and our look are ready, with a prompt for Gemini or any other AI.
-
 ### Buildings
 - Lecture Halls: smooth sloping roofs, straight walls and a rebuilt entrance. The circle in front has its roof back, spotted by Abhishek.
 - The Spiral is rebuilt as a steel corkscrew about 15 m tall.

@@ -16,7 +16,11 @@ Whether you write code, design UI, or just want to keep timetables and mess menu
 
 ## Building a new feature
 
-Start from the **[starter kit](STARTER_KIT.md)**. Signing in, saving, listing, editing and deleting already work, so you only make your feature's own screens. It also has a prompt you can paste into Gemini or any other AI.
+Build it however you like, with any tools. We fit it into the app and match the design later, so it only has to work.
+
+- Say in the WhatsApp group which feature you're taking.
+- Put it in its own folder, `public/<feature>-draft-1/`, with an `index.html`. Made-up data is fine.
+- Open a pull request.
 
 ---
 
