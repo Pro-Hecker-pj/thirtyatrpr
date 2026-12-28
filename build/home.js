@@ -385,16 +385,34 @@ function drawDay(){
   setHtml($('track'), timed(view.iso).map(function(i){ return '<i style="left:' + at(i.sMin).toFixed(2) + '%;width:' + (at(i.eMin) - at(i.sMin)).toFixed(2) + '%;--c:' + i.color + '"></i>'; }).join(''));
   moveTime();
 }
-function moveTime(){
-  var t = nowT(), l = lookUp(t, view.iso), s = $('scrub'), k = Math.max(0, Math.min(1, (t - FROM) / (TO - FROM)));
+// Dragging the sun: the light glides after the finger in every frame, and the words follow only when they have something new to say.
+var glide = null, sunT = null;
+function slideTo(m, cards){
+  var t = Math.round(m / 5) * 5, was = glide; if(calm || !map3 || sunT == null){ view.t = t; moveTime(); return; }
+  view.t = t; thumbAt(m); map3.under(cards || (PHONE.on ? null : [$('now'), $('tray')].map(function(el){ var b = el.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }))); if(!was){ glide = { said: 0, last: performance.now(), day: view.iso }; requestAnimationFrame(glideOn); } glide.to = m;
+}
+function glideOn(n){
+  var g = glide; if(!g) return; if(g.day !== view.iso) return void (glide = null); var d = g.to - sunT, end = Math.abs(d) < .4; sunT = end ? g.to : sunT + d * (1 - Math.exp(-Math.max(0, Math.min(60, n - g.last)) / 55)); g.last = n;
+  relight(sunT, true); if(g.t !== view.t && n - g.said > 130){ g.t = view.t; g.said = n; words(true); }
+  if(!end) g.rest = 0; else if(!g.rest) g.rest = n; if(end && (g.off || n - g.rest > 260)){ glide = null; moveTime(); return; }
+  requestAnimationFrame(glideOn);   // the student and the camera set off once the finger rests
+}
+function letGo(){ if(glide) glide.off = true; renderTiles(); }   // the finger is up
+function thumbAt(t){ $('thumb').style.left = Math.max(0, Math.min(1, (t - FROM) / (TO - FROM))) * 100 + '%'; }
+function moveTime(){ glide = null; sunT = nowT(); relight(sunT); words(); }
+function relight(t, bit){
+  var l = lookUp(t, view.iso);
   document.documentElement.style.setProperty('--sky1', l.sky[0]); document.documentElement.style.setProperty('--sky2', l.sky[1]);
   document.body.classList.toggle('dark', l.night > .5); dress(l.night > .5);
-  if(map3) map3.light(l, air);
+  if(map3) map3.light(l, air, bit);
+}
+function words(bit){
+  var t = nowT(), l = lit, s = $('scrub');
   $('wx').hidden = !air.live; setHtml($('wx'), (air.temp == null ? '' : air.temp + '\u00b0 ') + air.name + (air.trial ? ' (trying)' : '') + (air.kmh == null ? '' : '<span>' + (air.kmh < 2 ? 'No wind' : 'Wind ' + air.kmh + ' km/h' + (air.gustKmh > air.kmh + 8 ? ', gusts ' + air.gustKmh : '')) + '</span>')); $('wx').title = (air.kmh > 1 ? 'Wind from the ' + air.from + '. ' : '') + 'Tap to try another sky';
-  s.value = t; s.setAttribute('aria-valuetext', T(t)); $('thumb').style.left = k * 100 + '%'; setHtml($('thumb'), ICONS(l.up ? 'sun' : 'moon'));
+  if(!bit){ s.value = t; thumbAt(t); } s.setAttribute('aria-valuetext', T(t)); setHtml($('thumb'), ICONS(l.up ? 'sun' : 'moon'));
   $('clock').textContent = T(t); $('dayName').textContent = view.iso === E.todayISO() ? 'Today' : shortDay(view.iso);
   $('backNow').hidden = isLive();
-  nowText(); goTo(); skyUi(); PHONE.push();
+  nowText(); if(bit) $('pin').hidden = true; else goTo(); skyUi(); PHONE.push(); if(bit) return;
   var n = nazaara(), face = n == null ? '' : n.toFixed(1); if(map3 && !openId && !skyward && spot === 'none' && facing !== face && !(mine && isLive())) lookAt(null, facing == null ? 0 : 1600); facing = face;
 }
 var facing = null;
@@ -885,10 +903,21 @@ function appChange(el){
   else if(el.id === 'gfx'){ store(GFX, el.value); el.blur(); map3.graphics(el.value); $('gfxNote').textContent = gfxNote(); }
   else if(el.hasAttribute('data-walk')){ walk[el.getAttribute('data-walk')] = el.value; el.blur(); renderApp(); }
 }
-// The creator's greetings, short ones only, so the name always fits beside them on a phone. One pick per visit.
-var greet = null;
-function greeting(){ if(!greet){ var h = new Date().getHours(), l = ['Yosh', 'Ikuzo', 'Faito'].concat(h >= 4 && h < 11 ? ['Ohayo', 'Ohayo'] : []); greet = l[Math.floor(Math.random() * l.length)]; } return greet; }
-function hello(){ $('hello').textContent = me ? (S.personRolesFor(me.entry).isCreator ? greeting() + ', ' + aka() + '-' + S.kzHonorific(me.entry) : 'Hi, ' + aka()) : ''; }
+// A greeting for right now (build/greet.js): a new one each visit, when the hour, the sky or your day changes, and after you have been away a while.
+var greeted = null, GREETED = 'thirtyatrpr_greeted', HOSTEL_SAY = { satluj: 'Satluj', beas: 'Beas', chenab: 'Chenab', brahma: 'Brahmaputra', raavi: 'Raavi', chint: 'Chintpurni' };
+function dayState(iso, t){
+  if(iso < D.calendar.classesStart) return E.addDaysISO(iso, 10) >= D.calendar.classesStart ? 'soon' : 'break_'; if(!TT || needsLive(iso)) return '';
+  var ex = exams().filter(function(e){ return e.iso === iso || e.iso === E.addDaysISO(iso, 1); })[0]; if(ex && (ex.iso > iso || !(ex.it.eMin < t))) return 'exam'; if(!inTerm(iso)) return 'break_';
+  var l = timed(iso), on = l.some(function(i){ return t >= i.sMin && t < i.eMin; }), more = l.filter(function(i){ return i.sMin > t; }); return !l.length ? 'none' : on ? 'inclass' : !more.length ? 'done' : more.length < l.length ? 'between' : more[0].sMin - t < 90 ? 'first' : '';
+}
+function greeting(){
+  var iso = E.todayISO(), t = E.nowMinutes(), sky = SKY.at(iso, t, true); if(!sky.live && performance.now() < 1800) return '\u00a0';   // the weather is on its way
+  var o = { iso: iso, min: t, sky: sky, light: SKY.light(iso, t, sky), state: dayState(iso, t), hostel: hostel() }, name = aka(), key = [me.entry, name, GREET.cases(o).map(function(c){ return c[0]; }).join()].join('|');
+  if(!greeted || greeted.key !== key){ var seen = load(GREETED, []), g = GREET.pick(o, seen, 40 - name.length); if(!PHONE.planning) store(GREETED, seen.concat(g).slice(-150)); greeted = { key: key, text: GREET.say(g, name, HOSTEL_SAY[o.hostel]) }; }
+  return greeted.text;
+}
+function hello(){ var g = me ? greeting() : ''; if($('hello').textContent !== g) $('hello').textContent = g; if(g === '\u00a0') setTimeout(function(){ hello(); PHONE.push(); }, 1900 - Math.min(1800, performance.now())); }
+var left_ = 0; document.addEventListener('visibilitychange', function(){ if(document.hidden) left_ = Date.now(); else if(left_ && Date.now() - left_ > 6e5){ greeted = null; if(me) hello(); PHONE.push(); } });
 function sizeName(){ var on = $('app').classList.contains('wide'); $('sizeBtn').setAttribute('aria-label', on ? 'Make smaller' : 'Make bigger'); $('sizeBtn').title = on ? 'Make smaller' : 'Make bigger'; }
 var BY_ID = {}; APPS.forEach(function(a){ BY_ID[a.id] = a; });
 
@@ -1046,8 +1075,9 @@ function init(){
   });
   $('appBody').addEventListener('change', function(e){ if(e.target.matches('[data-note]')) setTimeout(renderApp, 0); });
   $('appBody').addEventListener('toggle', function(e){ var k = e.target.getAttribute('data-k'); if(!k) return; if(e.target.open) openNote = k; else if(openNote === k) openNote = null; }, true);
-  $('scrub').addEventListener('input', function(){ view.t = +this.value; moveTime(); });
-  $('scrub').addEventListener('change', renderTiles);
+  $('scrub').addEventListener('input', function(){ slideTo(+this.value); });
+  $('scrub').addEventListener('pointerdown', function(){ this.step = 1; }); $('scrub').addEventListener('keydown', function(){ this.step = 5; });
+  $('scrub').addEventListener('change', letGo);
   $('appBody').addEventListener('input', function(e){ appInput(e.target); if(e.target.id === 'find') $('found').innerHTML = foundHtml(e.target.value); });
   $('appBody').addEventListener('keydown', function(e){ if(e.target.id === 'find' && e.key === 'Enter'){ var f = $('found').querySelector('.hit'); e.preventDefault(); if(f && e.target.value.trim()) f.click(); } });
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && openId && !$('calPop').open && !e.target.closest('.embed')) location.hash = ''; });
@@ -1055,7 +1085,7 @@ function init(){
   addEventListener('hashchange', function(){ route(); });
   $('mark').addEventListener('click', function(e){ if(!location.hash){ e.preventDefault(); GAME.start(); } });   // in an app it still leads home
   $('finder').addEventListener('click', function(){ var m = map3.me; mine = false; lookAt(ownSpot(), 700, m.on ? { x: m.x, z: m.z, follow: map3.running(), d: innerWidth < innerHeight ? 150 : 120 } : null); });
-  SKY.load(moveTime); setInterval(function(){ if(document.hidden) return; SKY.load(moveTime); if(isLive()){ moveTime(); renderTiles(); } }, 30000);
+  var sky_ = function(){ moveTime(); if(me) hello(); PHONE.push(); }; SKY.load(sky_); setInterval(function(){ if(document.hidden) return; SKY.load(sky_); if(me) hello(); if(isLive()){ moveTime(); renderTiles(); } }, 30000);
   $('appBody').addEventListener('change', function(e){ appChange(e.target); });
   $('sizeBtn').addEventListener('click', function(){ var on = $('app').classList.toggle('wide'); store('thirtyatrpr_home_wide', on); sizeName(); });
   $('app').classList.toggle('wide', load('thirtyatrpr_home_wide', false)); sizeName();

@@ -343,7 +343,7 @@ _keep['mess'] = dict(_old['mess'], menus=[m for m in _old['mess']['menus'] if m[
 for _e, _c in (_sem2.get('hsElectives') or {}).items(): _keep['roster'][_e]['hsElective'] = _c
 home_data_js = _js({**_keep, **_new})
 for _ph, _val in [('/*__HOME_CSS__*/', open(BASE + '/build/home.css', 'r', encoding='utf-8').read()),
-                  ('/*__THIRTY_DATA__*/', home_data_js), ('/*__ENGINE_JS__*/', engine_js), ('/*__HOME_JS__*/', _read('native.js') + _read('home.js').replace('/*__GAME_JS__*/', _read('game.js')).replace('/*__PHONE_JS__*/', _read('phone.js').replace('/*__WHERE__*/{}', _read('where.json')))),
+                  ('/*__THIRTY_DATA__*/', home_data_js), ('/*__ENGINE_JS__*/', engine_js), ('/*__HOME_JS__*/', _read('native.js') + _read('greet.js') + _read('home.js').replace('/*__GAME_JS__*/', _read('game.js')).replace('/*__PHONE_JS__*/', _read('phone.js').replace('/*__WHERE__*/{}', _read('where.json')))),
                   ('/*__SHARED_JS__*/', share.home_shared(_read('app3.js'))), ('/*__EMBED_JS__*/', share.home_embed(_read, sub_theme_css)),
                   ('/*__ROLES__*/', share.dashboard_bit(_dash, 'var ROLES = {', '\n};')), ('/*__FAST_OVERLAY__*/', share.dashboard_bit(_dash, 'window.__overlayFast = (function(){', '\n})();')),
                   ('/*__WORLD_JS__*/', open(BASE + '/build/icons.js', 'r', encoding='utf-8').read() + open(BASE + '/build/stars.js', 'r', encoding='utf-8').read() + open(BASE + '/build/sky.js', 'r', encoding='utf-8').read() + open(BASE + '/build/world.js', 'r', encoding='utf-8').read()),
@@ -372,6 +372,25 @@ for target in [PUB + '/home-draft-1.html'] + ([PUB + '/index.html'] if LAUNCH el
     with open(target, 'w', encoding='utf-8') as f:
         f.write(home_out)
     print('wrote', target, 'size:', len(home_out))
+# /download-draft-1 — the page Android phones get at the main address once LAUNCH is on. Everyone else (iPhones, computers) gets the web version there.
+# On launch: / sends Android browsers to /download, and /download sends everyone else to /. The Android app itself opens /home-draft-1, so it is never sent away.
+# Its button leads to the file android/release.sh published (public/app/latest.json); until then it says the app isn't out yet.
+ANDROID = "/Android/i.test(navigator.userAgent)"
+_app_file = PUB + '/app/latest.json' if os.path.exists(PUB + '/app/latest.json') else BASE + '/public/app/latest.json'
+_app = json.load(open(_app_file, 'r', encoding='utf-8')) if os.path.exists(_app_file) else None
+if LAUNCH and not _app:
+    if not os.environ.get('LAUNCH_TO'): raise SystemExit('splice.py: LAUNCH is on, but the Android app is not published yet (bash android/release.sh "What is new"), so Android phones would have nothing to download')
+    print('rehearsal: the Android app is not published, so the download button leads nowhere')
+_gradle = _read('../android/app/build.gradle.kts'); _ver = _app['name'] if _app else re.search(r'versionName = "([^"]+)"', _gradle).group(1)
+_info = ['Version ' + _ver] + (['%.1f MB' % (_app['size'] / 1e6)] if _app and _app.get('size') else []) + ['for Android 8 or newer']
+_dl = _read('download_template.html').replace('__HREF__', 'href="' + _app['url'] + '"' if _app else '').replace('__INFO__', ', '.join(_info))
+with open(PUB + '/download-draft-1.html', 'w', encoding='utf-8') as f: f.write(_dl.replace('__ROUTE__', '<meta name="robots" content="noindex">\n'))
+if LAUNCH:
+    with open(PUB + '/download.html', 'w', encoding='utf-8') as f: f.write(_dl.replace('__ROUTE__', "<script>if(!" + ANDROID + ") location.replace('/');</script>\n"))
+    _web = open(PUB + '/index.html', 'r', encoding='utf-8').read(); _cs = '<meta charset="UTF-8">\n'
+    if _web.count(_cs) < 1: raise SystemExit('splice.py: launching, but the page has no place for the Android switch')
+    with open(PUB + '/index.html', 'w', encoding='utf-8') as f: f.write(_web.replace(_cs, _cs + "<script>if(" + ANDROID + " && !window.ThirtyApp && !/[?&]data=/.test(location.search)) location.replace('/download');</script>\n", 1))
+print('wrote', PUB + '/download-draft-1.html', 'size:', len(_dl))
 _md = ['# Contributors', '', 'Everyone whose idea, design, data or code is in THIRTY@RPR. Written by `build/splice.py` from `build/team.json`, so add new people there.', '']
 for _p in _team['people']:
     _md += ['## ' + _p['name'] + (' ([@%s](https://github.com/%s))' % (_p['github'], _p['github']) if _p.get('github') else ''), ''] + ['- ' + d for d in _p['did']] + ['']

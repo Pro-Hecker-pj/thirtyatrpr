@@ -1901,6 +1901,39 @@ allPass &= (function(){
   try { const r = require('./test_walk.js')(); assert(r.places > 50 && !r.bad.length, r.bad.join('; ')); console.log('PASS', name); return true; } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 800)); return false; }
 })();
 
+// Greetings: hundreds, short, and only ever about what is true at that moment.
+allPass &= (function(){
+  const name = 'Greetings: many for every case, short enough for a phone, no repeats, and none that is untrue';
+  try {
+    const G = new Function(require('fs').readFileSync(require('path').join(__dirname, 'greet.js'), 'utf8') + ';return GREET')(), all = Object.values(G.L).flat(); assert(all.length > 700, 'only ' + all.length);
+    Object.keys(G.L).forEach((k) => assert(G.L[k].length >= 2 && G.L[k].every((g) => g && g.trim() === g && g.length <= 32), k + ' has a bad line'));
+    assert(!/ohayo|konnichi|ganba|ikuzo|yosh\b|faito|okaeri|-kun|-san\b/i.test(all.join()), 'a kaizen-style greeting');
+    const sky = (o) => Object.assign({ live: true, cloud: .1, rain: 0, storm: false, fog: 0, kmh: 5, temp: 24 }, o), has = (o, k) => G.cases(o).some((c) => c[0] === k), sun = { night: 0, up: true, moonAlt: -9, moonLit: .5 }, moon = { night: 1, up: false, moonAlt: 40, moonLit: .99 };
+    assert(has({ iso: '2027-01-13', min: 480, sky: sky({ temp: 6, fog: .8 }), light: sun }, 'fog') && has({ iso: '2027-01-13', min: 480, sky: sky({ temp: 6 }), light: sun }, 'cold') && has({ iso: '2027-01-13', min: 480, sky: null }, 'lohri'), 'winter morning');
+    assert(has({ iso: '2027-05-20', min: 840, sky: sky({ temp: 41 }), light: sun }, 'hot') && !has({ iso: '2027-05-20', min: 840, sky: sky({ temp: 41 }), light: sun }, 'winter') && has({ iso: '2027-03-22', min: 600, sky: null }, 'holi') && has({ iso: '2027-05-20', min: 1380, sky: sky({}), light: moon }, 'full'), 'summer, Holi or the full moon');
+    ['rain', 'storm', 'fog', 'clearday', 'cold', 'hot'].forEach((k) => assert(!has({ iso: '2027-02-10', min: 700, sky: { live: false, cloud: .18, rain: 0, fog: 0, temp: null } }, k), k + ' without live weather'));
+    const seen = []; for(let i = 0; i < 150; i++){ const o = { iso: '2026-12-28', min: 1200, sky: sky({ temp: 10, cloud: .5 }), light: { night: 1, up: false, moonAlt: -5, moonLit: .8 }, state: 'soon', hostel: 'beas' }, g = G.pick(o, seen, 28); assert(!seen.includes(g) || g === 'Hello' || i > 60, 'said twice: ' + g); assert(!/campus|mess|hostel/i.test(g) || G.L.soon.includes(g), 'not true at home: ' + g); assert(G.say(g, 'Yatharth', 'Beas').length < 46, 'too long'); seen.push(g); }
+    console.log('PASS', name + ' (' + all.length + ')'); return true;
+  } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 800)); return false; }
+})();
+
+// The download page: what an Android phone gets at launch. Nobody else is sent there, and the waiting page doesn't give it away.
+allPass &= (function(){
+  const name = 'Download page: Android phones get it at launch, everyone else the web version; its button is honest until the app is out';
+  try {
+    const fs = require('fs'), path = require('path'), pub = path.join(__dirname, '../public/'), p = fs.readFileSync(pub + 'download-draft-1.html', 'utf8'), src = fs.readFileSync(path.join(__dirname, 'splice.py'), 'utf8');
+    assert(!/__[A-Z]+__/.test(p) && p.includes('noindex') && !p.includes('location.replace'), 'the draft has a leftover or sends people away'); assert(!/20\d\d[A-Z]{3}\d{4}/.test(p), 'student data');
+    [...p.matchAll(/src="(\/[^"]+)"/g)].forEach((m) => assert(fs.existsSync(pub + m[1]), m[1] + ' is missing')); [...p.matchAll(/<script>([\s\S]*?)<\/script>/g)].forEach((m) => new vm.Script(m[1]));
+    const out = fs.existsSync(pub + 'app/latest.json'), a = out && JSON.parse(fs.readFileSync(pub + 'app/latest.json', 'utf8')); assert(out ? p.includes('href="' + a.url + '"') && /^https:\/\/github\.com\/yatharth1011\/thirtyatrpr\/releases\/download\//.test(a.url) : !/id="get"[^>]*href/.test(p), 'the button leads somewhere wrong');
+    const test = src.match(/^ANDROID = "(.*)"$/m)[1], go = (ua, app, search, web) => { let to = ''; vm.runInNewContext(web ? 'if(' + test + " && !window.ThirtyApp && !/[?&]data=/.test(location.search)) location.replace('/download')" : 'if(!' + test + ") location.replace('/')", { navigator: { userAgent: ua }, window: app ? { ThirtyApp: {} } : {}, location: { search: search, replace: (u) => { to = u; } } }); return to; };
+    assert(src.includes('" && !window.ThirtyApp && !/[?&]data=/.test(location.search)) location.replace(\'/download\');'), 'the switch on / changed: update this test');
+    const A = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/140 Mobile Safari/537.36', I = 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605 Safari/604', M = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/140';
+    assert(go(A, 0, '', 1) === '/download' && go(A, 0, '', 0) === '' && go(A, 1, '', 1) === '' && go(A, 0, '?data=sem1', 1) === '', 'Android'); [I, M].forEach((u) => assert(go(u, 0, '', 1) === '' && go(u, 0, '', 0) === '/', 'others: ' + u));
+    if(/^TEASER = True/m.test(src)) assert(!/download/i.test(fs.readFileSync(pub + 'index.html', 'utf8')) && !fs.existsSync(pub + 'download.html'), 'it is out before launch');
+    console.log('PASS', name); return true;
+  } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 800)); return false; }
+})();
+
 // Attendance by itself: the outlines the app measures against. A building's own middle is in it, and nowhere people live or eat is close to one.
 allPass &= (function(){
   const name = 'Automatic attendance: every class building is where the campus has it, and far from every hostel';

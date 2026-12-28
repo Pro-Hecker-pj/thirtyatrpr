@@ -375,17 +375,26 @@ function tex(unit, data){
   return t;
 }
 // For each column, how high the shade reaches: walk toward the sun and see what stands in the way.
-var shadeKey = '', peak = 1;
-function shade(s){
-  var key = s.map(function(v){ return v.toFixed(2); }).join(); if(key === shadeKey) return; shadeKey = key;
+var shadeKey = '', peak = 1, talls = null, job = null;
+function shade(s, bit){   // bit: the time is being dragged, so the work is cut into slices of a few milliseconds and the picture never waits for it
+  var key = s.map(function(v){ return v.toFixed(2); }).join(); if(key === shadeKey && !(job && !bit)) return; if(bit && job) return void (job.next = s);
   // Heights and results are in eighths of a block, steps in half blocks. The tallest thing sets how far a shadow can reach.
-  var nx = D.nx * 2, ny = D.ny * 2, out = new Uint8Array(nx * ny), hl = Math.hypot(s[0], s[2]) || 1e-6, dx = s[0] / hl, dz = s[2] / hl, drop = s[1] / hl * 4, n = Math.min(56, Math.ceil(peak / drop)), sx = [], sz = [], sd = [], k;
-  for(k = 1; k <= n; k++){ sx.push(Math.round(dx * k)); sz.push(Math.round(dz * k)); sd.push(k * drop); }
-  for(var j = 0; j < ny; j++) for(var i = 0; i < nx; i++){
-    var h = HT[j * nx + i]; if(!h) continue;   // each tall cell throws its shade away from the sun
-    for(k = 0; k < n; k++){ var v = h - sd[k]; if(v <= 0) break; var x = i - sx[k], z = j - sz[k]; if(x < 0 || z < 0 || x >= nx || z >= ny) break; var c = z * nx + x; if(v > out[c]) out[c] = v; }
+  var nx = D.nx * 2, ny = D.ny * 2, hl = Math.hypot(s[0], s[2]) || 1e-6, dx = s[0] / hl, dz = s[2] / hl, drop = s[1] / hl * 4, n = Math.min(56, Math.ceil(peak / drop)), J = { out: new Uint8Array(nx * ny), sx: [], sz: [], sd: [], n: n, at: 0, next: null }, k;
+  shadeKey = key; if(!talls || talls.of !== HT){ talls = []; for(k = 0; k < HT.length; k++) if(HT[k]) talls.push(k); talls = Int32Array.from(talls); talls.of = HT; }
+  for(k = 1; k <= n; k++){ J.sx.push(Math.round(dx * k)); J.sz.push(Math.round(dz * k)); J.sd.push(k * drop); }
+  if(bit){ job = J; setTimeout(slice, 0); } else { job = null; cast(J, 1e9); }
+}
+function slice(){ var J = job; if(!J || !ready) return void (job = null); if(!cast(J, 4)) return void setTimeout(slice, 6); job = null; touch(); if(J.next) shade(J.next, true); }
+function cast(J, ms){   // true once the whole campus is done
+  var nx = D.nx * 2, ny = D.ny * 2, out = J.out, end = performance.now() + ms, n = J.n, sx = J.sx, sz = J.sz, sd = J.sd;
+  while(J.at < talls.length){
+    for(var stop = Math.min(talls.length, J.at + 400); J.at < stop; J.at++){
+      var q = talls[J.at], i = q % nx, j = (q - i) / nx, h = HT[q];   // each tall cell throws its shade away from the sun
+      for(var k = 0; k < n; k++){ var v = h - sd[k]; if(v <= 0) break; var x = i - sx[k], z = j - sz[k]; if(x < 0 || z < 0 || x >= nx || z >= ny) break; var c = z * nx + x; if(v > out[c]) out[c] = v; }
+    }
+    if(J.at < talls.length && performance.now() > end) return false;
   }
-  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texS); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, nx, ny, gl.RED, gl.UNSIGNED_BYTE, out);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texS); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, nx, ny, gl.RED, gl.UNSIGNED_BYTE, out); return true;
 }
 
 /* ---- on foot: the campus at its real size (a block is 3.07 m, the student 1.8 m) ---- */
@@ -733,12 +742,13 @@ function hiFinish(to){   // everything after the scene itself
   if(gl.invalidateFramebuffer) gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
   gl.bindVertexArray(bare); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
   var view = function(u){ gl.uniform3fv(u.uF, B.f); gl.uniform3fv(u.uR, B.r); gl.uniform3fv(u.uU, B.u); gl.uniform2f(u.uFx, B.fx, B.fy); gl.uniform2f(u.uOff, off.x, off.y); gl.uniform2f(u.uNf, n, z); gl.uniform3fv(u.uSun, light.dir); };
-  quad(hi.links.air, T.air, function(u){ view(u); gl.uniform3fv(u.uEye, eye); gl.uniformMatrix4fv(u.uLV, false, hi.LV); gl.uniform2f(u.uPx, 1 / m.w, 1 / m.h); });
+  // While the time is dragged the camera stands still, so the shadows, the beams and the glow are redrawn in turns, each every third frame.
+  if(hi.turn < 0 || hi.turn === 1) quad(hi.links.air, T.air, function(u){ view(u); gl.uniform3fv(u.uEye, eye); gl.uniformMatrix4fv(u.uLV, false, hi.LV); gl.uniform2f(u.uPx, 1 / m.w, 1 / m.h); });
   var S = light.sunAt, sf = S[0] * B.f[0] + S[1] * B.f[1] + S[2] * B.f[2], sx = ((S[0] * B.r[0] + S[2] * B.r[2]) * B.fx / sf + off.x + 1) / 2, sy = ((S[0] * B.u[0] + S[1] * B.u[1] + S[2] * B.u[2]) * B.fy / sf + off.y + 1) / 2;
   var sees = sf > .15 && S[1] > -.04 ? Math.max(0, 1 - Math.max(0, Math.abs(sx - .5) - .5, Math.abs(sy - .5) - .5) * 2.2) * (1 - wx.cloud * .8) * (1 - wx.fog * .7) : 0;
-  quad(hi.links.ray, T.ray, function(u){ gl.uniform2f(u.uS, sx, sy); gl.uniform1f(u.uK, sees * 1.5); gl.uniform1f(u.uAsp, m.w / m.h); });
+  if(hi.turn < 0 || hi.turn === 2) quad(hi.links.ray, T.ray, function(u){ gl.uniform2f(u.uS, sx, sy); gl.uniform1f(u.uK, sees * 1.5); gl.uniform1f(u.uAsp, m.w / m.h); });
   var blur = function(unit, dx, dy, get){ return function(u){ gl.uniform1i(u.uT, unit); gl.uniform2f(u.uD, dx, dy); gl.uniform1f(u.uGet, get); }; }, use12 = function(t){ gl.activeTexture(gl.TEXTURE12); gl.bindTexture(gl.TEXTURE_2D, t.t[0]); };
-  use12(T.b2); quad(hi.links.blur, T.t1, blur(8, 1 / T.t1.w, 0, 1)); use12(T.t1); quad(hi.links.blur, T.b1, blur(12, 0, 1 / T.t1.h, 0)); use12(T.b2); quad(hi.links.blur, T.t2, blur(10, 1 / T.t2.w, 0, 0)); use12(T.t2); quad(hi.links.blur, T.b2, blur(12, 0, 1 / T.t2.h, 0)); gl.activeTexture(gl.TEXTURE0);
+  if(hi.turn < 0 || hi.turn === 2){ use12(T.b2); quad(hi.links.blur, T.t1, blur(8, 1 / T.t1.w, 0, 1)); use12(T.t1); quad(hi.links.blur, T.b1, blur(12, 0, 1 / T.t1.h, 0)); use12(T.b2); quad(hi.links.blur, T.t2, blur(10, 1 / T.t2.w, 0, 0)); use12(T.t2); quad(hi.links.blur, T.b2, blur(12, 0, 1 / T.t2.h, 0)); gl.activeTexture(gl.TEXTURE0); }
   var low = Math.max(0, 1 - light.dir[1]), clear = 1 - wx.cloud * .75;
   quad(hi.links.fin, to, function(u){ view(u); gl.uniform2f(u.uHp, 1 / T.air.w, 1 / T.air.h); gl.uniform3fv(u.uSunC, light.sun); gl.uniform1f(u.uBeam, (.4 + 1.25 * low * low) * clear * (1 + wx.fog)); gl.uniform1f(u.uAoK, .62 * (1 - Math.min(1, wx.fog * 1.3))); gl.uniform1f(u.uFilm, play ? 1 : 0); var edge = Math.min(sx, 1 - sx, sy, 1 - sy); gl.uniform4f(u.uSf, sx, sy, play && edge > 0 ? Math.min(1, edge * 14) * Math.min(1, sees) : 0, m.w / m.h);
     var go = play && !calm ? Math.max(0, -(play.vx * Math.sin(play.yaw) + play.vz * Math.cos(play.yaw)) - 1.5) * .02 : 0, spin = play && !calm ? Math.atan2(Math.sin(play.yaw - (hi.yaw == null ? play.yaw : hi.yaw)), Math.cos(play.yaw - (hi.yaw == null ? play.yaw : hi.yaw))) / Math.max(.008, play.dt || .016) * .008 * B.fx * .5 : 0; hi.yaw = play ? play.yaw : null;
@@ -784,13 +794,21 @@ function draw(quiet){
 }
 function paint(high){
   var P0 = prog, U0 = U, Y0 = skyP, G0 = signP; matrices(); gl.clearColor(0, 0, 0, 0);
-  if(high){ hiSize(); hiShadow(); hiMirror(); prog = hi.links.main.p; U = hi.links.main.u; skyP = hi.links.sky; signP = hi.links.sign; gl.bindFramebuffer(gl.FRAMEBUFFER, hi.T.ms.f); gl.viewport(0, 0, hi.T.ms.w, hi.T.ms.h); gl.useProgram(prog); hiCampus(U); } else gl.viewport(0, 0, cv.width, cv.height);
+  if(high){ hiSize(); hi.turn = hi.slide && !fly && !run && !play && hi.shV === vao ? ((hi.turn < 0 || hi.turn == null ? 2 : hi.turn) + 1) % 3 : -1; if(hi.turn < 1) hiShadow(); hiMirror(); prog = hi.links.main.p; U = hi.links.main.u; skyP = hi.links.sky; signP = hi.links.sign; gl.bindFramebuffer(gl.FRAMEBUFFER, hi.T.ms.f); gl.viewport(0, 0, hi.T.ms.w, hi.T.ms.h); gl.useProgram(prog); hiCampus(U); } else gl.viewport(0, 0, cv.width, cv.height);
   try { scene(); } finally { prog = P0; U = U0; skyP = Y0; signP = G0; }
   if(high) hiFinish(null);
 }
+// While the time is dragged, what lies behind the cards isn't painted: the depth there is set to the nearest, so nothing passes.
+var under = null;
+function cover(){
+  if(!under || !hi.slide || play) return; var v = gl.getParameter(gl.VIEWPORT), k = v[2] / W; gl.enable(gl.SCISSOR_TEST); gl.clearDepth(0);
+  under.forEach(function(r){ var x = Math.ceil((r[0] + 5) * k), w = Math.floor((r[2] - 5) * k) - x, y = Math.ceil((H - r[3] + 5) * k), h = Math.floor((H - r[1] - 34) * k) - y;   // the card's top edge moves when its text gets shorter
+     if(w > 0 && h > 0){ gl.scissor(x, y, w, h); gl.clear(gl.DEPTH_BUFFER_BIT); } });
+  gl.clearDepth(1); gl.disable(gl.SCISSOR_TEST);
+}
 function scene(){
-  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  drawSky(); drawStars(); drawLand(1, 3, lens(Math.max(3, Math.min(play ? 1e9 : B.foot, Math.max(6, eye[1] * .4))), 32000)); gl.clear(gl.DEPTH_BUFFER_BIT); drawLand(0, 1, VP); gl.useProgram(prog); gl.bindVertexArray(vao); shared(prog, U); gl.uniform3fv(U.uEye, eye); gl.uniform1f(U.uD, cam.d); gl.uniform2f(U.uWind, blow[0], blow[1]); gl.uniform2f(U.uBlow, blown[0], blown[1]);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); cover();
+  drawSky(); drawStars(); drawLand(1, 3, lens(Math.max(3, Math.min(play ? 1e9 : B.foot, Math.max(6, eye[1] * .4))), 32000)); gl.clear(gl.DEPTH_BUFFER_BIT); cover(); drawLand(0, 1, VP); gl.useProgram(prog); gl.bindVertexArray(vao); shared(prog, U); gl.uniform3fv(U.uEye, eye); gl.uniform1f(U.uD, cam.d); gl.uniform2f(U.uWind, blow[0], blow[1]); gl.uniform2f(U.uBlow, blown[0], blown[1]);
   gl.uniformMatrix4fv(U.uVP, false, VP); gl.uniform1i(U.uGlow, glow); gl.uniform3fv(U.uSun, light.dir); gl.uniform4fv(U['uWho[0]'], who());
   gl.uniformMatrix4fv(U.uM, false, new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1])); gl.uniform1i(U.uMat, -1);
   gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0);
@@ -811,7 +829,8 @@ function drawRoom(){
 }
 function ease(t){ return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
 function frame(now){
-  raf = 0; if(held) return; var dt = Math.max(0, Math.min(50, now - last)); last = now;
+  raf = 0; if(held) return; if(!play && now - (frame.at || 0) < 12) return void kick(); frame.at = now;   // 60 a second is enough for the campus, also on a 120 Hz screen: the rest is for the page over it
+  var dt = Math.max(0, Math.min(50, now - last)); last = now;
   if(play){ fly = null; off.x = off.y = 0; walk(dt); }
   if(fly){
     var t = Math.max(0, Math.min(1, (now - fly.t0) / fly.ms)), e = ease(t), a = fly.a, b = fly.b;
@@ -901,7 +920,7 @@ var API = {
     return true;
   },
   size: function(w, h){ W = w; H = h; dpr = Math.min(window.devicePixelRatio || 1, lean ? 1.6 : 2); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); touch(); },
-  light: function(l, w){ light = l; wx = w; if(ready) shade(l.dir); touch(); },
+  light: function(l, w, bit){ light = l; wx = w; hi.slide = !!bit; if(ready) shade(l.dir, bit); touch(); },
   land: addLand,
   stars: function(s){ starList = s; if(ready){ night.pts = points(s.pts, 5); night.lines = points(s.lines, 5); touch(); } },
   // Where a direction on the star sphere shows on screen, if it is up and in view.
@@ -910,6 +929,7 @@ var API = {
   graphics: function(want, tell){ if(tell) hi.tell = tell; var o = hiLoad(); hi.want = want; hi.scale = want === 'auto' && o.scale || 1; hi.bad = 0; hi.ok = want === 'auto' && o.at > Date.now() - 30 * 864e5 ? o.ok : null; hiSwitch(); return hi; },
   lean: function(){ lean = true; },
   freeze: function(on){ held = on; if(!on) kick(); },   // the Android app is moving something: keep the last picture until it stops
+  under: function(l){ under = l; },   // the cards over the campus: left, top, right, bottom
   rest: function(on){ resting = on; },   // an app covers most of the scene: draw it less often
   glow: function(id){ var g = id ? D.kinds.findIndex(function(k){ return k[0] === id; }) : -1; if(g !== glow){ glow = g; touch(); } },
   far: function(){ return fly ? fly.b.d : cam.d; },   // how far back the camera is, or will be once it arrives

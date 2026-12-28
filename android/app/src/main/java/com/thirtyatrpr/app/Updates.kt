@@ -23,7 +23,7 @@ private const val FILES = "https://github.com/yatharth1011/thirtyatrpr/releases/
 data class Update(val code: Int, val name: String, val url: String, val news: String)
 
 /** Our site says which version is the newest: /app/latest.json, written by android/release.sh. A test build can be pointed elsewhere. */
-fun lookForUpdate(act: MainActivity, say: (String) -> Unit = {}) = thread {
+fun lookForUpdate(act: MainActivity, say: (String) -> Unit = {}) = if (BuildConfig.SEM1) say("This is the Semester 1 copy for debugging. It doesn't update itself.") else thread {
     val test = if (BuildConfig.TEST) act.intent.getStringExtra("newest") else null
     runCatching {
         val c = URL(test ?: NEWEST).openConnection() as HttpURLConnection; c.connectTimeout = 8000; c.readTimeout = 8000; c.useCaches = false

@@ -74,6 +74,8 @@ class MainActivity : ComponentActivity() {
     var high by mutableIntStateOf(0)
     /** Where each tile last was, so a screen can land on its own whoever opened it. */
     val spots = HashMap<String, androidx.compose.ui.geometry.Rect>()
+    val cards = HashMap<String, String>()   // the cards over the campus
+    var sliding by mutableStateOf(false)   // a finger is on the time of day
     /** How high the last sheet sat, for the one that takes its place. */
     var sheetY = -1f
     /** What was typed in Find, kept while you look at what it found. */

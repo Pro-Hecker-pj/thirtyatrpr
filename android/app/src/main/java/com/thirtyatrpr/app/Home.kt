@@ -7,6 +7,7 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -60,6 +61,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -139,6 +142,7 @@ private val NEEDS_ME = listOf("timetable", "attendance", "exams", "squads")
             for ((x, y) in listOf(3 to 3, 0 to 3, 3 to 0, -1 to 0, 0 to -1)) BasicText(name.text, Modifier.offset(x.dp * .8f, y.dp * .8f), TextStyle(Deep, 29.sp, fontFamily = Pix))
             BasicText(name, style = TextStyle(Color.White, 29.sp, fontFamily = Pix, shadow = Shadow(Color(0x55000000), Offset(0f, 4f), 6f)))
         }
+        if (BuildConfig.SEM1) Box(Modifier.clip(rememberNotch(3.dp)).background(Gold).padding(7.dp, 2.dp, 7.dp, 4.dp)) { Pixel("SEM-1", 16.sp, Deep, maxLines = 1) }
         Spacer(Modifier.weight(1f))
         if (day.room.isNotEmpty()) BlockButton(day.room, fill = LocalLook.current.trayFrame, size = 18.sp, pad = PaddingValues(11.dp, 8.dp, 11.dp, 12.dp)) { act.js("room()") }
         else BlockButton("Names", fill = if (day.names) Gold else LocalLook.current.trayFrame, ink = if (day.names) Deep else Color.White, size = 18.sp, pad = PaddingValues(11.dp, 8.dp, 11.dp, 12.dp)) { act.js("names()") }
@@ -157,10 +161,12 @@ private val NEEDS_ME = listOf("timetable", "attendance", "exams", "squads")
     Column(Modifier.fillMaxWidth().onSizeChanged { tall = it.height }.onGloballyPositioned { if (drop.value == 0f) top = it.boundsInRoot().top }.graphicsLayer { translationY = drop.value }
         .draggable(drag, Orientation.Vertical, onDragStarted = { act.hold("card", true) }, onDragStopped = { v -> settle(if (kotlin.math.abs(v) > 900) v > 0 else drop.value > far * .4f, v) })
         .padding(10.dp, 0.dp, 10.dp, 8.dp).navigationBarsPadding(), Arrangement.spacedBy(10.dp)) {
-        Card(act, day, down, login, calendar) { settle(!down) }
-        Box(Modifier.pointerInput(Unit) { awaitEachGesture { awaitFirstDown(false, PointerEventPass.Initial); act.hold("touch", true); try { do { val e = awaitPointerEvent(PointerEventPass.Final) } while (e.changes.any { it.pressed }) } finally { go.launch { delay(260); act.hold("touch", false) } } } }) { Tray(act, day, open) }
+        Box(Modifier.solid(act, "card")) { Card(act, day, down, login, calendar) { settle(!down) } }
+        Box(Modifier.solid(act, "tray").pointerInput(Unit) { awaitEachGesture { awaitFirstDown(false, PointerEventPass.Initial); act.hold("touch", true); try { do { val e = awaitPointerEvent(PointerEventPass.Final) } while (e.changes.any { it.pressed }) } finally { go.launch { delay(260); act.hold("touch", false) } } } }) { Tray(act, day, open) }
     }
 }
+/** Where a card lies over the campus, in the page's pixels: the page needn't paint behind it. */
+private fun Modifier.solid(act: MainActivity, id: String) = onGloballyPositioned { val r = it.boundsInRoot(); val d = act.resources.displayMetrics.density; act.cards[id] = "[${r.left / d},${r.top / d},${r.right / d},${r.bottom / d}]" }
 private fun WindowInsets_top(act: MainActivity): Float = act.window.decorView.rootWindowInsets?.let { @Suppress("DEPRECATION") it.systemWindowInsetTop.toFloat() } ?: 0f
 
 @Composable private fun Card(act: MainActivity, day: Day, down: Boolean, login: () -> Unit, calendar: () -> Unit, fold: () -> Unit) {
@@ -172,7 +178,7 @@ private fun WindowInsets_top(act: MainActivity): Float = act.window.decorView.ro
                 if (day.hello.isNotEmpty()) Plain(day.hello, 14.sp, look.headInk, 700)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Rolling(day.clock.ifEmpty { "\u2013:\u2013\u2013" }, look.clock)
+                        day.clock.ifEmpty { "\u2013:\u2013\u2013" }.let { if (act.sliding) Pixel(it, 34.sp, look.clock, maxLines = 1) else Rolling(it, look.clock) }
                         if (day.weather.isNotEmpty()) Plain(day.weather + if (day.wind.isNotEmpty()) ", " + day.wind.replaceFirstChar { it.lowercase() } else "", 12.5.sp, look.headInk, 600, Modifier.press(sink = 1.dp, label = "Try another sky") { act.js("sky()") }, 1)
                     }
                     Step("\u2039", "Previous day") { act.js("day('${shift(day.iso, -1)}')") }
@@ -181,7 +187,7 @@ private fun WindowInsets_top(act: MainActivity): Float = act.window.decorView.ro
                 }
             }
             Column(Modifier.padding(14.dp, 10.dp, 14.dp, 12.dp)) {
-                AnimatedContent(Triple(day.title, day.lines, day.acts), transitionSpec = { (fadeIn(tween(200)) + slideInVertically { it / 5 }) togetherWith fadeOut(tween(110)) }, contentKey = { it.first }, label = "now") { (title, lines, acts) ->
+                AnimatedContent(Triple(day.title, day.lines, day.acts), transitionSpec = { (fadeIn(tween(200)) + slideInVertically { it / 5 }) togetherWith fadeOut(tween(110)) }, contentKey = { it.first.replace(Regex("\\d+"), "") }, label = "now") { (title, lines, acts) ->
                     Column(Modifier.fillMaxWidth()) {
                         if (act.failed) { Pixel("No connection", 27.sp); Plain("The campus needs the internet the first time.", color = look.soft); Spacer(Modifier.height(9.dp)); BlockButton("Try again") { act.reload() } }
                         else {
@@ -203,12 +209,16 @@ private fun WindowInsets_top(act: MainActivity): Float = act.window.decorView.ro
 
 /** The day as a strip of classes; the sun runs along it, and pulling it moves the day on the campus too. */
 @Composable fun Track(act: MainActivity, day: Day) {
-    val look = LocalLook.current; val hap = LocalHapticFeedback.current; var held by remember { mutableStateOf<Float?>(null) }; var w by remember { mutableIntStateOf(1) }; val span = (day.to - day.from).toFloat()
-    val at by animateFloatAsState(held ?: ((day.t - day.from) / span).coerceIn(0f, 1f), if (held != null) spring(stiffness = Spring.StiffnessHigh) else spring(.9f, 300f), label = "sun")
+    val look = LocalLook.current; val hap = LocalHapticFeedback.current; var held by remember { mutableStateOf<Float?>(null) }; var drag by remember { mutableStateOf(false) }; val go = rememberCoroutineScope(); var w by remember { mutableIntStateOf(1) }; val span = (day.to - day.from).toFloat()
+    val at by animateFloatAsState(held ?: ((day.t - day.from) / span).coerceIn(0f, 1f), if (drag) snap() else spring(1f, 700f), label = "sun")
     val now by rememberUpdatedState(day)
-    fun send(x: Float) { val f = (x / w).coerceIn(0f, 1f); val m = ((now.from + f * span) / 5).roundToInt() * 5; val was = held?.let { ((now.from + it * span) / 5).roundToInt() * 5 }; held = f; if (m != was) { act.js("time($m)"); if (now.items.any { it.start == m || it.end == m }) hap.performHapticFeedback(HapticFeedbackType.TextHandleMove) } }
+    fun five(f: Float) = ((now.from + f * span) / 5).roundToInt() * 5
+    // The sun stays under the finger; the campus hears of it once a frame and glides after it.
+    LaunchedEffect(Unit) { var last = -1f; while (true) { snapshotFlow { held }.first { it != null && it != last }?.let { last = it; act.js("time(${now.from + it * span},[${act.cards.values.joinToString(",")}])") }; withFrameNanos { } } }
+    fun let() { val end = held ?: return; go.launch { withTimeoutOrNull(900) { snapshotFlow { now.t }.first { it == five(end) } }; if (!drag && held == end) held = null } }   // waits for the campus to say the same time, so the sun doesn't jump back
+    fun send(x: Float) { val f = (x / w).coerceIn(0f, 1f); val m = five(f); val was = held?.let { five(it) }; held = f; if (m != was) { if (now.items.any { it.start == m || it.end == m }) hap.performHapticFeedback(HapticFeedbackType.TextHandleMove) } }
     Box(Modifier.fillMaxWidth().height(36.dp).onSizeChanged { w = it.width }.semantics { contentDescription = "Time of day, " + day.clock }.pointerInput(Unit) {
-        awaitEachGesture { val p = awaitFirstDown(); send(p.position.x); p.consume(); horizontalDrag(p.id) { send(it.position.x); it.consume() }; held = null; act.js("timed()") }
+        awaitEachGesture { val p = awaitFirstDown(); send(p.position.x); p.consume(); horizontalDrag(p.id) { drag = true; act.sliding = true; send(it.position.x); it.consume() }; drag = false; act.sliding = false; act.js("timed()"); let() }
     }, Alignment.CenterStart) {
         Box(Modifier.fillMaxWidth().height(17.dp).clip(rememberNotch(3.dp)).background(look.track).drawBehind {
             day.items.forEach { val x = (it.start - day.from) / span * size.width; val e = (it.end - day.from) / span * size.width; drawRect(it.color, Offset(x + 1f, 0f), Size(e - x - 2f, size.height)); drawRect(Color(0x55FFFFFF), Offset(x + 1f, 0f), Size(e - x - 2f, 4.dp.toPx())); drawRect(Color(0x33000000), Offset(x + 1f, size.height - 4.dp.toPx()), Size(e - x - 2f, 4.dp.toPx())) }

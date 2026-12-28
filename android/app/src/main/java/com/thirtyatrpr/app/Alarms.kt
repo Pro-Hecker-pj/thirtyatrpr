@@ -41,7 +41,7 @@ object Alarms {
     fun known(c: Context) = said(c)?.optBoolean("known") ?: false
     fun save(c: Context, plan: String) { kept(c).edit().putString("plan", plan).commit(); plan(c); Attend.plan(c) }
     fun page(c: Context, url: String?) = kept(c).edit().putString("page", url).apply()
-    fun page(c: Context) = (if (BuildConfig.TEST) kept(c).getString("page", null) else null) ?: HOME
+    fun page(c: Context) = (if (BuildConfig.TEST) kept(c).getString("page", null) else null) ?: if (BuildConfig.SEM1) "$HOME?data=sem1" else HOME
 
     fun said(c: Context) = runCatching { JSONObject(kept(c).getString("plan", null)!!) }.getOrNull()
     fun coming(c: Context) = said(c)?.list("all").orEmpty().map { Coming(it.getLong("s"), it.getLong("e"), it.getString("title"), it.getString("where")) }.sortedBy { it.start }

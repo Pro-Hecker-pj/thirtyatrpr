@@ -6,10 +6,13 @@ val key = Properties().apply { val f = rootProject.file("signing/signing.propert
 android {
     namespace = "com.thirtyatrpr.app"
     compileSdk = 34
-    defaultConfig { applicationId = "com.thirtyatrpr.app" + (if (hasProperty("beside")) ".test" else "");   // -Pbeside: a copy that installs next to the real one
-        minSdk = 26; targetSdk = 34; versionCode = (findProperty("code") as String?)?.toInt() ?: 1; versionName = "3.0" }
+    // -Psem1: the debugging copy with Semester 1's data. Its own icon and name, installs next to the real app, never updates itself, and can be looked into from a computer.
+    val sem1 = hasProperty("sem1"); if (sem1) sourceSets["main"].res.srcDir("src/sem1/res")
+    defaultConfig { applicationId = "com.thirtyatrpr.app" + (if (sem1) ".sem1" else if (hasProperty("beside")) ".test" else "");   // -Pbeside: a copy that installs next to the real one
+        minSdk = 26; targetSdk = 34; versionCode = (findProperty("code") as String?)?.toInt() ?: 1; versionName = "3.0"
+        manifestPlaceholders["label"] = if (sem1) "THIRTY Sem-1" else "THIRTY@RPR"; manifestPlaceholders["icon"] = if (sem1) "@mipmap/ic_launcher_sem1" else "@mipmap/ic_launcher"; buildConfigField("boolean", "SEM1", "$sem1") }
     // -Ptest makes a finished build that can still be pointed at a local page, to time it; release.sh never does
-    buildTypes.all { buildConfigField("boolean", "TEST", "${name == "debug" || hasProperty("test")}") }
+    buildTypes.all { buildConfigField("boolean", "TEST", "${name == "debug" || hasProperty("test") || sem1}") }
     signingConfigs { if (key.isNotEmpty()) create("ours") { storeFile = rootProject.file("signing/thirty.jks"); storePassword = key.getProperty("password"); keyAlias = "thirty"; keyPassword = key.getProperty("password") } }
     buildTypes {
         debug { signingConfigs.findByName("ours")?.let { signingConfig = it } }
