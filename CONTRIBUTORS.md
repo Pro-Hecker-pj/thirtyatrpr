@@ -45,6 +45,7 @@ Everyone whose idea, design, data or code is in THIRTY@RPR. Written by `build/sp
 
 - Ran the poll on how the interface should look, and pointed out parts of the new home page to take off for now.
 - Shared the Iota campus map with the team.
+- Spotted that the round porch of the Lecture Halls was missing its roof.
 
 ## Varad
 
