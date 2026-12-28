@@ -6986,7 +6986,7 @@ function ownSpot(){ return places[spot] ? spot : null; }
 // The same middle of the picture, put in the middle of the part of the screen that is free now: further back when there is less room, closer when there is more.
 function reframe(ms){
   if(GAME.on()) return;
-  if(!map3 || (openId && openId !== 'map') || indoors || !(mine || map3.running())) return lookAt(openId ? openPlace() : ownSpot(), ms);
+  if(!map3 || (openId && openId !== 'map') || indoors || !(mine || map3.following())) return lookAt(openId ? openPlace() : ownSpot(), ms);
   var f = freeSpace(), k = framed && map3.cam.pitch > .12 ? Math.max(.5, Math.min(2, Math.sqrt(framed.h / f.h))) : 1; framed = f;
   map3.look({ d: Math.max(22, Math.min(900, map3.far() * k)), follow: map3.following() }, f, ms);
 }
@@ -6998,7 +6998,7 @@ function lookAt(id, ms, extra){
   var p = places[id], f = freeSpace(), wide = !p, to = p ? { x: p[1], z: p[2] } : { x: 421, z: 170 };
   var tall = innerWidth / innerHeight < .8, room = Math.min(f.h / innerHeight / (tall ? .36 : .8), 1.1);
   if(wide && tall){ to.x = 410; to.z = down ? 178 : 208; }   // the buildings, not the fields beyond them, in the middle
-  to.d = (wide ? (tall ? (PHONE.on && f.h < innerHeight * .6 ? 225 : 330) : 310) : tall ? 215 : 185) / Math.max(.75, room); to.yaw = wide ? .3 : facingDoor(p); to.pitch = wide ? (tall ? .5 : .18) : TILT;
+  to.d = (wide ? (tall ? (PHONE.on && f.h < innerHeight * .6 ? 270 : 330) : 310) : tall ? 215 : 185) / Math.max(.75, room); to.yaw = wide ? .3 : facingDoor(p); to.pitch = wide ? (tall ? .5 : .18) : TILT;
   var n = wide ? nazaara() : null; if(n != null){ to.yaw = -n; if(!tall) to.pitch = Math.max(.1, .17 - Math.max(0, (lit.alt > -6 ? lit.alt : lit.moonAlt) - 2) * .012); to.d *= 1.1; }
   if(wide && !tall) f = { x: f.x, y: f.y - .12 };   // room for the sky; a phone's strip is too short for it, so the campus gets the middle
   for(var k in extra) to[k] = extra[k];
@@ -7825,7 +7825,8 @@ function route(first){
   if(id){ heading(BY_ID[id]); $('appBody').__h = null; }
   renderAll(); showNames(); if(map3) map3.rest(!!openId); if(id) $('appBody').scrollTop = 0; scrollTo(0, id ? 0 : homeY);
   if(first) return;
-  if(id) lookAt(openPlace(), 1000, id === 'map' && PHONE.on ? WHOLE : null);   // the app's map has the whole screen, so it starts with the whole campus else if(!map3 || !map3.running()){ lookAt(places[spot] ? spot : null, 900); arrived(spot); }
+  if(id) lookAt(openPlace(), 1000, id === 'map' && PHONE.on ? WHOLE : null);   // the app's map has the whole screen, so it starts with the whole campus
+  else { var on = map3 && map3.running(), there = places[spot] ? spot : null; lookAt(there, 900, on && there ? { x: map3.me.x, z: map3.me.z, follow: true, d: innerWidth < innerHeight ? 150 : 120 } : null); if(!on) arrived(spot); }
   if(id === 'find') $('find').focus(); else if(id && !$('panel').contains(document.activeElement)) $('appTitle').focus({ preventScroll: true }); else if(from){ tile = $('tiles').querySelector('[data-id="' + from + '"]'); if(tile) tile.focus({ preventScroll: true }); }
   if(id && !from && box && box.width && !calm){   // the block you hit grows into its app
     var p = $('panel').getBoundingClientRect(), s = box.width / p.width;
