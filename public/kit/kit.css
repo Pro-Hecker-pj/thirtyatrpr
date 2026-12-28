@@ -1,10 +1,11 @@
 /* The home page's look for team drafts. Colours are the var(--...) names below: use those and your page works in light and dark. */
 *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; } [hidden]{ display:none !important; }
-:root{ --ink:#1c1b3a; --ink-soft:#4b4a6e; --card:#fff8e8; --well:#f3e4c3; --card2:#f6e9cc; --line:#efdfbb; --frame:#d9b877; --gold:#1f62b8; --ok:#1b6b2f; --rose:#c02414; --btn:#1f62b8; --go:#23803a; --bad:#cf2b1b; --on:#1c1b3a; --on-ink:#fff; --head:#ffd21f; --head-ink:#1c1b3a; --back:#b8e0f7; --focus:#1c1b3a; color-scheme:light;
+:root{ --ink:#1c1b3a; --ink-soft:#4b4a6e; --card:#fff8e8; --well:#f3e4c3; --card2:#f6e9cc; --line:#efdfbb; --frame:#d9b877; --gold:#1f62b8; --ok:#1b6b2f; --rose:#c02414; --btn:#1f62b8; --go:#23803a; --bad:#cf2b1b; --on:#1c1b3a; --on-ink:#fff; --head:#ffd21f; --head-ink:#1c1b3a; --back:#b8e0f7; --focus:#1c1b3a; --scheme:only light; color-scheme:dark;
   --pix:'Jersey 15', 'Figtree', system-ui, sans-serif; --n:5px;
   --notch:polygon(0 var(--n), var(--n) var(--n), var(--n) 0, calc(100% - var(--n)) 0, calc(100% - var(--n)) var(--n), 100% var(--n), 100% calc(100% - var(--n)), calc(100% - var(--n)) calc(100% - var(--n)), calc(100% - var(--n)) 100%, var(--n) 100%, var(--n) calc(100% - var(--n)), 0 calc(100% - var(--n))); }
-:root[data-look="dark"]{ --ink:#f3f0ff; --ink-soft:#bdb8e4; --card:#1f1d47; --well:#322f69; --card2:#2b2960; --line:#38356f; --frame:#7a5cf0; --gold:#8ec5ff; --ok:#6fe39a; --rose:#ff9385; --btn:#2f6fd6; --on:#ffd21f; --on-ink:#1c1b3a; --head:#2f2a72; --head-ink:#e4dfff; --back:#12112e; --focus:#ffd21f; color-scheme:dark; }
-body{ margin:0; min-height:100dvh; background:var(--back); color:var(--ink); font:500 15px/1.45 Figtree, system-ui, sans-serif; padding:20px 16px 48px; }
+:root[data-look="dark"]{ --ink:#f3f0ff; --ink-soft:#bdb8e4; --card:#1f1d47; --well:#322f69; --card2:#2b2960; --line:#38356f; --frame:#7a5cf0; --gold:#8ec5ff; --ok:#6fe39a; --rose:#ff9385; --btn:#2f6fd6; --on:#ffd21f; --on-ink:#1c1b3a; --head:#2f2a72; --head-ink:#e4dfff; --back:#12112e; --focus:#ffd21f; --scheme:dark; }
+/* html says dark so browsers with a forced dark mode leave the page alone; what's inside follows the look in use */
+body{ color-scheme:var(--scheme); margin:0; min-height:100dvh; background:var(--back); color:var(--ink); font:500 15px/1.45 Figtree, system-ui, sans-serif; padding:20px 16px 48px; }
 button, input, textarea, select{ font:inherit; color:inherit; } a{ color:inherit; } p{ margin:0 0 10px; }
 :focus-visible{ outline:3px solid var(--focus); outline-offset:-5px; }
 h1, h2, .btn{ font-family:var(--pix); font-weight:400; line-height:1; } h1{ font-size:38px; margin:0; } h2{ font-size:26px; margin:26px 0 12px; }

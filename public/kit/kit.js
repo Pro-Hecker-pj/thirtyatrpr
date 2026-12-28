@@ -117,5 +117,9 @@ function start(options){
 }
 return { start: start, add: add, edit: edit, remove: remove, esc: esc, ago: ago, day: day, rupees: rupees, say: say, photo: photo, img: img, mail: mail };
 })();
-// The same light or dark look as the home page
-(function(){ var w = 'sun', h = new Date().getHours(); try { w = JSON.parse(localStorage.getItem('thirtyatrpr_look')) || w; } catch(e){} document.documentElement.setAttribute('data-look', w === 'sun' ? (h < 6 || h > 17 ? 'dark' : 'light') : w); })();
+// The same light or dark look as the home page, and the browser is told about it: its bar takes the page's colour, and a forced dark mode keeps off.
+(function(){
+  var w = 'sun', h = new Date().getHours(); try { w = JSON.parse(localStorage.getItem('thirtyatrpr_look')) || w; } catch(e){}
+  if(w === 'sun') w = h < 6 || h > 17 ? 'dark' : 'light'; document.documentElement.setAttribute('data-look', w);
+  [['color-scheme', 'dark'], ['theme-color', w === 'dark' ? '#12112e' : '#b8e0f7']].forEach(function(m){ var t = document.querySelector('meta[name="' + m[0] + '"]') || document.head.appendChild(Object.assign(document.createElement('meta'), { name: m[0] })); t.content = m[1]; });
+})();

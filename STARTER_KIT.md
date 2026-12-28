@@ -87,7 +87,7 @@ Turn this example into: a marketplace where students sell notes, lab coats and s
 Rules:
 - Change only index.html, app.js and style.css. Never change kit.js.
 - Plain HTML, CSS and JavaScript. No frameworks, no libraries, nothing to install.
-- Keep the first script in index.html, the kitBar div, and the kit.js and kit.css links as they are.
+- Keep the meta tags and the first script in index.html, the kitBar div, and the kit.js and kit.css links as they are.
 - Save only with Kit.add, Kit.edit and Kit.remove. Don't use localStorage or Firebase directly.
 - Put everything a person typed through Kit.esc() before it goes into HTML.
 - Use the classes in the example (btn, input, chip, card, stack, acts) and colours like var(--ink), so light and dark both work.
