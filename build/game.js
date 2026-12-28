@@ -2,7 +2,7 @@
 // An easter egg: nothing on the page mentions it, and a tap on the logo opens it. It fills the screen, sideways on a phone. The engine (WORLD.play) does the walking and the camera; this is the controls and what shows on top.
 var GAME = (function(){
   var on = false, P = null, turned = false, keys = {}, stick = null, look = null, plan = null, here = '', hereOff = 0, hintOff = 0, full = false, touch = false, W = 0, H = 0, aim = null;
-  var AHEAD = /^(KeyW|ArrowUp)$/, tapped = {};   // forward twice, quickly, and held: a sprint, as in Minecraft
+  var AHEAD = /^(KeyW|ArrowUp)$/, tapped = {}, freed = -1e4, shut = false;   // forward twice, quickly, and held: a sprint, as in Minecraft
   var SAVE = 'thirty_walk', saved = 0, todo = null;
   function el(id){ return document.getElementById(id); }
   function fit(){   // a phone held upright (or one that won't turn by itself) gets the picture turned for it
@@ -90,15 +90,19 @@ var GAME = (function(){
     var o = load(SAVE, null); if(!o || ![o.x, o.y, o.z, o.yaw].every(isFinite)) o = null; P = o ? map3.play(o.x, o.z, o.yaw, o.y) : map3.play(p[0], p[1], map3.me.on ? map3.cam.yaw : Math.atan2(p[0] - from[1], p[1] - from[2])); if(!P) return;
     if(o){ P.pitch = +o.pitch || 0; P.first = !!o.first; if(o.bike && isFinite(o.bike.x + o.bike.y + o.bike.z + o.bike.a)) P.bike = o.bike; if(o.ride) map3.ride(true); else if(/^(lhc1?|aud|lib|sab)$/.test(o.room)) map3.enter(o.room, o.at); }
     on = true; todo = null; was = performance.now(); team(); document.body.classList.add('playing'); el('game').hidden = false; el('game').classList.toggle('touch', touch); el('gameView').setAttribute('aria-pressed', P.first); el('gameCard').hidden = true;
-    var root = document.documentElement, ask = root.requestFullscreen || root.webkitRequestFullscreen; full = false;
-    if(ask) try { Promise.resolve(ask.call(root, { navigationUI: 'hide' })).then(function(){ if(!on) return leave(); full = !!(document.fullscreenElement || document.webkitFullscreenElement); if(touch && screen.orientation && screen.orientation.lock) return screen.orientation.lock('landscape'); }).catch(function(){}); } catch(e){}
+    wide();
     if(!touch) grab(); plan = plan || map3.plan();
-    var t = el('gameHint'); t.textContent = touch ? 'Left thumb walks, push it far to run. Right thumb looks around.' : 'W A S D to walk, W W or Shift to run, Space to jump, E for doors and cycles, V changes the view, T plays together, Esc leaves'; t.classList.add('show'); clearTimeout(hintOff); hintOff = setTimeout(function(){ t.classList.remove('show'); }, 7000);
+    hint(touch ? 'Left thumb walks, push it far to run. Right thumb looks around.' : 'W A S D to walk, W W or Shift to run, Space to jump, E for doors and cycles, V changes the view, T plays together, Esc frees the mouse, Esc again leaves');
     fit(); el('game').focus({ preventScroll: true });
     if(load('thirty_together', false)) reach().then(function(n){ if(on && !joined && n.who()) join(); }).catch(function(){});
   }
+  function wide(){   // full screen; where the browser allows, Esc is ours there, so freeing the mouse doesn't close it
+    var root = document.documentElement, ask = root.requestFullscreen || root.webkitRequestFullscreen; full = shut = false;
+    if(ask) try { Promise.resolve(ask.call(root, { navigationUI: 'hide' })).then(function(){ if(!on) return leave(); full = !!(document.fullscreenElement || document.webkitFullscreenElement); if(full && !touch && navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).catch(function(){}); if(touch && screen.orientation && screen.orientation.lock) return screen.orientation.lock('landscape'); }).catch(function(){}); } catch(e){}
+  }
+  function hint(s){ var t = el('gameHint'); t.textContent = s; t.classList.add('show'); clearTimeout(hintOff); hintOff = setTimeout(function(){ t.classList.remove('show'); }, 7000); }
   function grab(){ var g = el('game'); if(g.requestPointerLock) try { var r = g.requestPointerLock(); if(r && r.catch) r.catch(function(){}); } catch(e){} }
-  function leave(){ if(document.fullscreenElement) document.exitFullscreen().catch(function(){}); else if(document.webkitFullscreenElement) document.webkitExitFullscreen(); }
+  function leave(){ if(navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock(); if(document.fullscreenElement) document.exitFullscreen().catch(function(){}); else if(document.webkitFullscreenElement) document.webkitExitFullscreen(); }
   function stop(){
     if(!on) return; keep(); if(joined || joining) quit(); on = false; clearTimeout(hintOff); clearTimeout(hereOff); if(document.pointerLockElement) document.exitPointerLock();
     try { if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch(e){} leave();
@@ -134,7 +138,7 @@ var GAME = (function(){
     jump.addEventListener('pointerdown', function(e){ e.stopPropagation(); keys.tap = true; push(); }); jump.addEventListener('pointerup', up); jump.addEventListener('pointercancel', up); jump.addEventListener('pointerleave', up);
     g.addEventListener('pointerdown', function(e){
       if(e.target.closest('button, #gameCard')) return; var p = at(e);
-      if(e.pointerType === 'mouse'){ if(!document.pointerLockElement) grab(); look = { id: e.pointerId, x: p.x, y: p.y }; }
+      if(e.pointerType === 'mouse'){ if(shut) wide(); if(!document.pointerLockElement) grab(); look = { id: e.pointerId, x: p.x, y: p.y }; }
       else {
         if(e.isPrimary){ stick = look = null; }   // the first finger down: anything still held was lost by the phone
         if(p.x < W * .42 && !stick){ var b = el('gameStick'), bx = b.offsetLeft + b.offsetWidth / 2, by = b.offsetTop + b.offsetHeight / 2; stick = { id: e.pointerId, ox: p.x, oy: p.y, dx: p.x - bx, dy: p.y - by, x: 0, y: 0 }; knob(); push(); }
@@ -153,13 +157,18 @@ var GAME = (function(){
     g.addEventListener('touchmove', function(e){ e.preventDefault(); }, { passive: false });
     g.addEventListener('wheel', function(e){ e.preventDefault(); if(on) P.dist = Math.max(.6, Math.min(4, P.dist * Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * .003))); }, { passive: false });
     addEventListener('keydown', function(e){
-      if(!on || e.metaKey || e.altKey) return; if(e.code === 'Escape'){ e.preventDefault(); return el('gameCard').hidden ? stop() : card(false); }
+      if(!on || e.metaKey || e.altKey) return;
+      if(e.code === 'Escape'){   // first the mouse, then the game; one press never does both, even when the browser frees the mouse by itself
+        e.preventDefault(); if(!el('gameCard').hidden) return card(false); if(document.pointerLockElement) return document.exitPointerLock();
+        return e.repeat || performance.now() - freed < 250 ? undefined : stop();
+      }
       if(!el('gameCard').hidden){ if(e.code === 'KeyT'){ e.preventDefault(); card(false); } return; } if(e.code === 'KeyV' && !e.repeat) view(); if(e.code === 'KeyE' && !e.repeat){ e.preventDefault(); return doIt(); } if(e.code === 'KeyT' && !e.repeat){ e.preventDefault(); return ask(); } if(e.code === 'Space' && e.target.closest('button')) e.target.blur();
       if(/^(Key[WASDV]|Arrow|Space|Shift)/.test(e.code)){ e.preventDefault(); if(AHEAD.test(e.code) && !e.repeat){ if(tapped.k === e.code && e.timeStamp - tapped.t < 300) keys.dash = true; tapped = { k: e.code, t: e.timeStamp }; } keys[e.code] = true; push(); }
     });
     addEventListener('keyup', function(e){ if(!on) return; delete keys[e.code]; if(AHEAD.test(e.code)) delete keys.dash; push(); });
     addEventListener('blur', function(){ keys = {}; stick = look = null; knob(); if(on) push(); });
-    ['fullscreenchange', 'webkitfullscreenchange'].forEach(function(n){ document.addEventListener(n, function(){ if(on && full && !document.fullscreenElement && !document.webkitFullscreenElement) stop(); fit(); }); });
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach(function(n){ document.addEventListener(n, function(){ if(on && full && !document.fullscreenElement && !document.webkitFullscreenElement){ if(document.pointerLockElement || performance.now() - freed < 1500){ full = false; shut = true; } else stop(); } fit(); }); });   // the Esc that freed the mouse may close full screen too: the game goes on, and the next click brings it back
+    document.addEventListener('pointerlockchange', function(){ if(document.pointerLockElement){ if(freed > 0) el('gameHint').classList.remove('show'); return; } freed = performance.now(); if(on && el('gameCard').hidden) hint('Click to look around again. Esc leaves the game.'); });
     addEventListener('resize', fit); addEventListener('hashchange', stop);
   });
   return { start: start, on: function(){ return on; }, frame: frame, fit: fit, stop: stop, aim: function(p){ aim = p || null; } };

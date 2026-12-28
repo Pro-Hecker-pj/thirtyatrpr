@@ -18,7 +18,7 @@ It is an easter egg: nothing on the page mentions it, so please keep it a surpri
 | Doors and cycles | Yellow button when you are near one | E |
 | Play with others | Together | T |
 | Change the view | View | V |
-| Leave | Leave | Esc |
+| Leave | Leave | Esc frees the mouse, Esc again leaves |
 
 ### The campus is now a game
 - Walk, run and jump around IIT Ropar on foot, at its real size, in full screen on a phone or a computer.
