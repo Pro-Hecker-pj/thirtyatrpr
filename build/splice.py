@@ -358,6 +358,9 @@ if TEASER:   # no old dashboard to fall back on while the waiting page is up
                    ('<a class="trouble late" href="__CLASSIC__">Page not loading? Open the classic dashboard</a>', '<a class="trouble late" href="/home-draft-1">Page not loading? Tap to try again</a>')]:
         if home_out.count(_a) != 1: raise SystemExit('splice.py: the home draft has no single ' + _a)
         home_out = home_out.replace(_a, _b)
+# The campus files carry their own fingerprint in the address, so a phone keeps them until they really change (firebase.json: immutable).
+for _f in ('campus', 'around'):
+    home_out = home_out.replace('/home/' + _f + '.json', '/home/' + _f + '.json?v=' + __import__('hashlib').sha1(open(PUB + '/home/' + _f + '.json', 'rb').read()).hexdigest()[:10])
 home_out = home_out.replace('__CLASSIC__', '/classic' if LAUNCH else '/').replace('__MANIFEST__', '/manifest.webmanifest' if LAUNCH else '/manifest-campus.webmanifest')
 if LAUNCH:
     for _a, _b in [('<meta name="robots" content="noindex">\n', ''), ('<title>THIRTY@RPR — Home (draft)</title>', '<title>THIRTY@RPR</title>'), ("document.title = 'Home (draft) — THIRTY@RPR'", "document.title = 'THIRTY@RPR'"),

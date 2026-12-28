@@ -1143,5 +1143,6 @@ out = dict(skew=[v for t in SKEW for v in t], cycles=[round(v, 2) for x, y, a in
 missing = [p[0] for p in geo.PL if p[0] not in places]; print('places', len(places), 'of', len(geo.PL), 'missing', missing); assert not missing
 os.makedirs(ROOT + '/public/home', exist_ok=True)
 json.dump(out, open(ROOT + '/public/home/campus.json', 'w'), separators=(',', ':'), ensure_ascii=False)
+__import__('subprocess').run(['node', ROOT + '/build/cuts.js'], check=True)
 assert len(names) <= 180, 'the shader holds 180 looks'
 print(NX, NY, 'looks', len(names), 'decks', len(decks), 'trees', len(trees), 'bytes', os.path.getsize(ROOT + '/public/home/campus.json'), [n[0] for n in names])

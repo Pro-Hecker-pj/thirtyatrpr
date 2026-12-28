@@ -267,29 +267,37 @@ function drawSigns(){
   gl.disable(gl.CULL_FACE); gl.drawElements(gl.TRIANGLES, board.n, gl.UNSIGNED_SHORT, 0); gl.enable(gl.CULL_FACE);
 }
 function sh(t, s){ var x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if(!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(x)); return x; }
+var early = null;
+function compile(){ gl.getExtension('KHR_parallel_shader_compile'); var o = {}; [[VS, FS], [QV, QS], [RV, RF], [LV, LF], [GV, GF], [TV, TF]].forEach(function(q){ o[q[0]] = linker(q[0], q[1]); }); return o; }
 function unrle(a, n){ var o = new Uint8Array(n), k = 0; for(var i = 0; i < a.length; i += 2){ o.fill(a[i], k, k + a[i + 1]); k += a[i + 1]; } return o; }
 
 // A crown is four blocks crossing each other, so from above it is nearly round and from the side it narrows to the top: broad ones like
 // the campus's neems, tall ones, and round young ones. Crowded trees overlap, and two leaf faces lying in exactly the same plane flicker
 // as the graphics card swaps between them, so each tree is cut a little differently from every neighbour it touches. In 32nds of a block:
 // half-widths a > c > b > e, then the tops of the four blocks.
-function treeSizes(T){
-  var wide = 1024, big = [40, 56, 64], at = new Int32Array(wide * wide), out = [], q, k;
+function treeCut(x, z, s, q){   // the q-th way to cut the tree at (x, z), and the planes its faces lie in
+  var cx = x * 32 + 16, cz = z * 32 + 16, habit = (x * 5 + z * 3) % 7, tall = habit > 4 ? 1.22 : 1, slim = habit > 4 ? .8 : habit < 2 ? 1.06 : 1, h = (x * 7 + z * 13 + q * 11) % 48, a = Math.round([30, 44, 52][s] * slim) + h % 6 * 2 + (q / 48 | 0) % 2, b = Math.round(a * .62) + (q / 48 | 0), c = Math.round(a * .78) + h % 2, e = Math.round(a * .44) + (q / 24 | 0) % 3;
+  var y = Math.round([62, 88, 110][s] * tall) + (h / 6 | 0) * 3, P = [[cx + a, cx + b, cx + c, cx + e], [cx - a, cx - b, cx - c, cx - e], [cz + a, cz + b, cz + c, cz + e], [cz - a, cz - b, cz - c, cz - e], [y, y + 5 + h % 3, y + Math.round([20, 26, 32][s] * tall) + h % 5, y + Math.round([30, 42, 52][s] * tall) + h % 4]];
+  return [a, b, c, e].concat(P[4], [P]);
+}
+// Finding the cuts takes a phone a quarter of a second, so build/cuts.js does it once and campus.json carries the answers (D.cut).
+function treeSizes(T, cut){
+  var wide = 1024, big = [40, 56, 64], at = new Int32Array(wide * wide), out = [], pick = [], q, k;
+  if(cut && cut.length * 3 === T.length) return cut.map(function(q, i){ return treeCut(T[i * 3], T[i * 3 + 1], T[i * 3 + 2], q); });
   for(k = 0; k < T.length; k += 3){
-    var x = T[k], z = T[k + 1], s = T[k + 2], cx = x * 32 + 16, cz = z * 32 + 16, near = [], best = null, score = -1, habit = (x * 5 + z * 3) % 7, tall = habit > 4 ? 1.22 : 1, slim = habit > 4 ? .8 : habit < 2 ? 1.06 : 1;
+    var x = T[k], z = T[k + 1], s = T[k + 2], near = [], best = null, score = -1, was = 0;
     for(var j = -4; j <= 4; j++) for(var i = -4; i <= 4; i++){ var o = x + i >= 0 && z + j >= 0 && at[(z + j) * wide + x + i]; if(o && Math.max(Math.abs(i), Math.abs(j)) * 32 < big[s] + big[T[o * 3 - 1]]) near.push(out[o - 1][8]); }
     for(q = 0; q < 160 && score < 2; q++){
-      var h = (x * 7 + z * 13 + q * 11) % 48, a = Math.round([30, 44, 52][s] * slim) + h % 6 * 2 + (q / 48 | 0) % 2, b = Math.round(a * .62) + (q / 48 | 0), c = Math.round(a * .78) + h % 2, e = Math.round(a * .44) + (q / 24 | 0) % 3;
-      var y = Math.round([62, 88, 110][s] * tall) + (h / 6 | 0) * 3, P = [[cx + a, cx + b, cx + c, cx + e], [cx - a, cx - b, cx - c, cx - e], [cz + a, cz + b, cz + c, cz + e], [cz - a, cz - b, cz - c, cz - e], [y, y + 5 + h % 3, y + Math.round([20, 26, 32][s] * tall) + h % 5, y + Math.round([30, 42, 52][s] * tall) + h % 4]], m = 2;
+      var C = treeCut(x, z, s, q), P = C[8], m = 2;
       for(var f = 0; f < 5 && m > score; f++) for(var n = 0; n < 4; n++){
         var v = P[f][n], r = v & 31; m = Math.min(m, Math.min(r, 32 - r) * 1.5);   // walls and roofs stand on whole blocks
         for(var t = 0; t < near.length; t++) for(var w = 0; w < 4; w++) m = Math.min(m, Math.abs(v - near[t][f][w]));
       }
-      if(m > score){ score = m; best = [a, b, c, e].concat(P[4], [P]); }
+      if(m > score){ score = m; best = C; was = q; }
     }
-    out.push(best); at[z * wide + x] = out.length;
+    out.push(best); pick.push(was); at[z * wide + x] = out.length;
   }
-  return out;
+  treeSizes.pick = pick; return out;
 }
 
 function span(q){ var x = [q[0], q[3], q[6], q[9]], y = [q[1], q[4], q[7], q[10]], z = [q[2], q[5], q[8], q[11]], lo = Math.min, hi = Math.max; return [lo.apply(0, x), lo.apply(0, z), hi.apply(0, x), hi.apply(0, z), lo.apply(0, y), hi.apply(0, y)]; }   // x0, z0, x1, z1, y0, y1
@@ -333,7 +341,7 @@ function mesh(){
   });
   HT = new Uint8Array(nx * ny); for(k = 0; k < nx * ny; k++) HT[k] = H2[k] * 8;
   var tall = function(x0, z0, x1, z1, h){ h = Math.min(255, Math.round(h * 8)); for(var j = Math.max(0, Math.round(z0 * 2)); j < Math.min(ny, Math.round(z1 * 2)); j++) for(var i = Math.max(0, Math.round(x0 * 2)); i < Math.min(nx, Math.round(x1 * 2)); i++) if(h > HT[j * nx + i]) HT[j * nx + i] = h; };
-  var cut = treeSizes(D.trees);
+  var cut = treeSizes(D.trees, D.cut);
   for(k = 0; k < D.trees.length; k += 3){
     var tx = D.trees[k] + .5, tz = D.trees[k + 1] + .5, s = D.trees[k + 2], t = (D.trees[k] * 7 + D.trees[k + 1] * 13) % 29, lm = t === 0 ? 12 : t === 1 ? 13 : 8 + t % 4;
     var z4 = cut[k / 3].map(function(v){ return v / 32; }), base = [.75, 1.1, 1.4][s], mid = z4[4], top = z4[7], stem = [.13, .17, .21][s];
@@ -565,6 +573,10 @@ function setLand(list){
   var L = list || [[4, 768], [16, 3072], [64, 12288]].map(function(r){ var n = 2 * r[1] / r[0]; return { s: r[0], n: n, x: 384 - r[1], z: 256 - r[1], u: 1, k: [3, n * n], h: [20, n * n] }; });
   rings.forEach(function(r){ gl.deleteVertexArray(r.vao); }); rings = L.map(function(r, i){ return ringMesh(r, L[i - 1]); }); touch();
 }
+// The same, one ring at a time with a breath between, so nothing moving on the screen catches.
+function addLand(list){
+  if(!ready){ around = list; return; } var made = [], step = function(i){ if(!ready){ around = list; made.forEach(function(r){ gl.deleteVertexArray(r.vao); }); return; } if(i < list.length){ made.push(ringMesh(list[i], list[i - 1])); setTimeout(step, 40, i + 1); return; } around = list; rings.forEach(function(r){ gl.deleteVertexArray(r.vao); }); rings = made; touch(); }; step(0);
+}
 // Translucent roofs go over everything solid, at one even strength.
 function drawSheets(){
   if(!sheets[0]) return; gl.useProgram(prog); gl.bindVertexArray(vao); gl.uniformMatrix4fv(U.uM, false, new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1])); gl.uniform1i(U.uMat, -1);
@@ -615,10 +627,11 @@ var hi = { want: 'auto', on: false, ok: null, scale: 1, state: '' }, HD = '#vers
 var PF = '#version 300 es\nprecision highp float;precision highp sampler2D;in vec2 v;out vec4 o;';
 var AIR = PF + 'precision highp sampler2DShadow;uniform sampler2D uZ;uniform sampler2DShadow uSh;uniform mat4 uLV;uniform vec3 uEye,uF,uR,uU,uSun;uniform vec2 uFx,uOff,uNf,uPx;uniform float uTime;' +
 'float zl(vec2 t){float d=texture(uZ,t).r*2.-1.;return 2.*uNf.x*uNf.y/(uNf.y+uNf.x-d*(uNf.y-uNf.x));}vec3 ray(vec2 t){vec2 q=(t*2.-1.-uOff)/uFx;return uF+uR*q.x+uU*q.y;}' +
-'void main(){vec2 t=v*.5+.5;float raw=texture(uZ,t).r,z=zl(t);vec3 r=ray(t),P=r*z;float ig=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));float ao=0.;' +
+// this picture is half the size, so its own pixels fall exactly between two of the depth's: read the middle of one, or rounding goes either way and leaves bands
+'void main(){vec2 t=(floor(gl_FragCoord.xy)*2.+.5)*uPx;float raw=texture(uZ,t).r,z=zl(t);vec3 r=ray(t),P=r*z;float ig=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));float ao=0.;' +
 // contact shade: how much of the space just above this spot is filled
 'if(raw<1.){vec2 e=uPx;vec3 a=ray(t+vec2(e.x,0))*zl(t+vec2(e.x,0)),a2=ray(t-vec2(e.x,0))*zl(t-vec2(e.x,0)),b=ray(t+vec2(0,e.y))*zl(t+vec2(0,e.y)),b2=ray(t-vec2(0,e.y))*zl(t-vec2(0,e.y));vec3 dx=abs(dot(a-P,uF))<abs(dot(a2-P,uF))?a-P:P-a2,dy=abs(dot(b-P,uF))<abs(dot(b2-P,uF))?b-P:P-b2;vec3 N=normalize(cross(dx,dy));' +
-' vec2 rad=uFx*.5*.75/z;if(rad.y>uPx.y*1.5){rad=min(rad,vec2(.09));for(int i=0;i<10;i++){float k=(float(i)+ig)/10.,an=(float(i)*2.4+ig*6.283);vec2 s=t+vec2(cos(an),sin(an))*rad*k;vec3 d=ray(s)*zl(s)-P;float l=dot(d,d);ao+=max(0.,dot(d,N)/sqrt(l+1e-4)-.12)*(1.-smoothstep(.3,1.1,l));}ao=min(1.,ao*.17);}}' +
+' vec2 rad=uFx*.5*.75/z;if(rad.y>uPx.y*1.5){rad=min(rad,vec2(.09));for(int i=0;i<10;i++){float k=(float(i)+ig)/10.,an=(float(i)*2.4+ig*6.283);vec2 s=(floor((t+vec2(cos(an),sin(an))*rad*k)/uPx)+.5)*uPx;vec3 d=ray(s)*zl(s)-P;float l=dot(d,d);ao+=max(0.,dot(d,N)/sqrt(l+1e-4)-.12)*(1.-smoothstep(.3,1.1,l));}ao=min(1.,ao*.17);}}' +
 // sunbeams: walk along the line of sight through the lowest 14 blocks of air and see how much of it the sun reaches
 'float far=raw<1.?z:uNf.y,t0=0.,t1=far;if(abs(r.y)>1e-4){float h0=-uEye.y/r.y,h1=(14.-uEye.y)/r.y;t0=max(0.,min(h0,h1));t1=min(far,max(h0,h1));}t1=min(t1,t0+160.);float s=0.,n=0.;if(t1>t0){for(int i=0;i<14;i++){vec3 p=uEye+r*mix(t0,t1,(float(i)+ig)/14.);vec4 q=uLV*vec4(p,1.);vec3 l=q.xyz*.5+.5;if(max(abs(q.x),abs(q.y))<1.){s+=texture(uSh,vec3(l.xy,l.z-.0006));n+=1.;}}s=n>0.?s/n:1.;s*=1.-exp(-(t1-t0)*.022);}' +
 'float d16=clamp(z/uNf.y,0.,1.)*255.;o=vec4(ao,s,floor(d16)/255.,fract(d16));}';
@@ -855,9 +868,14 @@ function route(a, b){
 }
 
 var API = {
+  // Before the campus data is here: open the graphics and start on the shaders, all at once and in the background where the browser can.
+  warm: function(canvas){
+    if(gl && gl.canvas === canvas) return true; gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'low-power' }); if(!gl) return false;
+    if(canvas.addEventListener) canvas.addEventListener('webglcontextlost', function(){ early = null; }); early = compile(); return true;
+  },
   init: function(canvas, data, opt){
     cv = canvas; D = data; calm = opt.calm; onframe = opt.onframe;
-    gl = cv.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'low-power' }); if(!gl) return false;
+    if(!this.warm(canvas)) return false;
     M0 = unrle(D.mat, D.nx * D.ny); H0 = unrle(D.hgt, D.nx * D.ny);   // 3 m cells: walking, names, picking
     M2 = unrle(D.mat2, D.nx * D.ny * 4); H2 = unrle(D.hgt2, D.nx * D.ny * 4);   // 1.5 m cells: what is drawn
     var extra = { skin: '#e2a06f', hair: '#3a2418', shirt: '#ffcf1a', jeans: '#2b4fd0', bag: '#e8362f', coin: '#ffc81f', coin2: '#fff2a8' }, rgb = function(h){ if(h.length < 7) h = '#ffffff'; var v = parseInt(h.slice(1), 16); return [(v >> 16) / 255, (v >> 8 & 255) / 255, (v & 255) / 255]; };
@@ -867,9 +885,10 @@ var API = {
     EX.rim = 16 + Math.max(0, D.kinds.findIndex(function(q){ return q[0] === 'steel'; }));
     Object.keys(extra).forEach(function(k, i){ EX[k] = 16 + 184 + i; put(184 + i, 0, rgb(extra[k]), 1); });
     var setup = function(){
-      var link = function(v, f){ var p = gl.createProgram(), u = {}; gl.attachShader(p, sh(gl.VERTEX_SHADER, v)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f)); gl.linkProgram(p); if(!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p));
+      var made = early || compile(); early = null;
+      var link = function(v){ var L = made[v], p = L.p, u = {}; if(!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error([gl.getProgramInfoLog(p), gl.getShaderInfoLog(L.a), gl.getShaderInfoLog(L.b)].join(' '));
         for(var i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--){ var n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); } return { p: p, u: u }; };
-      var main = link(VS, FS); prog = main.p; U = main.u; skyP = link(QV, QS); rainP = link(RV, RF); landP = link(LV, LF); signP = link(GV, GF); starP = link(TV, TF); bare = gl.createVertexArray();
+      var main = link(VS); prog = main.p; U = main.u; skyP = link(QV); rainP = link(RV); landP = link(LV); signP = link(GV); starP = link(TV); bare = gl.createVertexArray();
       prime(prog, U); hi.links = null; hi.made = hi.fail = false; hi.T = null; hi.size = '';
       gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 256, 4, 0, gl.RGBA, gl.UNSIGNED_BYTE, kinds); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); lampMap(); if(starList){ night.pts = points(starList.pts, 5); night.lines = points(starList.lines, 5); }
       mesh(); signs(); texH = tex(0, H2); texS = tex(1, new Uint8Array(D.nx * D.ny * 4)); peak = HT.reduce(function(a, b){ return Math.max(a, b); }, 1); shadeKey = '';
@@ -883,7 +902,7 @@ var API = {
   },
   size: function(w, h){ W = w; H = h; dpr = Math.min(window.devicePixelRatio || 1, lean ? 1.6 : 2); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); touch(); },
   light: function(l, w){ light = l; wx = w; if(ready) shade(l.dir); touch(); },
-  land: setLand,
+  land: addLand,
   stars: function(s){ starList = s; if(ready){ night.pts = points(s.pts, 5); night.lines = points(s.lines, 5); touch(); } },
   // Where a direction on the star sphere shows on screen, if it is up and in view.
   star: function(d){ var e = light.eq, v = [0, 1, 2].map(function(i){ return e[i] * d[0] + e[3 + i] * d[1] + e[6 + i] * d[2]; }), dot = function(a){ return a[0] * v[0] + a[1] * v[1] + a[2] * v[2]; }, f = dot(B.f); return f < .2 || v[1] < .08 || dot(light.moonAt) > .993 * Math.hypot(v[0], v[1], v[2]) ? null : { x: (dot(B.r) * B.fx / f + off.x + 1) / 2 * W, y: (1 - dot(B.u) * B.fy / f - off.y) / 2 * H, up: v[1], az: Math.atan2(v[0], -v[2]) }; },
@@ -939,6 +958,7 @@ var API = {
   front: function(x, z, yaw){ var free = 0; for(var s = 0; s < 60; s++){ var X = Math.floor(x + Math.sin(yaw) * s), Z = Math.floor(z + Math.cos(yaw) * s); if(X < 1 || Z < 1 || X >= D.nx - 1 || Z >= D.ny - 1) break; free = H0[Z * D.nx + X] ? 0 : free + 1; if(free === 5) return [X, Z]; } return [x, z]; },
   roof: function(x, z, r){ r = r || 4; var h = 0; for(var j = -r; j <= r; j++) for(var i = -r; i <= r; i++) h = Math.max(h, H0[Math.max(0, Math.min(D.ny - 1, (z + j) | 0)) * D.nx + Math.max(0, Math.min(D.nx - 1, (x + i) | 0))]); return h; },
   redraw: touch,
+  still: function(){ if(!ready || !light || play || room) return ''; draw(true); return cv.toDataURL('image/jpeg', .85); },   // this very moment as a picture
   // On foot from (x, z), or back with null. What it returns is steered from outside: mx, my, run, jump, yaw, pitch, dist, first.
   play: function(x, z, yaw, y0){   // y0: stand exactly there, at that height, if nothing is in the way
     if(x == null){ if(play){ Object.assign(cam, play.was.cam); Object.assign(off, play.was.off); glow = play.was.glow; play = null; room = null; touch(); } return null; }

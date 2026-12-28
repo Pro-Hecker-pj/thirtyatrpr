@@ -27,6 +27,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.hypot
 import kotlin.math.sin
@@ -42,8 +43,8 @@ private val Dusk = Color(0xFF1B1A38)   // the same as the system's splash, so on
     LaunchedEffect(Unit) {
         ground.forEachIndexed { i, a -> launch { delay(60L * kotlin.math.abs(i - 3)); a.animateTo(1f, spring(.55f, 380f)) } }
         launch { delay(260); name.animateTo(1f, spring(.7f, 320f)) }
-        delay(300)
-        do { hop.animateTo(1f, tween(500, easing = LinearEasing)); hop.snapTo(0f); squash.snapTo(1f); squash.animateTo(0f, spring(.45f, 700f)) } while (!now && !late)
+        val hops = launch { delay(300); while (true) { hop.animateTo(1f, tween(500, easing = LinearEasing)); hop.snapTo(0f); squash.snapTo(1f); squash.animateTo(0f, spring(.45f, 700f)) } }
+        delay(620); snapshotFlow { now || late }.first { it }; hops.cancel()   // no waiting for the hop to end: it flies up from wherever it is
         act.hold("splash", true); lift(); out.animateTo(1f, tween(620, easing = FastOutSlowInEasing)); act.hold("splash", false); over = true
     }
     val at = androidx.compose.ui.graphics.ImageBitmap.imageResource(R.drawable.splash_at)

@@ -48,6 +48,8 @@ private val PLACE = arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, an
 class Bridge(private val act: MainActivity) {
     @JavascriptInterface fun state(json: String) = act.runOnUiThread { act.day = Day.of(JSONObject(json)); act.day.pane?.let { act.panes[it.id] = it }; act.failed = false }
     @JavascriptInterface fun screens() = OWN.joinToString(",") + ",ask"
+    @JavascriptInterface fun plan(json: String) = act.runOnUiThread { Alarms.save(act, json); act.planned++ }
+    @JavascriptInterface fun cover(day: Boolean, url: String) { val b = Base64.decode(url.substringAfter(','), Base64.DEFAULT); runCatching { val f = act.coverFile(day); val t = java.io.File(f.path + ".new"); t.writeBytes(b); t.renameTo(f) } }
     @JavascriptInterface fun picture(key: String, url: String) {
         val b = Base64.decode(url.substringAfter(','), Base64.DEFAULT)
         val img: Bitmap = BitmapFactory.decodeByteArray(b, 0, b.size) ?: return
@@ -75,6 +77,22 @@ class MainActivity : ComponentActivity() {
     var asked by mutableStateOf("")
     /** Opens a link in the browser. */
     fun visit(url: String) { runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
+    /** Minutes before class to remind, 0 for never; and a count that rises when the coming classes are known better. */
+    var lead by mutableIntStateOf(0)
+    var planned by mutableIntStateOf(0)
+    private var wanted = 0
+    private val mayNotify = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) remind(wanted) else notifySettings() }
+    private fun notifySettings() { Toast.makeText(this, "Allow notifications for this app, then choose again.", Toast.LENGTH_LONG).show(); runCatching { startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)) } }
+    fun mayRemind() = getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled()
+    fun remind(m: Int) {
+        if (m > 0 && !mayRemind()) { wanted = m; if (android.os.Build.VERSION.SDK_INT >= 33) mayNotify.launch(android.Manifest.permission.POST_NOTIFICATIONS) else notifySettings(); return }
+        Alarms.lead(this, m); lead = m
+    }
+    /** The campus as it last looked, by day and by night: what the app opens on. */
+    fun coverFile(day: Boolean) = java.io.File(filesDir, if (day) "cover_day.jpg" else "cover_night.jpg")
+    /** A reminder was tapped: its screen opens as soon as the page can. */
+    var asksFor by mutableStateOf<String?>(null)
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i); if (i.getStringExtra("open") == "timetable") asksFor = "timetable" }
     lateinit var web: WebView
     private lateinit var home: String
 
@@ -95,8 +113,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(saved)
         if (android.os.Build.VERSION.SDK_INT >= 31) splashScreen.setOnExitAnimationListener { it.remove() }   // ours starts from the same picture
         enableEdgeToEdge(SystemBarStyle.dark(AColor.TRANSPARENT), SystemBarStyle.dark(AColor.TRANSPARENT))
-        home = (if (BuildConfig.TEST) intent.getStringExtra("page") else null) ?: HOME
-        val host = Uri.parse(home).host
+        home = (if (BuildConfig.TEST) intent.getStringExtra("page") else null) ?: Alarms.page(this)
+        val host = Uri.parse(home).host; if (BuildConfig.TEST) Alarms.page(this, home); lead = Alarms.lead(this); Alarms.plan(this); Alarms.watch(this); if (saved == null) onNewIntent(intent)
         if (BuildConfig.TEST) WebView.setWebContentsDebuggingEnabled(true)
         web = WebView(this).apply {
             setBackgroundColor(AColor.rgb(27, 26, 56))
@@ -122,6 +140,8 @@ class MainActivity : ComponentActivity() {
                     return true
                 }
                 override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean { recreate(); return true }   // short of memory: start again instead of closing
+                /** A Wi-Fi sign-in page answering in our place, or a phone with the wrong date. */
+                override fun onReceivedSslError(v: WebView, h: android.webkit.SslErrorHandler, e: android.net.http.SslError) { h.cancel(); if (e.url?.startsWith(home) == true) { failed = true; day = Day() } }
                 override fun onReceivedError(v: WebView, r: WebResourceRequest, e: WebResourceError) { if (r.isForMainFrame) { failed = true; day = Day() } }
             }
             loadUrl(home)

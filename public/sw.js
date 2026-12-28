@@ -41,7 +41,7 @@ self.addEventListener('fetch', function(event){
   event.respondWith(
     fetch(event.request).then(function(response){
       var copy = response.clone();
-      caches.open(CACHE_NAME).then(function(cache){ cache.put(event.request, copy); });
+      caches.open(CACHE_NAME).then(function(cache){ cache.put(event.request, copy); var u = new URL(event.request.url); if(u.searchParams.has('v')) cache.keys().then(function(l){ l.forEach(function(r){ var o = new URL(r.url); if(o.origin === u.origin && o.pathname === u.pathname && o.search !== u.search) cache.delete(r); }); }); });   // a new version of a file takes the old one's place
       return response;
     }).catch(function(){
       return caches.match(event.request).then(function(cached){

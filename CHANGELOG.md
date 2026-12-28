@@ -34,6 +34,8 @@ It is an easter egg: nothing on the page mentions it, so please keep it a surpri
 - Every screen on the home page is now native: tiles press like blocks and grow into their screens, cards can be pulled down, and Android's back gesture works. The living campus runs behind them.
 - The campus map fills the screen: tap any building to see how far it is, then watch the way there. Buttons show only hostels, food, study or sports.
 - Adding a link to Resources still opens the website, because signing in with Google doesn't work inside the app.
+- The app can remind you before each class: 5, 10, 15 or 30 minutes, with the room, even when it is closed and without internet. It looks for the branch reps' changes every few hours. Switch it on at the end of the timetable or in Settings. Reminders start once the Semester 2 timetable is in.
+- It opens faster, straight onto the campus as you last saw it.
 - When a new version is out, the app offers it. It isn't out for download yet.
 
 ### The campus is now a game
