@@ -460,7 +460,7 @@ function brick(it, own, st, t){
 }
 // Pictures of the buildings from the campus itself, each in the sun and weather of its own class's hour, and in high graphics where the campus is.
 // How far off, and from which side nothing hides them. They are drawn a few at a time, once the blocks have landed, and kept.
-var VIEWS = { lhc: [40, 225], sab: [80, 315], aud: [44, 315], tink: [42, 180], senate: [42, 315], cse: [46, 45], ee: [46, 225], me: [46, 135], chem: [46, 45], sac: [36, 45] }, seen = {}, viewing = 0;
+var VIEWS = { lhc: [37, 255, .32], sab: [80, 315], aud: [44, 315], tink: [42, 180], senate: [42, 315], cse: [46, 45], ee: [46, 225], me: [46, 135], chem: [46, 45], sac: [36, 45] }, seen = {}, viewing = 0;
 function fillViews(){
   if(!map3) return; var need = [], high = map3.graphics.state() === 'on';
   $('appBody').querySelectorAll('[data-view]').forEach(function(e){
@@ -473,9 +473,9 @@ function shootViews(need, high){
   if(Object.keys(seen).length > 60) seen = {};
   try {
     var l = need.map(function(n){ return SKY.light(view.iso, n.t, n.sky); });
-    map3.shots(need.map(function(n, i){ var p = places[n.id], v = VIEWS[n.id] || [50, 45], d = v[0], w = v[1] * Math.PI / 180, k = n.id === 'sac' ? 0 : d * .12; return { x: p[1] - Math.cos(w) * k, z: p[2] + Math.sin(w) * k, d: d, yaw: w, pitch: .22, light: l[i], sky: n.sky }; }), l[0], 230, 150, high, need[0].sky).forEach(function(c, i){
+    map3.shots(need.map(function(n, i){ var p = places[n.id], v = VIEWS[n.id] || [50, 45], d = v[0], w = v[1] * Math.PI / 180, k = n.id === 'sac' ? 0 : d * .05; return { x: p[1] - Math.cos(w) * k, z: p[2] + Math.sin(w) * k, d: d, yaw: w, pitch: v[2] || .24, light: l[i], sky: n.sky }; }), l[0], 320, 208, high, need[0].sky).forEach(function(c, i){
       var o = document.createElement('canvas'), g = o.getContext('2d'), f; o.width = c.width; o.height = c.height; f = g.createLinearGradient(0, 0, 0, o.height); f.addColorStop(0, l[i].sky[0]); f.addColorStop(1, l[i].sky[1]); g.fillStyle = f; g.fillRect(0, 0, o.width, o.height); g.drawImage(c, 0, 0);
-      seen[need[i].k] = 'url(' + o.toDataURL('image/jpeg', .88) + ')'; });
+      seen[need[i].k] = 'url(' + o.toDataURL('image/jpeg', .94) + ')'; });
   } catch(e){ console.warn(e); }
   need.forEach(function(n){ if(!(n.k in seen)) seen[n.k] = ''; });
 }
