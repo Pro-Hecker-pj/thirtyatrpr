@@ -24,15 +24,18 @@ const firebaseConfig = {
 
 function init(appMod, fsMod) {
   const { initializeApp, getApps, getApp } = appMod;
-  const { getFirestore, collection, onSnapshot } = fsMod;
+  const { getFirestore, collection, doc, onSnapshot } = fsMod;
   try {
     // The creator-only Kaizen bridge (kaizen_bridge.js) may have created the default app first.
     const fbApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
     const db = getFirestore(fbApp);
     window.__liveOverlay = [];
-    onSnapshot(collection(db, 'scheduleOverlay'), function(snap){
+    // /scheduleNow/now holds every change in one document (see firestore.rules): one read per opening. Semester 1 is only
+    // for debugging and stays in the old collection.
+    onSnapshot(/[?&]data=sem1\b/.test(location.search) ? collection(db, 'scheduleOverlay') : doc(db, 'scheduleNow', 'now'), function(snap){
       window.__liveOverlaySdk = true;   // from here on the SDK is the source; app3's REST fast path stands down
-      window.__liveOverlay = snap.docs.map(function(d){ return Object.assign({id: d.id}, d.data()); });
+      var all = snap.docs ? null : snap.exists() && snap.data().docs || {};
+      window.__liveOverlay = all ? Object.keys(all).map(function(id){ return Object.assign({ id: id }, all[id]); }) : snap.docs.map(function(d){ return Object.assign({id: d.id}, d.data()); });
       document.dispatchEvent(new CustomEvent('thirty:overlay'));
     }, function(err){
       // Read is public (no sign-in) — students never authenticate on this page at all. A failure
@@ -43,7 +46,7 @@ function init(appMod, fsMod) {
     });
     // Who uses Kaizen (public, see firestore.rules) — the dashboard greets them in kaizen style and colours their
     // names in Squads. window.__kaizenUsers = { entry: { on } }, plus a 'thirty:kaizen-users' event on every change.
-    onSnapshot(collection(db, 'kaizenUsers'), function(snap){
+    if(!window.__noKaizenUsers) onSnapshot(collection(db, 'kaizenUsers'), function(snap){
       var users = {};
       snap.docs.forEach(function(d){ users[d.id] = { on: !!d.data().on }; });
       window.__kaizenUsers = users;

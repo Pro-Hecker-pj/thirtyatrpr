@@ -1917,6 +1917,21 @@ allPass &= (function(){
   } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 800)); return false; }
 })();
 
+// Opening the page: one read of the shared document, however many changes there are. (Its saving side: build/test_rules.js.)
+const liveRead = (async function(){
+  const name = 'Live changes: an opening asks for one document, and understands it, an empty one and a refusal';
+  try {
+    const p = require('fs').readFileSync(require('path').join(__dirname, '../public/home-draft-1.html'), 'utf8'), a = p.indexOf('window.__overlayFast = (function(){'), code = p.slice(a, p.indexOf('\n})();', a) + 6);
+    const run = async (status, body, search) => { const asked = [], win = { Promise, fetch: (u) => { asked.push(u); return Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(body) }); } }; vm.runInNewContext(code, { window: win, fetch: win.fetch, Promise, atob, location: { search: search || '' }, encodeURIComponent }); return { docs: JSON.parse(JSON.stringify(await win.__overlayFast)), asked }; };
+    const s = (x) => ({ stringValue: x }), one = { mapValue: { fields: { hide: { nullValue: null }, show: { mapValue: { fields: { subject: s('MA102'), startMin: { integerValue: '540' }, scope: { mapValue: { fields: { type: s('entries'), entries: { arrayValue: { values: [s('E1'), s('E2')] } } } } } } } }, updatedAt: { timestampValue: '2027-01-05T00:00:00Z' } } } };
+    let r = await run(200, { name: 'x/scheduleNow/now', fields: { last: s('9ab'), docs: { mapValue: { fields: { '9ab': one, b: one } } } } });
+    assert(r.asked.length === 1 && /\/scheduleNow\/now\?key=\w/.test(r.asked[0]), 'asked for ' + r.asked); assert(r.docs.length === 2 && r.docs[0].id === '9ab' && r.docs[0].show.startMin === 540 && r.docs[0].show.scope.entries[1] === 'E2' && r.docs[0].hide === null, JSON.stringify(r.docs));
+    assert((await run(200, { fields: { last: s('a'), docs: { mapValue: {} } } })).docs.length === 0, 'all removed'); assert((await run(404, {})).docs.length === 0, 'no change yet'); assert((await run(429, {})).docs === null, 'a refusal must not look like "no changes"');
+    r = await run(200, { documents: [{ name: 'x/scheduleOverlay/q', fields: one.mapValue.fields }] }, '?data=sem1'); assert(r.docs[0].id === 'q' && /scheduleOverlay\?/.test(r.asked[0]), 'semester 1');
+    console.log('PASS', name); return true;
+  } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 800)); return false; }
+})();
+
 // The download page: what an Android phone gets at launch. Nobody else is sent there, and the waiting page doesn't give it away.
 allPass &= (function(){
   const name = 'Download page: Android phones get it at launch, everyone else the web version; its button is honest until the app is out';
@@ -1948,5 +1963,8 @@ allPass &= (function(){
   } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 800)); return false; }
 })();
 
-console.log(allPass ? '\nALL SCENARIOS PASSED' : '\nSOME SCENARIOS FAILED');
-process.exit(allPass ? 0 : 1);
+liveRead.then(function(ok){
+  allPass &= ok;
+  console.log(allPass ? '\nALL SCENARIOS PASSED' : '\nSOME SCENARIOS FAILED');
+  process.exit(allPass ? 0 : 1);
+});

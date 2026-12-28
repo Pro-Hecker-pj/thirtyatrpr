@@ -1,5 +1,5 @@
 // Checks firestore.rules on a local copy of the database, never the live one:
-//   firebase emulators:exec --only firestore --project demo-thirty "node build/test_rules.js"
+//   firebase emulators:exec --only firestore --project demo-thirty "node build/test_rules.js"   (needs Java 21: /opt/homebrew/opt/openjdk@21)
 const HOST = process.env.FIRESTORE_EMULATOR_HOST, P = 'demo-thirty', ROOT = `projects/${P}/databases/(default)/documents`;
 if (!HOST || !/^(127\.0\.0\.1|localhost)/.test(HOST)) { console.log('Run me through the emulator'); process.exit(1); }
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -47,9 +47,27 @@ const link = (entry, more) => ({ title: 'MA101 notes', url: 'https://drive.googl
   await check('creator removes any link', true, del(CREATOR, 'resources/c'));
   // the rest of the site, as before
   const change = (entry, branch) => ({ hide: null, show: { subject: 'MA101', scope: { type: 'branch', branch } }, note: '', createdBy: entry });
-  await check('rep changes a class of their branch', true, put(REP, 'scheduleOverlay/a', change('2026CSB1202', 'CSE')));
-  await check('but not of another branch', false, put(REP, 'scheduleOverlay/b', change('2026CSB1202', 'ME')));
-  await check('a student cannot change classes', false, put(OTHER, 'scheduleOverlay/b', change('2026AIB1002', 'AIDE')));
+  const both = (who, id, data, copy, more) => commit(who, [   // what /br saves: the change, and its copy in /scheduleNow/now
+    data ? { update: { name: `${ROOT}/scheduleOverlay/${id}`, fields: fields(data) }, updateTransforms: [{ fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' }] } : { delete: `${ROOT}/scheduleOverlay/${id}` },
+    { update: { name: `${ROOT}/scheduleNow/now`, fields: fields({ last: id, docs: { ...(copy ? { [id]: copy } : {}), ...more } }) }, updateMask: { fieldPaths: ['last', `docs.${id}`, ...Object.keys(more || {}).map((k) => 'docs.' + k)] }, ...(copy && data ? { updateTransforms: [{ fieldPath: `docs.${id}.updatedAt`, setToServerValue: 'REQUEST_TIME' }] } : {}) }]);
+  const cse = change('2026CSB1202', 'CSE');
+  await check('a change without its copy is refused', false, put(REP, 'scheduleOverlay/a', cse, 'updatedAt'));
+  await check('rep changes a class of their branch', true, both(REP, 'a', cse, cse));
+  await check('and edits it', true, both(REP, 'a', { ...cse, note: 'x' }, { ...cse, note: 'x' }));
+  await check('a copy that says something else is refused', false, both(REP, 'a', cse, { ...cse, note: 'fake' }));
+  await check('an edit without its copy is refused', false, put(REP, 'scheduleOverlay/a', cse, 'updatedAt'));
+  await check('but not of another branch', false, both(REP, 'b', change('2026CSB1202', 'ME'), change('2026CSB1202', 'ME')));
+  await check('a student cannot change classes', false, both(OTHER, 'b', change('2026AIB1002', 'AIDE'), change('2026AIB1002', 'AIDE')));
+  await check('creator adds one for another branch', true, both(CREATOR, 'c', change('2026AIB1099', 'ME'), change('2026AIB1099', 'ME')));
+  await check('nobody slips a second change into the copy', false, both(REP, 'd', cse, cse, { c: cse }));
+  await check('nor puts in one that does not exist', false, both(REP, 'e', null, cse));
+  await check('nor rewrites only the copy', false, commit(REP, [{ update: { name: `${ROOT}/scheduleNow/now`, fields: fields({ last: 'c', docs: { c: cse } }) }, updateMask: { fieldPaths: ['last', 'docs.c'] } }]));
+  await check('nor takes another branch\'s change out of it', false, commit(REP, [{ update: { name: `${ROOT}/scheduleNow/now`, fields: fields({ last: 'c' }) }, updateMask: { fieldPaths: ['last', 'docs.c'] } }]));
+  await check('nobody removes the copy', false, del(CREATOR, 'scheduleNow/now'));
+  await check('a rep cannot remove another branch\'s change', false, both(REP, 'c', null, null));
+  await check('a removal that stays in the copy is refused', false, del(REP, 'scheduleOverlay/a'));
+  await check('a rep removes their own', true, both(REP, 'a', null, null));
+  await check('everyone reads the copy, signed out too', true, get(null, 'scheduleNow/now'));
   await check('everyone reads the changes', true, get(null, 'scheduleOverlay'));
   await check('Kaizen: own switch', true, put(OTHER, 'kaizenUsers/2026AIB1002', { on: true, t: 1 }));
   await check('Kaizen: not another\'s', false, put(OTHER, 'kaizenUsers/2026AIB1001', { on: true, t: 1 }));

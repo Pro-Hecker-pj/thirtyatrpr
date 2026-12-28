@@ -27,8 +27,8 @@
 })();
 </script>
 <script>
-// Fast path for the live BR Tools edits: one plain REST read of the (publicly readable) scheduleOverlay
-// collection, started before anything else loads — no Firebase SDK, no streaming handshake. app3.js uses it
+// Fast path for the live BR Tools edits: one plain REST read of /scheduleNow/now, the single document that holds every
+// change (one database read, however many changes there are; ?data=sem1 reads the old collection, one read per change), started before anything else loads — no Firebase SDK, no streaming handshake. app3.js uses it
 // if it lands before the SDK listener (live_overlay_bridge.js), which then takes over for live updates.
 window.__overlayFast = (function(){
   if(!window.fetch || !window.Promise) return null;
@@ -45,6 +45,10 @@ window.__overlayFast = (function(){
     if('mapValue' in v){ var o = {}, f = v.mapValue.fields || {}; for(var k in f) o[k] = val(f[k]); return o; }
     return null;
   }
+  if(!/[?&]data=sem1\b/.test(location.search)) return fetch(base.split('/scheduleOverlay')[0] + '/scheduleNow/now?key=' + base.split('key=')[1], { cache: 'no-store' })
+    .then(function(r){ if(r.status === 404) return {}; if(!r.ok) throw new Error(r.status); return r.json(); })   // 404: no change made yet
+    .then(function(d){ var all = val({ mapValue: { fields: d.fields || {} } }).docs || {}; return Object.keys(all).map(function(id){ return Object.assign({}, all[id], { id: id }); }); })
+    .catch(function(){ return null; });
   function page(token, acc){
     return fetch(base + (token ? '&pageToken=' + encodeURIComponent(token) : ''), { cache: 'no-store' })
       .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })

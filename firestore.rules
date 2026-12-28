@@ -144,6 +144,24 @@ service cloud.firestore {
         && data.createdBy == myEntry();
     }
 
+    // /scheduleNow/now = { docs: { changeId: the same data as /scheduleOverlay/{changeId} }, last: changeId }. Students read this
+    // one document instead of the whole collection (the free plan allows 50,000 reads a day). It is only ever a true copy:
+    // a write may touch one change, named in `last`, and must leave it equal to that change in the collection; and a change in
+    // the collection is refused unless its copy here is written in the same batch.
+    function nowAfter() { return getAfter(/databases/$(database)/documents/scheduleNow/now).data.docs; }
+    function copied(id, data) { return id in nowAfter() && nowAfter()[id] == data; }
+    function trueCopy(before, d) {
+      let real = /databases/$(database)/documents/scheduleOverlay/$(d.last);
+      return d.keys().hasOnly(['docs', 'last']) && d.last is string
+        && d.docs.diff(before).affectedKeys().hasOnly([d.last])
+        && (existsAfter(real) ? (d.last in d.docs && d.docs[d.last] == getAfter(real).data) : !(d.last in d.docs));
+    }
+    match /scheduleNow/{docId} {
+      allow get: if true;
+      allow create: if docId == 'now' && (isCreator() || isBr()) && trueCopy({}, request.resource.data);
+      allow update: if docId == 'now' && (isCreator() || isBr()) && trueCopy(resource.data.docs, request.resource.data);
+    }
+
     match /scheduleOverlay/{docId} {
       // Public read, no auth required: students on the main dashboard never sign in with Google at
       // all (only /br does) — the whole schedule dataset is already fully client-embedded with no
@@ -153,14 +171,16 @@ service cloud.firestore {
 
       allow create: if (isCreator() || isBr())
         && validOverlayShape(request.resource.data)
-        && canWriteScope(scopeOf(request.resource.data));
+        && canWriteScope(scopeOf(request.resource.data))
+        && copied(docId, request.resource.data);
 
       allow update: if (isCreator() || isBr())
         && validOverlayShape(request.resource.data)
         && canWriteScope(scopeOf(resource.data))
-        && canWriteScope(scopeOf(request.resource.data));
+        && canWriteScope(scopeOf(request.resource.data))
+        && copied(docId, request.resource.data);
 
-      allow delete: if (isCreator() || isBr()) && canWriteScope(scopeOf(resource.data));
+      allow delete: if (isCreator() || isBr()) && canWriteScope(scopeOf(resource.data)) && !(docId in nowAfter());
     }
 
     // Kaizen (the creator's self-paced ML roadmap, scheduled into the dashboard): one private doc,

@@ -3,6 +3,7 @@
    and not at all when the page is hidden or the visitor asks for less motion. */
 var WORLD = (function(){
 'use strict';
+var soft = false;   // while the light glides under a finger, a phone draws fewer pixels
 var gl, cv, cam = { x: 399, z: 140, d: 330, yaw: .42, pitch: .74 }, off = { x: 0, y: 0 }, W = 1, H = 1, dpr = 1, D = null, ready = false;
 var prog, U = {}, vao, count = 0, cube, texH, texS, H0, HT, M0, H2, M2, kinds = [], EX = {}, light = null, glow = -1, dirty = false, raf = 0, last = 0;
 var room = null, inner = {}, sheets = [0, 0], outside = null, fly = null, run = null, resting = false, me = { x: 0, z: 0, a: 0, step: 0, on: false }, coins = [], onframe = function(){}, calm = false;
@@ -919,8 +920,8 @@ var API = {
     cv.addEventListener('webglcontextrestored', function(){ rings = []; setup(); ready = true; setLand(around); if(light) shade(light.dir); hiSwitch(); kick(); });
     return true;
   },
-  size: function(w, h){ W = w; H = h; dpr = Math.min(window.devicePixelRatio || 1, lean ? 1.6 : 2); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); touch(); },
-  light: function(l, w, bit){ light = l; wx = w; hi.slide = !!bit; if(ready) shade(l.dir, bit); touch(); },
+  size: function(w, h){ W = w; H = h; dpr = Math.min(window.devicePixelRatio || 1, soft && matchMedia('(pointer:coarse)').matches ? 1 : lean ? 1.6 : 2); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); touch(); },
+  light: function(l, w, bit){ light = l; wx = w; hi.slide = !!bit; if(soft !== !!bit && ready && !play){ soft = !!bit; if(window.devicePixelRatio > 1.25 && matchMedia('(pointer:coarse)').matches) this.size(W, H); } if(ready) shade(l.dir, bit); touch(); },
   land: addLand,
   stars: function(s){ starList = s; if(ready){ night.pts = points(s.pts, 5); night.lines = points(s.lines, 5); touch(); } },
   // Where a direction on the star sphere shows on screen, if it is up and in view.

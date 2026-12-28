@@ -3,7 +3,7 @@ import {
   getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
 import {
-  getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, serverTimestamp
+  getFirestore, collection, doc, writeBatch, deleteField, FieldPath, onSnapshot, serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
 
 /* /br — Branch Rep live schedule tool.
@@ -103,8 +103,19 @@ function summarizeDoc(d){
 /* ================= live data ================= */
 var overlay = [];
 var COL = collection(db, 'scheduleOverlay');
-onSnapshot(COL, function(snap){
-  overlay = snap.docs.map(function(d){ return Object.assign({ id: d.id }, d.data()); }).filter(E.thisTerm);
+// Students read one document, /scheduleNow/now = { docs: { id: change }, last: id }, so an opening costs one read. Each save
+// writes the change and its copy there in one batch; firestore.rules refuses a save where the two differ.
+var NOW = doc(db, 'scheduleNow', 'now');
+function saveChange(ref, data){
+  var b = writeBatch(db), at = new FieldPath('docs', ref.id), docs = {};
+  if(data) b.set(ref, data); else b.delete(ref);
+  docs[ref.id] = data || deleteField();
+  b.set(NOW, { docs: docs, last: ref.id }, { mergeFields: [at, 'last'] });
+  return b.commit();
+}
+onSnapshot(DATA.term ? NOW : COL, function(snap){
+  var all = snap.docs ? null : snap.exists() && snap.data().docs || {};
+  overlay = (all ? Object.keys(all).map(function(id){ return Object.assign({ id: id }, all[id]); }) : snap.docs.map(function(d){ return Object.assign({ id: d.id }, d.data()); })).filter(E.thisTerm);
   E.setOverlay(overlay);
   if(me){ renderView(); if(state.tab === 'changes') renderChanges(); }
 }, function(err){ toast('Live data unavailable: ' + (err && err.message ? err.message : err)); });
@@ -126,15 +137,15 @@ function stamp(data){
 }
 function opCreate(data){
   var ref = doc(COL);
-  return { run: function(){ return setDoc(ref, stamp(data)); }, back: function(){ return deleteDoc(ref); } };
+  return { run: function(){ return saveChange(ref, stamp(data)); }, back: function(){ return saveChange(ref, null); } };
 }
 function opDelete(d){
   var ref = doc(db, 'scheduleOverlay', d.id);
-  return { run: function(){ return deleteDoc(ref); }, back: function(){ return setDoc(ref, stamp(d)); } };
+  return { run: function(){ return saveChange(ref, null); }, back: function(){ return saveChange(ref, stamp(d)); } };
 }
 function opReplace(d, after){
   var ref = doc(db, 'scheduleOverlay', d.id);
-  return { run: function(){ return setDoc(ref, stamp(after)); }, back: function(){ return setDoc(ref, stamp(d)); } };
+  return { run: function(){ return saveChange(ref, stamp(after)); }, back: function(){ return saveChange(ref, stamp(d)); } };
 }
 function chain(fns){ return fns.reduce(function(p, f){ return p.then(f); }, Promise.resolve()); }
 function perform(label, ops){
