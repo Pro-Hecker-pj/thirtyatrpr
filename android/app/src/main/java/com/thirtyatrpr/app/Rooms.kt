@@ -153,22 +153,37 @@ private class Hall(val o: JSONObject) { val k: String = o.getString("k"); val na
 
 /* ================= picking a group of students ================= */
 private var sets by mutableStateOf<List<JSONObject>>(emptyList())
-@Composable private fun WhoBar(w: JSONObject, picking: Boolean, set: (Boolean) -> Unit) { val look = LocalLook.current; val n = w.getInt("n")
-    Row(Modifier.fillMaxWidth().clip(rememberNotch(5.dp)).background(look.well2).padding(14.dp, 9.dp, 10.dp, 11.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) { Pixel(if (n == 0) "Whose day?" else w.getString("name"), 24.sp, maxLines = 2); Plain(if (n == 0) "Pick a division, a branch, a lab batch" else if (n == 1) "1 student" else "$n students", 13.5.sp, look.soft) }
-        if (n > 0) BlockButton(if (picking) "Done" else "Change", size = 18.sp, fill = if (picking) look.btn else look.trayFrame) { set(!picking) }
+/** picking: "" when settled, "set" to choose someone else, "add" to put more beside them. */
+@Composable private fun WhoBar(w: JSONObject, picking: String, set: (String) -> Unit) { val look = LocalLook.current; val n = w.getInt("n")
+    if (n == 0) { Pixel("Whose day?", 29.sp); return }
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) { Pixel(w.getString("name"), 26.sp, maxLines = 2); Plain(if (n == 1) "1 student" else "$n students", 13.5.sp, look.soft) }
+        if (picking.isNotEmpty()) BlockButton("Done", size = 18.sp) { set("") } else { BlockButton("Change", size = 18.sp) { set("set") }; BlockButton("+ Add", size = 18.sp) { set("add") } }
     } }
-private fun LazyListScope.picker(act: MainActivity, w: JSONObject, mode: String, setMode: (String) -> Unit, q: String, setQ: (String) -> Unit) {
-    val on = w.words("on").toSet(); val part = w.words("part").toSet(); val some = w.getInt("n") > 0
-    item(key = "how") { val look = LocalLook.current; LaunchedEffect(Unit) { if (sets.isEmpty()) act.js("sets()") { sets = objects(it) } }
-        if (some) { Choice(listOf("add" to "Add", "narrow" to "Keep only", "remove" to "Take out"), mode, Modifier.fillMaxWidth(), pick = setMode)
-            Plain(when (mode) { "add" -> "Tap groups to add them. Tap a gold one to take it out."; "narrow" -> "Tap a group to keep only the students who are also in it."; else -> "Tap a group to take its students out." }, 13.sp, look.soft, modifier = Modifier.padding(top = 7.dp, bottom = 9.dp))
-            Row(Modifier.padding(bottom = 10.dp), Arrangement.spacedBy(8.dp)) { if (w.getBoolean("undo")) BlockButton("Undo", size = 17.sp, fill = look.trayFrame) { act.js("who('undo')") }; BlockButton("Clear", size = 17.sp, fill = look.trayFrame) { act.js("who('clear')") } } }
-        Field(q, "Find a group: CSE, G4, HS110, NSO", one = true, plain = true, set = setQ) }
-    if (q.isBlank()) listOf("less" to "Part of this", "more" to "Wider than this").forEach { (k, name) -> val l = w.list(k); if (l.isNotEmpty()) item(key = k) { Pixel(name, 21.sp, modifier = Modifier.padding(top = 15.dp, bottom = 7.dp)); FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { l.forEach { u -> Chip(u, 0f) { act.js("who('set',${JSONObject.quote(u.getString("id"))})") } } } } }
-    sets.forEach { s -> val l = s.list("all").filter { u -> q.isBlank() || q.lowercase().trim() in (u.getString("name") + " " + u.getString("sub") + " " + s.getString("title")).lowercase() }
-        if (l.isNotEmpty()) item(key = "set " + s.getString("title")) { if (s.getString("title").isEmpty()) Spacer(Modifier.height(14.dp)) else Pixel(s.getString("title"), 21.sp, modifier = Modifier.padding(top = 15.dp, bottom = if (s.getString("hint").isEmpty()) 7.dp else 0.dp)); if (s.getString("hint").isNotEmpty()) Plain(s.getString("hint"), 13.sp, LocalLook.current.soft, modifier = Modifier.padding(bottom = 7.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { l.forEach { u -> val id = u.getString("id"); Chip(u, if (id in on) 1f else if (id in part) .3f else 0f) { act.js("who('${if (!some) "set" else if (mode == "add" && id in on) "remove" else mode}',${JSONObject.quote(id)})") } } } } }
+private val CAPS = listOf(0xFFFFD21F, 0xFFFF8A1F, 0xFFEA3F2E, 0xFFF0559B, 0xFF8A54D6, 0xFF3B6FE0, 0xFF38AEF0, 0xFF12A5A0, 0xFF35B44A, 0xFFA5D03A, 0xFFD9D4F2, 0xFF4A4A66).map(::Color)
+/** One of the big blocks: a group you can tap without reading a list. */
+@Composable private fun Big(u: JSONObject, i: Int, on: Boolean, part: Boolean, modifier: Modifier, tap: () -> Unit) { val c = CAPS.getOrNull(i) ?: Color(0xFF46558F); val ink = if (i in listOf(2, 4, 5, 11) || i >= CAPS.size) Color.White else Deep
+    val drop = remember { Animatable(1f) }; LaunchedEffect(Unit) { delay(i * 24L); drop.animateTo(0f, spring(.62f, 500f)) }
+    Column(modifier.graphicsLayer { translationY = -drop.value * 26.dp.toPx(); alpha = 1f - drop.value.coerceIn(0f, 1f) }.semantics { selected = on }.press(onClick = tap).clip(rememberNotch(5.dp)).background(c).lit(Color(0x66FFFFFF), Color(0x44000000), 4.dp, 5.dp).then(if (on || part) Modifier.drawBehind { val e = 5.dp.toPx(); drawRect(if (part) ink.copy(alpha = .4f) else ink, Offset(e / 2, e / 2), Size(size.width - e, size.height - e), style = androidx.compose.ui.graphics.drawscope.Stroke(e)) } else Modifier).padding(12.dp, 9.dp, 8.dp, 14.dp)) {
+        Pixel(u.getString("name").replace("Whole batch", "Everyone"), 25.sp, ink, maxLines = 1); u.optString("sub").let { if (it.isNotEmpty() && i < CAPS.size) Plain(it, 12.5.sp, ink, maxLines = 1) }; Plain("${u.getInt("n")} students", 12.5.sp, ink, maxLines = 1) } }
+private fun LazyListScope.picker(act: MainActivity, w: JSONObject, picking: String, mode: String, setMode: (String) -> Unit, q: String, setQ: (String) -> Unit, more: Boolean, setMore: (Boolean) -> Unit, chose: () -> Unit) {
+    val on = w.words("on").toSet(); val part = w.words("part").toSet(); val some = w.getInt("n") > 0; val adds = some && picking == "add"
+    fun tap(id: String) { act.js("who('${if (!adds) "set" else if (mode == "add" && id in on) "remove" else mode}',${JSONObject.quote(id)})"); if (!adds) chose() }
+    item(key = "how") { LaunchedEffect(Unit) { if (sets.isEmpty()) act.js("sets()") { sets = objects(it) } }; Field(q, "Find a group: CSE, G4, HS110, NSO", one = true, plain = true, set = setQ); Spacer(Modifier.height(12.dp)) }
+    if (q.isBlank()) {
+        val g = sets.firstOrNull { it.getString("title") == "Groups" }?.list("all").orEmpty(); val all = sets.firstOrNull { it.getString("title").isEmpty() }?.list("all")?.firstOrNull()
+        g.chunked(3).forEachIndexed { r, l -> item(key = "big $r") { Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), Arrangement.spacedBy(8.dp)) { l.forEachIndexed { i, u -> val id = u.getString("id"); Big(u, r * 3 + i, id in on && adds, id in part && adds, Modifier.weight(1f)) { tap(id) } }; repeat(3 - l.size) { Spacer(Modifier.weight(1f)) } } } }
+        if (all != null) item(key = "big all") { Big(all, 12, all.getString("id") in on && adds, false, Modifier.fillMaxWidth()) { tap(all.getString("id")) } }
+        item(key = "more") { Box(Modifier.padding(top = 12.dp).press(sink = 1.dp) { setMore(!more) }.padding(0.dp, 8.dp)) { Pixel((if (more) "\u2212 " else "+ ") + "More ways to choose", 21.sp) } }
+        if (!more) return
+        if (adds) item(key = "mode") { val look = LocalLook.current; Choice(listOf("add" to "Add", "narrow" to "Keep only", "remove" to "Take out"), mode, Modifier.fillMaxWidth(), pick = setMode)
+            if (mode != "add") Plain(if (mode == "narrow") "Tap a group to keep only the students who are also in it." else "Tap a group to take its students out.", 13.sp, look.soft, modifier = Modifier.padding(top = 7.dp))
+            Row(Modifier.padding(top = 9.dp), Arrangement.spacedBy(8.dp)) { if (w.getBoolean("undo")) BlockButton("Undo", size = 17.sp, fill = look.trayFrame) { act.js("who('undo')") }; BlockButton("Clear", size = 17.sp, fill = look.trayFrame) { act.js("who('clear')") } } }
+        listOf("less" to "Part of this", "more" to "Wider than this").forEach { (k, name) -> val l = w.list(k); if (l.isNotEmpty()) item(key = k) { Pixel(name, 21.sp, modifier = Modifier.padding(top = 15.dp, bottom = 7.dp)); FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { l.forEach { u -> Chip(u, 0f) { act.js("who('set',${JSONObject.quote(u.getString("id"))})"); chose() } } } } }
+    }
+    sets.filter { q.isNotBlank() || it.getString("title").let { t -> t.isNotEmpty() && t != "Groups" } }.forEach { s -> val l = s.list("all").filter { u -> q.isBlank() || q.lowercase().trim() in (u.getString("name") + " " + u.getString("sub") + " " + s.getString("title")).lowercase() }
+        if (l.isNotEmpty()) item(key = "set " + s.getString("title")) { if (s.getString("title").isEmpty()) Spacer(Modifier.height(6.dp)) else Pixel(s.getString("title"), 21.sp, modifier = Modifier.padding(top = 15.dp, bottom = 7.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { l.forEach { u -> val id = u.getString("id"); Chip(u, if (!adds) 0f else if (id in on) 1f else if (id in part) .3f else 0f) { tap(id) } } } } }
 }
 @Composable private fun Chip(u: JSONObject, on: Float, tap: () -> Unit) { val look = LocalLook.current; val k by animateFloatAsState(on, spring(.8f, 600f), label = "chip"); val ink = lerp(look.ink, Deep, if (k > .6f) 1f else 0f); val sub = u.optString("sub")
     Row(Modifier.semantics { selected = on == 1f }.press(onClick = tap).clip(rememberNotch(4.dp)).background(lerp(look.well, Gold, k.coerceIn(0f, 1f))).lit(Color.Transparent, Color(0x22000000), 0.dp, 4.dp).padding(11.dp, 7.dp, 11.dp, 11.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
@@ -176,27 +191,33 @@ private fun LazyListScope.picker(act: MainActivity, w: JSONObject, mode: String,
 
 /** The head both screens share: whose day, and the groups to choose from while choosing. False while there is nobody to show. */
 @Composable private fun ColumnScope.Group(act: MainActivity, d: JSONObject?, link: NestedScrollConnection, content: LazyListScope.() -> Unit) {
-    var picking by remember { mutableStateOf(false) }; var mode by remember { mutableStateOf("add") }; var q by remember { mutableStateOf("") }; val look = LocalLook.current; val w = d?.optJSONObject("who"); val pick = picking || w?.optInt("n") == 0
-    LaunchedEffect(w?.optInt("n") == 0) { if (w?.optInt("n") == 0) picking = true }
-    if (w != null) Box(Modifier.padding(14.dp, 14.dp, 14.dp, 0.dp)) { WhoBar(w, pick) { picking = it; q = ""; if (it) act.high++ } }
+    var picking by remember { mutableStateOf("") }; var mode by remember { mutableStateOf("add") }; var more by remember { mutableStateOf(false) }; var q by remember { mutableStateOf("") }; val look = LocalLook.current; val w = d?.optJSONObject("who"); val pick = picking.isNotEmpty() || w?.optInt("n") == 0
+    if (w != null) Box(Modifier.padding(14.dp, 14.dp, 14.dp, 4.dp)) { WhoBar(w, picking) { picking = it; mode = "add"; q = ""; more = false; if (it.isNotEmpty()) act.high++ } }
     SheetList(act, link, remember(pick) { LazyListState() }) {
         if (d == null) return@SheetList
-        if (pick && w != null) { picker(act, w, mode, { mode = it }, q) { q = it }; return@SheetList }
+        if (pick && w != null) { picker(act, w, picking, mode, { mode = it }, q, { q = it }, more, { more = it }) { picking = ""; q = "" }; return@SheetList }
         if (d.getString("text").isNotEmpty()) { item { if (w == null) Pixel("Not yet", 27.sp); Plain(d.getString("text"), color = look.soft) }; return@SheetList }
         content()
     }
 }
 
 /* ================= spectate ================= */
+/** Falls into place, one after another, when the day or the people change. */
+@Composable private fun Land(i: Int, key: String, content: @Composable () -> Unit) { val drop = remember(key) { Animatable(1f) }; LaunchedEffect(key) { delay(minOf(i, 9) * 34L); drop.animateTo(0f, spring(.66f, 520f)) }
+    Box(Modifier.graphicsLayer { translationY = -drop.value * 22.dp.toPx(); alpha = 1f - drop.value.coerceIn(0f, 1f) }) { content() } }
+@Composable private fun Gap(act: MainActivity, day: Day, w: Pair<Int, Int>, many: Boolean) { val look = LocalLook.current; val green = if (look.dark) Color(0xFF8FDB9B) else Color(0xFF23703A)
+    Row(Modifier.fillMaxWidth().padding(start = 58.dp, bottom = 11.dp, top = 2.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Plain((if (many) "Everyone is free " else "Free ") + time(w.first) + " to " + time(w.second), 13.5.sp, green, 700, Modifier.weight(1f)); BlockButton("Free rooms", size = 16.sp, fill = Color(0xFF2F8A44), pad = PaddingValues(10.dp, 6.dp, 10.dp, 10.dp)) { act.js("rooms('','${day.iso}',${w.first})") } } }
 @Composable fun Spectate(act: MainActivity, day: Day, link: NestedScrollConnection, box: ColumnScope, calendar: () -> Unit) = with(box) {
     val d = act.panes["spectate"]?.d; val look = LocalLook.current; var seats by remember { mutableStateOf<List<JSONObject>?>(null) }
     Group(act, d, link) {
-        item(key = "days") { DayBar(act, day, 1, calendar); Spacer(Modifier.height(12.dp)) }
+        item(key = "days") { DayBar(act, day, 7, calendar); Spacer(Modifier.height(10.dp)); Week(act, day, d!!.list("week").map { x -> WeekDay(x.getString("iso"), x.getInt("n"), x.getBoolean("today"), x.words("c").map(::hex)) }); Spacer(Modifier.height(12.dp)) }
         d!!.words("notes").forEach { n -> item { Plain(n, color = look.soft, modifier = Modifier.padding(bottom = 10.dp)) } }
-        val free = d.optJSONArray("free").let { a -> (0 until (a?.length() ?: 0)).map { a!!.getJSONArray(it).let { w -> w.getInt(0) to w.getInt(1) } } }
-        item(key = "free") { Together(free) }
-        val l = d.list("day"); if (l.isEmpty()) item { Plain("Nothing scheduled.", color = look.soft) }
-        itemsIndexed(l) { _, x -> Slot(act, x) { i -> act.js("seats(${x.getInt("s")},$i)") { seats = objects(it) } } }
+        val free = d.optJSONArray("free").let { a -> (0 until (a?.length() ?: 0)).map { a!!.getJSONArray(it).let { w -> w.getInt(0) to w.getInt(1) } } }; val key = d.optString("key")
+        val l = d.list("day"); val many = d.optBoolean("many")
+        if (l.isEmpty()) item { Column(Modifier.fillMaxWidth().clip(rememberNotch(5.dp)).background(look.well2).padding(16.dp, 22.dp), horizontalAlignment = Alignment.CenterHorizontally) { Pixel("Nothing on this day", 24.sp); Plain(if (many) "All of them are free." else "Free all day.", color = look.soft) } }
+        else { val rows = (l.map { it.getInt("s").let { s -> if (s < 0) 1441 else s } to it } + free.map { it.first to it }).sortedBy { it.first }
+            itemsIndexed(rows) { i, (_, x) -> Land(i, key) { if (x is JSONObject) Slot(act, x) { n -> act.js("seats(${x.getInt("s")},$n)") { seats = objects(it) } } else @Suppress("UNCHECKED_CAST") Gap(act, day, x as Pair<Int, Int>, many) } } }
+        item(key = "suits") { Spacer(Modifier.height(6.dp)); BlockButton("Find a time that suits them", size = 18.sp) { act.js("open('findtime')") }; Spacer(Modifier.height(8.dp)) }
         d.words("contacts").forEach { c -> item { Plain(c, 13.sp, look.soft, modifier = Modifier.padding(top = 8.dp)) } }
     }
     Over(act, seats != null) { Window({ seats = null }) { var q by remember { mutableStateOf("") }; val l = seats.orEmpty().filter { x -> q.isBlank() || listOf("name", "e", "room", "seat").any { x.getString(it).contains(q.trim(), true) } }
@@ -211,13 +232,12 @@ private fun LazyListScope.picker(act: MainActivity, w: JSONObject, mode: String,
     LaunchedEffect(at, p) { val a = at; if (a == null) hour = null else act.js("hour('${a.first}',${a.second})") { hour = runCatching { JSONObject(it) }.getOrNull() } }
     Group(act, d, link) {
         val dur = d!!.getInt("dur"); val slots = d.list("slots")
-        item { Setting("How long", "") { Stepper(long(dur), "How long", if (dur > 15) ({ act.js("span('dur',${dur - 15})") }) else null, if (dur < 300) ({ act.js("span('dur',${dur + 15})") }) else null) } }
-        item { Setting("Look ahead", "", true) { Choice(listOf("3" to "3 days", "7" to "A week", "14" to "2 weeks", "30" to "30 days"), d.getInt("days").toString(), Modifier.fillMaxWidth()) { act.js("span('days',$it)") } } }
-        item { Setting("Only when everyone is free", "") { Flip(d.getBoolean("all"), "Only when everyone is free") { act.js("span('all',${!d.getBoolean("all")})") } } }
+        item { Plain("How long", 13.5.sp, weight = 700, modifier = Modifier.padding(top = 6.dp, bottom = 6.dp)); Choice(listOf("30" to "30 min", "60" to "1 h", "90" to "1\u00bd h", "120" to "2 h", "180" to "3 h"), dur.toString(), Modifier.fillMaxWidth()) { act.js("span('dur',$it)") }
+            Plain("Within", 13.5.sp, weight = 700, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp)); Choice(listOf("3" to "3 days", "7" to "A week", "14" to "2 weeks", "30" to "A month"), d.getInt("days").toString(), Modifier.fillMaxWidth()) { act.js("span('days',$it)") } }
         item { Heading("Best times") }
         if (slots.isEmpty()) item { Plain("No time fits. Try a shorter one, or look further ahead.", color = look.soft) }
         itemsIndexed(slots) { i, s -> val of = s.getInt("of"); val f = s.getInt("free"); val c = if (f == of) Color(0xFF2F9A44) else if (f >= of * .6f) Gold else Color(0xFFC02414)
-            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(rememberNotch(5.dp)).background(look.well2).padding(14.dp, 9.dp, 12.dp, 11.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Pixel(time(s.getInt("s")) + " to " + time(s.getInt("e")), 22.sp, maxLines = 1); Plain(s.getString("day"), 13.5.sp, look.soft) }; Tag(if (f == of) "All free" else "$f of $of", c, if (c == Gold) Deep else Color.White) } }
+            val ink = if (c == Gold) Deep else Color.White; Land(i, d.getInt("dur").toString() + d.getInt("days") + d.getJSONObject("who").getString("name")) { Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).press(sink = 2.dp, label = "Free rooms then") { act.js("rooms('','${s.getString("iso")}',${s.getInt("s")})") }.clip(rememberNotch(5.dp)).background(if (c == Gold) c else deepen(c, .85f)).lit(Color(0x55FFFFFF), Color(0x44000000), 4.dp, 5.dp).padding(14.dp, 9.dp, 12.dp, 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Pixel(time(s.getInt("s")) + " to " + time(s.getInt("e")), 22.sp, ink, maxLines = 1); Plain(s.getString("day"), 13.5.sp, ink) }; Plain(if (f == of) "Everyone is free" else "$f of $of are free", 13.sp, ink, 700) } } }
         if (slots.isNotEmpty()) item { BlockButton("Share the best times", size = 18.sp) { val who = d.getJSONObject("who").getString("name"); fun say(s: JSONObject) = "${s.getString("day")}, ${time(s.getInt("s"))} to ${time(s.getInt("e"))} (${s.getInt("free")} of ${s.getInt("of")} free)"
             runCatching { act.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Times that suit $who:\n" + slots.take(3).joinToString("\n") { say(it) }), null)) } } }
         item { Heading("How busy each hour is"); Row(Modifier.padding(bottom = 10.dp), Arrangement.spacedBy(14.dp)) { listOf(0 to "Free", 50 to "Half are busy", 100 to "All busy").forEach { (v, n) -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { Box(Modifier.size(13.dp).background(heat(v))); Plain(n, 13.sp, look.soft) } } }

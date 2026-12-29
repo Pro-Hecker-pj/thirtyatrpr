@@ -89,6 +89,7 @@ LOOKS = {k: [k] + v for k, v in dict(
   sand=['', '#dcc7a8', '#d3bfa2', 1, '#fff', '#fff'],
   lattice=['', '#a98f86', '#b59c92', 1, '#fff', '#fff'], slats=['', '#c6beb1', '#d3cbbe', 1, '#fff', '#fff'], eeslats=['', '#5b3a2a', '#472c1f', 1, '#fff', '#fff'],
   crop0=['', '#4f8f3c', '#4f8f3c', 11, '#fff', '#fff'], crop1=['', '#67a548', '#67a548', 11, '#fff', '#fff'], crop2=['', '#8fb85a', '#8fb85a', 11, '#fff', '#fff'], earth=['', '#c4a377', '#c4a377', 11, '#fff', '#fff'], river=['', '#dfcda6', '#dfcda6', 1, '#fff', '#fff'], wild=['', '#5b8240', '#5b8240', 1, '#fff', '#fff'],
+  poolgreen=['Super Academic Block', '#2b7768', '#2b7768', 37, '#fff', '#fff'], mosaic=['Super Academic Block', '#7f9cc6', '#7f9cc6', 38, '#fff', '#fff'], mosaic2=['Super Academic Block', '#a9bbd3', '#a9bbd3', 1, '#fff', '#fff'], granite=['Super Academic Block', '#34363b', '#34363b', 1, '#fff', '#fff'],
   pond=['', '#3f7f9c', '#3f7f9c', 1, '#fff', '#fff']).items()}
 SIGNS = []   # real lettering: where, which way it faces, its size in blocks, its lines, board and letter colours. Only boards that could be read in the footage.
 def sign(x, y, z, face, w, h, lines, bg, fg, edge='', to=4):   # the board it hangs on is a deck, so its face is on a quarter block
@@ -561,7 +562,6 @@ for q in geo.SABW: build('sabin', 7, [q], pid='sab')
 # Outside, SAB is white panels with long windows; only the walls round its courtyard are glass floors.
 yard = cv2.dilate(((cover(polys=[geo.SAB[1]]) > .5) & (hgt == 0)).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
 mat[yard & (mat == 16 + kind('sab'))] = 16 + kind('sabin', 'sab')
-ground(16 + kind('pond'), circles=[(1802, 1040, 26)])
 # The way in from the north runs under the upper floors between round white columns. 
 hole([R(1756, 928, 1786, 968)], PLAZA); deck(1756, 938, 1786, 966, 4, 8, 'sab')
 deck(1784.5, 934, 1786, 966, 0, 4, 'misc2')
@@ -614,8 +614,7 @@ for q in range(40):
 fine(1802 - WIN - .3, 1039, 1802 + WIN + .3, 1041, 6.14, 6.38, 'red'); fine(1801, 1040 - WIN - .3, 1803, 1040 + WIN + .3, 6.14, 6.38, 'red')
 # Round the courtyard (the user's photo): on every floor an open gallery that curves, a pale slab with a white railing, on round columns;
 # plain plaster and glass set back behind it. Some columns wear a red band where a cable of the canopy is tied. Stair towers stand forward,
-# open and round in front; two on the south, where the satellite view shows two round roofs just as wide, and between them broad steps lead from
-# a low stage down to the water.
+# open and round in front; two on the south, where the satellite view shows two round roofs just as wide.
 def B_(p, y): return ((p[0] - X0) / C, y, (p[1] - Y0) / C)
 def flat_(k, q, lo, hi, out): facet(k, [B_(q[0], lo), B_(q[1], lo), B_(q[1], hi), B_(q[0], hi)], out)   # an upright face between two points
 def post_(x, y, lo, hi, k, w=.95): fine(x - w, y - w * .45, x + w, y + w * .45, lo, hi, k); fine(x - w * .45, y - w, x + w * .45, y + w, lo, hi, k); fine(x - w * .75, y - w * .75, x + w * .75, y + w * .75, lo, hi, k)
@@ -646,7 +645,7 @@ def gallery(p0, pm_, p1, n, cols, ground_=0):
             post_(f[0], f[1], 3.2, 3.72, 'red', 1.05); u = f - N_[i] * 7; rr = math.hypot(u[0] - 1802, u[1] - 1040); top = tent_h(rr)
             v = np.array([N_[i][1], -N_[i][0]]) * .16
             for sg in (1, -1): facet('kdark', [B_(f - N_[i] * 1.1 - v, 3.72), B_(f - N_[i] * 1.1 + v, 3.72), B_(u + v, top), B_(u - v, top)], (-N_[i][0] * sg, 0, -N_[i][1] * sg))
-STAGE = .3
+STAGE = .1
 gallery((1746, 986), (1734, 1036), (1742, 1085), 14, 8); gallery((1810, 996), (1836, 987), (1864, 990), 10, 5); gallery((1865, 1003), (1866, 1008.5), (1865, 1014), 2, 1)
 gallery((1761, 1095), (1779, 1099), (1798, 1101), 6, 3); gallery((1816, 1101.6), (1827, 1102), (1838, 1101), 4, 3, STAGE); gallery((1856, 1098), (1860, 1097.3), (1865, 1096), 2, 1); gallery((1864, 1093), (1868, 1075), (1865, 1055), 6, 3)
 # The tower: 8 m across, round toward the water, floors with rails, two flights between each, a round lid on top.
@@ -675,12 +674,83 @@ def tower(at):
                 for z in (1, -1): facet('lines', [B_(e, lo - .04), B_(e + (b - a), lo + .96), B_(e + (b - a), lo + 1.32), B_(e, lo + .32)], (dv[0] * z, 0, dv[1] * z))
         m_ = tc - dv * 3.2 + sv * 5.6; turned([tuple(m_ + dv * x + sv * y) for x, y in ((-3.8, -1.4), (3.8, -1.4), (3.8, 1.6), (-3.8, 1.6))], h + .92, h + 1.1, 'plaster', .75)
 tower((1807, 1099)); tower((1847, 1097))
-# The stage between the towers, and four broad dark steps with pale edges down toward the water.
-fine(1815, 1093, 1839, 1103, 0, STAGE, 'slab'); stand(1815, 1093, 1839, 1103, STAGE)
-for q in range(4): y = 1093 - (q + 1) * 1.6; z = STAGE * (4 - q) / 5; fine(1815.5, y, 1838.5, y + 1.6, 0, z, 'kdark'); fine(1815.5, y, 1838.5, y + .25, z, z + .008, 'lines'); stand(1815.5, y, 1838.5, y + 1.6, z)
-for x in (1819, 1835): fine(x - .2, 1097.8, x + .2, 1098.2, STAGE, 1.42, 'lines'); fine(x - .7, 1097.3, x + .7, 1098.7, 1.42, 1.5, 'bulb')
-for q in range(36):
-    a, b = [math.pi * 2 * v / 36 for v in (q, q + 1)]; f = lambda t, r_: B_((1802 + r_ * math.cos(t), 1040 + r_ * math.sin(t)), .03); facet('cream', [f(a, 23.2), f(b, 23.2), f(b, 29), f(a, 29)], (0, 1, 0))
+# The middle of the courtyard (three videos the user took from an upper floor and from the water's edge): a round green pool in a ring of blue
+# mosaic, then a ring of lawn, then curved stone steps to sit on, in two sweeps. A fountain comes down to the pool in three basins between two
+# fins that sweep apart like a tail; behind it a small round bowl stands in the way in from the north, which is how the side was told: the
+# stage is on the fountain's right with a stair tower beyond it, and both towers are on the south. Black granite boxes of palms close the ring.
+def az(a, r_): a = math.radians(a); return 1802 + r_ * math.sin(a), 1040 - r_ * math.cos(a)   # a from the north, turning east
+def ring(k, a0, a1, r0, r1, y, st=9):   # a flat piece of ring
+    n = max(1, round((a1 - a0) / st))
+    for q in range(n): a, b = a0 + (a1 - a0) * q / n, a0 + (a1 - a0) * (q + 1) / n; facet(k, [B_(az(a, r0), y), B_(az(b, r0), y), B_(az(b, r1), y), B_(az(a, r1), y)], (0, 1, 0))
+def wall_(k, a0, a1, r_, lo, hi, side, st=9):   # its upright edge, seen from outside (1) or from the middle (-1)
+    n = max(1, round((a1 - a0) / st))
+    for q in range(n): a, b = a0 + (a1 - a0) * q / n, a0 + (a1 - a0) * (q + 1) / n; m_ = math.radians((a + b) / 2); flat_(k, (az(a, r_), az(b, r_)), lo, hi, (math.sin(m_) * side, 0, -math.cos(m_) * side))
+def ends(k, a, r0, r1, lo, hi):
+    for z in (1, -1): m_ = math.radians(a); flat_(k, (az(a, r0), az(a, r1)), lo, hi, (math.cos(m_) * z, 0, math.sin(m_) * z))
+def kerb(k, a0, a1, r0, r1, lo, hi): ring(k, a0, a1, r0, r1, hi); wall_(k, a0, a1, r0, lo, hi, -1); wall_(k, a0, a1, r1, lo, hi, 1); ends(k, a0, r0, r1, lo, hi); ends(k, a1, r0, r1, lo, hi)
+def stands(a0, a1, r0, r1, h, st=2):
+    for x in np.arange(1802 - r1, 1802 + r1, st):
+        for y in np.arange(1040 - r1, 1040 + r1, st):
+            r_ = math.hypot(x + st / 2 - 1802, y + st / 2 - 1040); a = math.degrees(math.atan2(x + st / 2 - 1802, 1040 - y - st / 2))
+            if r0 <= r_ < r1 and (a0 <= a <= a1 or a0 <= a - 360 <= a1 or a0 <= a + 360 <= a1): stand(x, y, x + st, y + st, h)
+FA = -23   # the fountain looks a little west of north, at the way in
+# Heights go in 32nds of a block, which is as fine as the drawing holds.
+ring('poolgreen', 0, 360, 0, 19, .0625); kerb('mosaic2', 0, 360, 19, 20.2, 0, .1875); ring('mosaic', 0, 360, 20.2, 27.6, .03125); kerb('mosaic2', 0, 360, 27.6, 28.3, 0, .125); ring('granite', 0, 360, 28.3, 28.8, .0625); ring('turf', 0, 360, 28.8, 35, .03125)
+SEATS = ((-4, 118), (-152, -42)); RISE_ = .0625
+for a0, a1 in SEATS:
+    for q in range(4):
+        r0 = 35 + q * 2.1; h = RISE_ * (q + 1); wall_('slab', a0, a1, r0, h - RISE_, h, -1); ring('stone', a0, a1, r0, r0 + 1.8, h); ring('granite', a0, a1, r0 + 1.8, r0 + 2.1, h); stands(a0, a1, r0, r0 + 2.1, h)
+    ends('slab', a0, 35, 43.4, 0, RISE_ * 2); ends('slab', a1, 35, 43.4, 0, RISE_ * 2)
+TOP = RISE_ * 4
+# Behind the seats a walk, and a planted bed with small lights; the stage is where the walk opens out toward the east way in.
+def bed(a0, a1, r0, r1, hi):
+    kerb('granite', a0, a1, r0, r0 + .7, 0, hi); wall_('granite', a0, a1, r1, 0, hi, 1); ring('turf2', a0, a1, r0 + .7, r1, hi - .03); ends('granite', a0, r0, r1, 0, hi); ends('granite', a1, r0, r1, 0, hi)
+def tuft(x, y, h, n, w, k='leaf'):   # a small arching palm: fronds that rise, then fall
+    for q in range(n):
+        a = q * 6.283 / n + x; c, s = math.cos(a), math.sin(a); r_ = w * (.8 + q * 5 % 4 * .12); u = (-s * .42, c * .42); z = h + .34 + q * 7 % 5 * .05
+        for p0, p1, y0, y1, w0, w1 in ((0, .5, h, z, .4, 1), (.5, 1, z, z - .17, 1, .15)):
+            A = [B_((x + c * r_ * p0 - u[0] * w0, y + s * r_ * p0 - u[1] * w0), y0), B_((x + c * r_ * p0 + u[0] * w0, y + s * r_ * p0 + u[1] * w0), y0), B_((x + c * r_ * p1 + u[0] * w1, y + s * r_ * p1 + u[1] * w1), y1), B_((x + c * r_ * p1 - u[0] * w1, y + s * r_ * p1 - u[1] * w1), y1)]
+            for o in (1, -1): facet(k, A, (0, o, 0))
+for a0, a1 in ((-4, 66), (-152, -42)):
+    ring('concrete', a0, a1, 43.4, 47.4, TOP); stands(a0, a1, 43.4, 47.4, TOP); a0 = 18 if a0 == -4 else a0; bed(a0, a1, 47.4, 52.4, TOP + .1)
+    for q in range(6): a = a0 + (a1 - a0) * (q + .5) / 6; x, y = az(a, 49.6); fine(x - .25, y - .25, x + .25, y + .25, TOP + .06, TOP + .2, 'bulb'); x, y = az(a + 5, 50.4); tuft(x, y, TOP + .06, 5, 1.7, 'hedge' if q % 2 else 'leaf')
+ring('concrete', 66, 118, 43.4, 46.8, TOP); ring('granite', 66, 118, 46.8, 47.4, TOP); ring('concrete', 66, 118, 47.4, 55, TOP); stands(66, 118, 43.4, 55, TOP); wall_('slab', 66, 118, 55, 0, TOP, 1); ends('slab', 66, 52.4, 55, 0, TOP)
+bed(118, 208, 35, 41, .42)
+for q in range(9): x, y = az(123 + q * 10, 38.4); tuft(x, y, .38, 7, 3.1)
+# The fountain: solid to the walk behind it, its fins high at the back and nearly flat where they meet the ring.
+def off(r_): return 5 + 31 * min(1, max(0, (45 - r_) / 17.4)) ** 1.7
+def fin_h(r_): return .13 + .67 * max(0, (r_ - 27.6) / 17.4) ** 1.15
+FR = [45 - 17.4 * q / 8 for q in range(9)]
+for sg in (1, -1):
+    for a, b in zip(FR, FR[1:]):
+        for w, z in ((0, 1), (1.1, -1)):   # the outer face and the inner one
+            p0, p1 = az(FA + sg * (off(a) - w * 57.3 / a), a), az(FA + sg * (off(b) - w * 57.3 / b), b); d_ = np.array(p1) - np.array(p0); n_ = np.array([d_[1], -d_[0]]); n_ = n_ if np.dot(n_, np.array(az(FA + sg * 90, 1)) - np.array((1802, 1040))) > 0 else -n_
+            facet('mosaic2', [B_(p0, 0), B_(p1, 0), B_(p1, fin_h(b)), B_(p0, fin_h(a))], (n_[0] * z, 0, n_[1] * z))
+        q_ = [B_(az(FA + sg * (off(r_) - w * 57.3 / r_), r_), fin_h(r_)) for r_, w in ((a, 0), (b, 0), (b, 1.1), (a, 1.1))]; facet('granite', q_, (0, 1, 0))
+def pond_(r0, r1, h, n=4):   # one basin across the space between the fins: a rounded lip, water behind it
+    o0, o1 = off(r0), off(r1)
+    for q in range(n):
+        t0, t1 = -1 + 2 * q / n, -1 + 2 * (q + 1) / n; lip = lambda t: r0 - 1.5 * (1 - t * t); a, b = az(FA + t0 * o0, lip(t0)), az(FA + t1 * o0, lip(t1)); c, d = az(FA + t1 * o0, lip(t1) + .7), az(FA + t0 * o0, lip(t0) + .7); e, f = az(FA + t1 * o1, r1), az(FA + t0 * o1, r1); m_ = math.radians(FA)
+        flat_('mosaic2', (a, b), 0, h + .07, (-math.sin(m_), 0, math.cos(m_))); facet('mosaic2', [B_(v, h + .07) for v in (a, b, c, d)], (0, 1, 0)); facet('poolgreen', [B_(v, h) for v in (d, c, e, f)], (0, 1, 0))
+pond_(39.8, 45, .55); pond_(34.6, 39.2, .36); pond_(30.2, 34, .19)
+ends_ = [az(FA - 5, 45), az(FA + 5, 45)]; flat_('mosaic2', ends_, 0, .8, (math.sin(math.radians(FA)), 0, -math.cos(math.radians(FA))))
+for r_, lo, hi in ((37.9, .36, .62), (32.8, .19, .43), (28.6, .05, .26), (19.6, .06, .2)):   # water falling from each lip
+    for w in (-1.1, 0, 1.1): x, y = az(FA + w * 57.3 / r_, r_); fine(x - .2, y - .2, x + .2, y + .2, lo, hi, 'lines')
+ring('poolgreen', FA - 3, FA + 3, 20.2, 28.6, .0625)
+for r_, w, h in ((42.6, 0, .98), (42.2, 1, .84), (43, -1, .84)): x, y = az(FA + w * 57.3 / r_, r_); fine(x - .22, y - .22, x + .22, y + .22, .55, h, 'lines')
+for w in (-1, 1): ring('mosaic2', FA + w * 1.9 - .4, FA + w * 1.9 + .4, 45, 57, .1)
+ring('poolgreen', FA - 1.5, FA + 1.5, 45, 57, .05); bx, by = az(FA, 61)
+for q in range(12):
+    f = lambda t, r_: (bx + r_ * math.cos(t * math.pi / 6), by + r_ * math.sin(t * math.pi / 6)); a, b = q, q + 1; m_ = (a + b) / 2 * math.pi / 6
+    facet('poolgreen', [B_(f(a, 0), .2), B_(f(b, 0), .2), B_(f(b, 4.2), .2), B_(f(a, 4.2), .2)], (0, 1, 0)); facet('mosaic2', [B_(f(a, 4.2), .27), B_(f(b, 4.2), .27), B_(f(b, 5), .27), B_(f(a, 5), .27)], (0, 1, 0)); flat_('mosaic2', (f(a, 5), f(b, 5)), 0, .27, (math.cos(m_), 0, math.sin(m_)))
+fine(bx - .25, by - .25, bx + .25, by + .25, .2, .5, 'lines')
+for a in (-75, -110, 40, 80, 150, 200): x, y = az(a, 24); fine(x - .3, y - .3, x + .3, y + .3, .045, .1, 'bulb')
+# Tall lamps on the walk, and the stairs that climb across the front of the west gallery, a floor at a time.
+for a, r_ in ((20, 55), (48, 57), (-60, 56), (-84, 58), (-112, 57), (-140, 55)): x, y = az(a, r_); fine(x - .2, y - .2, x + .2, y + .2, 0, 1.42, 'lines'); fine(x - .7, y - .7, x + .7, y + .7, 1.42, 1.5, 'bulb')
+for y0, y1, lo in ((1084, 1068, 0), (1066, 1050, 2)):
+    for up, z in ((1, .1), (-1, -.02)): facet('slab' if up > 0 else 'plaster', [B_((1738.5, y0), lo + z), B_((1742.5, y0), lo + z), B_((1742.5, y1), lo + 2 + z), B_((1738.5, y1), lo + 2 + z)], (0, up, 0))
+    for x in (1738.5, 1742.5):
+        for z in (1, -1): facet('lines', [B_((x, y0), lo - .05), B_((x, y1), lo + 1.95), B_((x, y1), lo + 2.34), B_((x, y0), lo + .34)], (z, 0, 0))
 # Its south-west corner is the way in: the front stops short on both sides, a plain white wall curves inwards from each end, and the bare
 # floors between them show through under the crown. The coloured blocks cover the front beside it, five blocks wide on each side.
 hole([[(1650, 1141), (1670, 1141), (1697, 1120), (1713, 1138), (1692, 1163), (1692, 1175), (1650, 1175)]], PLAZA)

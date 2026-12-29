@@ -159,8 +159,10 @@ private val NEEDS_ME = listOf("timetable", "attendance", "exams", "squads")
         }
         if (BuildConfig.SEM1) Box(Modifier.clip(rememberNotch(3.dp)).background(Gold).padding(7.dp, 2.dp, 7.dp, 4.dp)) { Pixel("SEM-1", 16.sp, Deep, maxLines = 1) }
         Spacer(Modifier.weight(1f))
+        val tight = PaddingValues(9.dp, 8.dp, 9.dp, 12.dp)
+        if (day.rep && day.room.isEmpty()) BlockButton("BR Tools", size = 16.sp, pad = tight) { act.js("open('br')") }
         if (day.room.isNotEmpty()) BlockButton(day.room, fill = LocalLook.current.trayFrame, size = 18.sp, pad = PaddingValues(11.dp, 8.dp, 11.dp, 12.dp)) { act.js("room()") }
-        else BlockButton("Names", fill = if (day.names) Gold else LocalLook.current.trayFrame, ink = if (day.names) Deep else Color.White, size = 18.sp, pad = PaddingValues(11.dp, 8.dp, 11.dp, 12.dp)) { act.js("names()") }
+        else BlockButton("Names", fill = if (day.names) Gold else LocalLook.current.trayFrame, ink = if (day.names) Deep else Color.White, size = if (day.rep) 16.sp else 18.sp, pad = if (day.rep) tight else PaddingValues(11.dp, 8.dp, 11.dp, 12.dp)) { act.js("names()") }
         Box(Modifier.onGloballyPositioned { gear = it.boundsInRoot() }.press(label = "Settings") { settings(gear) }.clip(rememberNotch(4.dp)).background(Color(0xFFC9D0E4)).lit().padding(8.dp, 8.dp, 8.dp, 11.dp).semantics { contentDescription = "Settings" }) { PixelIcon("settings", Modifier.size(24.dp)) }
     }
 }

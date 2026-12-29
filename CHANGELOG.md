@@ -2,7 +2,7 @@
 
 ## 30 December 2026
 
-Still the team's draft.
+Still the team's draft. App version 3.8.
 
 - BR Tools is now one tap away: branch reps get a button at the top of the home page, and every class they open can be changed right there.
 - BR Tools is redrawn. Pick a day, tap a class, then choose: change the room, change the time, or cancel it. It offers rooms that are free and times when everyone is free, and says in one sentence what will happen before you save.
@@ -13,6 +13,7 @@ Still the team's draft.
 - Find a time shows the best times first. Tap one to see the rooms free then.
 - Announcements reach phones at once.
 - Name boards and shop signs on the campus no longer turn black on phones.
+- SAB's courtyard is drawn from videos: the round pool in its blue mosaic ring, the stepped fountain by the north way in, the curved seats and the stage.
 
 ## 29 December 2026
 

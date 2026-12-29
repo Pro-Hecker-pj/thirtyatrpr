@@ -111,9 +111,9 @@ fun Modifier.clickableTile(touch: MutableInteractionSource, onClick: () -> Unit)
     }
 }
 
-@Composable private fun Week(act: MainActivity, day: Day) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
+@Composable fun Week(act: MainActivity, day: Day, days: List<WeekDay> = day.week) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
     val look = LocalLook.current
-    day.week.forEachIndexed { i, x ->
+    days.forEachIndexed { i, x ->
         val on by animateFloatAsState(if (x.iso == day.iso) 1f else 0f, tween(180), label = "picked"); val ink = lerp(look.ink, Deep, on)
         Column(Modifier.weight(1f).press(label = x.iso) { act.js("day('${x.iso}')") }.clip(rememberNotch(4.dp)).background(lerp(look.well, Gold, on)).lit(Color(0x33FFFFFF), Color(0x22000000), 3.dp, 4.dp).padding(3.dp, 5.dp, 3.dp, 8.dp).heightIn(min = 52.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Plain("MTWTFSS"[i].toString(), 11.5.sp, lerp(look.soft, Deep, on), 600); Pixel(x.n.toString(), 23.sp, if (x.today && on < .5f) look.rose else ink)
@@ -193,6 +193,7 @@ fun Modifier.clickableTile(touch: MutableInteractionSource, onClick: () -> Unit)
         val mine = act.day.whose.isEmpty(); if (mine) { Plain("Note for this class", 13.sp, look.soft); Field(text, "What was taught, or what to bring", Modifier.heightIn(min = 68.dp), false) { text = it.take(600) } }
         if (x.link.isNotEmpty()) BlockButton("Open link", size = 18.sp) { runCatching { act.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(x.link))) } }
         if (mine) Plain("Only you can see your note. It stays on this device.", 12.sp, look.soft)
+        if (mine && act.day.rep) BlockButton("Change this class for everyone", size = 18.sp) { act.js("change(${JSONObject.quote(x.key)})") }
     }
 }
 
