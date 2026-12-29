@@ -1,7 +1,7 @@
 // The Android app (android/) draws its own screens and shows this page's campus behind them. This is all the two say to each other:
 // the page sends what is on (ThirtyApp.state) and pictures of buildings (ThirtyApp.picture); the app calls PHONE's functions. In a browser it does nothing.
 var PHONE = (function(){
-  var A = window.ThirtyApp, root = document.documentElement; if(!A) return { on: false, planning: false, push: function(){}, checked: function(){}, picture: function(){}, free: function(){ return null; } };
+  var A = window.ThirtyApp, root = document.documentElement; if(!A) return { on: false, planning: false, push: function(){}, dressed: function(){}, checked: function(){}, picture: function(){}, free: function(){ return null; } };
   root.classList.add('in-app');
   var gap = { t: 90, b: 420 }, last = '', wait = 0, probe = document.createElement('i'), hexes = {}, CAN = (A.screens ? A.screens() : 'timetable').split(',');   // an older app draws fewer screens itself
     function can(id){ return CAN.indexOf(id) >= 0; }
@@ -31,10 +31,10 @@ var PHONE = (function(){
   // Pictures of buildings the screens ask for, two at a time and never in the way of something moving.
   var need = {}, shooting = 0;
   function pic(id, t, iso){ if(!map3 || (!places[id] && !VIEWS[id])) return ''; var v = viewKey(id, t, iso); if(!(v.k in seen)) need[v.k] = { k: v.k, id: id, t: t, iso: iso, sky: v.sky }; return v.k; }
-  // A face goes to the app as a picture too: the photo if there is one, the block face if not.
+  // A face goes to the app as a picture too: the photo if there is one, a portrait of their character if not.
   var gave = {};
   function face(e){
-    var u = photoOf(e), b = blockFace(e), k = 'face|' + e + '|' + (u || b.length + b.slice(-60)); if(gave[k]) return k; gave[k] = 1;
+    var u = photoOf(e), b = portrait(e), k = 'face|' + e + '|' + (u || b.length + b.slice(-60)); if(gave[k]) return k; gave[k] = 1;
     if(!u) A.picture(k, b); else fetch(u, { referrerPolicy: 'no-referrer' }).then(function(r){ if(!r.ok) throw 0; return r.blob(); }).then(function(x){ var f = new FileReader(); f.onload = function(){ A.picture(k, f.result); }; f.readAsDataURL(x); }).catch(function(){ A.picture(k, b); delete gave[k]; });
     return k;
   }
@@ -175,7 +175,7 @@ var PHONE = (function(){
   function tap(a, key){ var w = document.createElement('div'), b = document.createElement('button'); if(key) w.setAttribute('data-key', key); Object.keys(a).forEach(function(k){ b.setAttribute('data-' + k, a[k]); }); w.appendChild(b); $('appBody').appendChild(w); b.click(); w.remove(); push(); }
   function change(id, v, rhythm, min, max){ appChange({ id: id, value: v, min: min, max: max, blur: function(){}, getAttribute: function(){ return rhythm || null; }, hasAttribute: function(){ return false; } }); push(); }
   function asking(){
-    var q = question(); if(!q || !can('ask')) return null; if(!can('setup')) q.all = (q.all || []).map(function(x){ return Object.assign({ pic: '' }, x); }); return q;
+    var q = question(); if(!q || !can('ask')) return null; if(q.photo){ var pk = 'sit|' + setup.k + setup.f; if(!gave[pk]){ gave[pk] = 1; A.picture(pk, q.photo); } q.photo = pk; } if(!can('setup')) q.all = (q.all || []).map(function(x){ return Object.assign({ pic: '' }, x); }); return q;
   }
   var WHERE = /*__WHERE__*/{};   // outlines of the buildings classes are held in (build/where.py)
   // The classes of the next two weeks, for the app's reminders. Said again whenever they change, and never before the live changes are known.
@@ -237,5 +237,8 @@ var PHONE = (function(){
     game: function(){ GAME.start(); }, names: function(){ $('namesBtn').click(); }, room: function(){ $('roomBtn').click(); },
     free: function(t, b){ var first = !placed; placed = true; gap = { t: t, b: b }; if(started && map3 && (!openId || openId === 'map' || shown || setup)) setup || shown ? lookAt(openPlace(), first ? 0 : 500) : reframe(first ? 0 : 400); }, again: function(){ last = ''; push(); }
   };
-  return { on: true, setup: can('ask'), skins: can('setup'), planning: /[?&]plan\b/.test(location.search), own: own, push: push, checked: function(){ checked = true; push(); }, picture: function(k, url){ A.picture(k, url); }, free: function(){ var w = innerWidth, h = innerHeight, t = gap.t, b = Math.max(t + 60, gap.b); return { x: 0, y: 1 - (t + b) / h, w: w, h: b - t }; } };
+  // Your character in a few poses, for the notifications: sent again only when you look different.
+  var wore = '', dressing = 0;
+  function dressed_(){ if(!can('me') || dressing) return; dressing = setTimeout(function more(){ dressing = 0; if(!map3 || !me || setup || GAME.on() || PHONE.planning) return void (me && !PHONE.planning && (dressing = setTimeout(more, 4000))); var l = lookOf(me.entry, dressed(me.entry)), k = JSON.stringify(l); if(k === wore) return; try { var o = cutouts(l); Object.keys(o).forEach(function(n){ A.me(n, o[n]); }); wore = k; } catch(e){ console.warn('cutouts', e); } }, 3000); }
+  return { on: true, dressed: dressed_, setup: can('ask'), skins: can('setup'), planning: /[?&]plan\b/.test(location.search), own: own, push: push, checked: function(){ checked = true; push(); }, picture: function(k, url){ A.picture(k, url); }, free: function(){ var w = innerWidth, h = innerHeight, t = gap.t, b = Math.max(t + 60, gap.b); return { x: 0, y: 1 - (t + b) / h, w: w, h: b - t }; } };
 })();

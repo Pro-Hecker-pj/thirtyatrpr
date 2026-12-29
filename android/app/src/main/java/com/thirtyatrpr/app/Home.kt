@@ -99,7 +99,7 @@ private val NEEDS_ME = listOf("timetable", "attendance", "exams", "squads")
             // After the last sign-in screen the page looks up what to ask first; nothing else shows until it knows.
             LaunchedEffect(gate) { if (gate) hold = true else if (hold) { delay(500); while (act.day.settling) delay(50); hold = false } }
             val heads = !act.offered && lifted && !gate && !hold && day.done && day.me.isNotEmpty() && day.screen == "home" && opened == null && act.asksFor == null
-            val fronted = gate || hold || day.ask != null || heads
+            val fronted = gate || hold || day.ask != null
             val shown = lifted && !fronted && (closing || opened == null && (day.screen == "home" || day.screen == left) || !day.told)
             // They are kept, not drawn, behind an open screen: there is nothing left to build when it closes.
             val there by animateFloatAsState(if (shown) 1f else 0f, tween(if (closing) 110 else 170), label = "bars"); val up = there > 0f
@@ -119,7 +119,7 @@ private val NEEDS_ME = listOf("timetable", "attendance", "exams", "squads")
             act.over?.invoke()
             LaunchedEffect(gate, day.ready) { if (day.ready) act.js("hello($gate)") }
             if (lifted && !gate) day.ask?.let { Setup(act, it) }
-            if (heads) HeadsUp(act)
+            LaunchedEffect(heads) { if (heads) { delay(1200); act.offer() } }
             if (asking) Login(act) { asking = false }
             if (calendar) Calendar(day, { calendar = false }) { act.js("day('$it')"); calendar = false }
             if (gate) Gate(act, day)

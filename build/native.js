@@ -59,10 +59,10 @@ function setPhone(v){
   var n = phoneIn(v); if(!n) return Promise.reject({ code: 'number' });
   return Promise.race([base().then(function(b){ if(!b.who) throw { code: 'sign-in' }; return b.F.setDoc(b.F.doc(b.db, 'phones', b.who), { n: n, t: b.F.serverTimestamp() }).then(function(){ nums[b.who] = n; mine(b.who, n); return n; }); }), new Promise(function(y, no){ setTimeout(function(){ no({ code: 'slow' }); }, 15000); })]);
 }
-/* ---- how people look: /skins/{entry} = { k: their block figure in twelve letters, p: their Google photo, t }, asked for only by someone signed in ---- */
+/* ---- how people look: /skins/{entry} = { k: their block figure in twelve letters, f: how it sits for its photo in five, p: their Google photo, t }, asked for only by someone signed in ---- */
 var PHOTO = /^https:\/\/lh3\.googleusercontent\.com\/[\w\/=.-]{1,400}$/;
 function photo(u){ return u && PHOTO.test(u) ? u : ''; }
-function skinOf(e){ return base().then(function(b){ if(!b.who) throw { code: 'sign-in' }; return b.F.getDoc(b.F.doc(b.db, 'skins', e)); }).then(function(d){ d = d.exists() ? d.data() : {}; return { k: d.k || '', p: photo(d.p) }; }); }
+function skinOf(e){ return base().then(function(b){ if(!b.who) throw { code: 'sign-in' }; return b.F.getDoc(b.F.doc(b.db, 'skins', e)); }).then(function(d){ d = d.exists() ? d.data() : {}; return { k: d.k || '', f: d.f || '', p: photo(d.p) }; }); }
 function setSkin(e, l){ return base().then(function(b){ if(b.who !== e) throw { code: 'sign-in' }; return b.F.setDoc(b.F.doc(b.db, 'skins', e), Object.assign({ t: b.F.serverTimestamp() }, l), { merge: true }); }); }
 // Where someone lives and eats: /homes/{entry} = { h, m, t }. Only they can read it.
 function homeOf(e){ return base().then(function(b){ if(b.who !== e) throw { code: 'sign-in' }; return b.F.getDoc(b.F.doc(b.db, 'homes', e)); }).then(function(d){ d = d.exists() ? d.data() : null; return d && { h: d.h, m: d.m }; }); }

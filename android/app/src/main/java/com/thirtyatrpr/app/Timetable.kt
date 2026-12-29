@@ -138,8 +138,6 @@ fun Modifier.clickableTile(touch: MutableInteractionSource, onClick: () -> Unit)
                 Drop(i) { Column { if (x.start - end >= 20) Gap(x.start - end, if (x.state.isEmpty() && day.items.any { it.state.isNotEmpty() } && day.t in end until x.start) x.start - day.t else null); Brick(act, day, x) } }
             }
         }
-        if (act.lead == 0 && day.whose.isEmpty() && day.me.isNotEmpty() && day.wait.isEmpty()) item { Row(Modifier.padding(top = 12.dp)) { BlockButton("Remind me before class", size = 18.sp) { act.remind(10) } } }
-        else if (day.whose.isEmpty() && act.lead > 0 && day.items.isNotEmpty()) item { Plain("You're reminded ${act.lead} min before each class. Change it in Settings.", 13.sp, look.soft, modifier = Modifier.padding(top = 8.dp)) }
     }
 }
 

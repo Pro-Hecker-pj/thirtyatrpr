@@ -2,7 +2,7 @@
 
 ## 29 December 2026
 
-Still the team's draft. App version 3.4.
+Still the team's draft. App version 3.5.
 
 ### Coming in
 - Both the app and the website open with your institute Google account. Your entry number comes from it, so nobody types one.
@@ -24,9 +24,10 @@ Still the team's draft. App version 3.4.
 - Long course names stay clear of the picture on their card, and tags on exam cards are no longer cut off (3.2.1).
 - The app updates itself (3.3): it fetches a new version in the background, open or closed, and puts it in after you leave. The Update button does the same at once, without a browser. Android asks for permission once.
 - CS100's lab says CS Lab and points to the CS Block.
-- Notifications (3.4), each with its own switch and asked about once: before class with the building's picture and a countdown; a class moved, cancelled or added; tomorrow's day at 9 PM; exams three days, one day and two hours before. Nothing between 11 PM and 7 AM.
+- Notifications (3.4): ten minutes before class, with a countdown; a class moved, cancelled or added; tomorrow's day at 9 PM; exams three days, one day and two hours before. Nothing between 11 PM and 7 AM.
 - With automatic attendance on, a quiet thank-you after a class you were seen in, and a quiet Yes or No question when the phone couldn't tell.
-- "Show on map" in a notification flies to the building.
+- Notifications are drawn in the campus's own blocks (3.5): the building, your character in front of it, and the course's colour. They are on from the start, and Android's settings turn them off.
+- Anyone whose Google photo is only a letter gets a portrait of their character instead (3.5). Change your photo picks the pose, where it looks, its expression and what is behind it.
 
 ## 28 December 2026
 

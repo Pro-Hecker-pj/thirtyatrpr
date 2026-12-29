@@ -61,17 +61,6 @@ import kotlin.math.roundToInt
     }
 }
 
-val HEADS = listOf(Triple("classes", "Before class", "10 minutes before, with the room"), Triple("changes", "Changes", "A class moved, cancelled or added"), Triple("tomorrow", "Tomorrow", "At 9 PM: when you start and finish"), Triple("exams", "Exams", "3 days, 1 day and 2 hours before"))
-/** The one question about notifications: everything is ready to go, and each can be left out. */
-@Composable fun HeadsUp(act: MainActivity) {
-    var on by remember { mutableStateOf(HEADS.map { it.first }.toSet()) }; val no = { act.offer(emptySet(), 0) }
-    Front(act, "Get a heads-up", "Pick what your phone should tell you", 0, 1, no) {
-        Column { HEADS.forEach { (k, a, b) -> Setting(a, b) { Flip(k in on, a) { on = if (k in on) on - k else on + k } } } }
-        Spacer(Modifier.height(6.dp)); BlockButton("Turn on", Modifier.fillMaxWidth(), Grass, Deep) { act.offer(on - "classes", if ("classes" in on) act.lead.takeIf { it > 0 } ?: 10 else 0) }
-        Box(Modifier.align(Alignment.CenterHorizontally).press(sink = 1.dp, label = "Not now", onClick = no).padding(16.dp, 10.dp, 16.dp, 2.dp)) { Plain("Not now", 14.5.sp, LocalLook.current.soft, 700) }
-    }
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable fun Setup(act: MainActivity, a: Ask) {
     val look = LocalLook.current; val o = a.d; fun say(what: String, vararg x: Any) = act.js("setup(${(listOf(what) + x).joinToString(",") { if (it is String) JSONObject.quote(it) else it.toString() }})")
@@ -80,7 +69,8 @@ val HEADS = listOf(Triple("classes", "Before class", "10 minutes before, with th
         val tabs = o.words("tabs"); val tab = o.optInt("tab")
         if (tabs.isNotEmpty()) {
             Choice(tabs.mapIndexed { i, t -> i.toString() to t }, tab.toString(), Modifier.fillMaxWidth()) { say("tab", it.toInt()) }
-            key(tab) { Column(Modifier.height(232.dp).verticalScroll(rememberScrollState())) { o.list("parts").forEach { p -> val at = p.getInt("at"); val cur = p.getInt("cur"); val name = p.getString("name")
+            val shot = o.optString("photo").isNotEmpty(); if (shot) Box(Modifier.fillMaxWidth().padding(top = 12.dp), Alignment.Center) { Shot(act, o.getString("photo")) }
+            key(tab) { Column(Modifier.padding(top = if (shot) 6.dp else 0.dp).height(if (shot) 190.dp else 232.dp).verticalScroll(rememberScrollState())) { o.list("parts").forEach { p -> val at = p.getInt("at"); val cur = p.getInt("cur"); val name = p.getString("name")
                 Plain(name, 15.sp, weight = 700, modifier = Modifier.padding(top = 13.dp, bottom = 7.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     p.words("words").forEachIndexed { i, w -> Pick(w, i == cur) { say("part", at, i) } }
@@ -94,5 +84,7 @@ val HEADS = listOf(Triple("classes", "Before class", "10 minutes before, with th
         Box(Modifier.align(Alignment.CenterHorizontally).press(sink = 1.dp, label = a.skip) { end("skip") }.padding(16.dp, 10.dp, 16.dp, 2.dp)) { Plain(a.skip, 14.5.sp, look.soft, 700) }
     }
 }
+/** Your photo as others will see it. The last one stays until the new one is drawn. */
+@Composable private fun Shot(act: MainActivity, key: String) { var last by remember { mutableStateOf(key) }; if (act.pictures.containsKey(key)) last = key; Face(act, last, 116) }
 @Composable private fun Pick(name: String, on: Boolean, size: Int = 14, click: () -> Unit) { val look = LocalLook.current
     Box(Modifier.semantics { selected = on }.press(label = name, onClick = click).clip(rememberNotch(4.dp)).background(if (on) Gold else look.well).lit(Color.Transparent, Color(0x26000000), 0.dp, 4.dp).padding(12.dp, 8.dp, 12.dp, 12.dp)) { Plain(name, size.sp, if (on) Deep else look.ink, 700, maxLines = 1) } }

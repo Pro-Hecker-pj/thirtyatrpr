@@ -37,16 +37,14 @@ data class Coming(val start: Long, val end: Long, val title: String, val where: 
 object Alarms {
     private const val CHANNEL = "classes"; private const val JOB = 30; private const val MIN = 60_000L
     private fun kept(c: Context) = c.getSharedPreferences("alarms", Context.MODE_PRIVATE)
-    /** Minutes before a class, or 0 for none. */
-    fun lead(c: Context) = kept(c).getInt("lead", 0)
-    fun lead(c: Context, m: Int) { kept(c).edit().putInt("lead", m).apply(); fresh(c) }
-    /** After a switch was changed: only what comes from now on. */
+    private const val LEAD = 10   // minutes before a class
+    /** After notifications were allowed: only what comes from now on. */
     fun fresh(c: Context) { kept(c).edit().putLong("done", System.currentTimeMillis()).apply(); plan(c); watch(c) }
     fun known(c: Context) = said(c)?.optBoolean("known") ?: false
     /** A new plan. What changed is told against the last one that knew the timetable. */
     @Synchronized fun save(c: Context, plan: String) {
         val new = runCatching { JSONObject(plan) }.getOrNull() ?: return; val knows = new.optBoolean("known") && new.has("days"); val old = if (knows) runCatching { JSONObject(kept(c).getString("base", null)!!) }.getOrNull() else null
-        kept(c).edit().putString("plan", plan).apply { if (knows) putString("base", plan) }.commit(); if (old != null) runCatching { Notices.compare(c, old, new) }; plan(c); Attend.plan(c)
+        kept(c).edit().putString("plan", plan).apply { if (knows) putString("base", plan) }.commit(); if (old != null) runCatching { Notices.compare(c, old, new) }.onFailure { android.util.Log.w("Thirty", "changes", it) }; plan(c); Attend.plan(c)
     }
     fun page(c: Context, url: String?) = kept(c).edit().putString("page", url).apply()
     fun page(c: Context) = (if (BuildConfig.TEST) kept(c).getString("page", null) else null) ?: if (BuildConfig.SEM1) "$HOME?data=sem1" else HOME
@@ -56,7 +54,7 @@ object Alarms {
     fun of(plan: JSONObject) = plan.list("all").map(::one).sortedBy { it.start }
     fun coming(c: Context) = said(c)?.let(::of).orEmpty()
     /** The next reminder, for the settings. */
-    fun next(c: Context): Coming? { val l = lead(c) * MIN; val now = System.currentTimeMillis(); return if (l == 0L) null else coming(c).firstOrNull { it.start - l > now } }
+    fun next(c: Context): Coming? { val l = LEAD * MIN; val now = System.currentTimeMillis(); return if (!Notices.on(c)) null else coming(c).firstOrNull { it.start - l > now } }
 
     private fun ring(c: Context) = PendingIntent.getBroadcast(c, 1, Intent(c, Bell::class.java).setAction(Bell.RING), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     /** Sets the phone's alarm for the next reminder, in place of the one before. */
@@ -67,33 +65,32 @@ object Alarms {
 
     /** Everything to be said, each with its time: the classes, and what Notices has. */
     private fun due(c: Context): List<Due> {
-        val l = lead(c) * MIN; val all = coming(c); val out = ArrayList(Notices.due(c)); if (l > 0) all.forEach { x -> out += Due(x.start - l, x.start + MIN) { tell(it, x) }; out += Due(x.start, x.start + 10 * MIN) { begun(it, x) } }
+        val l = LEAD * MIN; val all = coming(c); val out = ArrayList(Notices.due(c)); if (Notices.on(c)) all.forEach { x -> out += Due(x.start - l, x.start + MIN) { tell(it, x) }; out += Due(x.start, x.start + 10 * MIN) { begun(it, x) } }
         if (Attend.on(c)) all.filter { it.key.isNotEmpty() }.forEach { x -> out += Due(x.end + MIN / 2, x.end + 120 * MIN) { if (Attend.there(it, x.key)) Notices.thanks(it, x) else if (!x.marked) Notices.ask(it, x) } }
         return out
     }
     /** Says what is due and not yet said, and sets the next alarm. */
     @Synchronized fun ringNow(c: Context) {
         val now = System.currentTimeMillis(); val done = kept(c).getLong("done", now)
-        due(c).filter { it.at in (done + 1)..now && it.until > now }.sortedBy { it.at }.forEach { d -> runCatching { d.say(c) } }; kept(c).edit().putLong("done", now).apply(); plan(c)
+        due(c).filter { it.at in (done + 1)..now && it.until > now }.sortedBy { it.at }.forEach { d -> runCatching { d.say(c) }.onFailure { android.util.Log.w("Thirty", "notification", it) } }; kept(c).edit().putLong("done", now).apply(); plan(c)
     }
     private fun id(x: Coming) = (x.start / MIN).toInt() + x.title.hashCode()
-    private fun card(c: Context, x: Coming, words: String): Notification.Builder {
-        val now = System.currentTimeMillis(); val checked = said(c)?.optLong("at") ?: 0L
-        val more = (if (x.moved.isNotBlank()) "\nMoved from ${x.moved}" else "") + if (now - checked > 6 * 60 * MIN) "\nLast checked for changes " + Instant.ofEpochMilli(checked).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMMM", Locale.UK)) + ", " + Notices.hour(checked) else ""
-        val b = Notices.build(c, CHANNEL, Notices.code(x), words, "timetable", x).setCategory(Notification.CATEGORY_REMINDER).setTimeoutAfter((x.end - now).coerceAtLeast(MIN))
-        return if (more.isEmpty()) b else b.setStyle(Notification.BigTextStyle().bigText(words + more))
+    private fun card(c: Context, x: Coming, words: String, tag: String, stamp: String, count: Long = 0): Notification.Builder {
+        val now = System.currentTimeMillis(); val checked = said(c)?.optLong("at") ?: 0L; val old = now - checked > 6 * 60 * MIN
+        val more = if (x.moved.isNotBlank()) "Moved from ${x.moved}" else if (old) "Checked for changes " + Instant.ofEpochMilli(checked).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM", Locale.UK)) + ", " + Notices.hour(checked) else ""
+        val line = "${Notices.hour(x.start)} to ${Notices.hour(x.end)}"
+        return Notices.build(c, CHANNEL, Notices.code(x), words, "timetable", x, Sign(tag, Notices.code(x), line, "wave", Notices.place(c, x), x.colour, stamp, to = Notices.room(x.where), more = more, icon = Notices.icon(c, "timetable")), count = count).setCategory(Notification.CATEGORY_REMINDER).setTimeoutAfter((x.end - now).coerceAtLeast(MIN))
     }
     private fun tell(c: Context, x: Coming) {
-        val full = listOf("${Notices.hour(x.start)} to ${Notices.hour(x.end)}", x.where).filter { it.isNotBlank() }.joinToString(", ")
-        val b = card(c, x, full).setContentText(Notices.hour(x.start) + if (x.where.isBlank()) "" else " in ${Notices.room(x.where)}"); with(Notices) { b.countTo(x.start) }; c.getSystemService(NotificationManager::class.java).notify(id(x), b.build())
+        val b = card(c, x, Notices.hour(x.start) + if (x.where.isBlank()) "" else " in ${Notices.room(x.where)}", "Next class", "", x.start); with(Notices) { b.countTo(x.start) }; c.getSystemService(NotificationManager::class.java).notify(id(x), b.build())
     }
     /** The class has begun: a card that is still there stops counting and says so, without a sound. */
     private fun begun(c: Context, x: Coming) {
         val nm = c.getSystemService(NotificationManager::class.java); if (nm.activeNotifications.none { it.id == id(x) }) return
-        nm.notify(id(x), card(c, x, listOf("On now, until ${Notices.hour(x.end)}", x.where).filter { it.isNotBlank() }.joinToString(", ")).setShowWhen(false).setOnlyAlertOnce(true).build())
+        nm.notify(id(x), card(c, x, listOf("Until ${Notices.hour(x.end)}", Notices.room(x.where)).filter { it.isNotBlank() }.joinToString(", "), "On now", "On now").setShowWhen(false).setOnlyAlertOnce(true).build())
     }
     /** Anything at all to look out for. */
-    fun wanted(c: Context) = lead(c) > 0 || Notices.all(c).isNotEmpty()
+    fun wanted(c: Context) = Notices.on(c)
 
     /** Looks for changes to the timetable every three hours, while reminders or automatic attendance are on. */
     fun watch(c: Context) {

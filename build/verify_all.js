@@ -1776,6 +1776,27 @@ allPass &= runScenario('festive greetings: Dhanteras, Roop Chaudas, Deepawali, G
 });
 
 
+// Google's own letter pictures give way to a portrait of the person's character; real photos stay
+allPass &= (function(){
+  const name = 'Photos: a letter picture is told from a real photo, and every way to sit is one the server keeps';
+  try {
+    const sandbox = { console, Uint8Array, WeakMap }; sandbox.window = sandbox; vm.createContext(sandbox);
+    vm.runInContext(dataJs + '\n' + ['engine.js', 'home.js'].map((f) => fs.readFileSync(path.join(BASE, f), 'utf8')).join('\n'), sandbox);
+    const n = 48, pic = (f) => { const d = new Uint8Array(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) d.set([...f(x, y), 255], (y * n + x) * 4); return d; };
+    const letter = (bg) => pic((x, y) => { const on = (x > 16 && x < 21) || (x > 27 && x < 32) || (y > 22 && y < 26 && x > 16 && x < 32), edge = x === 16 || x === 21; const k = y < 12 || y > 36 ? 0 : on ? 1 : edge ? .5 : 0; return bg.map((v) => Math.round(v + (255 - v) * k)); });
+    const L = sandbox.__home.isLetter;
+    for (const bg of [[0, 121, 107], [123, 31, 162], [230, 81, 0], [84, 110, 122], [194, 24, 91]]) assert(L(letter(bg), n), 'a letter on ' + bg + ' was taken for a photo');
+    assert(!L(pic((x, y) => [120 + x, 90 + y * 2, 60 + ((x * 7 + y * 13) % 60)]), n), 'a photo was taken for a letter');
+    assert(!L(pic((x, y) => Math.hypot(x - 24, y - 26) < 13 ? [196, 140, 110] : [0, 121, 107]), n), 'a face on a plain wall was taken for a letter');
+    assert(!L(pic(() => [30, 90, 160]), n), 'a plain colour was taken for a letter'); assert(!L(pic(() => [255, 255, 255]), n), 'white was taken for a letter');
+    const src = fs.readFileSync(path.join(BASE, 'home.js'), 'utf8'), sits = vm.runInNewContext('(' + src.slice(src.indexOf('var SITS = ') + 11, src.indexOf(', FACE_OK')) + ')');
+    assert(sits.length === 5 && sits.every((l) => l.length > 1 && l.length <= 36), 'every choice has to fit one letter');
+    const arms = src && fs.readFileSync(path.join(BASE, 'world.js'), 'utf8'); for (const w of sits[1]) assert(new RegExp('\\b' + w[1] + ':').test(arms), 'the campus has no pose called ' + w[1]);
+    console.log('PASS: ' + name);
+    return true;
+  } catch (e) { console.log('FAIL: ' + name + '\n  ' + e.message); return false; }
+})();
+
 // Home page draft: attendance follows the UG handbook (75% of classes held; lectures, tutorials and labs together)
 allPass &= (function(){
   const name = 'Home draft: attendance counts and "can miss" follow the 75% rule, exams are not classes';

@@ -301,5 +301,5 @@ body.turned #game, body.turned #world, body.turned #sky{ inset:auto; left:0; top
 @media (max-width:480px){ .step{ grid-template-columns:14px minmax(0, 1fr) 38px 86px 38px; } }
 @media (prefers-reduced-motion:reduce){ .bars span{ transition:none; } }
 #crew .on small{ max-width:210px; }
-.pfp{ width:26px; height:26px; object-fit:cover; image-rendering:auto; background:var(--well); --n:3px; clip-path:var(--notch); flex:none; vertical-align:middle; } .pfp[src^="data:"]{ image-rendering:pixelated; } .pfp.big{ width:92px; height:92px; --n:6px; }
+.pfp{ width:26px; height:26px; object-fit:cover; image-rendering:auto; background:var(--well); --n:3px; clip-path:var(--notch); flex:none; vertical-align:middle; } .pfp.shot{ display:block; width:132px; height:132px; margin:12px auto 2px; --n:7px; } .pfp[src^="data:image/png"]{ image-rendering:pixelated; } .pfp.big{ width:92px; height:92px; --n:6px; }
 .idcard{ display:flex; gap:16px; align-items:center; margin-bottom:14px; } .idcard > :last-child{ flex:1; min-width:0; } .idcard .who{ margin-top:0 !important; } .idcard .tags{ margin-bottom:0 !important; } .member .pfp{ margin:-5px 7px -5px -7px; } @media (max-width:480px){ .pfp.big{ width:76px; height:76px; } }

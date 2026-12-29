@@ -321,11 +321,12 @@ service cloud.firestore {
         && request.resource.data.h in ['satluj', 'beas', 'chenab', 'brahma', 'raavi', 'chint', 'away'] && request.resource.data.m in ['mess1', 'mess2', 'near', ''];
     }
 
-    // How someone looks here: k, their block figure in twelve letters, and p, their Google profile photo. Written by its owner, seen by the same people as phone numbers.
+    // How someone looks here: k, their block figure in twelve letters, f, how it sits for its photo in five, and p, their Google profile photo. Written by its owner, seen by the same people as phone numbers.
     match /skins/{entry} {
       allow get: if viaGoogle();
       allow create, update: if viaGoogle() && entry == myEntry()
-        && request.resource.data.keys().hasOnly(['k', 'p', 't']) && request.resource.data.t == request.time
+        && request.resource.data.keys().hasOnly(['k', 'f', 'p', 't']) && request.resource.data.t == request.time
+        && request.resource.data.get('f', '') is string && request.resource.data.get('f', '').matches('([0-9a-z]{5})?')
         && request.resource.data.get('k', '') is string && request.resource.data.get('k', '').matches('([0-9a-z]{12})?')
         && request.resource.data.get('p', '') is string && request.resource.data.get('p', '').matches('(https://lh3[.]googleusercontent[.]com/[A-Za-z0-9_/=.-]{1,400})?');
     }

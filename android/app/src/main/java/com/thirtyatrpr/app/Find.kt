@@ -149,7 +149,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.card(act: MainActivit
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
             if (tel.isNotEmpty()) { BlockButton("Call", Modifier.weight(1f), Grass, Deep) { runCatching { act.startActivity(android.content.Intent(android.content.Intent.ACTION_DIAL, android.net.Uri.parse("tel:$tel"))) } }; BlockButton("WhatsApp", Modifier.weight(1.25f), Grass, Deep) { act.visit("https://wa.me/" + tel.drop(1)) } }
             BlockButton("Timetable", Modifier.weight(1.25f)) { act.js("tap({see:'$e'})") } }
-        if (self) BlockButton("Change your skin", Modifier.fillMaxWidth().padding(top = 8.dp)) { act.js("tap({act:'skin'})") }
+        if (self) Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(8.dp)) { BlockButton("Change your skin", Modifier.weight(1f)) { act.js("tap({act:'skin'})") }; BlockButton("Change your photo", Modifier.weight(1.1f)) { act.js("tap({act:'face'})") } }
         if (tel.isNotEmpty()) Row(Modifier.padding(top = 9.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Plain(c.getString("telOut"), 15.sp, weight = 700); Plain(if (self) "Not verified" else "Typed by them, not verified", 13.sp, look.soft) }
         else if (c.optString("telSay").isNotEmpty()) Plain(c.getString("telSay").let { if (it == "Not added yet") "$first hasn't added a phone number yet" else it }, 13.5.sp, look.soft, modifier = Modifier.padding(top = 9.dp)) }
     if (same.isNotEmpty() || days.isNotEmpty()) item(key = "both$e") { Heading(if (self) "Your day" else "You and $first")

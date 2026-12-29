@@ -521,7 +521,7 @@ function mesh(){
   for(k = 0; k < D.decks.length; k += 7){ var d = D.decks.slice(k, k + 7).map(function(v, q){ return q < 6 ? v / 4 : v; }); box(d[0], d[4], d[1], d[2], d[5], d[3], 16 + d[6]); if(d[4] >= .15) under(d[0], d[4], d[1], d[2], d[3], 16 + d[6]); if(d[5] > .3 && !/lattice|slats/.test(D.kinds[d[6]][0])) tall(d[0], d[1], d[2], d[3], d[5]); }
   for(k = 0; k < (D.skew || []).length; k += 13){ var sk = D.skew.slice(k + 1, k + 13); face(D.skew[k] > 999 ? 7 : 6, 16 + D.skew[k] % 1000, sk); patches(sk, .4, function(b){ tall(b[0], b[1], b[2], b[3], b[5]); }); }   // flat faces at any slant
   // The person: round-numbered little boxes are drawn one by one from this unit cube.
-  var cubeAt = nv / 4; box(-.5, 0, -.5, .5, 1, .5, 0);
+  var cubeAt = nv / 4; box(-.5, 0, -.5, .5, 1, .5, 0); face(5, 0, [-.5,0,-.5, .5,0,-.5, .5,0,.5, -.5,0,.5]);
   sheets = [0, nv / 4 * 24]; for(k = 0; k < (D.clear || []).length; k += 6){ var g = D.clear, gk = D.kinds.findIndex(function(q){ return q[0] === 'glass'; }); box(g[k], g[k + 4], g[k + 1], g[k + 2], g[k + 5], g[k + 3], 16 + Math.max(0, gk)); face(5, 16 + Math.max(0, gk), [g[k],g[k + 4],g[k + 1], g[k + 2],g[k + 4],g[k + 1], g[k + 2],g[k + 4],g[k + 3], g[k],g[k + 4],g[k + 3]]); sheets[0] += 36; }   // see-through roofs
   inner = {}; Object.keys(D.rooms || {}).forEach(function(id){ var R = D.rooms[id].r, a = nv / 4; for(var q = 0; q < R.length; q += 7) box(R[q] / 4, R[q + 4] / 4, R[q + 1] / 4, R[q + 2] / 4, R[q + 5] / 4, R[q + 3] / 4, 16 + R[q + 6]); inner[id] = [(nv / 4 - a) * 6, a * 24];
     var all = R.concat(D.rooms[id].shut || []); for(q = R.length; q < all.length; q += 7) box(all[q] / 4, all[q + 4] / 4, all[q + 1] / 4, all[q + 2] / 4, all[q + 5] / 4, all[q + 3] / 4, 16 + all[q + 6]);   // closed for whoever walks in: the other walls, the ceiling and every underside
@@ -669,7 +669,7 @@ function pick(px, py){
 function boxAt(m, sx, sy, sz, ox, oy, oz, base, piv, ang){   // a scaled cube at an offset, swung about a pivot height, then placed by `base`
   var c = Math.cos(ang || 0), s = Math.sin(ang || 0), p = piv || 0;
   var M = new Float32Array([sx,0,0,0, 0,sy * c,sy * s,0, 0,-sz * s,sz * c,0, ox, p + (oy - p) * c - oz * s, (oy - p) * s + oz * c, 1]);
-  gl.uniformMatrix4fv(U.uM, false, mul(base, M)); gl.uniform1i(U.uMat, m); gl.drawElements(gl.TRIANGLES, 30, gl.UNSIGNED_INT, cube);
+  gl.uniformMatrix4fv(U.uM, false, mul(base, M)); gl.uniform1i(U.uMat, m); gl.drawElements(gl.TRIANGLES, 36, gl.UNSIGNED_INT, cube);
 }
 function place(x, y, z, a, s){ var c = Math.cos(a) * s, n = Math.sin(a) * s; return new Float32Array([c,0,-n,0, 0,s,0,0, n,0,c,0, x,y,z,1]); }
 function person(at){
@@ -711,7 +711,7 @@ function soul(q, now){
   if(q.from && k < 1){ x = q.from[0] + (q.x - q.from[0]) * k; z = q.from[1] + (q.z - q.from[1]) * k; a = Math.atan2(q.x - q.from[0], q.z - q.from[1]); sw = Math.sin(dt * .011) * .7; y = Math.abs(sw) * .03; }
   else if(!calm) a += Math.sin(t * .37) * .16;
   if(q.hop){ var h = (now - q.hop) / 460; if(h < 1) y += Math.sin(Math.PI * Math.max(0, h)) * .17; else q.hop = 0; }
-  q.at = [x, y, z]; dress(place(x, y, z, a, .19 * (q.look.tall || 1)), q.look, { t: t, sw: sw, on: on, pose: q.pose });
+  q.at = [x, y, z]; dress(place(x, y, z, a + (q.turn || 0), .19 * (q.look.tall || 1)), q.look, { t: t, sw: sw, on: on || !!q.arms, pose: q.pose, arms: k < 1 && q.from ? '' : q.arms, head: q.head, mood: q.mood });
 }
 // One student in their own skin. P: where they stand. o: t the time, sw how far the legs swing, on picked (smiles and waves), pose, ride on a cycle.
 function dress(P, c, o){
@@ -737,18 +737,18 @@ function dress(P, c, o){
   if(c.bag){ var bag = D_(c.bag); boxAt(bag, .82, .92, .36, 0, 1.04, -.46, P); boxAt(dark, .5, .3, .06, 0, 1.12, -.66, P); [-.32, .32].forEach(function(s){ boxAt(bag, .13, .86, .04, s, 1.09, .3, P); }); }
   // arms: from the shoulder, bare below a short sleeve
   var up = o.pose === 'wave' || on ? 1 : 0, wave = Math.sin(t * 7) * .24;
-  [-1, 1].forEach(function(s){
+  if(o.arms) limbs(P, c, o.arms, top, skin, trim, dark); else [-1, 1].forEach(function(s){
     var ax = sit ? -1.15 : o.ride ? -.95 : sw ? -sw * s : o.pose === 'phone' && s > 0 ? -1.25 : 0, az = s * (.1 + Math.sin(t * 1.9) * .015); if(up && s > 0 && !sw){ ax = 0; az = 2.6 + (calm ? 0 : wave); } if(o.pose === 'hips' && !up && !sw) az = s * .42;
     var A = joint(P, s * .66, 1.9, 0, ax, az), l = c.wear === 'tee' || c.wear === 'stripe' ? .44 : .74; boxAt(top, .31, l, .38, 0, -l + .05, 0, A); boxAt(skin, .25, .92 - l, .3, 0, -.9, 0, A); boxAt(skin, .27, .18, .32, 0, -1.02, 0, A); if(l > .5) boxAt(trim, .33, .08, .4, 0, -.7, 0, A);
     if(o.pose === 'phone' && s > 0 && !up && !sw) boxAt(dark, .2, .36, .06, 0, -1.2, .1, A, -1, 1.2);
   });
   // head
-  var H = joint(P, 0, 1.96, 0, calm || sw ? 0 : o.pose === 'phone' && !on ? .24 : Math.sin(t * .8) * .03, calm ? 0 : Math.sin(t * .53) * .035); boxAt(skin, .36, .12, .36, 0, -.05, 0, H); boxAt(skin, .9, .84, .84, 0, .05, 0, H);
+  var H = joint(P, 0, 1.96, 0, calm || sw ? 0 : o.pose === 'phone' && !on ? .24 : Math.sin(t * .8) * .03, calm ? 0 : Math.sin(t * .53) * .035); if(o.head) H = mul(joint(P, 0, 1.96, 0, 0, o.head[2] || 0), mul(place(0, 0, 0, o.head[0], 1), joint(ONE_, 0, 0, 0, o.head[1], 0))); boxAt(skin, .36, .12, .36, 0, -.05, 0, H); boxAt(skin, .9, .84, .84, 0, .05, 0, H);
   var cut = c.cut, brow = cut === 'none' || cut === 'turban' || cut === 'scarf' ? dark : hair; if(cut !== 'scarf') [-.47, .47].forEach(function(s){ boxAt(skin, .1, .2, .2, s, .36, 0, H); });
-  var shut = !calm && t % 4.3 < .13; [-.21, .21].forEach(function(s){ if(shut) boxAt(dark, .17, .05, .03, s, .42, .425, H); else { boxAt(white, .19, .2, .03, s, .36, .425, H); boxAt(dark, .11, .16, .03, s, .37, .438, H); } boxAt(brow, .22, .06, .04, s, .62, .425, H); });
+  var shut = o.head ? 0 : !calm && t % 4.3 < .13; [-.21, .21].forEach(function(s){ if(shut || o.mood === 'sleep' || o.mood === 'wink' && s > 0) boxAt(dark, .17, .05, .03, s, .42, .425, H); else { boxAt(white, .19, .2, .03, s, .36, .425, H); boxAt(dark, .11, .16, .03, s, .37, .438, H); } boxAt(brow, .22, .06, .04, s, .62, .425, H); });
   boxAt(D_(shade(c.skin || '#e2a06f', .85)), .14, .13, .08, 0, .26, .44, H);
   if(c.face === 'beard'){ var fur = brow; boxAt(fur, .94, .24, .5, 0, .02, .22, H); [-.44, .44].forEach(function(s){ boxAt(fur, .06, .3, .3, s, .2, .2, H); }); boxAt(fur, .44, .08, .05, 0, .21, .43, H); } else if(c.face === 'moustache') boxAt(brow, .42, .08, .05, 0, .2, .435, H);
-  if(on){ boxAt(D_('#7a2a20'), .3, .12, .03, 0, .1, c.face === 'beard' ? .475 : .425, H); boxAt(white, .26, .05, .03, 0, .17, c.face === 'beard' ? .482 : .432, H); } else boxAt(D_(shade(c.skin || '#e2a06f', .7)), .24, .05, .03, 0, .12, c.face === 'beard' ? .475 : .425, H);
+  if(o.mood === 'calm' || o.mood === 'sleep') on = false; if(o.mood === 'wow'){ boxAt(D_('#7a2a20'), .2, .2, .03, 0, .06, c.face === 'beard' ? .475 : .425, H); } else if(on){ boxAt(D_('#7a2a20'), .3, .12, .03, 0, .1, c.face === 'beard' ? .475 : .425, H); boxAt(white, .26, .05, .03, 0, .17, c.face === 'beard' ? .482 : .432, H); } else boxAt(D_(shade(c.skin || '#e2a06f', .7)), .24, .05, .03, 0, .12, c.face === 'beard' ? .475 : .425, H);
   if(cut === 'cap'){ boxAt(trim, .98, .34, .94, 0, .7, -.02, H); boxAt(trim, .8, .09, .42, 0, .7, .6, H); boxAt(hair, .94, .3, .3, 0, .36, -.32, H); }
   else if(cut === 'turban'){ boxAt(trim, 1.02, .22, .98, 0, .68, -.02, H); boxAt(trim, 1.1, .26, 1.04, 0, .84, -.04, H); boxAt(trim, .9, .18, .86, 0, 1.08, -.04, H); boxAt(D_(shade(c.trim, .82)), .46, .1, .04, 0, .7, .485, H, .74, 0); [-1, 1].forEach(function(s){ boxAt(D_(shade(c.trim, .82)), .5, .06, .04, s * .24, .9, .49, H); }); boxAt(trim, 1, .4, .3, 0, .34, -.32, H); }
   else if(cut === 'scarf'){ boxAt(trim, 1.04, .26, 1, 0, .78, -.03, H); boxAt(trim, 1.02, 1, .5, 0, -.16, -.27, H); [-.48, .48].forEach(function(s){ boxAt(trim, .1, .92, .86, s, -.1, 0, H); }); boxAt(trim, 1, .22, .8, 0, -.18, .1, H); boxAt(D_(shade(c.trim, .85)), .4, .5, .06, .16, -.62, .42, H); }
@@ -765,6 +765,22 @@ function dress(P, c, o){
     else { boxAt(hair, .9, .15, .14, 0, .74, .42, H); if(cut === 'pony'){ boxAt(trim, .26, .2, .14, 0, .66, -.56, H); var T = joint(H, 0, .74, -.64, .18 + (sw ? Math.abs(sw) * .5 : Math.sin(t * 1.3) * .04), 0); boxAt(hair, .3, .95, .24, 0, -.92, 0, T); } if(cut === 'bun'){ boxAt(hair, .44, .36, .44, 0, 1.02, -.18, H); boxAt(trim, .46, .07, .46, 0, 1.02, -.18, H); } } }
   if(c.extra === 'glasses' || c.extra === 'shades'){ [-.21, .21].forEach(function(s){ if(c.extra === 'shades') boxAt(dark, .34, .24, .04, s, .35, .455, H); else { boxAt(dark, .3, .05, .03, s, .59, .47, H); boxAt(dark, .3, .05, .03, s, .31, .47, H); [-.13, .13].forEach(function(e){ boxAt(dark, .05, .3, .03, s + e, .32, .47, H); }); } }); boxAt(dark, .14, .05, .03, 0, .5, .47, H); }
   if(c.extra === 'phones'){ boxAt(dark, 1.06, .1, .2, 0, cut === 'turban' ? 1.2 : 1.04, 0, H); [-.53, .53].forEach(function(s){ boxAt(dark, .1, .56, .16, s, .5, 0, H); boxAt(trim, .14, .34, .34, s, .28, 0, H); }); }
+}
+var ONE_ = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+// Arms with elbows, for a portrait. Each: [upper arm forward, out, forearm forward, out, what the hand does], the left one first.
+var ARMS = {
+  calm: [[0, .1, -.12, 0], [0, .1, -.12, 0]], wave: [[0, .1, -.12, 0], [-.3, .75, -.2, 2.2, 'open']], cross: [[-.62, -.1, -.34, -1.5], [-.5, -.1, -.5, -1.42]],
+  think: [[-.55, .02, -.2, -1.5], [-.95, -.1, -1.5, -.62]], thumb: [[0, .1, -.12, 0], [-.7, .12, -.75, -1.2, 'thumb']], peace: [[0, .1, -.12, 0], [-.35, .6, -2.5, -.2, 'peace']],
+  hips: [[.25, .85, -.2, -1.75], [.25, .85, -.2, -1.75]], cheer: [[-.1, 2.1, 0, .75, 'open'], [-.1, 2.1, 0, .75, 'open']], phone: [[0, .1, -.12, 0], [-.7, 0, -1.3, -.5, 'phone']], shrug: [[-.15, .35, -.6, 1.25, 'open'], [-.15, .35, -.6, 1.25, 'open']] };
+function limbs(P, c, name, top, skin, trim, dark){
+  var short = c.wear === 'tee' || c.wear === 'stripe', two = ARMS[name] || ARMS.calm; [-1, 1].forEach(function(s, i){
+    var a = two[i], A = joint(P, s * .66, 1.9, 0, a[0], s * a[1]), F_ = joint(A, 0, -.44, 0, a[2], s * a[3]), h = a[4];
+    boxAt(top, .31, short ? .42 : .52, .38, 0, short ? -.37 : -.47, 0, A); if(short) boxAt(skin, .25, .14, .3, 0, -.5, 0, A);
+    boxAt(skin, .25, .5, .3, 0, -.48, 0, F_); if(!short){ boxAt(top, .3, .42, .36, 0, -.32, 0, F_); boxAt(trim, .33, .08, .39, 0, -.34, 0, F_); } boxAt(skin, .27, .2, .32, 0, -.62, 0, F_);
+    if(h === 'open') boxAt(skin, .24, .14, .14, 0, -.75, 0, F_), boxAt(skin, .1, .16, .12, -s * .17, -.62, .04, F_);
+    if(h === 'thumb'){ boxAt(skin, .27, .12, .13, -s * .23, -.5, .04, F_); [-.09, 0, .09].forEach(function(x){ boxAt(dark, .02, .02, .33, x, -.6, 0, F_); }); }
+    if(h === 'peace') [-.08, .08].forEach(function(x){ boxAt(skin, .09, .28, .1, x * 1.15, -.88, 0, F_); }); if(h === 'phone') boxAt(dark, .22, .4, .07, 0, -.86, .16, F_);
+  });
 }
 function shade(h, k){ var v = parseInt(h.slice(1), 16), c = function(n){ return ('0' + Math.round((v >> n & 255) * k).toString(16)).slice(-2); }; return '#' + c(16) + c(8) + c(0); }
 var mine_ = null;   // your own skin, on you wherever you walk
@@ -1288,6 +1304,18 @@ var API = {
     var c = document.createElement('canvas'), g, m, i, tone = ['#8fae5e', '#8bb35c', '#ecd9a8', '#d8d0c0', '#ecdcc0', '#e6d2b8', '#cf9a7c', '#a8a868'], hex = function(h){ var v = parseInt(h.slice(1), 16); return [v >> 16, v >> 8 & 255, v & 255]; }; c.width = D.nx; c.height = D.ny; g = c.getContext('2d'); m = g.createImageData(D.nx, D.ny);
     for(i = 0; i < M0.length; i++){ var k = M0[i], t = hex(k < 16 ? tone[k] || tone[0] : D.kinds[k - 16][2].length > 6 ? D.kinds[k - 16][2] : '#ffffff'), s = H0[i] ? .86 : 1; m.data.set([t[0] * s, t[1] * s, t[2] * s, 255], i * 4); }
     g.putImageData(m, 0, 0); g.fillStyle = '#5f9a4a'; for(i = 0; i < D.trees.length; i += 3) g.fillRect(D.trees[i], D.trees[i + 1], 1, 1); return c;
+  },
+  // People photographed alone in studio light, on nothing, one picture each: { look,  arms, mood, turn: the body, head: [yaw, pitch, tilt], yaw, pitch: the camera, h: how high it aims, tall: how much it takes in }.
+  portraits: function(list, w, h){
+    if(!ready || !light) return []; var was = { cam: Object.assign({}, cam), off: Object.assign({}, off), light: light, wx: wx, W: W, H: H, dpr: dpr }, inn = room, foot = play, st = stage, out;
+    room = play = stage = null; hi.still = true; W = w; H = h; dpr = 2; cv.width = w * 2; cv.height = h * 2; off.x = off.y = 0;
+    light = Object.assign({}, light, { night: 0, amb: [.76, .75, .8], sun: [.4, .36, .29], dir: [Math.sin(-.6) * .78, .55, Math.cos(-.6) * .78] }); wx = { cloud: 0, rain: 0, fog: 0, wind: [0, 0], gust: 0, storm: false };
+    try { out = list.map(function(o){ var c = o.look, pic = document.createElement('canvas'); pic.width = w * 2; pic.height = h * 2; cam.x = 449; cam.z = 224; cam.yaw = 0; cam.pitch = o.pitch || .04; cam.h = 60 + o.h * .19; cam.d = o.tall * .19 * F * Math.min(1, W / H / .8) / 2;
+      matrices(); VP = lens(.06, 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
+      gl.useProgram(prog); gl.bindVertexArray(vao); shared(prog, U); gl.uniform3fv(U.uEye, eye); gl.uniform1f(U.uD, 260); gl.uniformMatrix4fv(U.uVP, false, VP); gl.uniform1i(U.uGlow, -1); gl.uniform3fv(U.uSun, light.dir); gl.uniform1f(U.uRoom, 1); gl.uniform2f(U.uWind, 0, 0); gl.uniform2f(U.uBlow, 0, 0);
+      dress(place(449, 60, 224, cam.yaw + (o.turn || 0), .19), c, { t: 1, on: true, arms: o.arms || 'calm', mood: o.mood, head: o.head || [0, 0, 0] }); gl.uniform1f(U.uRoom, 0); pic.getContext('2d').drawImage(cv, 0, 0); return pic; });
+    } finally { Object.assign(cam, was.cam); Object.assign(off, was.off); light = was.light; wx = was.wx; W = was.W; H = was.H; dpr = was.dpr; room = inn; play = foot; stage = st; hi.still = false; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); draw(true); }
+    return out;
   },
   // Pictures of places, drawn by the same scene in the same instant, so the visitor never sees the camera leave.
   shots: function(list, l, w, h, high, sky){

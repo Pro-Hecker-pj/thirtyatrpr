@@ -131,7 +131,7 @@ object Attend {
 
     override fun onStartCommand(i: Intent?, flags: Int, start: Int): Int {
         val x = Attend.now(this); val cls = x?.let { y -> Alarms.coming(this).firstOrNull { it.key == y.key }?.copy(map = "") }
-        val n = Notices.build(this, "attend", if (cls == null) "Checking you're in class" else "Checking you're in ${Notices.code(cls)}", x?.place ?: "Done in a moment", "attendance", cls).setOngoing(true).build()
+        val n = Notices.build(this, "attend", if (cls == null) "Checking you're in class" else "Checking you're in ${Notices.code(cls)}", x?.place ?: "Done in a moment", "attendance", cls, Sign("Checking", if (cls == null) "Are you in class?" else Notices.code(cls), x?.place ?: "Done in a moment", "think", cls?.let { Notices.place(this, it) }, cls?.colour ?: Sign.BLUE, icon = Notices.icon(this, "attendance"))).setOngoing(true).build()
         // Without the "all the time" permission Android refuses here, and there is nothing to look with.
         if (runCatching { if (Build.VERSION.SDK_INT >= 29) startForeground(5, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION) else startForeground(5, n) }.isFailure) { Attend.plan(this); stopSelf(); return START_NOT_STICKY }
         if (h != null) return START_NOT_STICKY

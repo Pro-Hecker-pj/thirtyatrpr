@@ -43,7 +43,7 @@ function attendance(sessions, marks, iso, min){
     return c;
   });
 }
-if(typeof window !== 'undefined') window.__home = { ENGINE: E, DATA: D, sessionsOf: sessionsOf, attendance: attendance };
+if(typeof window !== 'undefined') window.__home = { ENGINE: E, DATA: D, sessionsOf: sessionsOf, attendance: attendance, sit: sit, cutouts: cutouts, isLetter: isLetter };
 if(typeof document === 'undefined' || !document.getElementById) return;
 
 /* ================= state ================= */
@@ -212,9 +212,9 @@ function goTo(first){   // the student heads there by the entrances, and the cam
    You make your own skin on the grass by SAB, then fly past the hostels and the messes to pick yours. Settings opens each one again. */
 var HOSTEL_VIEW = { satluj: [680, 704, 58, 195, .42], beas: [391, 722, 58, 165, .42], chenab: [159, 728, 58, 195, .42], brahma: [345, 1100, 46, 70, .36], raavi: [932, 1124, 60, 200, .45], chint: [690, 962, 44, 110, .4] };   // the side you walk in
 var MESSES = ['mess1', 'mess2'], setup = null;   // { q: the questions, i: the one on screen, k: the skin being made, tab, at: the place being looked at }
-function begin(q){
+function begin(q, photo_){
   if(!map3 || !me || GAME.on() || !q.length) return; var back = openId === 'settings' || openId === 'person' ? location.hash : ''; if(openId) location.hash = ''; if(indoors) leaveRoom(); if(down) setDown(false); mine = false; skyward = false;
-  setup = { back: back, q: q, i: 0, tab: 0, k: mySkin() || fresh(me.entry), n: 0 }; ask();
+  setup = { back: back, q: q, i: 0, tab: 0, k: mySkin() || fresh(me.entry), f: mySit(), n: 0 }; if(photo_) setup.tab = PARTS.length - 1; ask();
 }
 function ask(){
   var id = setup.q[setup.i]; setup.at = id === 'hostel' ? hostel() || HOSTELS[0] : id === 'mess' ? mess() : ''; document.documentElement.classList.add('setup'); $('home').inert = true; $('names').hidden = $('pin').hidden = true;
@@ -225,8 +225,9 @@ function drawSetup(anew){ if(PHONE.on && PHONE.setup) return; var el = $('setup'
 function question(){
   if(!setup || setup.hello) return null; var id = setup.q[setup.i], last = setup.i === setup.q.length - 1, o = { kind: id, step: setup.i, of: setup.q.length };
   if(id === 'skin'){
-    var tab = PARTS[setup.tab]; Object.assign(o, { title: 'Make your skin', text: '', go: last ? 'Done' : 'That\'s me', skip: mySkin() ? 'Cancel' : 'Not now', tabs: PARTS.map(function(t){ return t.name; }), tab: setup.tab, 
-      parts: tab.parts.map(function(p){ var cur = parseInt(setup.k[p.at], 36); return { at: p.at, name: p.name, cur: cur, words: p.words || [], colours: p.colours ? p.colours.map(function(c){ return c === 'branch' ? hex6(dressed(me.entry).shirt) : c === 'group' ? hex6(dressed(me.entry).cap) : c; }) : [] }; }) });
+    var tab = PARTS[setup.tab], shot = setup.tab === PARTS.length - 1; Object.assign(o, { title: shot ? 'Your photo' : 'Make your skin', text: '', go: last ? 'Done' : 'That\'s me', skip: mySkin() ? 'Cancel' : 'Not now', tabs: PARTS.map(function(t){ return t.name; }), tab: setup.tab, 
+      photo: shot && map3 ? sit([{ look: Object.assign({ home: hex6(dressed(me.entry).shirt) }, wear(setup.k, me.entry, dressed(me.entry))), f: setup.f }])[0] : '',
+      parts: (shot && (myFace() || {}).p ? [{ at: 20, name: 'What people see', words: SITS[0] }] : []).concat(tab.parts).map(function(p){ var cur = parseInt(p.at < 20 ? setup.k[p.at] : setup.f[p.at - 20], 36); return { at: p.at, name: p.name, cur: cur, words: p.words || [], colours: p.colours ? p.colours.map(function(c){ return c === 'branch' ? hex6(dressed(me.entry).shirt) : c === 'group' ? hex6(dressed(me.entry).cap) : c; }) : [] }; }) });
   } else { var l = id === 'hostel' ? HOSTELS : MESSES;
     Object.assign(o, { title: id === 'hostel' ? 'Which hostel do you live in?' : 'Which mess do you eat in?', text: '', go: (id === 'hostel' ? 'I live in ' : 'I eat in ') + places[setup.at][6].replace(' Mess', ''), skip: id === 'hostel' ? (live_ ? 'Cancel' : 'I live somewhere else') : 'I\'m not sure yet', all: l.map(function(k){ return { id: k, name: places[k][6].replace(' Mess', '') }; }), cur: setup.at }); }
   return o;
@@ -234,7 +235,7 @@ function question(){
 function setupHtml(o){
   var dots = o.of > 1 ? '<span class="dots" aria-label="Step ' + (o.step + 1) + ' of ' + o.of + '">' + setup.q.map(function(x, i){ return '<i' + (i <= o.step ? ' class="on"' : '') + '></i>'; }).join('') + '</span>' : '';
   return '<div class="say">' + dots + '<h1 tabindex="-1">' + esc(o.title) + '</h1>' + (o.text ? '<p>' + esc(o.text) + '</p>' : '') + '</div><section class="box"><div class="in">' +
-    (o.kind === 'skin' ? '<div class="tabs2" role="group" aria-label="What to change">' + o.tabs.map(function(t, i){ return '<button data-set="tab" data-a="' + i + '" aria-pressed="' + (i === o.tab) + '">' + t + '</button>'; }).join('') + '</div><div class="parts">' +
+    (o.kind === 'skin' ? '<div class="tabs2" role="group" aria-label="What to change">' + o.tabs.map(function(t, i){ return '<button data-set="tab" data-a="' + i + '" aria-pressed="' + (i === o.tab) + '">' + t + '</button>'; }).join('') + '</div>' + (o.photo ? '<img class="pfp shot" alt="Your photo" src="' + o.photo + '">' : '') + '<div class="parts">' +
         o.parts.map(function(p){ return '<h2>' + p.name + '</h2><div class="opts" role="group" aria-label="' + p.name + '">' + p.words.map(function(w, i){ return '<button class="chip" data-set="part" data-a="' + p.at + '" data-b="' + i + '" aria-pressed="' + (i === p.cur) + '">' + w + '</button>'; }).join('') +
           p.colours.map(function(c, i){ return '<button class="dye" data-set="part" data-a="' + p.at + '" data-b="' + i + '" aria-pressed="' + (i === p.cur) + '" aria-label="' + p.name + ' ' + (i + 1) + (c ? '' : ', none') + '" style="--c:' + (c || 'transparent') + '">' + (c ? '' : '\u2715') + '</button>'; }).join('') + '</div>'; }).join('') + '</div>'
       : '<div class="opts halls">' + o.all.map(function(x){ return '<button class="chip" data-set="see" data-a="' + x.id + '" aria-pressed="' + (x.id === o.cur) + '">' + esc(x.name) + '</button>'; }).join('') + '</div>') +
@@ -242,11 +243,11 @@ function setupHtml(o){
 }
 function setSetup(what, a, b){
   if(what === 'in') return comeIn();
-  if(!setup || setup.hello) return; var id = setup.q[setup.i], put = function(at, v){ setup.k = setup.k.slice(0, at) + (+v).toString(36) + setup.k.slice(+at + 1); setup.n++; };
-  if(what === 'tab') setup.tab = +a; else if(what === 'part') put(+a, b); else if(what === 'dice') PARTS.forEach(function(t){ t.parts.forEach(function(p){ if(p.at) put(p.at, Math.floor(Math.random() * (p.words || p.colours).length)); }); });   // never the colour of your skin
+  if(!setup || setup.hello) return; var id = setup.q[setup.i], put = function(at, v){ setup.n++; if(at >= 20){ at -= 20; setup.f = setup.f.slice(0, at) + (+v).toString(36) + setup.f.slice(+at + 1); return; } setup.k = setup.k.slice(0, at) + (+v).toString(36) + setup.k.slice(+at + 1); };
+  if(what === 'tab') setup.tab = +a; else if(what === 'part') put(+a, b); else if(what === 'dice') PARTS.forEach(function(t){ t.parts.forEach(function(p){ if(p.at) put(p.at, Math.floor(Math.random() * (p.words || p.colours).length)); }); }); else if(what === 'face') setup.tab = PARTS.length - 1;   // never the colour of your skin
   else if(what === 'see' && places[a]){ setup.at = a; lookAt(null, 1300); }
   else if(what === 'go' || what === 'skip'){
-    if(id === 'skin'){ if(what === 'go') saveSkin(setup.k); else if(!mySkin()) noSkin(); }
+    if(id === 'skin'){ if(what === 'go') saveSkin(setup.k, setup.f); else if(!mySkin()) noSkin(); }
     else if(id === 'hostel'){ if(what === 'go' || !live_){ liveAt(what === 'go' ? setup.at : 'away', live_ && live_.m || ''); leaving = !!hostel(); if(what === 'go' && setup.q.indexOf('mess') < 0) setup.q.push('mess'); if(what !== 'go') setup.q = setup.q.filter(function(x){ return x !== 'mess'; }); } }
     else { liveAt(live_ ? live_.h : 'away', what === 'go' ? setup.at : live_ && live_.m || 'near'); }
     if(++setup.i < setup.q.length) return ask(); return settled();
@@ -265,7 +266,7 @@ function hello_(on){
 // A skin, hostel or mess chosen on another device is looked for before asking, for a few seconds at most.
 function foundSkin(e){
   if(!e || skinKept(e) && live_ || NATIVE.account() !== e) return Promise.resolve(); askedSkin = true;
-  return Promise.race([Promise.all([skinKept(e) ? 0 : NATIVE.skinOf(e).then(function(l){ if(SKIN_OK.test(l.k) && !skinKept(e)) keepSkin(e, l.k, true); }).catch(function(){}), live_ ? 0 : NATIVE.homeOf(e).then(function(l){ if(l && !live_) homeIs(e, l); }).catch(function(){})]), new Promise(function(r){ setTimeout(r, 3500); })]);
+  return Promise.race([Promise.all([skinKept(e) ? 0 : NATIVE.skinOf(e).then(function(l){ if(SKIN_OK.test(l.k) && !skinKept(e)) keepSkin(e, l.k, true, l.f); }).catch(function(){}), live_ ? 0 : NATIVE.homeOf(e).then(function(l){ if(l && !live_) homeIs(e, l); }).catch(function(){})]), new Promise(function(r){ setTimeout(r, 3500); })]);
 }
 // The website's first screen: nothing opens before signing in. Firebase is fetched while it is read, because browsers only allow Google's window right after a press.
 var gateSay = '', gateBusy = false;
@@ -803,7 +804,7 @@ function personBody(){
   var ask = function(t, in_){ return '<button class="btn go" data-tel="' + e + '"' + (in_ ? ' data-in' : '') + '>' + t + '</button>'; };
   return (map3 ? '' : '<div class="scene"><span class="bg" data-view="' + c.view + '|' + c.t + '"></span>' + (c.bubble ? '<p class="says">' + esc(c.bubble) + '</p>' : '') + '<span class="guy">' + figure(c) + '</span></div>') +
     '<div class="idcard">' + faceImg(e, true) + '<div><h2 class="who">' + esc(c.name) + '</h2><p class="tags"><b style="background:' + c.shirt + ';color:#fff">' + esc(c.branch) + '</b>' + (c.group ? '<b style="background:' + c.cap + ';color:' + c.capInk + '">' + esc(c.group) + '</b>' : '') + c.tags.map(function(t){ return '<b>' + esc(t) + '</b>'; }).join('') + '</p></div></div>' + (c.did ? '<p>' + esc(c.did) + '</p>' : '') +
-    '<div class="acts">' + (n ? '<a class="btn go" href="tel:' + esc(n) + '">Call</a><a class="btn go" target="_blank" rel="noopener" href="https://wa.me/' + esc(n.slice(1)) + '">WhatsApp</a>' : n === '' ? '' : say === 'wait' ? '<button class="btn go" disabled>Looking\u2026</button>' : say === 'in' ? ask('Sign in with Google to see the number', true) : ask(say === 'fail' ? 'Try the number again' : 'Phone number')) + '<button class="btn" data-see="' + e + '">' + (c.self ? 'Your timetable' : 'Timetable') + '</button>' + (c.self && map3 ? '<button class="btn" data-act="skin">Change your skin</button>' : '') + '</div>' +
+    '<div class="acts">' + (n ? '<a class="btn go" href="tel:' + esc(n) + '">Call</a><a class="btn go" target="_blank" rel="noopener" href="https://wa.me/' + esc(n.slice(1)) + '">WhatsApp</a>' : n === '' ? '' : say === 'wait' ? '<button class="btn go" disabled>Looking\u2026</button>' : say === 'in' ? ask('Sign in with Google to see the number', true) : ask(say === 'fail' ? 'Try the number again' : 'Phone number')) + '<button class="btn" data-see="' + e + '">' + (c.self ? 'Your timetable' : 'Timetable') + '</button>' + (c.self && map3 ? '<button class="btn" data-act="face">Change your photo</button><button class="btn" data-act="skin">Change your skin</button>' : '') + '</div>' +
     '<p class="numb">' + (n ? '<b>' + esc(NATIVE.phoneOut(n)) + '</b> Typed by them, not verified' : n === '' ? who + ' hasn\'t added a phone number yet' : say === 'fail' ? 'Couldn\'t load it. Check your connection' : '') + '</p>' +
     (c.days.length ? '<h2>' + (c.self ? 'Your day' : 'You and ' + esc(who)) + '</h2>' : c.same.length ? '<h2>You and ' + esc(who) + '</h2>' : '') + (c.same.length ? '<p class="tags same">' + c.same.map(function(t){ return '<b>\u2713 ' + esc(t) + '</b>'; }).join('') + '</p>' : '') +
     (c.days.length ? '<div class="twodays">' + c.days.map(function(d){ return '<span>' + esc(d.name) + '</span><i>' + d.b.map(function(q){ return '<u style="left:' + x(q.s) + '%;width:' + (x(q.e) - x(q.s)) + '%;background:' + esc(q.c) + '" title="' + esc(q.title) + '"></u>'; }).join('') + (c.now >= 480 && c.now <= 1260 ? '<s style="left:' + x(c.now) + '%"></s>' : '') + '</i>'; }).join('') + '<span></span><em>' + [8, 11, 14, 17, 20].map(function(h){ return '<small style="left:' + x(h * 60) + '%">' + T(h * 60).replace(':00', '') + '</small>'; }).join('') + '</em></div>' + (c.free ? '<p>' + esc(c.free) + '</p>' : '') : '') +
@@ -840,13 +841,22 @@ var PARTS = [
   { name: 'Face', parts: [{ at: 0, name: 'Skin colour', colours: TONES }, { at: 4, name: 'Wearing', words: ['Nothing', 'Glasses', 'Sunglasses', 'Headphones'] }, { at: 3, name: 'Beard', words: ['None', 'Beard', 'Moustache'] }] },
   { name: 'Top', parts: [{ at: 5, name: 'Top', words: ['Hoodie', 'T-shirt', 'Stripes', 'Shirt', 'Jacket', 'Kurta'] }, { at: 6, name: 'Colour', colours: ['branch'].concat(CLOTH) }, { at: 7, name: 'Second colour', colours: ['group'].concat(CLOTH) }] },
   { name: 'Bottom', parts: [{ at: 8, name: 'Bottom', words: ['Trousers', 'Shorts', 'Skirt'] }, { at: 9, name: 'Colour', colours: LEGS }, { at: 10, name: 'Shoes', colours: SHOES }] },
-  { name: 'Bag', parts: [{ at: 11, name: 'Bag', colours: BAGS }] }];
+  { name: 'Bag', parts: [{ at: 11, name: 'Bag', colours: BAGS }] },
+  { name: 'Photo', parts: [{ at: 21, name: 'Pose' }, { at: 22, name: 'Looking' }, { at: 23, name: 'Expression' }, { at: 24, name: 'Behind you' }] }];
+// How you sit for your photo is five more letters: whether it is used even with a Google photo, then one for each part above. In the maker they are parts 20 to 24.
+var SITS = [['Google photo', 'My character'],
+  [['Relaxed', 'calm'], ['Wave', 'wave'], ['Arms crossed', 'cross'], ['Thinking', 'think'], ['Thumbs up', 'thumb'], ['Peace', 'peace'], ['Hands on hips', 'hips'], ['On the phone', 'phone'], ['Shrug', 'shrug']],
+  [['A little left', -.22, -.24, 0], ['Straight', 0, 0, 0], ['A little right', .22, .24, 0], ['Left', -.42, -.44, 0], ['Right', .42, .44, 0], ['Up', .22, .3, -.32], ['Over the shoulder', 1.15, -.7, 0]],
+  [['Smile', ''], ['Calm', 'calm'], ['Wink', 'wink'], ['Surprised', 'wow'], ['Eyes shut', 'sleep']],
+  [['Your colour', ''], ['Campus', 640], ['Sunset', 1066], ['Night', 1290], ['Blue', '#6cc4ff'], ['Yellow', '#ffd21f'], ['Pink', '#ff9cc7'], ['Green', '#8fd66a']]], FACE_OK = /^[0-9a-z]{5}$/;
+PARTS[5].parts.forEach(function(p){ p.words = SITS[p.at - 20].map(function(x){ return x[0]; }); });
 var SKIN_OK = /^[0-9a-z]{12}$/, SKINS = 'thirtyatrpr_skins', MY_SKIN = 'thirtyatrpr_skin', skins = load(SKINS, {});   // skins: what others wear, asked for at most once a day. { entry: [letters or '', when] }
 function skinKept(e){ var m = load(MY_SKIN, null); return m && m.e === e ? m : null; }
 function mySkin(){ var m = me && skinKept(me.entry); return m ? m.k : ''; }
-function keepSkin(e, k, up){ store(MY_SKIN, { e: e, k: k, up: !!up }); wearMine(); }
+function mySit(){ var m = me && skinKept(me.entry); return m && FACE_OK.test(m.f) ? m.f : '00000'; }
+function keepSkin(e, k, up, f){ store(MY_SKIN, { e: e, k: k, up: !!up, f: f || '' }); wearMine(); }
 function noSkin(){ keepSkin(me.entry, '', true); }
-function saveSkin(k){ keepSkin(me.entry, k, false); syncSkin(); }
+function saveSkin(k, f){ keepSkin(me.entry, k, false, f); syncSkin(); faces(); }
 // Where you live and eat follows your account to every device. What was chosen here goes up; once a day this looks whether another device changed it.
 function liveAt(h, m){ live_ = { h: h, m: m, e: me.entry }; store(LIVE_AT, live_); syncHome(); }
 function homeIs(e, l){ live_ = { h: l.h, m: l.m, e: e, up: true, at: Date.now() }; store(LIVE_AT, live_); }
@@ -860,15 +870,47 @@ function myHome(){ if(live_ && live_.e && !(me && live_.e === me.entry)) live_ =
 var MY_PHOTO = 'thirtyatrpr_photo';
 function myFace(){ var f = load(MY_PHOTO, null); return f && me && f.e === me.entry ? f : null; }
 function syncSkin(){
-  var m = me && skinKept(me.entry), k = m && m.k && !m.up ? m.k : '', f = myFace(), old = !f || Date.now() - f.at > 864e5, e = me && me.entry; if(!e || NATIVE.account() !== e || !k && !old) return;
-  (old ? NATIVE.myPhoto() : Promise.resolve(f.p)).then(function(p){
-    var send = {}; if(k) send.k = k; if(!f || f.p !== p) send.p = p; if(!me || me.entry !== e) return;
-    return (send.k || send.p != null ? NATIVE.setSkin(e, send) : Promise.resolve()).then(function(){ store(MY_PHOTO, { e: e, p: p, at: Date.now() }); var n = skinKept(e); if(k && n && n.k === k) keepSkin(e, k, true); if(send.p != null) faces(); });
+  var m = me && skinKept(me.entry), k = m && m.k && !m.up ? m.k : '', f = myFace(), old = !f || f.raw == null || Date.now() - f.at > 864e5, e = me && me.entry; if(!e || NATIVE.account() !== e || !k && !old) return;
+  (old ? NATIVE.myPhoto().then(function(u){ return f && f.raw === u ? [u, f.p] : letterOnly(u).then(function(l){ return [u, l ? '' : u]; }, function(){ return null; }); }) : Promise.resolve([f.raw, f.p])).then(function(x){
+    var p = x && x[1], send = {}; if(k){ send.k = k; send.f = m.f || ''; } if(x && (!f || f.p !== p)) send.p = p; if(!me || me.entry !== e) return;
+    return (send.k || send.p != null ? NATIVE.setSkin(e, send) : Promise.resolve()).then(function(){ if(x) store(MY_PHOTO, { e: e, p: p, raw: x[0], at: Date.now() }); var n = skinKept(e); if(k && n && n.k === k && n.f === m.f) keepSkin(e, k, true, m.f); if(send.p != null) faces(); });
   }).catch(function(x){ console.warn('skin', x.code || x); });
 }
-// Somebody's face for a page: their Google photo once they have signed in, their block face until then.
-function photoOf(e){ var p = me && e === me.entry ? (myFace() || {}).p : skins[e] && skins[e][2]; return p ? p.replace(/=s\d+(-c)?$/, '=s192-c') : ''; }
-var drawn = {};
+// Google gives everyone without a photo a letter on a plain colour. That is no photo: two flat colours, one of them white.
+function letterOnly(u){
+  if(!u) return Promise.resolve(false); return fetch(u.replace(/=s\d+(-c)?$/, '=s96-c'), { referrerPolicy: 'no-referrer' }).then(function(r){ if(!r.ok) throw { code: 'photo' }; return r.blob(); }).then(createImageBitmap).then(function(b){
+    var c = document.createElement('canvas'), g = c.getContext('2d'), n = c.width = c.height = 48; g.drawImage(b, 0, 0, n, n); return isLetter(g.getImageData(0, 0, n, n).data, n); });
+}
+function isLetter(d, n){
+  var at = function(x, y){ var i = (y * n + x) * 4; return [d[i], d[i + 1], d[i + 2]]; }, bg = at(n >> 1, 3), far = function(a, b){ return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }, span = far(bg, [255, 255, 255]), flat = 0, off = 0, white = 0; if(span < 60) return false;
+  for(var y = 0; y < n; y++) for(var x = 0; x < n; x++){ var p = at(x, y), k = Math.max(0, Math.min(1, ((p[0] - bg[0]) * (255 - bg[0]) + (p[1] - bg[1]) * (255 - bg[1]) + (p[2] - bg[2]) * (255 - bg[2])) / span / span)); if(far(p, bg) < 14) flat++; if(k > .9) white++; if(far(p, bg.map(function(v){ return v + (255 - v) * k; })) > 26) off++; }
+  return flat > n * n * .5 && white > n * n * .01 && off < n * n * .02;
+}
+// Somebody's face for a page: their Google photo if they have one, or else a portrait of their character.
+function sitOf(e){ var f = me && e === me.entry ? mySit() : skins[e] && skins[e][3]; return FACE_OK.test(f) ? f : '00000'; }
+function photoOf(e){ if(sitOf(e)[0] === '1') return ''; var p = me && e === me.entry ? (myFace() || {}).p : skins[e] && skins[e][2]; return p ? p.replace(/=s\d+(-c)?$/, '=s192-c') : ''; }
+// The portrait: their character from the chest up, sitting as they chose. Drawn by the campus itself a few at a time; the flat block face stands in until then, and wherever there is no campus.
+var drawn = {}, posed = {}, sitting = {}, sitLater = 0, behind = {};
+function sitFor(look, f){ var v = f.split('').map(function(x){ return parseInt(x, 36); }), of = function(i){ return SITS[i][v[i]] || SITS[i][0]; }, l = of(2); return { look: look, arms: of(1)[1], turn: l[1], head: [l[2], l[3], 0], mood: of(3)[1], h: 2.2, tall: 2.5, back: of(4)[1] }; }
+function backdrop(g, n, b, look){
+  if(typeof b === 'number'){ var k = b, iso = '2026-10-07', t = k, sky = { name: 'clear', cloud: .2, rain: 0, fog: 0, wind: [0, 0], gust: 0, storm: false };
+    if(!behind[k]){ var l = SKY.light(iso, t, sky); behind[k] = [map3.shots([{ x: 449, z: 224, d: 34, yaw: k === 1066 ? 1.57 : 5.24, pitch: .1, light: l, sky: sky }], l, 160, 160, false, sky)[0], l.sky]; }
+    var B = behind[k], G = g.createLinearGradient(0, 0, 0, n); G.addColorStop(0, B[1][0]); G.addColorStop(1, B[1][1]); g.fillStyle = G; g.fillRect(0, 0, n, n); g.filter = 'blur(' + n / 64 + 'px)'; g.drawImage(B[0], -n * .06, -n * .06, n * 1.12, n * 1.12); g.filter = 'none'; return; }
+  var c = b || mix(look.home || look.top, '#ffffff', .5), D_ = g.createLinearGradient(0, 0, n, n); D_.addColorStop(0, mix(c, '#ffffff', .32)); D_.addColorStop(1, c); g.fillStyle = D_; g.fillRect(0, 0, n, n);
+}
+function mix(a, b, k){ var x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16); return '#' + [16, 8, 0].map(function(n){ return ('0' + Math.round((x >> n & 255) * (1 - k) + (y >> n & 255) * k).toString(16)).slice(-2); }).join(''); }
+function sit(list){   // [{ look, f }] to pictures
+  var l = list.map(function(q){ return sitFor(q.look, q.f); }), n = 256; l.forEach(function(o){ if(typeof o.back === 'number' && !behind[o.back]) backdrop(document.createElement('canvas').getContext('2d'), 8, o.back); });
+  return map3.portraits(l, 160, 160).map(function(p, i){ var c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = n; backdrop(g, n, l[i].back, l[i].look); g.imageSmoothingQuality = 'high'; g.drawImage(p, 0, 0, n, n); return c.toDataURL('image/jpeg', .9); });
+}
+// You, cut out from the hips up, for the notifications of the app.
+var CUTOUTS = { wave: '', think: 'calm', cheer: '', cross: '', thumb: 'wink', shrug: '', sleep: 'sleep' };
+function cutouts(look){ var ks = Object.keys(CUTOUTS), l = map3.portraits(ks.map(function(k){ return { look: look, arms: k === 'sleep' ? 'cross' : k, mood: CUTOUTS[k], turn: -.25, head: [-.2, k === 'sleep' ? .22 : 0, k === 'sleep' ? .16 : 0], h: 1.95, tall: 3.5 }; }), 150, 180), o = {}; l.forEach(function(c, i){ o[ks[i]] = c.toDataURL('image/webp', .92); }); return o; }
+function portrait(e){
+  if(!map3) return blockFace(e); var q = { look: Object.assign({ home: hex6(dressed(e).shirt) }, lookOf(e, dressed(e))), f: sitOf(e) }, k = JSON.stringify(q); if(posed[k]) return posed[k]; sitting[k] = q;
+  if(!sitLater) sitLater = setTimeout(function more(){ sitLater = 0; if(GAME.on()) return void (sitLater = setTimeout(more, 3000)); var ks = Object.keys(sitting).slice(0, 12), got; try { got = sit(ks.map(function(k){ return sitting[k]; })); } catch(x){ console.warn('portrait', x); got = []; } ks.forEach(function(k, i){ delete sitting[k]; if(got[i]) posed[k] = got[i]; }); if(Object.keys(sitting).length) sitLater = setTimeout(more, 60); if(got.length) faces(); }, 40);
+  return blockFace(e);
+}
 function blockFace(e){
   var c = lookOf(e, dressed(e)), key = JSON.stringify(c); if(drawn[key]) return drawn[key]; var o = document.createElement('canvas'), g = o.getContext('2d'), u = 8, b = function(col, x, y, w, h){ g.fillStyle = col; g.fillRect(x * u, y * u, w * u, h * u); }, own = c.cut !== 'none', cloth = /cap|turban|scarf/.test(c.cut), top = cloth ? c.trim : c.hair;
   o.width = o.height = 16 * u; b(c.top, 0, 0, 16, 16); b(c.skin, 2, 3, 12, 12); if(own) b(top, 2, 1, 12, 4); if(/long|wolf|scarf/.test(c.cut)){ b(top, 1, 3, 2, 12); b(top, 13, 3, 2, 12); } if(/side|wolf/.test(c.cut)) b(top, 3, 5, 5, 1); if(c.cut === 'wolf') b(top, 10, 5, 3, 1); if(/curly|spike/.test(c.cut)) [2, 5, 8, 11].forEach(function(x){ b(top, x, 0, 2, 1); }); if(c.cut === 'cap') b(top, 1, 5, 14, 1); if(c.cut === 'turban') b(top, 1, 1, 14, 4); if(c.cut === 'bun') b(top, 6, 0, 4, 1);
@@ -876,10 +918,10 @@ function blockFace(e){
   if(c.extra === 'glasses'){ b('#1c1b3a', 3, 7, 5, 1); b('#1c1b3a', 8, 7, 5, 1); b('#1c1b3a', 3, 10, 4, 1); b('#1c1b3a', 9, 10, 4, 1); } if(c.extra === 'shades'){ b('#1c1b3a', 3, 7, 4, 3); b('#1c1b3a', 9, 7, 4, 3); b('#1c1b3a', 7, 8, 2, 1); } if(c.extra === 'phones'){ b(c.trim, 0, 7, 2, 4); b(c.trim, 14, 7, 2, 4); }
   return drawn[key] = o.toDataURL();
 }
-function faceImg(e, big){ var p = photoOf(e), b = blockFace(e); return '<img class="pfp' + (big ? ' big' : '') + '" alt="" referrerpolicy="no-referrer" src="' + esc(p || b) + '"' + (p ? ' data-else="' + b + '"' : '') + '>'; }
+function faceImg(e, big){ var p = photoOf(e), b = portrait(e); return '<img class="pfp' + (big ? ' big' : '') + '" alt="" referrerpolicy="no-referrer" src="' + esc(p || b) + '"' + (p ? ' data-else="' + b + '"' : '') + '>'; }
 document.addEventListener('error', function(ev){ var i = ev.target; if(i && i.dataset && i.dataset.else){ i.src = i.dataset.else; delete i.dataset.else; } }, true);   // the photo is gone, or there is no connection
 function faces(){ if(openId === 'person' || openId === 'squads' || openId === 'settings') renderApp(); PHONE.push(); }
-function wearMine(){ if(map3) map3.wear(me ? lookOf(me.entry, dressed(me.entry)) : null); }
+function wearMine(){ PHONE.dressed(); if(map3) map3.wear(me ? lookOf(me.entry, dressed(me.entry)) : null); }
 function hash_(key){ var h = 2166136261; String(key).split('').forEach(function(x){ h = Math.imul(h ^ x.charCodeAt(0), 16777619) >>> 0; }); return function(l){ h = Math.imul(h ^ h >>> 13, 16777619) >>> 0; return l[(h >>> 7) % l.length]; }; }
 function fresh(key){ var p = hash_(key), at = p([0, 1, 2, 3, 4, 8]), d = [2, at, p([0, 1, 2]), 0, p([0, 0, 1, 3, 0]), p([0, 1, 2, 3, 4, 0]), 0, 0, 0, p([0, 1, 2, 3, 4]), p([0, 1, 2, 3]), p([0, 0, 1, 2, 3, 4])]; return d.map(function(v){ return v.toString(36); }).join(''); }
 function wear(k, key, c){
@@ -889,8 +931,8 @@ function wear(k, key, c){
 function lookOf(e, c){ var k = me && e === me.entry ? mySkin() : skins[e] && skins[e][0]; return wear(k && SKIN_OK.test(k) ? k : fresh(e), e, c); }
 var askingFor = {};
 function needSkins(l){   // everyone about to stand on the grass: their own skins, if this device may ask
-  if(!NATIVE.account()) return; l = l.filter(function(e){ return D.roster[e] && !(me && e === me.entry) && !askingFor[e] && !(skins[e] && skins[e].length > 2 && Date.now() - skins[e][1] < 864e5); }).slice(0, 40); if(!l.length) return; var got = 0;
-  Promise.all(l.map(function(e){ askingFor[e] = 1; return NATIVE.skinOf(e).then(function(l){ got++; skins[e] = [SKIN_OK.test(l.k) ? l.k : '', Date.now(), l.p]; }).catch(function(){}); })).then(function(){ if(got){ store(SKINS, skins); dressStage(); faces(); } });
+  if(!NATIVE.account()) return; l = l.filter(function(e){ return D.roster[e] && !(me && e === me.entry) && !askingFor[e] && !(skins[e] && skins[e].length > 3 && Date.now() - skins[e][1] < 864e5); }).slice(0, 40); if(!l.length) return; var got = 0;
+  Promise.all(l.map(function(e){ askingFor[e] = 1; return NATIVE.skinOf(e).then(function(l){ got++; skins[e] = [SKIN_OK.test(l.k) ? l.k : '', Date.now(), l.p, l.f]; }).catch(function(){}); })).then(function(){ if(got){ store(SKINS, skins); dressStage(); faces(); } });
 }
 function hex6(c){ return /^#[0-9a-f]{6}$/i.test(c) ? c : '#5a6478'; }
 // x, z: the middle of the spot, yaw: the side it is seen from.
@@ -906,7 +948,7 @@ function setting(){   // what stands on the grass for the open screen, or null
   var put = function(id, look, u, v, more, tag){ out.people.push(Object.assign({ id: id, look: look, wait: out.people.length * 70 }, at(u, v), more)); if(tag) out.tags[id] = tag; }, POSES = ['stand', 'hips', 'phone', 'stand', 'wave', 'hips', 'stand'];
   if(id === 'one'){
     var e = setup || openId === 'settings' ? (me ? me.entry : 'guest') : openArg.toUpperCase(), cs = me || !setup ? dressed(e) : { shirt: '#ffcf1a', cap: '#ea3f2e' }, who = setup ? null : personCard(e); out.jump = !!setup && setup.n !== lastN; lastN = setup ? setup.n : 0;
-    put(e, setup && setup.k ? wear(setup.k, e, cs) : lookOf(e, cs), 0, 0, { pose: setup && !setup.hello ? 'stand' : 'wave' }, who && { text: me && e === me.entry ? aka() : callName(D.roster[e].name), sub: who.bubble, on: true }); out.wide = setup ? 1.25 : 1.6; out.tall = setup ? .82 : 1.15; out.h = setup ? .3 : .36; out.pitch = .08; if(who) needSkins([e]);
+    put(e, setup && setup.k ? wear(setup.k, e, cs) : lookOf(e, cs), 0, 0, setup && setup.tab === PARTS.length - 1 && !setup.hello ? (function(q){ return { pose: 'stand', arms: q.arms, turn: q.turn, head: q.head, mood: q.mood }; })(sitFor(null, setup.f)) : { pose: setup && !setup.hello ? 'stand' : 'wave' }, who && { text: me && e === me.entry ? aka() : callName(D.roster[e].name), sub: who.bubble, on: true }); out.wide = setup ? 1.25 : 1.6; out.tall = setup ? .82 : 1.15; out.h = setup ? .3 : .36; out.pitch = .08; if(who) needSkins([e]);
   } else if(id === 'team'){
     var l = crew(), n = Math.ceil(l.length / 2); l.forEach(function(p, i){ var on = i === (l[mate] ? mate : 0), b = i >= n, m = b ? l.length - n : n, j = b ? i - n : i, u = (j - (m - 1) / 2) * .62;
       put(p.e || p.name, lookOf(p.e || p.name, p), on ? 0 : u, on ? .95 : (b ? -.62 : 0) - u * u * .06, { pick: on, pose: POSES[i * 3 % 7] === 'wave' ? 'stand' : POSES[i * 3 % 7] }, { text: p.first, on: on, mate: i }); }); out.wide = Math.max(3.1, n * .62 + .5); needSkins(l.map(function(p){ return p.e; }));
@@ -926,7 +968,7 @@ function setting(){   // what stands on the grass for the open screen, or null
 function aimStage(s, ms){ var f = freeSpace(), d = map3.fit(s.wide, s.tall, f); s.d = d; map3.look({ x: s.x, z: s.z, h: s.h, d: d, yaw: s.yaw, pitch: s.pitch }, { x: f.x, y: f.y }, ms); }
 // Called whenever the page is drawn again: only a real change moves anyone.
 function dressStage(){
-  if(!map3) return; var s = setting(), key = s ? JSON.stringify([s.key, setup && setup.n, s.people.map(function(p){ return [p.id, p.x, p.z, p.pick, p.pose, p.look]; }), (s.keeps || []).map(function(k){ return [k.id, k.done]; })]) : ''; document.documentElement.classList.toggle('on-stage', (!!SPOTS[openId] || openId === 'person' || openId === 'settings' && !!me) && !(openId === 'team' && openArg)); $('crew').hidden = !s;
+  if(!map3) return; var s = setting(), key = s ? JSON.stringify([s.key, setup && setup.n, s.people.map(function(p){ return [p.id, p.x, p.z, p.pick, p.pose, p.arms, p.turn, p.head, p.mood, p.look]; }), (s.keeps || []).map(function(k){ return [k.id, k.done]; })]) : ''; document.documentElement.classList.toggle('on-stage', (!!SPOTS[openId] || openId === 'person' || openId === 'settings' && !!me) && !(openId === 'team' && openArg)); $('crew').hidden = !s;
   if(key === shown){ if(s) tagStage(s); return; } shown = key; map3.rest(!!openId && !s && !setup); if(!s) return void map3.stage(null); var f = freeSpace(); s.d = map3.fit(s.wide, s.tall, f); map3.stage(s); tagStage(s); if(!$('names').hidden) showNames();
 }
 var tagEls = {};
@@ -1078,7 +1120,7 @@ function homes(){   // the two buildings your day starts and stops at
 function setBody(){
   var row = function(label, hint, control){ return '<div class="set"><div><b>' + label + '</b><small>' + hint + '</small></div>' + control + '</div>'; }, look = load(LOOK, 'sun');
   return (me ? '<div class="idcard">' + faceImg(me.entry, true) + '<label class="callme"><span>What should we call you?</span><input class="input" id="alias" maxlength="30" autocomplete="off" spellcheck="false" placeholder="' + esc(S.titleCaseFirstName(me.name)) + '" value="' + esc(S.currentNameAliases[me.entry] || '') + '"></label></div>' +
-      '<div class="acts first">' + (map3 ? '<button class="btn go" data-act="skin">Change your skin</button>' : '') + '<a class="btn" href="#person/' + me.entry + '">Your profile</a></div>' + (map3 ? homes() : '') +
+      '<div class="acts first">' + (map3 ? '<button class="btn go" data-act="skin">Change your skin</button><button class="btn" data-act="face">Change your photo</button>' : '') + '<a class="btn" href="#person/' + me.entry + '">Your profile</a></div>' + (map3 ? homes() : '') +
       (me.pickedElective ? row('My elective', 'You picked this. The college\'s list will replace it', '<select class="input" id="myElective" aria-label="My elective">' + D.electives.map(function(x){ return '<option' + (x.code === me.hsElective ? ' selected' : '') + ' value="' + esc(x.code) + '">' + esc(x.code) + '</option>'; }).join('') + '</select>') : '') +
       row('Meals in my timetable', '30 min to eat and 15 to wind down, fitted between classes', toggle('mess', S.messItemsOn(), 'Meals in my timetable')) : noMe()) +
     '<h2>How it looks</h2><div class="moods" id="look">' + [['light', 'Light'], ['dark', 'Dark'], ['sun', 'With the sun']].map(function(o){ return '<button data-look="' + o[0] + '" class="' + o[0] + '" aria-pressed="' + (look === o[0]) + '"><i class="scenic" aria-hidden="true"><i></i></i><b>' + o[1] + '</b></button>'; }).join('') + '</div>' +
@@ -1121,7 +1163,7 @@ function walkHtml(){
 /* ================= what the buttons do ================= */
 function appClick(b, act){
   var v = function(n){ return b.getAttribute('data-' + n); }, has = function(n){ return b.hasAttribute('data-' + n); }, g;
-  if(act === 'hostel' || act === 'skin' || act === 'mess') begin([act]); else if(has('nudge')) nudge(v('nudge'), +v('by'));
+  if(act === 'face') begin(['skin'], true); else if(act === 'hostel' || act === 'skin' || act === 'mess') begin([act]); else if(has('nudge')) nudge(v('nudge'), +v('by'));
   else if(has('gfx')){ store(GFX, v('gfx')); map3.graphics(v('gfx')); renderAll(); }
   else if(has('mate')){ mate = +v('mate'); renderAll(); }
   else if(act === 'teamin') teamIn(); else if(act === 'teamoff'){ NATIVE.teamOff(); location.reload(); }

@@ -50,7 +50,9 @@ private val PLACE = arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, an
 /** What the page and the app say to each other. The page's side is build/phone.js. */
 class Bridge(private val act: MainActivity) {
     @JavascriptInterface fun state(json: String) = act.runOnUiThread { act.day = Day.of(JSONObject(json)); act.day.pane?.let { act.panes[it.id] = it }; act.failed = false }
-    @JavascriptInterface fun screens() = OWN.joinToString(",") + ",ask,setup"
+    @JavascriptInterface fun screens() = OWN.joinToString(",") + ",ask,setup,me"
+    /** Your character in one of its poses, cut out, for the notifications. */
+    @JavascriptInterface fun me(pose: String, url: String) { if (pose in Poster.POSES) runCatching { val f = Poster.file(act, pose); val t = java.io.File(f.path + ".new"); t.writeBytes(Base64.decode(url.substringAfter(','), Base64.DEFAULT)); t.renameTo(f) } }
     /** A feature of the page wants a Google sign-in. */
     @JavascriptInterface fun google() = act.runOnUiThread { act.google() }
     /** A slice of a newer version of the app, fetched by the page because it is signed in. */
@@ -118,23 +120,14 @@ class MainActivity : ComponentActivity() {
     fun googleOut() { Google.quiet(this, true); lifecycleScope.launch { Google.forget(applicationContext) } }
     /** Opens a link in the browser. */
     fun visit(url: String) { runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
-    /** Minutes before class to remind, 0 for never; and a count that rises when the coming classes are known better. */
-    var lead by mutableIntStateOf(0)
+    /** A count that rises when the coming classes are known better. */
     var planned by mutableIntStateOf(0)
-    /** The other kinds of notification that are on, and whether the app has asked about them. */
-    var kinds by mutableStateOf(setOf<String>())
+    /** Android has already asked about notifications. */
     var offered by mutableStateOf(true)
-    private var wanted: (() -> Unit)? = null
-    private val mayNotify = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) wanted?.invoke() else notifySettings(); wanted = null }
-    private fun notifySettings() { Toast.makeText(this, "Allow notifications for this app, then choose again.", Toast.LENGTH_LONG).show(); runCatching { startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)) } }
     fun mayRemind() = getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled()
-    fun remind(m: Int) {
-        allowed(m > 0) { Alarms.lead(this, m); lead = m }
-    }
-    fun notices(on: Set<String>, more: Boolean = true) = allowed(more && on.isNotEmpty()) { Notices.set(this, on); Alarms.fresh(this); kinds = on }
-    private fun allowed(need: Boolean, then: () -> Unit) { if (!need || mayRemind()) return then(); wanted = then; if (android.os.Build.VERSION.SDK_INT >= 33) mayNotify.launch(android.Manifest.permission.POST_NOTIFICATIONS) else notifySettings() }
-    /** The one question about notifications was answered. */
-    fun offer(on: Set<String>, m: Int) { offered = true; Notices.asked(this, true); if (on.isEmpty() && m == 0) return; allowed(true) { Alarms.lead(this, m); lead = m; Notices.set(this, on); Alarms.fresh(this); kinds = on } }
+    /** Android's own question, once, when everything else has been asked. */
+    fun offer() { offered = true; Notices.asked(this, true); if (android.os.Build.VERSION.SDK_INT >= 33 && !mayRemind()) mayAsk.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
+    private val mayAsk = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) Alarms.fresh(this) }
     /** Attendance by itself: on only once Android has allowed everything it needs. */
     var attending by mutableStateOf(false)
     private val mayLook = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { attend(true, 1) }
@@ -178,7 +171,7 @@ class MainActivity : ComponentActivity() {
         if (android.os.Build.VERSION.SDK_INT >= 31) splashScreen.setOnExitAnimationListener { it.remove() }   // ours starts from the same picture
         enableEdgeToEdge(SystemBarStyle.dark(AColor.TRANSPARENT), SystemBarStyle.dark(AColor.TRANSPARENT))
         home = (if (BuildConfig.TEST) intent.getStringExtra("page") else null) ?: Alarms.page(this)
-        val host = Uri.parse(home).host; if (BuildConfig.TEST) Alarms.page(this, home); lead = Alarms.lead(this); kinds = Notices.all(this); offered = Notices.asked(this) || BuildConfig.SEM1; Alarms.plan(this); attending = Attend.on(this); Attend.plan(this); Alarms.watch(this); if (saved == null) onNewIntent(intent)
+        val host = Uri.parse(home).host; if (BuildConfig.TEST) Alarms.page(this, home); Notices.ready(this); offered = Notices.asked(this) || BuildConfig.SEM1; Alarms.plan(this); attending = Attend.on(this); Attend.plan(this); Alarms.watch(this); if (saved == null) onNewIntent(intent)
         if (BuildConfig.TEST) WebView.setWebContentsDebuggingEnabled(true)
         web = WebView(this).apply {
             setBackgroundColor(AColor.rgb(27, 26, 56))
@@ -223,7 +216,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onPause() { super.onPause(); web.onPause() }
-    override fun onResume() { super.onResume(); planned++; open = java.lang.ref.WeakReference(this); web.onResume(); moving.clear(); js("hold(false)") }
+    override fun onResume() { super.onResume(); planned++; Alarms.plan(this); Alarms.watch(this); open = java.lang.ref.WeakReference(this); web.onResume(); moving.clear(); js("hold(false)") }
     override fun onStart() { super.onStart(); seen = true; Updater.notNow(this) }
     override fun onStop() { super.onStop(); seen = false; Updater.later(this) }
     override fun onDestroy() { web.destroy(); super.onDestroy() }
