@@ -2,7 +2,7 @@
    Weather comes from Open-Meteo (free, no key, CC BY 4.0). Nothing about the visitor is sent, only the campus's own position. */
 var SKY = (function(){
 'use strict';
-var R = Math.PI / 180, LAT = 30.97, LON = 76.47, KEY = 'thirtyatrpr_sky', data = null, asked = 0;
+var R = Math.PI / 180, LAT = 30.97, LON = 76.47, KEY = 'thirtyatrpr_sky', SEEN = 'thirtyatrpr_seen_air', data = null, asked = 0, seen = null;
 var URL_ = 'https://api.open-meteo.com/v1/forecast?latitude=' + LAT + '&longitude=' + LON + '&timezone=Asia%2FKolkata&past_days=1&forecast_days=7', F = 'temperature_2m,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility';
 
 /* ---- sun and moon: Meeus's formulas with their main terms, the moon seen from Ropar rather than the Earth's
@@ -71,24 +71,33 @@ function light(iso, t, w){
 /* ---- weather ---- */
 function name(c){ return c >= 95 ? 'Thunderstorm' : c === 65 || c === 67 || c === 82 ? 'Heavy rain' : c === 63 || c === 81 ? 'Rain' : c >= 61 ? 'Light rain' : c >= 51 ? 'Drizzle' : c >= 45 ? 'Fog' : c === 3 ? 'Cloudy' : c === 2 ? 'Partly cloudy' : c === 1 ? 'Mostly clear' : 'Clear'; }
 function shape(v){
-  var c = v.weather_code || 0, vis = v.visibility == null ? 2e4 : v.visibility, d = R * ((v.wind_direction_10m || 0) + 180), kmh = v.wind_speed_10m || 0, s = kmh / 3.6, foggy = c === 45 || c === 48 || vis < 1000;
+  var c = v.weather_code || 0, vis = v.visibility == null ? 2e4 : v.visibility, d = R * ((v.wind_direction_10m || 0) + 180), kmh = v.wind_speed_10m || 0, s = kmh / 3.6, foggy = c === 45 || c === 48 || vis < 1000, near = v.near, hazy = near && !foggy && c < 51 && vis <= 5100;
   return { cloud: Math.max((v.cloud_cover || 0) / 100, c >= 51 ? .75 : 0), rain: c >= 95 ? 1 : { 'Heavy rain': 1, Rain: .7, 'Light rain': .42, Drizzle: .22 }[name(c)] || 0, storm: c >= 95,
-    fog: Math.max(foggy ? .65 : 0, Math.max(0, Math.min(1, (5000 - vis) / 4800)) * .9), wind: [Math.sin(d) * s, -Math.cos(d) * s], gust: (v.wind_gusts_10m || kmh * 1.4) / 3.6, kmh: v.wind_speed_10m == null ? null : Math.round(kmh), gustKmh: v.wind_gusts_10m ? Math.round(v.wind_gusts_10m) : null,
-    from: ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round((v.wind_direction_10m || 0) / 45) % 8], temp: v.temperature_2m == null ? null : Math.round(v.temperature_2m), name: foggy && c < 51 ? 'Fog' : name(c), live: true };
+    fog: Math.max(foggy ? .6 : 0, .95 * Math.max(0, Math.min(1, 1 - Math.log(Math.max(vis, 50) / 200) / 3.91))),   // 200 m hides nearly everything, 10 km nothing
+     wind: [Math.sin(d) * s, -Math.cos(d) * s], gust: (v.wind_gusts_10m || kmh * 1.4) / 3.6, kmh: v.wind_speed_10m == null ? null : Math.round(kmh), gustKmh: v.wind_gusts_10m ? Math.round(v.wind_gusts_10m) : null,
+    from: ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round((v.wind_direction_10m || 0) / 45) % 8], temp: v.temperature_2m == null ? null : Math.round(v.temperature_2m), name: foggy && c < 51 ? 'Fog' : hazy ? (v.damp >= 80 ? 'Mist' : 'Haze') : name(c), live: true };
 }
 var CALM = { cloud: .18, rain: 0, storm: false, fog: 0, wind: [1.6, .6], gust: 2.5, kmh: null, temp: null, name: '', live: false };
-var TRY = [null, ['Clear', 0, 5, 6, 2e4], ['Clouds', 2, 55, 14, 2e4], ['Light rain', 61, 85, 10, 9e3], ['Thunderstorm', 95, 100, 38, 5e3], ['Fog', 45, 60, 3, 250], ['Windy', 1, 30, 45, 2e4]], tried = 0;
+var TRY = [null, ['Clear', 0, 5, 6, 2e4], ['Clouds', 2, 55, 14, 2e4], ['Light rain', 61, 85, 10, 9e3], ['Thunderstorm', 95, 100, 38, 5e3], ['Haze', 0, 10, 4, 2500], ['Fog', 45, 60, 3, 250], ['Windy', 1, 30, 45, 2e4]], tried = 0;
 function at(iso, t, now){
   if(tried){ var p = TRY[tried], w = shape({ weather_code: p[1], cloud_cover: p[2], wind_speed_10m: p[3], wind_direction_10m: 300, visibility: p[4] }); w.name = p[0]; w.trial = true; return w; }
   if(!data) return CALM;
-  if(now && data.current && Date.now() - data.got < 36e5) return shape(data.current);
+  // Now: the forecast's own visibility misses most winter haze, so what Chandigarh airport measured in the last two hours counts instead.
+  if(now && data.current && Date.now() - data.got < 36e5) return shape(seen && Math.abs(Date.now() - seen.t) < 72e5 ? Object.assign({}, data.current, { visibility: seen.vis, damp: seen.damp, near: true, weather_code: seen.vis >= 1000 && /^4[58]$/.test(data.current.weather_code) ? 3 : data.current.weather_code }) : data.current);
   var h = data.hourly, i = h.time.indexOf(iso + 'T' + ('0' + Math.min(23, Math.round(t / 60))).slice(-2) + ':00'), v = {};
   if(i < 0 || h.weather_code[i] == null) return CALM;
   F.split(',').forEach(function(k){ v[k] = h[k][i]; }); return shape(v);
 }
+var AIR = 'https://mesonet.agron.iastate.edu/api/1/currents.json?station=VICG&network=IN__ASOS';   // Chandigarh airport's reports, kept by Iowa State University: free, no key
+function look(done){
+  try { var c = JSON.parse(localStorage.getItem(SEEN)); if(c && c.vis >= 0) seen = c; } catch(e){}
+  fetch(AIR, { credentials: 'omit', referrerPolicy: 'no-referrer' }).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){
+    var o = j.data && j.data[0]; if(!o || typeof o.vsby !== 'number' || !o.utc_valid) return; seen = { t: Date.parse(o.utc_valid), vis: Math.round(o.vsby * 1609.34), damp: o.relh || 0 }; try { localStorage.setItem(SEEN, JSON.stringify(seen)); } catch(e){} done();
+  }).catch(function(){});
+}
 function load(done){
-  if(!data){ try { var c = JSON.parse(localStorage.getItem(KEY)); if(c && c.hourly && c.hourly.time && Date.now() - c.got < 9e5) data = c; } catch(e){} if(data) return done(); }
-  if(Date.now() - asked < 9e5 || (data && Date.now() - data.got < 9e5)) return; asked = Date.now();
+  if(!data){ try { var c = JSON.parse(localStorage.getItem(KEY)); if(c && c.hourly && c.hourly.time && Date.now() - c.got < 9e5) data = c; } catch(e){} if(data){ look(done); return done(); } }
+  if(Date.now() - asked < 9e5 || (data && Date.now() - data.got < 9e5)) return; asked = Date.now(); look(done);
   fetch(URL_ + '&current=' + F + '&hourly=' + F, { credentials: 'omit', referrerPolicy: 'no-referrer' }).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){
     if(!j.hourly || !j.hourly.time) return; data = { got: Date.now(), current: j.current, hourly: j.hourly }; try { localStorage.setItem(KEY, JSON.stringify(data)); } catch(e){} done();
   }).catch(function(){});   // no weather: the page keeps its plain clear sky

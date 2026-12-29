@@ -56,6 +56,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
@@ -157,7 +158,7 @@ fun Modifier.clickableTile(touch: MutableInteractionSource, onClick: () -> Unit)
 
 @Composable private fun Brick(act: MainActivity, day: Day, x: Lesson) {
     val look = LocalLook.current; var open by rememberSaveableKey(x.key); val past = x.state == "past"; val on = x.state == "on"
-    val face = if (past) deepen(lerp(Color(0xFF7D7A96), x.color, .45f), .72f) else deepen(x.color, if (look.dark) .56f else .76f); val pic = if (past) null else act.pictures[x.picture]; val (h, ap) = clock(x.start)
+    val face = if (past) faded(x.color) else vivid(x.color); val pic = if (past) null else act.pictures[x.picture]; val (h, ap) = clock(x.start)
     Column(Modifier.padding(bottom = 9.dp)) {
         Row(Modifier.height(IntrinsicSize.Min)) {
             Column(Modifier.width(52.dp).padding(top = 8.dp)) { Pixel(h, 23.sp, if (on) look.rose else if (past) look.soft else look.ink); Plain(ap, 12.sp, look.soft) }
@@ -233,24 +234,38 @@ fun Modifier.clickableTile(touch: MutableInteractionSource, onClick: () -> Unit)
 
 /** The app is for people we can put a name to: first the Google account, then the phone number. Neither can be skipped; Back leaves the app. */
 @Composable fun Gate(act: MainActivity, day: Day) {
-    val look = LocalLook.current; val out = { act.moveTaskToBack(true); Unit }
-    if (day.google.isEmpty()) Window({}) {
-        androidx.activity.compose.BackHandler(onBack = out)
-        Pixel("Log in", 30.sp); Plain("Use your institute account, the one that ends in @iitrpr.ac.in.", color = look.soft, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp))
+    val out = { act.moveTaskToBack(true); Unit }
+    if (day.google.isEmpty()) Front(act, "Welcome to campus", "Use your institute account, the one that ends in @iitrpr.ac.in", 0, 2, out) {
         BlockButton(if (act.signing) "Connecting\u2026" else "Continue with Google", Modifier.fillMaxWidth(), Grass, Deep) { act.google() }
-    } else Window({}) { androidx.activity.compose.BackHandler(onBack = out); PhoneForm(act, "") {} }
+    } else Front(act, "Your phone number", "So others can reach you", 1, 2, out) { PhoneForm(act, "", false) {} }
 }
 
-/** Asks for the number, or changes it. */
-@Composable fun ColumnScope.PhoneForm(act: MainActivity, now: String, done: () -> Unit) {
-    var text by remember { mutableStateOf(now) }; val focus = remember { FocusRequester() }; val look = LocalLook.current; val say = act.numberSay
-    fun send() { if (text.isNotBlank()) act.number(text) }
-    LaunchedEffect(Unit) { act.numberSay = null; delay(200); runCatching { focus.requestFocus() } }
+/** A block arrow pointing left with a cross in it. */
+@Composable private fun Backspace(ink: Color, hole: Color) = androidx.compose.foundation.Canvas(Modifier.size(30.dp, 22.dp)) { val u = size.width / 15
+    listOf("....###########", "...############", "..####.####.###", ".######.##.####", "########..#####", "########..#####", ".######.##.####", "..####.####.###", "...############", "....###########").forEachIndexed { y, row -> row.forEachIndexed { x, c ->
+        if (c == '#' || x > 4) drawRect(if (c == '#') ink else hole, androidx.compose.ui.geometry.Offset(x * u, y * u), androidx.compose.ui.geometry.Size(u + .5f, u + .5f)) } }
+}
+
+/** Asks for the number, or changes it: ten boxes and our own keys, so the phone's keyboard never opens. Indian numbers only. */
+@Composable fun ColumnScope.PhoneForm(act: MainActivity, now: String, titled: Boolean = true, done: () -> Unit) {
+    var text by remember { mutableStateOf(now.filter { it.isDigit() }.takeLast(10)) }; val look = LocalLook.current; val say = act.numberSay
+    val good = text.length == 10 && text[0] in '6'..'9'; val wrong = text.isNotEmpty() && text[0] !in '6'..'9'
+    fun send() { if (good) act.number(text) }
+    fun key(k: String) { if (act.saving) return; act.numberSay = null; text = if (k == "\u232B") text.dropLast(1) else (text + k).take(10) }
+    LaunchedEffect(Unit) { act.numberSay = null }
     LaunchedEffect(say) { if (say == "") { act.numberSay = null; done() } }
-    Pixel("Your phone number", 30.sp); Plain("So others can reach you. Anyone signed in with an IIT Ropar account can see it on your page.", color = look.soft, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
-    Field(text, "98765 43210", Modifier.focusRequester(focus), true, { send() }, phone = true) { v -> text = v.filter { it.isDigit() || it in "+ -()" }.take(20); act.numberSay = null }
-    AnimatedVisibility(!say.isNullOrEmpty()) { Plain(say.orEmpty(), 13.sp, look.rose, 600, Modifier.padding(top = 8.dp)) }
-    Spacer(Modifier.height(16.dp)); BlockButton(if (act.saving) "Saving\u2026" else "Save", Modifier.fillMaxWidth().graphicsLayer { alpha = if (text.count { it.isDigit() } >= 10) 1f else .45f }, Grass, Deep) { send() }
+    if (titled) Pixel("Your phone number", 30.sp); Plain((if (titled) "So others can reach you. " else "") + "Anyone signed in with an IIT Ropar account can see it on your profile.", color = look.soft, modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 20.dp), align = if (titled) TextAlign.Start else TextAlign.Center)
+    Row(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = "Phone number: " + text.toList().joinToString(" ") }, Arrangement.spacedBy(4.dp)) {
+        repeat(10) { n -> if (n == 5) Spacer(Modifier.width(5.dp)); val here = n == text.length
+            Box(Modifier.weight(1f).aspectRatio(1f).clip(rememberNotch(3.dp)).background(if (here) Gold else if (n < text.length) look.btn else look.well), Alignment.Center) { if (n < text.length) Pixel(text[n].toString(), 22.sp, Color.White) } }
+    }
+    AnimatedVisibility(wrong || !say.isNullOrEmpty()) { Plain(if (wrong) "Mobile numbers start with 6, 7, 8 or 9." else say.orEmpty(), 13.sp, look.rose, 600, Modifier.fillMaxWidth().padding(top = 8.dp), align = TextAlign.Center) }
+    Column(Modifier.padding(top = 22.dp).align(Alignment.CenterHorizontally), Arrangement.spacedBy(12.dp)) { listOf("123", "456", "789", " 0 ").forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { row.forEach { c -> val k = c.toString()
+        if (c == ' ') Spacer(Modifier.size(62.dp)) else Box(Modifier.press(label = k) { key(k) }.size(62.dp).clip(rememberNotch(4.dp)).background(look.well).lit(Color.Transparent, Color(0x33000000), 0.dp, 4.dp).padding(bottom = 4.dp), Alignment.Center) { Pixel(k, 28.sp) } } } } }
+    Row(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 4.dp).height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {   // the delete key stands apart from the numbers, next to Save
+        BlockButton(if (act.saving) "Saving\u2026" else "Save", Modifier.weight(1f).graphicsLayer { alpha = if (good) 1f else .45f }, Grass, Deep) { send() }
+        Box(Modifier.fillMaxHeight().aspectRatio(1f, true).press(label = "Delete the last digit") { key("\u232B") }.clip(rememberNotch(4.dp)).background(look.well).lit(Color.Transparent, Color(0x33000000), 0.dp, 4.dp).padding(bottom = 4.dp), Alignment.Center) { Backspace(look.ink, look.well) }
+    }
 }
 
 @Composable fun Calendar(day: Day, close: () -> Unit, pick: (String) -> Unit) = Window(close) {

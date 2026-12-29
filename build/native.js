@@ -43,32 +43,49 @@ function google(token){
    nobody can fetch the list (firestore.rules). The app doesn't open without yours. */
 var MINE = 'thirtyatrpr_phone', nums = {}, going = {};
 function mine(e, n){ try { if(n) localStorage.setItem(MINE, e + ' ' + n); var l = (localStorage.getItem(MINE) || '').split(' '); return l[0] === kept() ? l[1] || '' : ''; } catch(x){ return n || ''; } }
-function base(){ return firebase().then(function(m){ var app = appOf(m.app, m.auth, m.firestore), auth = m.auth.getAuth(app); return auth.authStateReady().then(function(){ return { F: m.firestore, db: m.firestore.getFirestore(app), A: m.auth, auth: auth, who: entryOf(auth.currentUser) }; }); }); }
+function base(){ return firebase().then(function(m){ var app = appOf(m.app, m.auth, m.firestore), auth = m.auth.getAuth(app); return auth.authStateReady().then(function(){ return { F: m.firestore, db: m.firestore.getFirestore(app), A: m.auth, auth: auth, who: known(entryOf(auth.currentUser)) }; }); }); }
+function known(e){ if(!APP) try { if(e) localStorage.setItem(KEEP, e); else localStorage.removeItem(KEEP); } catch(x){} return e; }   // in a browser too, so a page needn't load Firebase to learn that nobody is signed in
 // '' when they haven't given one; fails with code 'sign-in' for someone not signed in.
 function phoneOf(e){ if(nums[e] != null) return Promise.resolve(nums[e]); if(going[e]) return going[e]; going[e] = base().then(function(b){ if(!b.who) throw { code: 'sign-in' }; return b.F.getDoc(b.F.doc(b.db, 'phones', e)); }).then(function(d){ return (nums[e] = d.exists() ? d.data().n : ''); });
   going[e].catch(function(){}).then(function(){ delete going[e]; }); return going[e]; }
-function enter(){ return base().then(function(b){ var p = new b.A.GoogleAuthProvider(); p.setCustomParameters({ hd: 'iitrpr.ac.in', prompt: 'select_account' }); return b.A.signInWithPopup(b.auth, p); }); }
-// Ten digits are taken as Indian; any other country needs its + code.
-function phoneIn(v){ v = String(v).replace(/[\s().-]/g, '').replace(/^00/, '+'); var m = /^(?:\+?91|0)?([6-9]\d{9})$/.exec(v); return m ? '+91' + m[1] : /^\+(?!91)[1-9]\d{7,14}$/.test(v) ? v : ''; }
+var atHand = null;   // asked for early, so Google's window opens in the same moment as the press
+function who(){ return base().then(function(b){ atHand = b; return b.who; }); }
+function comeIn(){ return enter().then(function(r){ var e = known(entryOf(r.user)); if(e) return e; return base().then(function(b){ return b.A.signOut(b.auth); }).then(function(){ throw { code: 'auth/not-institute' }; }); }); }
+function enter(){ return (atHand ? { then: function(f){ return f(atHand); } } : base()).then(function(b){ var p = new b.A.GoogleAuthProvider(); p.setCustomParameters({ hd: 'iitrpr.ac.in', prompt: 'select_account' }); return b.A.signInWithPopup(b.auth, p); }); }
+// Indian mobile numbers only.
+function phoneIn(v){ v = String(v).replace(/[\s().-]/g, '').replace(/^00/, '+'); var m = /^(?:\+?91|0)?([6-9]\d{9})$/.exec(v); return m ? '+91' + m[1] : ''; }
 function phoneOut(n){ return n.replace(/^(\+91)(\d{5})(\d{5})$/, '$1 $2 $3'); }
 function setPhone(v){
   var n = phoneIn(v); if(!n) return Promise.reject({ code: 'number' });
   return Promise.race([base().then(function(b){ if(!b.who) throw { code: 'sign-in' }; return b.F.setDoc(b.F.doc(b.db, 'phones', b.who), { n: n, t: b.F.serverTimestamp() }).then(function(){ nums[b.who] = n; mine(b.who, n); return n; }); }), new Promise(function(y, no){ setTimeout(function(){ no({ code: 'slow' }); }, 15000); })]);
 }
+/* ---- how people look: /skins/{entry} = { k: their block figure in twelve letters, p: their Google photo, t }, asked for only by someone signed in ---- */
+var PHOTO = /^https:\/\/lh3\.googleusercontent\.com\/[\w\/=.-]{1,400}$/;
+function photo(u){ return u && PHOTO.test(u) ? u : ''; }
+function skinOf(e){ return base().then(function(b){ if(!b.who) throw { code: 'sign-in' }; return b.F.getDoc(b.F.doc(b.db, 'skins', e)); }).then(function(d){ d = d.exists() ? d.data() : {}; return { k: d.k || '', p: photo(d.p) }; }); }
+function setSkin(e, l){ return base().then(function(b){ if(b.who !== e) throw { code: 'sign-in' }; return b.F.setDoc(b.F.doc(b.db, 'skins', e), Object.assign({ t: b.F.serverTimestamp() }, l), { merge: true }); }); }
+// Where someone lives and eats: /homes/{entry} = { h, m, t }. Only they can read it.
+function homeOf(e){ return base().then(function(b){ if(b.who !== e) throw { code: 'sign-in' }; return b.F.getDoc(b.F.doc(b.db, 'homes', e)); }).then(function(d){ d = d.exists() ? d.data() : null; return d && { h: d.h, m: d.m }; }); }
+function setHome(e, l){ return base().then(function(b){ if(b.who !== e) throw { code: 'sign-in' }; return b.F.setDoc(b.F.doc(b.db, 'homes', e), { h: l.h, m: l.m, t: b.F.serverTimestamp() }); }); }
+function myPhoto(){ return base().then(function(b){ var u = b.auth.currentUser; return photo(u && u.photoURL); }); }
 // Logging out has to work without a connection too, so it is written down first.
-function leave(){ teamOff(); if(!APP || !APP.google || !kept()) return Promise.resolve(); kept('out'); APP.googleOut(); return Promise.race([firebase().then(function(){ return own.A.signOut(own.auth); }).then(function(){ kept(''); }), new Promise(function(r){ setTimeout(r, 2500); })]).catch(function(){}); }
+function leave(){ teamOff(); if(!APP && kept()){ kept(''); return Promise.race([base().then(function(b){ return b.A.signOut(b.auth); }), new Promise(function(r){ setTimeout(r, 2500); })]).catch(function(){}).then(function(){ kept(''); }); } if(!APP || !APP.google || !kept()) return Promise.resolve(); kept('out'); APP.googleOut(); return Promise.race([firebase().then(function(){ return own.A.signOut(own.auth); }).then(function(){ kept(''); }), new Promise(function(r){ setTimeout(r, 2500); })]).catch(function(){}); }
 
 /* ---- what only the team may see ----
    /team/draft = { v, data: JSON }: firestore.rules lets in the people on the app's team list. It is kept on this device and looked for again once a day, and goes when they may no longer see it. */
 var TEAMS = 'thirtyatrpr_team', teamHas = (function(){ try { return JSON.parse(localStorage.getItem(TEAMS) || 'null'); } catch(e){ return null; } })();
 function teamOff(){ teamHas = null; try { localStorage.removeItem(TEAMS); } catch(e){} }
 // Settles with true when something new was kept, so the page has to be opened again.
+// Someone signed in gets it by themselves: asked once a day, and not again once they chose to stop showing it.
+var ASKED = 'thirtyatrpr_team_asked';
+function stamp(v){ try { if(v != null) localStorage.setItem(ASKED, v); return localStorage.getItem(ASKED) || ''; } catch(e){ return 'off'; } }
 function team(ask){
-  if(!ask && !(teamHas && Date.now() - teamHas.at > 864e5)) return Promise.resolve(false);
+  var self = !ask && !teamHas && !!kept() && kept() !== 'out' && stamp() !== 'off' && !(Date.now() - +stamp() < 864e5);
+  if(!ask && !self && !(teamHas && Date.now() - teamHas.at > 864e5)) return Promise.resolve(false); if(ask || self) stamp(Date.now());
   return base().then(function(b){ return b.who || !ask ? b : enter().then(base); }).then(function(b){
-    if(!b.who){ if(ask) throw { code: 'not-institute' }; teamOff(); return true; }
+    if(!b.who){ if(ask) throw { code: 'not-institute' }; var had = !!teamHas; teamOff(); return had; }
     return b.F.getDoc(b.F.doc(b.db, 'team', 'draft')).then(function(d){
-      if(!d.exists()){ if(ask) throw { code: 'nothing' }; teamOff(); return true; }
+      if(!d.exists()){ if(ask) throw { code: 'nothing' }; var had = !!teamHas; teamOff(); return had; }
       var x = d.data(), was = teamHas && teamHas.v; teamHas = { v: x.v, at: Date.now(), data: JSON.parse(x.data) }; localStorage.setItem(TEAMS, JSON.stringify(teamHas)); return was !== x.v;
     }, function(e){ if(e.code === 'permission-denied'){ var had = !!teamHas; teamOff(); if(!ask) return had; } throw e; });
   });
@@ -134,7 +151,7 @@ function live(){
   });
 }
 return {
-  team: team, teamOff: teamOff, live: live, google: google, leave: leave, account: function(){ var k = kept(); return k === 'out' ? '' : k; }, phoneOf: phoneOf, enter: enter, setPhone: setPhone, phoneOut: phoneOut, phone: function(){ return mine(); }, numberOf: function(e){ return nums[e]; }, box: box, res: res, open: open, link: function(u){ u = String(u || '').trim(); return GOOD_LINK.test(u) ? u : ''; },
+  team: team, teamOff: function(){ teamOff(); stamp('off'); }, live: live, google: google, leave: leave, account: function(){ var k = kept(); return k === 'out' ? '' : k; }, phoneOf: phoneOf, enter: enter, who: who, comeIn: comeIn, skinOf: skinOf, setSkin: setSkin, myPhoto: myPhoto, homeOf: homeOf, setHome: setHome, setPhone: setPhone, phoneOut: phoneOut, phone: function(){ return mine(); }, numberOf: function(e){ return nums[e]; }, box: box, res: res, open: open, link: function(u){ u = String(u || '').trim(); return GOOD_LINK.test(u) ? u : ''; },
   signIn: function(){ var a = need(), p = new a.A.GoogleAuthProvider(); p.setCustomParameters({ hd: 'iitrpr.ac.in', prompt: 'select_account' }); return a.A.signInWithPopup(a.auth, p); },
   signOut: function(){ var a = need(); return a.A.signOut(a.auth); },
   add: function(d){ var a = need(), s = ENGINE.DATA.roster[res.user]; return a.F.addDoc(a.F.collection(a.db, 'resources'), { title: d.title.trim(), url: d.url.trim(), course: d.course || '', note: (d.note || '').trim(), createdBy: res.user, createdByName: s ? ENGINE.titleCase(s.name) : res.user, createdAt: a.F.serverTimestamp() }); },

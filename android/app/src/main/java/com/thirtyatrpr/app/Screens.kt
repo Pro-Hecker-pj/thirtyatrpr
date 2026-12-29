@@ -91,7 +91,7 @@ import org.json.JSONObject
 import androidx.compose.foundation.horizontalScroll
 
 /* ================= mess ================= */
-private val MEAL = mapOf("Breakfast" to Color(0xFFE07A1F), "Lunch" to Color(0xFF2F9A44), "Dinner" to Color(0xFF6A4FD0))
+private val MEAL = mapOf("Breakfast" to Color(0xFFD9650B), "Lunch" to Color(0xFF1F8F3A), "Dinner" to Color(0xFF6D4AE0))
 
 @Composable fun Mess(act: MainActivity, day: Day, link: NestedScrollConnection, box: ColumnScope, calendar: () -> Unit) = with(box) {
     val p = act.panes["mess"]; val look = LocalLook.current
@@ -103,18 +103,26 @@ private val MEAL = mapOf("Breakfast" to Color(0xFFE07A1F), "Lunch" to Color(0xFF
                 if (d.getString("text").isNotEmpty()) item { Plain(d.getString("text"), 13.sp, look.soft, modifier = Modifier.padding(bottom = 12.dp)) }
                 itemsIndexed(d.list("meals")) { i, m -> Drop(i) { Meal(act, day, m) } }
                 if (day.me.isNotEmpty()) item { Spacer(Modifier.height(6.dp)); Setting("Show meals in my timetable", "Fits 30 min to eat and 15 to wind down between your classes") { Flip(d.getBoolean("shown"), "Show meals in my timetable") { act.js("tap({flip:'mess'})") } } }
+                val eats = d.list("eats"); if (eats.isNotEmpty()) { item { Heading("Around campus") }; itemsIndexed(eats.chunked(2)) { i, r -> Drop(i) { Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), Arrangement.spacedBy(10.dp)) { r.forEach { x -> PlaceCard(act, x.getString("pic"), x.getString("name"), x.getString("near"), "Show ${x.getString("name")} on the map", Modifier.weight(1f)) { act.js("show('${x.getString("id")}')") } }; if (r.size == 1) Spacer(Modifier.weight(1f)) } } } }
             }
         }
     }
 }
 
+/** A place on campus: its picture as it is now, its name, and what a tap does. */
+@Composable fun PlaceCard(act: MainActivity, pic: String, name: String, say: String, label: String, modifier: Modifier, click: () -> Unit) { val look = LocalLook.current
+    Column(modifier.press(label = label, onClick = click).clip(rememberNotch(5.dp)).background(look.well2).lit(Color.Transparent, Color(0x22000000), 0.dp, 4.dp)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1.6f).background(if (look.dark) Color(0xFF3A3A7A) else Color(0xFF9FD0F2))) { act.pictures[pic]?.let { p -> Fade { a -> androidx.compose.foundation.Image(p, null, Modifier.fillMaxSize().graphicsLayer { alpha = a }, contentScale = androidx.compose.ui.layout.ContentScale.Crop) } } }
+        Pixel(name, 20.sp, modifier = Modifier.padding(11.dp, 8.dp, 11.dp, 0.dp), maxLines = 1); Plain(say, 12.5.sp, look.soft, modifier = Modifier.padding(11.dp, 1.dp, 11.dp, 11.dp), maxLines = 1)
+    }
+}
 @Composable private fun Meal(act: MainActivity, day: Day, m: JSONObject) {
-    val look = LocalLook.current; val name = m.getString("name"); val s = m.getInt("s"); val e = m.getInt("e"); val st = m.getString("st"); val c = MEAL[name] ?: Color(0xFFE07A1F); val food = m.words("food")
-    val face = if (st == "past") deepen(lerp(Color(0xFF7D7A96), c, .45f), .72f) else deepen(c, if (look.dark) .6f else .8f)
+    val look = LocalLook.current; val name = m.getString("name"); val s = m.getInt("s"); val e = m.getInt("e"); val st = m.getString("st"); val c = MEAL[name] ?: Color(0xFFD9650B); val food = m.words("food")
+    val face = if (st == "past") faded(c) else c
     Column(Modifier.fillMaxWidth().padding(bottom = 14.dp).clip(rememberNotch(5.dp)).background(look.well2)) {
         Box(Modifier.fillMaxWidth().height(IntrinsicSize.Min).background(face)) {
-            Side(act.pictures[m.getString("pic")], .56f, 5.dp)
-            Column(Modifier.fillMaxWidth(.66f).heightIn(min = 104.dp).padding(14.dp, 12.dp, 8.dp, 15.dp)) {
+            if (st != "past") Side(act.pictures[m.getString("pic")], .56f, 5.dp)
+            Column(Modifier.fillMaxWidth(.66f).heightIn(min = if (st == "past") 0.dp else 104.dp).padding(14.dp, 12.dp, 8.dp, 15.dp)) {
                 Pixel(name, 28.sp, Color.White); Plain(time(s) + " to " + time(e), 14.sp, Color.White, 600)
                 if (st == "on" || st == "next") { Spacer(Modifier.height(8.dp)); Tag(if (st == "on") "Open, ${long(e - day.t)} left" else "In ${long(s - day.t)}", if (st == "on") Gold else Color(0xCC14132E), if (st == "on") Deep else Color.White) }
             }
@@ -129,7 +137,6 @@ private val MEAL = mapOf("Breakfast" to Color(0xFFE07A1F), "Lunch" to Color(0xFF
     val d = act.panes["exams"]?.d; val look = LocalLook.current
     SheetList(act, link) {
         if (d == null) return@SheetList
-        d.optJSONObject("road")?.let { r -> if (r.list("all").isNotEmpty()) item(key = "road") { Road(act, r); Spacer(Modifier.height(16.dp)) } }
         val up = d.list("up"); val past = d.list("past"); val dates = d.list("dates").map { it.leaf() }
         if (up.isNotEmpty()) itemsIndexed(up) { i, x -> Drop(i) { Exam(act, x, i == 0) } }
         else {
@@ -148,7 +155,7 @@ private val SHORT = DateTimeFormatter.ofPattern("d MMM", Locale.UK)
         Column(Modifier.width(52.dp).clip(rememberNotch(4.dp)).background(look.well).lit(Color.Transparent, Color(0x22000000), 0.dp, 4.dp).padding(bottom = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.fillMaxWidth().background(Color(0xFFBE2E20)).padding(2.dp), Alignment.Center) { Plain(date.format(DateTimeFormatter.ofPattern("MMM", Locale.UK)), 11.5.sp, Color.White, 700) }; Pixel(date.dayOfMonth.toString(), 26.sp); Plain(date.format(DateTimeFormatter.ofPattern("EEE", Locale.UK)), 12.sp, look.soft)
         }
-        Box(Modifier.weight(1f).clip(rememberNotch(5.dp)).background(deepen(hex(x.getString("c")), if (look.dark) .56f else .76f)).heightIn(min = 96.dp)) {
+        Box(Modifier.weight(1f).clip(rememberNotch(5.dp)).background(vivid(hex(x.getString("c")))).heightIn(min = 96.dp)) {
             Side(act.pictures[x.getString("pic")], .46f)
             Column(Modifier.fillMaxWidth(.76f).padding(13.dp, 11.dp, 8.dp, 15.dp)) {
                 Pixel(x.getString("title"), 22.sp, Color.White); if (hours(x).isNotEmpty()) Plain(hours(x), 13.sp, Color.White, 600)

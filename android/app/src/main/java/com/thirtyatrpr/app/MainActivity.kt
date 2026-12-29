@@ -49,7 +49,7 @@ private val PLACE = arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, an
 /** What the page and the app say to each other. The page's side is build/phone.js. */
 class Bridge(private val act: MainActivity) {
     @JavascriptInterface fun state(json: String) = act.runOnUiThread { act.day = Day.of(JSONObject(json)); act.day.pane?.let { act.panes[it.id] = it }; act.failed = false }
-    @JavascriptInterface fun screens() = OWN.joinToString(",") + ",ask"
+    @JavascriptInterface fun screens() = OWN.joinToString(",") + ",ask,setup"
     /** A feature of the page wants a Google sign-in. */
     @JavascriptInterface fun google() = act.runOnUiThread { act.google() }
     @JavascriptInterface fun numbered(say: String) = act.runOnUiThread { act.saving = false; act.numberSay = say }

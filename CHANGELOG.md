@@ -1,5 +1,27 @@
 # Changelog
 
+## 29 December 2026
+
+Still the team's draft. App version 3.2.
+
+### Coming in
+- Both the app and the website open with your institute Google account. Your entry number comes from it, so nobody types one.
+- Setting up fills the whole screen, on the living campus. You make your own skin, then fly past the hostels and messes to pick yours.
+- The app asks for your phone number on our own number pad. Indian numbers only.
+- Your hostel and mess are saved to your account and follow you to other devices. Only you can read them.
+
+### On campus
+- The team, your squads and your exams now stand on the campus itself. Exams are castles along a road.
+- Haze and fog show when they are really there, from Chandigarh airport's reports.
+- The game starts at your own hostel's door.
+- Skins have a wolf cut.
+
+### Screens
+- Settings is rebuilt: you, your corner of campus, how the campus looks, and your night.
+- Mess is now Food, with the places to eat around campus below the mess.
+- People who have signed in show their Google photo on their profile, in squads and in Settings.
+- Class and meal cards show their real colours. Finished ones stay pale and slim.
+
 ## 28 December 2026
 
 All of this is in the team's draft of the new block campus. The public site has not changed.

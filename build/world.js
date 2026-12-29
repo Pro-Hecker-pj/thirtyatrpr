@@ -4,7 +4,7 @@
 var WORLD = (function(){
 'use strict';
 var soft = false;   // while the light glides under a finger, a phone draws fewer pixels
-var gl, cv, cam = { x: 399, z: 140, d: 330, yaw: .42, pitch: .74 }, off = { x: 0, y: 0 }, W = 1, H = 1, dpr = 1, D = null, ready = false;
+var gl, cv, cam = { x: 399, z: 140, d: 330, yaw: .42, pitch: .74, h: 1.5 }, off = { x: 0, y: 0 }, W = 1, H = 1, dpr = 1, D = null, ready = false;
 var prog, U = {}, vao, count = 0, cube, texH, texS, H0, HT, M0, H2, M2, kinds = [], EX = {}, light = null, glow = -1, dirty = false, raf = 0, last = 0;
 var room = null, inner = {}, sheets = [0, 0], outside = null, fly = null, run = null, resting = false, me = { x: 0, z: 0, a: 0, step: 0, on: false }, coins = [], onframe = function(){}, calm = false;
 var held = false, lean = false,   // lean: native screens move over the campus (the Android app), so it leaves the graphics chip room
@@ -63,7 +63,7 @@ var VS = '#version 300 es\nprecision highp float;layout(location=0) in vec3 p;la
 'const vec3 N[8]=vec3[8](vec3(0,1,0),vec3(1,0,0),vec3(-1,0,0),vec3(0,0,1),vec3(0,0,-1),vec3(0,-1,0),vec3(0),vec3(0));' +
 'void main(){vec4 q=uM*vec4(p*.03125,1);w=q.xyz;vn=k.x==6u?vec3(0):k.x==7u?vec3(9):normalize(mat3(uM)*N[k.x]);m=uMat<0?int(k.y):uMat;if(m>=8&&m<15){float a=length(uWind),L=min(.4,.008*a+.001*a*a);vec2 dr=uWind/max(a,.01),g=q.xz-uBlow;float ph=q.x*.1+q.z*.07;q.xz+=(dr*(.5+.32*sin(dot(g,dr)*.09)+.22*sin(uTime*1.7+ph))+vec2(dr.y,-dr.x)*.3*sin(uTime*2.3+ph*1.3))*L*q.y;}gl_Position=uVP*q;gl_Position.xy+=uOff*gl_Position.w;\n#ifdef HI\nif(uMir>0&&k.x==0u&&q.y<.3)gl_Position=vec4(2.,2.,2.,1.);\n#endif\n}';
 var FS = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;\n#ifdef HI\nprecision highp sampler2DShadow;uniform sampler2DShadow uSh;uniform sampler2D uMi;uniform mat4 uLV;uniform vec4 uLp;uniform vec2 uPx;uniform int uMir;\n#endif\nin vec3 w;flat in vec3 vn;flat in int m;out vec4 o;' +
-'uniform sampler2D uH,uS;uniform vec3 uSun,uSunC,uAmb;uniform sampler2D uL;uniform vec2 uTent;uniform int uGlow,uMat;uniform float uNight,uTime;uniform vec3 uEye;uniform vec2 uDrift;uniform float uRoom;uniform sampler2D uLm;uniform vec2 uHall;uniform vec4 uMs[2];uniform vec2 uSl[5];uniform vec4 uWho[6];' + SKYF + HAZE +
+'uniform sampler2D uH,uS;uniform vec3 uSun,uSunC,uAmb;uniform sampler2D uL;uniform vec2 uTent;uniform int uGlow,uMat;uniform float uNight,uTime;uniform vec3 uEye;uniform vec2 uDrift;uniform float uRoom;uniform sampler2D uLm;uniform vec2 uHall;uniform vec4 uMs[2];uniform vec2 uSl[5];uniform vec4 uWho[16];uniform vec4 uKey;' + SKYF + HAZE +
 'float h1(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}' +
 '\n#ifdef HI\nfloat bmp(vec2 p){return ns(p)*.6+ns(p*2.3+5.)*.4;}\n#endif\n' +
 'float ht(ivec2 c){ivec2 s=textureSize(uH,0);if(c.x<0||c.y<0||c.x>=s.x||c.y>=s.y)return 0.;return texelFetch(uH,c,0).r*255.;}' +
@@ -155,7 +155,7 @@ var FS = '#version 300 es\nprecision highp float;precision highp int;precision h
 'if(uMir==0){vec4 lp=uLV*vec4(w+(abs(n.y)<.5&&abs(dot(nn,n))<.94?nn*.24:n*(uLp.x*1.6+.012)),1.);vec3 lq=lp.xyz*.5+.5;float ed=max(abs(lp.x),abs(lp.y));if(ed<1.){float t=0.;for(int i=0;i<9;i++)t+=texture(uSh,vec3(lq.xy+vec2(float(i%3)-1.,float(i/3)-1.)*uLp.y,lq.z-uLp.z));lit=mix(t/9.,lit,smoothstep(.86,1.,ed));}}' +
 '\n#endif\n' +
 'if(uRoom<.5&&uCl>.12&&uCl<.93)lit*=1.-.6*smoothstep(.62-uCl*.3,.72-uCl*.3,cl(floor(w.xz/2.)*.16+uDrift*.5));' +
-'if(!dyn)for(int i=0;i<6;i++){vec4 W4=uWho[i];if(W4.w<=0.)break;vec3 e=(W4.xyz-w)/W4.w;if(dot(e,e)>9.)continue;float k=0.;for(int j=0;j<3;j++){vec3 f=e+vec3(0.,j==0?.12:j==1?.3:.48,0.);float t=dot(f,uSun),rr=j==1?.125:.1;if(t>0.)k=max(k,1.-smoothstep(rr*.6,rr*1.3+t*.05,length(f-uSun*t)));}lit*=1.-k;if(abs(e.y)<.04)ao*=1.-.4*(1.-smoothstep(.04,.2,length(e.xz)));}' +
+'if(!dyn)for(int i=0;i<16;i++){vec4 W4=uWho[i];if(W4.w<=0.)break;vec3 e=(W4.xyz-w)/W4.w;if(dot(e,e)>9.)continue;float k=0.;for(int j=0;j<3;j++){vec3 f=e+vec3(0.,j==0?.12:j==1?.3:.48,0.);float t=dot(f,uSun),rr=j==1?.125:.1;if(t>0.)k=max(k,1.-smoothstep(rr*.6,rr*1.3+t*.05,length(f-uSun*t)));}lit*=1.-k;if(abs(e.y)<.04)ao*=1.-.4*(1.-smoothstep(.04,.2,length(e.xz)));}' +
 'float wet=0.;if(uRain>0.&&!dyn){col*=1.-.24*uRain;if(n.y>.5&&w.y<.3){wet=smoothstep(.6,.68,ns(floor(w.xz*2.)*.11))*uRain*((m>1&&m<7)?.55:.16);float near=clamp(1.5-length(fwidth(w.xz))*9.,0.,1.);if(near>0.){vec2 u=w.xz*1.6,i=floor(u);float t=fract(uTime*1.3+h1(vec3(i,1.)));vec2 e=fract(u)-.5-.25*(vec2(h1(vec3(i,2.)),h1(vec3(i,3.)))-.5);float d=length(e),on=step(h1(vec3(i,floor(uTime*1.3+h1(vec3(i,1.))))),.25+.6*uRain);' +
 'col+=on*near*((1.-smoothstep(0.,.05,abs(d-t*.42)))*(1.-t)*(.1+wet*.6)+(1.-smoothstep(.03,.07,d))*step(t,.12)*.4);}}}' +
 'bool st0=dot(vn,vn)<.1;if(sk){nn=normalize(nn-n+gn);if(n.y>.5&&m>=16){vec2 rd=normalize(vec2(-gn.z,gn.x)+1e-5);col*=1.-.2*step(fract(dot(w.xz,rd)*5.),.1)*clamp(1.3-length(fwidth(w.xz*5.))*1.4,0.,1.);}}if(st0){nn=gn;col=vec3(.56,.57,.6);ao=1.;}float d=max(dot(nn,uSun),0.);float side=n.y>.5?1.:n.y<-.5?(uRoom>.5?1.15:.5):mix(.9,.8,nn.x*nn.x);vec3 L=uAmb*side*ao+uSunC*d*lit;' +
@@ -163,6 +163,7 @@ var FS = '#version 300 es\nprecision highp float;precision highp int;precision h
 'if(m>=8&&m<14)L+=uSunC*vec3(.75,1.,.35)*lit*.5*pow(max(dot(normalize(w-uEye),uSun),0.),3.);if(uMir==0)L*=1.03;' +   // leaves glow when the sun is behind them
 '\n#endif\n' +
 // After dark the road lamps light the ground, walls and trees near them, and lit windows spill a little onto the grass outside.
+'if(uKey.w>0.)L=max(L,vec3(1.,.93,.84)*uKey.w*(.52+.5*max(dot(nn,uKey.xyz),0.)+(n.y>.5?.12:0.)));' +   // a soft lamp for people standing on the grass after dark
 'if(uRoom<.5&&uNight>0.){vec2 g=texture(uLm,(w.xz+n.xz*.4)*2./vec2(textureSize(uH,0))).rg;L+=uNight*(vec3(.95,.8,.6)*g.r*.3*clamp(1.25-w.y*.3,0.,1.)*side+vec3(1.,.76,.48)*g.g*.4*(n.y>.5?step(w.y,.4):.3*exp(-w.y*.6)));}' +
 'vec3 V=w-uEye;vec3 hz=base(normalize(vec3(V.x,0.,V.z)));vec3 c3=mix(mix(col*L,col,em),uS1*.5+uS2*.5,wet);float gw=em*uNight;' +
 '\n#ifdef HI\n' +
@@ -264,7 +265,7 @@ function signs(){
   board = { vao: va, n: I.length };
 }
 function drawSigns(){
-  if(!board.n) return; var u = signP.u; gl.useProgram(signP.p); gl.bindVertexArray(board.vao); shared(signP.p, u); gl.uniform1i(u.uT, 3); gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform3fv(u.uSun, light.dir); gl.uniform3fv(u.uEye, eye); gl.uniform1f(u.uD, cam.d);
+  if(!board.n) return; var u = signP.u; gl.useProgram(signP.p); gl.bindVertexArray(board.vao); shared(signP.p, u); gl.uniform1i(u.uT, 3); gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform3fv(u.uSun, light.dir); gl.uniform3fv(u.uEye, eye); gl.uniform1f(u.uD, clearTo());
   gl.disable(gl.CULL_FACE); gl.drawElements(gl.TRIANGLES, board.n, gl.UNSIGNED_SHORT, 0); gl.enable(gl.CULL_FACE);
 }
 function sh(t, s){ var x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if(!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(x)); return x; }
@@ -462,15 +463,15 @@ function mul(a, b){ var o = new Float32Array(16); for(var c = 0; c < 4; c++) for
 var F = 1 / Math.tan(.26), VP, eye, B;
 function matrices(){
   var cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch), cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
-  var f = [-sy * cp, -sp, -cy * cp], r = [cy, 0, -sy], u = [-sy * sp, cp, -cy * sp], low = Math.max(.1, cam.pitch), back = Math.cos(low) * cam.d;
-  if(play){ var K = play.room ? ROOMY : 1; eye = play.eye = follow().map(function(v){ return v * K; }); cp = Math.cos(cam.pitch); } else eye = [cam.x + sy * back, 1.5 + Math.sin(low) * cam.d, cam.z + cy * back]; B = { f: f, r: r, u: u };   // below that the camera stays where it is and tilts up at the sky
+  var f = [-sy * cp, -sp, -cy * cp], r = [cy, 0, -sy], u = [-sy * sp, cp, -cy * sp], low = Math.max(cam.d < 40 ? .02 : .1, cam.pitch), back = Math.cos(low) * cam.d;
+  if(play){ var K = play.room ? ROOMY : 1; eye = play.eye = follow().map(function(v){ return v * K; }); cp = Math.cos(cam.pitch); } else eye = [cam.x + sy * back, cam.h + Math.sin(low) * cam.d, cam.z + cy * back]; B = { f: f, r: r, u: u };   // below that the camera stays where it is and tilts up at the sky
   var dot = function(a){ return a[0] * eye[0] + a[1] * eye[1] + a[2] * eye[2]; }, n = play ? .055 * (K || 1) : Math.max(2, cam.d * .2), z = play ? 2600 : cam.d * 4 + 2500, asp = Math.min(W / H, 1.5);
   // On a wide screen the height sets the scale; on a tall one the width does, so a phone doesn't see only a sliver.
   // Looking up at the sky takes in twice as much of it, so a whole constellation fits.
   var up = Math.max(0, Math.min(1, (.02 - cam.pitch) * 3)), fy = F * Math.min(1, W / H / .8) * (1 - .5 * up * up * (3 - 2 * up)), fx;
   if(play) fy = 2.05 - .22 * play.wide; fx = fy * H / W;
   // Tilted low on a tall screen, the ground at the bottom of the picture is close by, so what counts as too close to draw has to be closer still.
-  if(!play){ var down = sp + cp * (1 + off.y) / fy; B.foot = down > 0 ? eye[1] / down * .5 : 1e9; n = Math.max(1, Math.min(n, B.foot)); }
+  if(!play){ var down = sp + cp * (1 + off.y) / fy; B.foot = down > 0 ? eye[1] / down * .5 : 1e9; n = Math.max(cam.d < 40 ? .12 : 1, Math.min(n, B.foot)); }
   B.fx = fx; B.fy = fy; B.n = n; B.z = z;
   var V = new Float32Array([r[0],u[0],-f[0],0, r[1],u[1],-f[1],0, r[2],u[2],-f[2],0, -dot(r),-dot(u),dot(f),1]);
   lens = function(n, z){ return mul(new Float32Array([fx,0,0,0, 0,fy,0,0, 0,0,-(z + n) / (z - n),-1, 0,0,-2 * z * n / (z - n),0]), V); }; VP = lens(n, z);
@@ -526,12 +527,101 @@ function cycle(P, paint){   // wheels of turned bars, a frame, a seat and handle
   boxAt(EX.hair, .34, .13, .5, 0, 1.32, -.42, P); boxAt(EX.hair, .95, .09, .1, 0, 1.6, .64, P);
 }
 function body(P, sw, shirt, ride){
+  if(shirt == null && mine_) return dress(P, mine_, { t: tick, sw: sw, ride: ride });
   if(shirt == null) shirt = EX.shirt; var leg = ride ? [-.75 + sw * .8, -.75 - sw * .8] : [sw, -sw], arm = ride ? [-.95, -.95] : [-sw, sw];
   boxAt(EX.jeans, .42, .95, .5, -.27, 0, 0, P, .95, leg[0]); boxAt(EX.jeans, .42, .95, .5, .27, 0, 0, P, .95, leg[1]);
   boxAt(shirt, 1.05, 1.05, .6, 0, .95, 0, P); boxAt(shirt, .32, .95, .4, -.7, 1.02, 0, P, 1.95, arm[0]); boxAt(shirt, .32, .95, .4, .7, 1.02, 0, P, 1.95, arm[1]);
   boxAt(EX.bag, .8, .85, .35, 0, 1.05, -.47, P); boxAt(EX.skin, .95, .9, .9, 0, 2, 0, P); boxAt(EX.hair, 1.05, .38, 1.02, 0, 2.62, -.02, P); boxAt(EX.hair, 1.05, .6, .3, 0, 2.2, -.38, P);
   boxAt(EX.hair, .14, .2, .06, -.2, 2.33, .44, P); boxAt(EX.hair, .14, .2, .06, .2, 2.33, .44, P);
 }
+/* ---- people and things put on the grass for a page: the team, a squad, the road through the exams ---- */
+var stage = null, dyes = {}, dyeN = 0;
+// A colour of its own for a block. The palette has room for 48 of them; after that the oldest is painted over.
+function dye(h){
+  if(h in dyes) return dyes[h]; var i = 192 + dyeN++ % 48, v = parseInt(String(h).slice(1).replace(/^(.)(.)(.)$/, '$1$1$2$2$3$3'), 16) || 0; Object.keys(dyes).forEach(function(k){ if(dyes[k] === 16 + i) delete dyes[k]; });
+  kinds.set([v >> 16, v >> 8 & 255, v & 255, 1], i * 4); gl.activeTexture(gl.TEXTURE2); gl.texSubImage2D(gl.TEXTURE_2D, 0, i, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, kinds.subarray(i * 4, i * 4 + 4)); gl.activeTexture(gl.TEXTURE0); return dyes[h] = 16 + i;
+}
+function joint(P, x, y, z, ax, az){ var c = Math.cos(ax), s = Math.sin(ax), d = Math.cos(az), e = Math.sin(az); return mul(P, new Float32Array([d,e,0,0, -e * c,d * c,s,0, e * s,-d * s,c,0, x,y,z,1])); }   // everything hung on it swings together
+function soul(q, now){
+  var t = tick + q.ph, on = q.pick, dt = now - q.t0, k = Math.min(1, Math.max(0, dt / q.ms)), x = q.x, z = q.z, a = q.a, sw = 0, y = 0;
+  if(q.from && k < 1){ x = q.from[0] + (q.x - q.from[0]) * k; z = q.from[1] + (q.z - q.from[1]) * k; a = Math.atan2(q.x - q.from[0], q.z - q.from[1]); sw = Math.sin(dt * .011) * .7; y = Math.abs(sw) * .03; }
+  else if(!calm) a += Math.sin(t * .37) * .16;
+  if(q.hop){ var h = (now - q.hop) / 460; if(h < 1) y += Math.sin(Math.PI * Math.max(0, h)) * .17; else q.hop = 0; }
+  q.at = [x, y, z]; dress(place(x, y, z, a, .19 * (q.look.tall || 1)), q.look, { t: t, sw: sw, on: on, pose: q.pose });
+}
+// One student in their own skin. P: where they stand. o: t the time, sw how far the legs swing, on picked (smiles and waves), pose, ride on a cycle.
+function dress(P, c, o){
+  var D_ = dye, t = o.t, sw = o.sw || 0, on = o.on, breathe = calm ? 0 : Math.sin(t * 1.9) * .018, sit = o.pose === 'desk', skirt = c.low === 'skirt', bare = c.low === 'shorts';
+  var top = D_(c.top), low = D_(c.legs), skin = c.skin ? D_(c.skin) : EX.skin, hair = D_(c.hair), white = D_('#f4f1e8'), dark = D_('#1c1b3a'), shoe = D_(c.shoe), trim = D_(c.trim);
+  if(sit){   // at a desk, with a laptop: in class
+    [-.24, .24].forEach(function(s){ boxAt(low, .38, .4, .95, s, .62, .42, P); boxAt(bare ? skin : low, .34, .66, .36, s, .06, .78, P); boxAt(shoe, .38, .16, .56, s, 0, .86, P); });
+    boxAt(D_('#8a5a2b'), 1, .12, .8, 0, .5, -.06, P); [-.4, .4].forEach(function(s){ boxAt(dark, .1, .5, .1, s, 0, -.36, P); });
+    boxAt(D_('#c98d4f'), 2, .12, .95, 0, 1.42, 1.25, P); [-.88, .88].forEach(function(s){ boxAt(dark, .1, 1.42, .1, s, 0, 1.55, P); boxAt(dark, .1, 1.42, .1, s, 0, .95, P); });
+    boxAt(D_('#aab2c8'), .78, .05, .5, 0, 1.54, 1.15, P); boxAt(D_('#aab2c8'), .78, .56, .06, 0, 1.56, 1.42, P, 1.56, .22); boxAt(D_('#9fe0ff'), .68, .46, .03, 0, 1.61, 1.375, P, 1.56, .22); P = mul(P, new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,-.42,0,1]));
+  } else {
+    [-1, 1].forEach(function(s){ var L = joint(P, s * .26, .98, 0, o.ride ? -.75 + sw * s * .8 : sw * s * (skirt ? .5 : 1), 0); if(bare){ boxAt(skin, .36, .5, .42, 0, -.86, 0, L); boxAt(low, .43, .42, .5, 0, -.44, 0, L); } else boxAt(skirt ? skin : low, .4, .82, .46, 0, -.86, 0, L); boxAt(shoe, .44, .2, .64, 0, -.98, .07, L); boxAt(white, .45, .07, .65, 0, -.98, .07, L); });
+    if(skirt) boxAt(low, 1.12, .62, .74, 0, .4, 0, P);
+  }
+  // clothes
+  boxAt(top, 1.02, 1 + breathe, .58, 0, .96, 0, P);
+  if(c.wear === 'jacket'){ boxAt(white, .34, .94, .03, 0, 1, .295, P); boxAt(trim, 1.04, .1, .6, 0, .94, 0, P); }
+  else if(c.wear === 'hoodie'){ boxAt(top, .86, .3, .34, 0, 1.82, -.3, P); boxAt(trim, .56, .26, .04, 0, 1.12, .29, P); [-.1, .1].forEach(function(s){ boxAt(white, .04, .3, .03, s, 1.58, .3, P); }); }
+  else if(c.wear === 'stripe') [1.16, 1.42].forEach(function(h){ boxAt(trim, 1.035, .13, .595, 0, h, 0, P); });
+  else if(c.wear === 'shirt'){ boxAt(trim, .09, .9, .03, 0, 1, .295, P); [-.17, .17].forEach(function(s){ boxAt(trim, .28, .14, .07, s, 1.84, .27, P); }); [1.2, 1.45, 1.7].forEach(function(h){ boxAt(white, .05, .05, .03, 0, h, .315, P); }); boxAt(trim, .24, .22, .03, .28, 1.42, .295, P); }
+  else if(c.wear === 'kurta'){ if(!sit) boxAt(top, 1.05, .52, .66, 0, .46, 0, P); boxAt(trim, .16, .5, .03, 0, 1.42, .295, P); boxAt(trim, .5, .09, .06, 0, 1.88, .27, P); if(!sit) boxAt(trim, 1.06, .07, .67, 0, .46, 0, P); }
+  else { boxAt(trim, .44, .1, .06, 0, 1.87, .27, P); boxAt(trim, .2, .2, .03, .24, 1.55, .295, P); }
+  if(c.bag){ var bag = D_(c.bag); boxAt(bag, .82, .92, .36, 0, 1.04, -.46, P); boxAt(dark, .5, .3, .06, 0, 1.12, -.66, P); [-.32, .32].forEach(function(s){ boxAt(bag, .13, .86, .04, s, 1.09, .3, P); }); }
+  // arms: from the shoulder, bare below a short sleeve
+  var up = o.pose === 'wave' || on ? 1 : 0, wave = Math.sin(t * 7) * .24;
+  [-1, 1].forEach(function(s){
+    var ax = sit ? -1.15 : o.ride ? -.95 : sw ? -sw * s : o.pose === 'phone' && s > 0 ? -1.25 : 0, az = s * (.1 + Math.sin(t * 1.9) * .015); if(up && s > 0 && !sw){ ax = 0; az = 2.6 + (calm ? 0 : wave); } if(o.pose === 'hips' && !up && !sw) az = s * .42;
+    var A = joint(P, s * .66, 1.9, 0, ax, az), l = c.wear === 'tee' || c.wear === 'stripe' ? .44 : .74; boxAt(top, .31, l, .38, 0, -l + .05, 0, A); boxAt(skin, .25, .92 - l, .3, 0, -.9, 0, A); boxAt(skin, .27, .18, .32, 0, -1.02, 0, A); if(l > .5) boxAt(trim, .33, .08, .4, 0, -.7, 0, A);
+    if(o.pose === 'phone' && s > 0 && !up && !sw) boxAt(dark, .2, .36, .06, 0, -1.2, .1, A, -1, 1.2);
+  });
+  // head
+  var H = joint(P, 0, 1.96, 0, calm || sw ? 0 : o.pose === 'phone' && !on ? .24 : Math.sin(t * .8) * .03, calm ? 0 : Math.sin(t * .53) * .035); boxAt(skin, .36, .12, .36, 0, -.05, 0, H); boxAt(skin, .9, .84, .84, 0, .05, 0, H);
+  var cut = c.cut, brow = cut === 'none' || cut === 'turban' || cut === 'scarf' ? dark : hair; if(cut !== 'scarf') [-.47, .47].forEach(function(s){ boxAt(skin, .1, .2, .2, s, .36, 0, H); });
+  var shut = !calm && t % 4.3 < .13; [-.21, .21].forEach(function(s){ if(shut) boxAt(dark, .17, .05, .03, s, .42, .425, H); else { boxAt(white, .19, .2, .03, s, .36, .425, H); boxAt(dark, .11, .16, .03, s, .37, .438, H); } boxAt(brow, .22, .06, .04, s, .62, .425, H); });
+  boxAt(D_(shade(c.skin || '#e2a06f', .85)), .14, .13, .08, 0, .26, .44, H);
+  if(c.face === 'beard'){ var fur = brow; boxAt(fur, .94, .24, .5, 0, .02, .22, H); [-.44, .44].forEach(function(s){ boxAt(fur, .06, .3, .3, s, .2, .2, H); }); boxAt(fur, .44, .08, .05, 0, .21, .43, H); } else if(c.face === 'moustache') boxAt(brow, .42, .08, .05, 0, .2, .435, H);
+  if(on){ boxAt(D_('#7a2a20'), .3, .12, .03, 0, .1, c.face === 'beard' ? .475 : .425, H); boxAt(white, .26, .05, .03, 0, .17, c.face === 'beard' ? .482 : .432, H); } else boxAt(D_(shade(c.skin || '#e2a06f', .7)), .24, .05, .03, 0, .12, c.face === 'beard' ? .475 : .425, H);
+  if(cut === 'cap'){ boxAt(trim, .98, .34, .94, 0, .7, -.02, H); boxAt(trim, .8, .09, .42, 0, .7, .6, H); boxAt(hair, .94, .3, .3, 0, .36, -.32, H); }
+  else if(cut === 'turban'){ boxAt(trim, 1.02, .22, .98, 0, .68, -.02, H); boxAt(trim, 1.1, .26, 1.04, 0, .84, -.04, H); boxAt(trim, .9, .18, .86, 0, 1.08, -.04, H); boxAt(D_(shade(c.trim, .82)), .46, .1, .04, 0, .7, .485, H, .74, 0); [-1, 1].forEach(function(s){ boxAt(D_(shade(c.trim, .82)), .5, .06, .04, s * .24, .9, .49, H); }); boxAt(trim, 1, .4, .3, 0, .34, -.32, H); }
+  else if(cut === 'scarf'){ boxAt(trim, 1.04, .26, 1, 0, .78, -.03, H); boxAt(trim, 1.02, 1, .5, 0, -.16, -.27, H); [-.48, .48].forEach(function(s){ boxAt(trim, .1, .92, .86, s, -.1, 0, H); }); boxAt(trim, 1, .22, .8, 0, -.18, .1, H); boxAt(D_(shade(c.trim, .85)), .4, .5, .06, .16, -.62, .42, H); }
+  else if(cut !== 'none'){ var far = cut === 'long' || cut === 'pony' ? -.35 : -.35; boxAt(hair, .98, .26, .94, 0, .8, -.03, H); boxAt(hair, .96, cut === 'long' ? .98 : .56, .3, 0, cut === 'long' ? -.12 : .32, far, H);
+    if(cut === 'side'){ boxAt(hair, .6, .2, .2, -.2, .72, .42, H); boxAt(hair, .82, .16, .8, -.08, 1.02, 0, H); }
+    else if(cut === 'curly'){ [[-.3, .98, .2], [.05, 1.05, .1], [.32, .98, -.1], [-.15, 1.02, -.25], [.3, .84, .36], [-.32, .84, .36], [0, .86, .4]].forEach(function(v){ boxAt(hair, .36, .24, .34, v[0], v[1], v[2], H); }); }
+    else if(cut === 'spike') [[-.32, .1], [0, .2], [.32, .05], [-.15, -.25], [.2, -.25]].forEach(function(v){ boxAt(hair, .24, .26, .26, v[0], 1.02, v[1], H); });
+    else if(cut === 'wolf'){
+      [[-.3, .96, .22, .1], [.06, 1.04, .12, -.08], [.34, .95, .02, .12], [-.2, 1.03, -.2, -.1], [.22, 1, -.26, .08]].forEach(function(v){ boxAt(hair, .4, .22, .38, v[0], v[1], v[2], H, 0, v[3]); });
+      [[-.36, .66, .2], [-.13, .6, .26], [.12, .68, .18], [.35, .62, .24]].forEach(function(v){ boxAt(hair, .22, v[2], .13, v[0], v[1], .44, H); });   // a fringe in uneven pieces
+      [-.47, .47].forEach(function(s){ boxAt(hair, .14, .5, .34, s, .3, .12, H); boxAt(hair, .12, .34, .3, s * .98, -.02, -.24, H); });
+      [[-.36, -.22, .5], [-.12, -.42, .7], [.13, -.32, .6], [.36, -.46, .74]].forEach(function(v){ boxAt(hair, .23, v[2], .2, v[0], v[1], -.42, H); }); }
+    else if(cut === 'long'){ [-.45, .45].forEach(function(s){ boxAt(hair, .14, .78, .5, s, .1, -.12, H); }); boxAt(hair, .56, .14, .14, .16, .76, .42, H); }
+    else { boxAt(hair, .9, .15, .14, 0, .74, .42, H); if(cut === 'pony'){ boxAt(trim, .26, .2, .14, 0, .66, -.56, H); var T = joint(H, 0, .74, -.64, .18 + (sw ? Math.abs(sw) * .5 : Math.sin(t * 1.3) * .04), 0); boxAt(hair, .3, .95, .24, 0, -.92, 0, T); } if(cut === 'bun'){ boxAt(hair, .44, .36, .44, 0, 1.02, -.18, H); boxAt(trim, .46, .07, .46, 0, 1.02, -.18, H); } } }
+  if(c.extra === 'glasses' || c.extra === 'shades'){ [-.21, .21].forEach(function(s){ if(c.extra === 'shades') boxAt(dark, .34, .24, .04, s, .35, .455, H); else { boxAt(dark, .3, .05, .03, s, .59, .47, H); boxAt(dark, .3, .05, .03, s, .31, .47, H); [-.13, .13].forEach(function(e){ boxAt(dark, .05, .3, .03, s + e, .32, .47, H); }); } }); boxAt(dark, .14, .05, .03, 0, .5, .47, H); }
+  if(c.extra === 'phones'){ boxAt(dark, 1.06, .1, .2, 0, cut === 'turban' ? 1.2 : 1.04, 0, H); [-.53, .53].forEach(function(s){ boxAt(dark, .1, .56, .16, s, .5, 0, H); boxAt(trim, .14, .34, .34, s, .28, 0, H); }); }
+}
+function shade(h, k){ var v = parseInt(h.slice(1), 16), c = function(n){ return ('0' + Math.round((v >> n & 255) * k).toString(16)).slice(-2); }; return '#' + c(16) + c(8) + c(0); }
+var mine_ = null;   // your own skin, on you wherever you walk
+// A castle, a tower or a flag. The flag on one that is behind you is green.
+function keep(q){
+  var P = place(q.x, 0, q.z, q.a, 1), S = dye('#cdbf9f'), T_ = dye('#a99977'), G = dye('#3a2f2a'), W = dye(light && light.night > .3 ? '#ffd76a' : '#5b6f8f'), F_ = dye(q.done ? '#35b44a' : '#ea3f2e'), pole = dye('#e9edf6'), t = tick * 3 + q.x;
+  var teeth = function(x, z, w, h){ [-1, 0, 1].forEach(function(i){ [-1, 0, 1].forEach(function(j){ if(i || j) boxAt(S, w * .26, w * .24, w * .26, x + i * w * .37, h, z + j * w * .37, P); }); }); };
+  var tower = function(x, z, w, h){ boxAt(S, w, h, w, x, 0, z, P); boxAt(T_, w * 1.08, w * .16, w * 1.08, x, 0, z, P); boxAt(T_, w * 1.14, w * .18, w * 1.14, x, h - w * .16, z, P); teeth(x, z, w * 1.14, h + w * .02); boxAt(W, w * .2, w * .34, .02, x, h * .58, z + w * .5, P); };
+  var flag = function(x, y, z, k){ boxAt(pole, .035 * k, .75 * k, .035 * k, x, y, z, P); for(var i = 0; i < 6; i++) boxAt(F_, .08 * k, .26 * k, .025 * k, x + (.055 + i * .078) * k, y + (.47 + (calm ? 0 : Math.sin(t - i * .75) * .012 * (i + 1))) * k, (calm ? 0 : Math.sin(t - i * .75) * .012 * (i + 1)) * k, P); };
+  if(q.kind === 'castle'){ tower(-.62, .1, .42, .92); tower(.62, .1, .42, .92); boxAt(S, 1.1, .66, .34, 0, 0, 0, P); for(var i = -2; i < 3; i++) boxAt(S, .12, .1, .34, i * .2, .66, 0, P); tower(0, -.3, .56, 1.3); boxAt(T_, .46, .5, .04, 0, 0, .17, P); boxAt(G, .34, .42, .04, 0, 0, .185, P); [-.1, 0, .1].forEach(function(x){ boxAt(T_, .025, .42, .04, x, 0, .195, P); }); flag(0, 1.42, -.3, 1); }
+  else if(q.kind === 'tower'){ tower(0, 0, .6, 1.02); boxAt(T_, .36, .46, .04, 0, 0, .3, P); boxAt(G, .26, .38, .04, 0, 0, .315, P); flag(0, 1.12, 0, .9); }
+  else { boxAt(T_, .3, .1, .3, 0, 0, 0, P); boxAt(S, .2, .08, .2, 0, .1, 0, P); flag(0, .14, 0, 1.05); }
+}
+function perform(now){
+  var v = stage.yaw + .7, k = 1 - Math.min(1, (light.amb[1] + light.sun[1] * Math.max(0, light.dir[1])) / .95); if(U.uKey) gl.uniform4f(U.uKey, Math.sin(v) * .8, .6, Math.cos(v) * .8, Math.max(.8, .55 + .4 * k));
+  (stage.path || []).forEach(function(p){ boxAt(dye('#e6d3a3'), p[2], .025, p[3], p[0], 0, p[1], ONE); });
+  (stage.keeps || []).forEach(keep); stage.people.forEach(function(q){ soul(q, now); }); if(U.uKey) gl.uniform4f(U.uKey, 0, 0, 0, 0);
+}
+// How far apart things have to be before the air hides them. High over the map that follows the view; down among people it is the real distance.
+function clearTo(){ if(!play && !stage) return cam.d; var f = wx.fog; if(f < .02) return 260; return 200 * Math.exp(3.91 * (1 - Math.min(1, f / .95))) / 3.07 / (.45 + Math.pow(2.6 / f, .714)); }
+function onStage(){ return stage && !play && !room ? stage : null; }
 function shared(p, u){   // what both the ground and the sky need to know
   gl.uniform3fv(u.uS1, light.top.map(function(v){ return v + flash * .35; })); gl.uniform3fv(u.uS2, light.low.map(function(v){ return v + flash * .4; })); gl.uniform3fv(u.uHalo, light.halo); gl.uniform3fv(u.uSd, light.sunAt); gl.uniform1f(u.uCl, wx.cloud);
   gl.uniform1f(u.uNight, light.night); gl.uniform1f(u.uTime, tick); gl.uniform1f(u.uRain, wx.rain); gl.uniform1f(u.uFog, wx.fog); gl.uniform2f(u.uDrift, drift[0], drift[1]);
@@ -543,7 +633,7 @@ function drawSky(){
   gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
 }
 function drawLand(from, to, vp){
-  if(!rings.length) return; var u = landP.u; gl.useProgram(landP.p); shared(landP.p, u); gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uSun, light.dir); gl.uniform3fv(u.uEye, eye); gl.uniform1f(u.uD, cam.d);
+  if(!rings.length) return; var u = landP.u; gl.useProgram(landP.p); shared(landP.p, u); gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uSun, light.dir); gl.uniform3fv(u.uEye, eye); gl.uniform1f(u.uD, clearTo());
   for(var i = from; i < to; i++){ gl.bindVertexArray(rings[i].vao); gl.drawElements(gl.TRIANGLES, rings[i].n, gl.UNSIGNED_INT, 0); }
 }
 // One ring of land as flat-topped blocks: neighbours of the same cover and height join into one long top, and a side is drawn wherever the
@@ -657,13 +747,13 @@ var FIN = PF + 'uniform sampler2D uT,uZ,uA,uB,uB2,uRay;uniform vec2 uNf,uHp,uOff
 // Light round the edges: from each spot look toward the sun on the screen and gather the bright sky on the way, so it spills past walls and leaves.
 var RAY = PF + 'uniform sampler2D uZ,uT;uniform vec2 uS;uniform float uK,uAsp;void main(){vec2 t=v*.5+.5,d=(uS-t);float L=length(d*vec2(uAsp,1.));d*=min(1.,.75/max(L,.001))/24.;float ig=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),s=0.,w=1.,W=0.;vec2 p=t+d*ig;for(int i=0;i<24;i++){if(p.x>0.&&p.x<1.&&p.y>0.&&p.y<1.){vec2 e=(p-uS)*vec2(uAsp,1.);s+=w*step(.99999,texture(uZ,p).r)*exp(-dot(e,e)*9.);}W+=w;w*=.955;p+=d;}o=vec4(vec3(s/W*uK*exp(-L*1.5)),1.);}';
 // Blades of grass round whoever is on foot: tufts on a fixed grid that follows along, only where the lawn is bare, bending with the wind.
-var GRV = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;precision highp sampler2DShadow;uniform mat4 uVP,uLV;uniform vec4 uLp,uWho[6];uniform vec3 uEye,uSun,uSunC,uAmb;uniform vec2 uWind,uBlow;uniform float uTime,uNight,uRain;uniform int uN;uniform sampler2D uG,uLm;uniform sampler2DShadow uSh;out vec3 c;' +
+var GRV = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;precision highp sampler2DShadow;uniform mat4 uVP,uLV;uniform vec4 uLp,uWho[16];uniform vec3 uEye,uSun,uSunC,uAmb;uniform vec2 uWind,uBlow;uniform float uTime,uNight,uRain;uniform int uN;uniform sampler2D uG,uLm;uniform sampler2DShadow uSh;out vec3 c;' +
 'float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}' +
 'float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}' +
 'void main(){float S=.075;vec2 id=vec2(gl_InstanceID%uN,gl_InstanceID/uN)+floor(uEye.xz/S)-float(uN/2);int b=gl_VertexID/3,k=gl_VertexID%3;float h0=h(id),h2=h(id+31.7),h3=h(id*1.7+float(b)*7.3+3.);vec2 g=(id+vec2(h0,h2))*S+(vec2(h3,fract(h3*17.))-.5)*.07;float R=float(uN)*.5*S,d=length(g-uEye.xz);' +
 'gl_Position=vec4(2.,2.,2.,1.);c=vec3(0);if(d>R||texelFetch(uG,ivec2(g*4.),0).r<.5)return;float dr=ns(g*.11)*.6+ns(g*.43+7.)*.4,H=(.018+.034*h3)*(1.-smoothstep(R*.6,R,d))*mix(1.,.45,smoothstep(.55,.8,dr));' +
 'float an=h3*6.283,up=k==1?1.:0.;vec2 s=vec2(cos(an),sin(an));vec3 p=vec3(g.x,0.,g.y);p.xz+=s*(k==0?-.006:k==2?.006:0.);p.y+=up*H;float a=length(uWind);vec2 w=uWind/max(a,.01),q=g-uBlow;p.xz+=up*H*(vec2(-s.y,s.x)*(h2-.5)*1.1+w*min(.9,.05*a)*(.6+.4*sin(dot(q,w)*.9+h0*2.)));' +
-'float l=1.;vec4 lp=uLV*vec4(g.x,.02,g.y,1.);if(max(abs(lp.x),abs(lp.y))<1.){vec3 e=lp.xyz*.5+.5;l=texture(uSh,vec3(e.xy,e.z-uLp.z));}for(int i=0;i<6;i++){if(uWho[i].w<=0.)break;vec3 e=uWho[i].xyz-vec3(g.x,0.,g.y);if(length(e.xz)<.09)return;for(int j=0;j<3;j++){vec3 f=e+vec3(0.,j==0?.12:j==1?.3:.48,0.);float t=dot(f,uSun);if(t>0.)l*=smoothstep(.07,.15+t*.05,length(f-uSun*t));}}' +
+'float l=1.;vec4 lp=uLV*vec4(g.x,.02,g.y,1.);if(max(abs(lp.x),abs(lp.y))<1.){vec3 e=lp.xyz*.5+.5;l=texture(uSh,vec3(e.xy,e.z-uLp.z));}for(int i=0;i<16;i++){if(uWho[i].w<=0.)break;vec3 e=uWho[i].xyz-vec3(g.x,0.,g.y);if(length(e.xz)<.09)return;for(int j=0;j<3;j++){vec3 f=e+vec3(0.,j==0?.12:j==1?.3:.48,0.);float t=dot(f,uSun);if(t>0.)l*=smoothstep(.07,.15+t*.05,length(f-uSun*t));}}' +
 'vec3 A=vec3(.44,.6,.27);A=mix(A,vec3(.6,.58,.33),smoothstep(.42,.72,dr)*.6);A=mix(A,vec3(.56,.46,.33),smoothstep(.68,.8,dr)*.6);A*=(.82+.36*h2)*mix(.72,1.22,up);vec3 V=normalize(p-uEye);vec2 lm=texture(uLm,g*2./vec2(textureSize(uG,0)/2)).rg;' +
 'c=A*(uAmb+uSunC*l*(max(uSun.y,0.)*.75+.16+up*.7*pow(max(dot(V,uSun),0.),3.))+uNight*vec3(.95,.8,.6)*lm.r*.3)*(1.-.24*uRain);gl_Position=uVP*vec4(p,1.);}';
 var lawn = null, GN = 170;
@@ -714,9 +804,10 @@ function hiSize(){
   gl.bindRenderbuffer(gl.RENDERBUFFER, z); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.DEPTH_COMPONENT24, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, z); T.ms = { f: f, r: [c, z], w: w, h: h };
   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) hi.fail = true; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE0); hi.size = key;
 }
+var WHO = 16;
 // Everyone on foot nearby, for the shade at their feet: x, y, z and size.
 function who(){
-  var a = new Float32Array(24); if(!play) return a; var k = play.room ? ROOMY : 1, n = 0, put = function(q){ if(n < 6 && (q.room || null) === (play.room || null)) a.set([q.x * k, (q.y + (q.ride ? .1 : 0)) * k, q.z * k, k], n++ * 4); };
+  var a = new Float32Array(WHO * 4); if(onStage()){ stage.people.slice(0, WHO).forEach(function(q, i){ var p = q.at || [q.x, 0, q.z]; a.set([p[0], p[1], p[2], q.look.tall || 1], i * 4); }); return a; } if(!play) return a; var k = play.room ? ROOMY : 1, n = 0, put = function(q){ if(n < 6 && (q.room || null) === (play.room || null)) a.set([q.x * k, (q.y + (q.ride ? .1 : 0)) * k, q.z * k, k], n++ * 4); };
   put(play); others.slice().sort(function(p, q){ return Math.hypot(p.x - play.x, p.z - play.z) - Math.hypot(q.x - play.x, q.z - play.z); }).slice(0, 5).forEach(put); return a;
 }
 function campusPass(L, u, vp){   // the campus mesh with a given shader and view
@@ -724,17 +815,17 @@ function campusPass(L, u, vp){   // the campus mesh with a given shader and view
 }
 var ONE = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
 function hiShadow(){   // the campus as the sun sees it, over the part in view
-  var L = light.dir, R = Math.max(26, Math.min(430, cam.d * .8 + 10)), cx = cam.x + Math.sin(cam.yaw) * -R * .12, cz = cam.z - Math.cos(cam.yaw) * R * .12, hl = Math.hypot(L[0], L[2]) || 1, r = [L[2] / hl, 0, -L[0] / hl], u = [L[1] * r[2], L[2] * r[0] - L[0] * r[2], -L[1] * r[0]], st = 2 * R / SHN;
-  var a = Math.round((cx * r[0] + cz * r[2]) / st) * st, b = Math.round((cx * u[0] + cz * u[2]) / st) * st, c = cx * L[0] + cz * L[2], Z = R + 90, key = [a, b, R, L].join();   // whole texels, so edges don't crawl as you move
+  var L = light.dir, R = Math.max(onStage() ? 12 : 26, Math.min(430, cam.d * .8 + 10)), cx = cam.x + Math.sin(cam.yaw) * -R * .12, cz = cam.z - Math.cos(cam.yaw) * R * .12, hl = Math.hypot(L[0], L[2]) || 1, r = [L[2] / hl, 0, -L[0] / hl], u = [L[1] * r[2], L[2] * r[0] - L[0] * r[2], -L[1] * r[0]], st = 2 * R / SHN;
+  var a = Math.round((cx * r[0] + cz * r[2]) / st) * st, b = Math.round((cx * u[0] + cz * u[2]) / st) * st, c = cx * L[0] + cz * L[2], Z = R + 90, key = [a, b, R, L, onStage() ? stage.n : ''].join();   // whole texels, so edges don't crawl as you move
   if(key === hi.shKey && !(Math.hypot(blow[0], blow[1]) > 1.5 && Math.abs(tick - hi.shT) > .11) && hi.shV === vao) return; hi.shKey = key; hi.shT = tick; hi.shV = vao;
   hi.LV = new Float32Array([r[0] / R, u[0] / R, -L[0] / Z, 0, r[1] / R, u[1] / R, -L[1] / Z, 0, r[2] / R, u[2] / R, -L[2] / Z, 0, -a / R, -b / R, c / Z, 1]); hi.texel = st; hi.bias = (st * 1.2 + .02) / Z * .5;
   gl.bindFramebuffer(gl.FRAMEBUFFER, hi.shF); gl.viewport(0, 0, SHN, SHN); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); gl.disable(gl.CULL_FACE);
-  var D2 = hi.links.depth; gl.useProgram(D2.p); if(D2.u.uOff) gl.uniform2f(D2.u.uOff, 0, 0); if(D2.u.uTime) gl.uniform1f(D2.u.uTime, tick); campusPass(D2.p, D2.u, hi.LV); gl.enable(gl.CULL_FACE); gl.disable(gl.POLYGON_OFFSET_FILL);
+  var D2 = hi.links.depth; gl.useProgram(D2.p); if(D2.u.uOff) gl.uniform2f(D2.u.uOff, 0, 0); if(D2.u.uTime) gl.uniform1f(D2.u.uTime, tick); campusPass(D2.p, D2.u, hi.LV); if(onStage() && stage.keeps){ var U1 = U; U = D2.u; stage.keeps.forEach(keep); U = U1; } gl.enable(gl.CULL_FACE); gl.disable(gl.POLYGON_OFFSET_FILL);
 }
 function hiCampus(u){ gl.uniformMatrix4fv(u.uLV, false, hi.LV); gl.uniform4f(u.uLp, hi.texel, 1.15 / SHN, hi.bias, 0); gl.uniform2f(u.uPx, 1 / hi.T.main.w, 1 / hi.T.main.h); gl.uniform1i(u.uMir, 0); }
 function hiMirror(){   // for wet ground: the campus upside down
   var M = hi.links.main, u = M.u, T = hi.T.mir; gl.bindFramebuffer(gl.FRAMEBUFFER, T.f); gl.viewport(0, 0, T.w, T.h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); if(!wx.rain) return;
-  gl.useProgram(M.p); shared(M.p, u); gl.uniform1i(u.uMir, 1); gl.uniform3fv(u.uEye, eye); gl.uniform1f(u.uD, cam.d); gl.uniform1i(u.uGlow, glow); gl.uniform3fv(u.uSun, light.dir); gl.uniformMatrix4fv(u.uLV, false, hi.LV); gl.frontFace(gl.CW); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, null);   // it can't look into the picture it is painting
+  gl.useProgram(M.p); shared(M.p, u); gl.uniform1i(u.uMir, 1); gl.uniform3fv(u.uEye, eye); gl.uniform1f(u.uD, clearTo()); gl.uniform1i(u.uGlow, glow); gl.uniform3fv(u.uSun, light.dir); gl.uniformMatrix4fv(u.uLV, false, hi.LV); gl.frontFace(gl.CW); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, null);   // it can't look into the picture it is painting
   campusPass(M.p, u, mul(VP, new Float32Array([1,0,0,0, 0,-1,0,0, 0,0,1,0, 0,0,0,1]))); gl.frontFace(gl.CCW); gl.bindTexture(gl.TEXTURE_2D, T.t[0]); gl.activeTexture(gl.TEXTURE0);
 }
 function hiFinish(to){   // everything after the scene itself
@@ -809,13 +900,13 @@ function cover(){
 }
 function scene(){
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); cover();
-  drawSky(); drawStars(); drawLand(1, 3, lens(Math.max(3, Math.min(play ? 1e9 : B.foot, Math.max(6, eye[1] * .4))), 32000)); gl.clear(gl.DEPTH_BUFFER_BIT); cover(); drawLand(0, 1, VP); gl.useProgram(prog); gl.bindVertexArray(vao); shared(prog, U); gl.uniform3fv(U.uEye, eye); gl.uniform1f(U.uD, cam.d); gl.uniform2f(U.uWind, blow[0], blow[1]); gl.uniform2f(U.uBlow, blown[0], blown[1]);
+  drawSky(); drawStars(); drawLand(1, 3, lens(Math.max(3, Math.min(play ? 1e9 : B.foot, Math.max(6, eye[1] * .4))), 32000)); gl.clear(gl.DEPTH_BUFFER_BIT); cover(); drawLand(0, 1, VP); gl.useProgram(prog); gl.bindVertexArray(vao); shared(prog, U); gl.uniform3fv(U.uEye, eye); gl.uniform1f(U.uD, clearTo()); gl.uniform2f(U.uWind, blow[0], blow[1]); gl.uniform2f(U.uBlow, blown[0], blown[1]);
   gl.uniformMatrix4fv(U.uVP, false, VP); gl.uniform1i(U.uGlow, glow); gl.uniform3fv(U.uSun, light.dir); gl.uniform4fv(U['uWho[0]'], who());
   gl.uniformMatrix4fv(U.uM, false, new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1])); gl.uniform1i(U.uMat, -1);
   gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0);
   var cs = Math.max(.24, Math.min(.42, cam.d * .004)); coins.forEach(function(c){ if(c.got) return; var P = place(c.x, .16, c.z, last / 260 + c.x, cs); boxAt(EX.coin, .8, 1, .22, 0, 0, 0, P); boxAt(EX.coin2, .3, .55, .26, 0, .22, 0, P); });
-  if(me.on || play) person();
-  if(play && hi.on) drawGrass();
+  if(onStage()) perform(performance.now()); else if(me.on || play) person();
+  if((play || onStage()) && hi.on && !hi.still) drawGrass();
   drawSigns(); drawSheets();
   if(play){ drawLamps(); drawSpray(); }
   drawRain();
@@ -825,7 +916,7 @@ function drawRoom(){
   var one = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]); matrices(); gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   if(play && D.rooms[room].open) drawSky();
   gl.useProgram(prog); gl.bindVertexArray(vao); shared(prog, U); gl.uniform1f(U.uRoom, 1); gl.uniform1f(U.uRain, 0); gl.uniform1f(U.uNight, 0); gl.uniform3f(U.uAmb, .74, .72, .7); gl.uniform3f(U.uSunC, .42, .38, .3); gl.uniform3f(U.uSun, .42, .8, .43);
-  gl.uniform3fv(U.uEye, eye); gl.uniform1f(U.uD, cam.d); gl.uniform2f(U.uWind, 0, 0); gl.uniform2f(U.uBlow, 0, 0); gl.uniformMatrix4fv(U.uVP, false, VP); gl.uniform1i(U.uGlow, -1); gl.uniform4fv(U['uWho[0]'], who()); gl.uniformMatrix4fv(U.uM, false, one); gl.uniform1i(U.uMat, -1);
+  gl.uniform3fv(U.uEye, eye); gl.uniform1f(U.uD, clearTo()); gl.uniform2f(U.uWind, 0, 0); gl.uniform2f(U.uBlow, 0, 0); gl.uniformMatrix4fv(U.uVP, false, VP); gl.uniform1i(U.uGlow, -1); gl.uniform4fv(U['uWho[0]'], who()); gl.uniformMatrix4fv(U.uM, false, one); gl.uniform1i(U.uMat, -1);
   gl.drawElements(gl.TRIANGLES, inner[room][play ? 2 : 0], gl.UNSIGNED_INT, inner[room][1]); person(D.rooms[room].me); gl.uniform1f(U.uRoom, 0);
 }
 function ease(t){ return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
@@ -836,7 +927,7 @@ function frame(now){
   if(fly){
     var t = Math.max(0, Math.min(1, (now - fly.t0) / fly.ms)), e = ease(t), a = fly.a, b = fly.b;
     if(b.follow && run){ b.x = me.x; b.z = me.z; }
-    cam.x = a.x + (b.x - a.x) * e; cam.z = a.z + (b.z - a.z) * e; cam.d = a.d + (b.d - a.d) * e + Math.sin(Math.PI * e) * fly.up; cam.yaw = a.yaw + (b.yaw - a.yaw) * e; cam.pitch = a.pitch + (b.pitch - a.pitch) * e;
+    cam.x = a.x + (b.x - a.x) * e; cam.z = a.z + (b.z - a.z) * e; cam.d = a.d + (b.d - a.d) * e + Math.sin(Math.PI * e) * fly.up; cam.yaw = a.yaw + (b.yaw - a.yaw) * e; cam.pitch = a.pitch + (b.pitch - a.pitch) * e; cam.h = a.h + (b.h - a.h) * e;
     off.x = a.ox + (b.ox - a.ox) * e; off.y = a.oy + (b.oy - a.oy) * e;
     if(t >= 1) fly = null;
   }
@@ -846,10 +937,11 @@ function frame(now){
     me.x = p[0] + (n[0] - p[0]) * f; me.z = p[1] + (n[1] - p[1]) * f;
     var g = run.p[Math.min(run.p.length - 1, i + 3)]; if(g !== p) me.a = Math.atan2(g[0] - me.x, g[1] - me.z);
     coins.forEach(function(c){ if(c.i <= run.s) c.got = true; });
-    if(!fly && run.follow){ cam.x += (me.x - cam.x) * Math.min(1, dt * .006); cam.z += (me.z - cam.z) * Math.min(1, dt * .006); }
+    if(!fly && run.follow && !stage){ cam.x += (me.x - cam.x) * Math.min(1, dt * .006); cam.z += (me.z - cam.z) * Math.min(1, dt * .006); }
     if(run.s >= run.p.length - 1){ var d = run.done; run = null; coins = []; me.a = cam.yaw; if(d) d(); }
   }
-  var busy = fly || run || play, moved = dirty || busy;
+  var act = onStage() && !calm && stage.people.some(function(q){ return q.hop || q.from && now - q.t0 < q.ms; });
+  var busy = fly || run || play || act, moved = dirty || busy;
   if(!calm){
     if(busy && hi.on && !document.hidden) hiWatch(now - (frame.was || now));
     var real = Math.min(200, now - (frame.was || now)) / 1000; frame.was = now; tick += real; // Wind in metres a second. It rises to the reported gusts and falls back; a cloud block is about 167 m, and the wind up there about twice as strong.
@@ -859,7 +951,7 @@ function frame(now){
     if(wx.rain && fast && !resting && !busy){ if(real > .03) frame.late = (frame.late || 0) + 1; else frame.late = Math.max(0, (frame.late || 0) - 1); if(frame.late > 25) fast = false; }   // rain runs at full speed only where the device keeps up
     if(!busy){ slow = real * 1000 > pace + 70 ? slow + 1 : Math.max(0, slow - 1); if(slow > 14){ if(hi.on && hi.want !== 'on'){ hi.ok = false; hiStore({ ok: false, at: Date.now() - 23 * 864e5 }); hiSwitch(); } else pace = 220; slow = 0; } }   // a phone that can't keep up gets a slower sky
   }
-  draw(!moved); if(fly || run || play) kick(); else if(!calm){ clearTimeout(timer); timer = setTimeout(kick, (wx.rain || Math.hypot(blow[0], blow[1]) > 6) && fast && !resting && !lean && pace < 100 ? 0 : pace > 100 ? pace : resting ? 90 : lean ? 46 : pace - 8); }
+  draw(!moved); if(fly || run || play || act) kick(); else if(!calm){ clearTimeout(timer); timer = setTimeout(kick, (wx.rain || Math.hypot(blow[0], blow[1]) > 6) && fast && !resting && !lean && pace < 100 ? 0 : pace > 100 ? pace : resting ? 90 : lean ? 46 : pace - 8); }
 }
 function kick(){ if(!raf && ready && !held) raf = requestAnimationFrame(frame); }
 function touch(){ if(!dirty){ dirty = true; if(!fly && !run && ready) kick(); } }
@@ -936,9 +1028,9 @@ var API = {
   far: function(){ return fly ? fly.b.d : cam.d; },   // how far back the camera is, or will be once it arrives
   // to: {x,z,d,yaw,pitch,follow}, o: where the middle of the free part of the screen is (-1..1)
   look: function(to, o, ms){
-    var b = { x: to.x == null ? cam.x : to.x, z: to.z == null ? cam.z : to.z, d: to.d || cam.d, yaw: to.yaw == null ? cam.yaw : to.yaw, pitch: to.pitch == null ? cam.pitch : to.pitch, ox: o.x, oy: o.y, follow: to.follow };
-    if(calm || !ms){ fly = null; cam.x = b.x; cam.z = b.z; cam.d = b.d; cam.yaw = b.yaw; cam.pitch = b.pitch; off.x = b.ox; off.y = b.oy; return touch(); }
-    fly = { a: { x: cam.x, z: cam.z, d: cam.d, yaw: cam.yaw, pitch: cam.pitch, ox: off.x, oy: off.y }, b: b, t0: performance.now(), ms: ms, up: to.follow ? 0 : Math.min(60, Math.hypot(b.x - cam.x, b.z - cam.z) * .25) };
+    var b = { x: to.x == null ? cam.x : to.x, z: to.z == null ? cam.z : to.z, d: to.d || cam.d, yaw: to.yaw == null ? cam.yaw : to.yaw, pitch: to.pitch == null ? cam.pitch : to.pitch, h: to.h == null ? 1.5 : to.h, ox: o.x, oy: o.y, follow: to.follow };
+    if(calm || !ms){ fly = null; cam.x = b.x; cam.z = b.z; cam.d = b.d; cam.yaw = b.yaw; cam.pitch = b.pitch; cam.h = b.h; off.x = b.ox; off.y = b.oy; return touch(); }
+    fly = { a: { x: cam.x, z: cam.z, d: cam.d, yaw: cam.yaw, pitch: cam.pitch, h: cam.h, ox: off.x, oy: off.y }, b: b, t0: performance.now(), ms: ms, up: to.follow ? 0 : Math.min(60, Math.hypot(b.x - cam.x, b.z - cam.z) * .25) };
     last = performance.now(); kick();
   },
   turn: function(dy, dp){ fly = null; if(run) run.follow = false; cam.yaw += dy; cam.pitch = Math.max(room ? .1 : -1.2, Math.min(1.25, cam.pitch + dp)); touch(); },
@@ -948,7 +1040,7 @@ var API = {
     var u = 2 * cam.d / (H * B.fy), a = -dx * u, b = -dy * u / Math.max(.35, Math.sin(cam.pitch)), c = Math.cos(cam.yaw), s = Math.sin(cam.yaw), lim = function(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); };
     cam.x = lim(cam.x + c * a + s * b, room ? -5 : 0, room ? 50 : D.nx); cam.z = lim(cam.z - s * a + c * b, room ? -5 : 0, room ? 42 : D.ny); touch();
   },
-  zoom: function(k){ fly = null; cam.d = room ? Math.max(24, Math.min(300, cam.d * k)) : Math.max(22, Math.min(900, cam.d * k)); touch(); },
+  zoom: function(k){ fly = null; cam.d = room ? Math.max(24, Math.min(300, cam.d * k)) : stage ? Math.max(stage.d * .45, Math.min(stage.d * 3, cam.d * k)) : Math.max(22, Math.min(900, cam.d * k)); touch(); },
   // Fingers on the campus: what was under point a goes under point b, while the map grows k times, turns by dy and tilts by dp.
   hold: function(a, b, k, dy, dp){
     if(!ready || !B) return; matrices(); var g = ground(a.x, a.y);
@@ -979,6 +1071,15 @@ var API = {
   // Where to stand so the camera sees you: the first open ground in front of a building.
   front: function(x, z, yaw){ var free = 0; for(var s = 0; s < 60; s++){ var X = Math.floor(x + Math.sin(yaw) * s), Z = Math.floor(z + Math.cos(yaw) * s); if(X < 1 || Z < 1 || X >= D.nx - 1 || Z >= D.ny - 1) break; free = H0[Z * D.nx + X] ? 0 : free + 1; if(free === 5) return [X, Z]; } return [x, z]; },
   roof: function(x, z, r){ r = r || 4; var h = 0; for(var j = -r; j <= r; j++) for(var i = -r; i <= r; i++) h = Math.max(h, H0[Math.max(0, Math.min(D.ny - 1, (z + j) | 0)) * D.nx + Math.max(0, Math.min(D.nx - 1, (x + i) | 0))]); return h; },
+  // Put people and things on the grass, or take them away with null. Someone who was already there stays where they are.
+  stage: function(s){
+    if(!s){ if(stage){ stage = null; touch(); } return; } var old = {}, now = performance.now(); (stage && stage.key === s.key ? stage.people : []).forEach(function(q){ old[q.id] = q; });
+    s.people.forEach(function(q, i){ var o = old[q.id]; q.ph = i * 2.3; q.t0 = o ? o.t0 : now + (q.wait || 0); q.ms = o ? o.ms : q.ms || 1; q.hop = o && (!o.pick && q.pick || s.jump) && !calm ? now : o ? o.hop : 0; if(o && (o.x !== q.x || o.z !== q.z) && !calm){ q.from = [(o.at || [o.x])[0], (o.at || [0, 0, o.z])[2]]; q.t0 = now; q.ms = Math.max(350, Math.hypot(q.x - q.from[0], q.z - q.from[1]) * 620); } else if(o) q.from = o.from; });
+    s.n = (stage ? stage.n : 0) + 1; stage = s; last = performance.now(); touch(); kick();
+  },
+  wear: function(c){ mine_ = c; touch(); },   // your own skin
+  fit: function(w, h, o){ return H * F * Math.min(1, W / H / .8) / 2 / Math.min(o.w / w, o.h / h, w < 2 ? 520 : 260); },   // how far back to stand to see something this wide and high in a free part of the screen
+  heads: function(){ return onStage() ? stage.people.map(function(q){ var p = q.at || [q.x, 0, q.z], t = q.look.tall || 1, a = project(p[0], p[1] + .66 * t, p[2]), b = project(p[0], p[1], p[2]); return { id: q.id, top: a, foot: b }; }) : []; },
   redraw: touch,
   still: function(){ if(!ready || !light || play || room) return ''; draw(true); return cv.toDataURL('image/jpeg', .85); },   // this very moment as a picture
   // On foot from (x, z), or back with null. What it returns is steered from outside: mx, my, run, jump, yaw, pitch, dist, first.
@@ -1028,10 +1129,10 @@ var API = {
   shots: function(list, l, w, h, high, sky){
     if(!ready || !light) return []; hi.still = !high;
     var inn = room, foot = play; room = play = null;
-    var was = { cam: Object.assign({}, cam), off: Object.assign({}, off), light: light, wx: wx, W: W, H: H, dpr: dpr, on: me.on, coins: coins, glow: glow }, out;
+    var play_ = stage, h_ = cam.h; stage = null; cam.h = 1.5; var was = { cam: Object.assign({}, cam), off: Object.assign({}, off), light: light, wx: wx, W: W, H: H, dpr: dpr, on: me.on, coins: coins, glow: glow }, out;
     me.on = false; coins = []; glow = -1; light = l; wx = sky || { cloud: .1, rain: 0, fog: 0, wind: [0, 0], gust: 0, storm: false }; shade(l.dir); W = w; H = h; dpr = 2; cv.width = w * 2; cv.height = h * 2; off.x = off.y = 0;
     try { out = list.map(function(v){ if(v.light){ light = v.light; wx = v.sky; shade(light.dir); } ['x', 'z', 'd', 'yaw', 'pitch'].forEach(function(k){ if(v[k] != null) cam[k] = v[k]; }); draw(true); var c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2; c.getContext('2d').drawImage(cv, 0, 0); return c; }); }
-    finally { Object.assign(cam, was.cam); Object.assign(off, was.off); light = was.light; wx = was.wx; W = was.W; H = was.H; dpr = was.dpr; me.on = was.on; coins = was.coins; glow = was.glow; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); shade(light.dir); room = inn; play = foot; hi.still = false; draw(true); }
+    finally { Object.assign(cam, was.cam); Object.assign(off, was.off); light = was.light; wx = was.wx; W = was.W; H = was.H; dpr = was.dpr; me.on = was.on; coins = was.coins; glow = was.glow; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); shade(light.dir); room = inn; play = foot; hi.still = false; stage = play_; cam.h = h_; draw(true); }
     return out;
   }
 };

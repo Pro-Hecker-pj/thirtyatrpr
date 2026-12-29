@@ -141,3 +141,9 @@ private var icons: PixelIcons? = null
 fun hex(s: String): Color = runCatching { Color(android.graphics.Color.parseColor(s)) }.getOrDefault(Color(0xFF8A90A8))
 /** The course's colour, deep enough for white words. */
 fun deepen(c: Color, k: Float) = lerp(Deep, c, k)
+
+/** Something that is over: a trace of its colour, so what is on or still to come stands out. */
+fun faded(c: Color) = deepen(lerp(Color(0xFF7D7A96), c, .45f), .72f)
+
+/** The colour itself, only as much less bright as white words on it need: never mixed with grey or navy, which turns it dull. */
+fun vivid(c: Color): Color { val o = c.convert(androidx.compose.ui.graphics.colorspace.ColorSpaces.Oklab); return if (o.red <= .56f) c else Color(.56f, o.green, o.blue, c.alpha, androidx.compose.ui.graphics.colorspace.ColorSpaces.Oklab).convert(androidx.compose.ui.graphics.colorspace.ColorSpaces.Srgb) }

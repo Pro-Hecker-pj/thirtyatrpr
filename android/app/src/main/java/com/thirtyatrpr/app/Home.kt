@@ -73,6 +73,8 @@ data class Opened(val tile: Tile, val from: Rect, val grown: Boolean = false)
 private val REST = listOf(GEAR, Tile("courses", "Courses", Color(0xFF2F86E0), ""), Tile("person", "Person", Color(0xFFF0559B), ""))
 fun iconOf(t: Tile) = if (t.id == "person") "squads" else t.id
 
+/** The campus above these shows people or castles, so they sit lower. */
+private val STAGED = listOf("team", "squads", "exams", "person", "settings")
 private val NEEDS_ME = listOf("timetable", "attendance", "exams", "squads")
 
 @Composable fun App(act: MainActivity) {
@@ -91,14 +93,18 @@ private val NEEDS_ME = listOf("timetable", "attendance", "exams", "squads")
             LaunchedEffect(act.asksFor, day.told) { if (day.told) act.asksFor?.let { act.asksFor = null; act.js("open('$it')") } }
             LaunchedEffect(day.told, lifted) { if (day.told && lifted) { delay(900); if (act.day.screen == "home") act.connect() } }
             // The bars are back as soon as a screen starts to close, so it has its tile to shrink into.
-            val shown = lifted && (closing || opened == null && (day.screen == "home" || day.screen == left) || !day.told)
+            val gate = lifted && day.told && !BuildConfig.SEM1 && (day.google.isEmpty() || day.phone.isEmpty()); var hold by remember { mutableStateOf(false) }
+            // After the last sign-in screen the page looks up what to ask first; nothing else shows until it knows.
+            LaunchedEffect(gate) { if (gate) hold = true else if (hold) { delay(500); while (act.day.settling) delay(50); hold = false } }
+            val fronted = gate || hold || day.ask != null
+            val shown = lifted && !fronted && (closing || opened == null && (day.screen == "home" || day.screen == left) || !day.told)
             // They are kept, not drawn, behind an open screen: there is nothing left to build when it closes.
             val there by animateFloatAsState(if (shown) 1f else 0f, tween(if (closing) 110 else 170), label = "bars"); val up = there > 0f
             val kept = Modifier.graphicsLayer { alpha = there }.layout { m, c -> val p = m.measure(c); layout(p.width, p.height) { if (up) p.place(0, 0) } }
             AnimatedVisibility(lifted, enter = fadeIn(tween(220)), exit = ExitTransition.None) { Box(kept) { TopBar(act, day) { open(GEAR, it) } } }
             AnimatedVisibility(lifted, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(spring(.82f, 380f)) { it / 2 } + fadeIn(), exit = ExitTransition.None) { Box(kept) { Bottom(act, day, shown, open, { asking = true }, { calendar = true }) } }
             opened?.let { o -> key(o.tile.id) { val gone = { if (act.day.screen == o.tile.id) left = o.tile.id; opened = null; closing = false }; val leave = { closing = true }
-                if (o.tile.id == "timetable") Timetable(act, day, o, { calendar = true }, gone, leave) else if (o.tile.id == "map") CampusMap(act, day, o, gone, leave) else if (o.tile.id in OWN) Sheet(act, day, o, gone, leave) { link ->
+                if (o.tile.id == "timetable") Timetable(act, day, o, { calendar = true }, gone, leave) else if (o.tile.id == "map") CampusMap(act, day, o, gone, leave) else if (o.tile.id in OWN) Sheet(act, day, o, gone, leave, if (o.tile.id in STAGED) .46f else .24f) { link ->
                     when (o.tile.id) { "mess" -> Mess(act, day, link, this) { calendar = true }; "exams" -> Exams(act, link, this); "rooms" -> Rooms(act, day, link, this) { calendar = true }; "findtime" -> FindTime(act, link, this); "spectate" -> Spectate(act, day, link, this) { calendar = true }; "courses" -> Courses(act, link, this); "resources" -> Resources(act, link, this); "team" -> Team(act, link, this); "find" -> Find(act, link, this); "person" -> Person(act, link, this); "attendance" -> Attendance(act, link, this); "squads" -> Squads(act, day, link, this) { calendar = true }; else -> Settings(act, day, link, this) { asking = true } }
                 } else Grow(act, o, day.screen) { opened = null } } }
             LaunchedEffect(day.screen, opened == null) { if (day.screen != left) left = ""; val now = opened
@@ -106,8 +112,8 @@ private val NEEDS_ME = listOf("timetable", "attendance", "exams", "squads")
                  if (day.screen in OWN && day.screen != left && opened == null) opened = Opened((day.tiles + REST).firstOrNull { it.id == day.screen } ?: GEAR, act.spots[day.screen] ?: Rect.Zero) }   // the page led there itself
             act.update?.let { u -> if (day.screen == "home" && opened == null) UpdateCard(act, u) }
             act.over?.invoke()
-            val gate = lifted && day.told && !BuildConfig.SEM1 && (day.google.isEmpty() || day.phone.isEmpty())
-            if (!gate) day.ask?.let { AskCard(act, it) }
+            LaunchedEffect(gate, day.ready) { if (day.ready) act.js("hello($gate)") }
+            if (lifted && !gate) day.ask?.let { Setup(act, it) }
             if (asking) Login(act) { asking = false }
             if (calendar) Calendar(day, { calendar = false }) { act.js("day('$it')"); calendar = false }
             if (gate) Gate(act, day)

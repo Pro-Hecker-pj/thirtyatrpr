@@ -3,7 +3,7 @@
 var GAME = (function(){
   var on = false, P = null, turned = false, keys = {}, stick = null, look = null, plan = null, here = '', hereOff = 0, hintOff = 0, full = false, touch = false, W = 0, H = 0, aim = null;
   var AHEAD = /^(KeyW|ArrowUp)$/, tapped = {}, freed = -1e4, shut = false;   // forward twice, quickly, and held: a sprint, as in Minecraft
-  var SAVE = 'thirty_walk', saved = 0, todo = null;
+  var SAVE = 'thirty_walk', todo = null;
   function el(id){ return document.getElementById(id); }
   function fit(){   // a phone held upright (or one that won't turn by itself) gets the picture turned for it
     if(!on) return; var w = innerWidth, h = innerHeight; turned = touch && h > w; W = turned ? h : w; H = turned ? w : h;
@@ -15,11 +15,7 @@ var GAME = (function(){
     P.mx = x / n; P.my = y / n; P.run = !!(keys.ShiftLeft || keys.ShiftRight || keys.dash); P.jump = !!keys.Space || !!keys.tap;
     if(stick){ P.mx = stick.x; P.my = -stick.y; P.run = Math.hypot(stick.x, stick.y) > .92; }
   }
-  // Where you stopped, kept on this device, so the next game goes on from there.
-  function keep(){
-    if(!on) return; saved = performance.now(); var r3 = function(v){ return Math.round(v * 1e3) / 1e3; }, o = P.room ? P.out : P;
-    store(SAVE, { x: r3(o.x), y: r3(o.y), z: r3(o.z), yaw: r3(o.yaw), pitch: r3(P.pitch), first: P.first, ride: P.ride, bike: P.bike, room: P.room, at: P.room ? { x: r3(P.x), y: r3(P.y), z: r3(P.z), yaw: r3(P.yaw) } : null });
-  }
+  function keep(){ if(on) store(SAVE, { first: P.first }); }   // which view you like
   // What the one action button (or E) does here: through a door, on to a cycle, or back off.
   function act(){
     if(P.room) return { t: 'Go outside', f: function(){ map3.exit(); } };
@@ -117,9 +113,8 @@ var GAME = (function(){
   function start(){
     if(on || !map3) return; if(indoors) leaveRoom();
     touch = matchMedia('(pointer:coarse)').matches; keys = {}; stick = look = null; here = ''; aim = places[spot] || null;
-    var h = places[hostel()] || places.mess1, p = map3.me.on ? [map3.me.x, map3.me.z] : aim ? [aim[3], aim[4]] : [h[3], h[4]], from = aim || h;
-    var o = load(SAVE, null); if(!o || ![o.x, o.y, o.z, o.yaw].every(isFinite)) o = null; P = o ? map3.play(o.x, o.z, o.yaw, o.y) : map3.play(p[0], p[1], map3.me.on ? map3.cam.yaw : Math.atan2(p[0] - from[1], p[1] - from[2])); if(!P) return;
-    if(o){ P.pitch = +o.pitch || 0; P.first = !!o.first; if(o.bike && isFinite(o.bike.x + o.bike.y + o.bike.z + o.bike.a)) P.bike = o.bike; if(o.ride) map3.ride(true); else if(/^(lhc1?|aud|lib|sab)$/.test(o.room)) map3.enter(o.room, o.at); }
+    var h = places[hostel()] || places.mess1, o = load(SAVE, null); if(aim === h) aim = null;   // every game starts at your hostel's door, looking away from it
+    P = map3.play(h[3], h[4], Math.atan2(h[1] - h[3], h[2] - h[4])); if(!P) return; P.first = !!(o && o.first);
     on = true; todo = null; was = performance.now(); team(); document.body.classList.add('playing'); el('game').hidden = false; el('game').classList.toggle('touch', touch); el('gameView').setAttribute('aria-pressed', P.first); el('gameCard').hidden = el('gameTp').hidden = true;
     wide();
     if(!touch) grab(); plan = plan || map3.plan();
@@ -149,7 +144,7 @@ var GAME = (function(){
     g.setTransform(1, 0, 0, 1, m, m); g.rotate(P.yaw - P.a + Math.PI); g.beginPath(); g.moveTo(0, -8 * r); g.lineTo(6 * r, 6 * r); g.lineTo(0, 3 * r); g.lineTo(-6 * r, 6 * r); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 4 * r; g.strokeStyle = '#1c1b3a'; g.stroke(); g.fillStyle = '#e8362f'; g.fill();
   }
   function frame(){   // after every picture
-    if(!on) return; chart(); group(); if(performance.now() - saved > 2000) keep();
+    if(!on) return; chart(); group();
     todo = act(); var u = el('gameDo'); u.hidden = !todo || busy(); if(todo) u.textContent = todo.t; el('game').classList.toggle('riding', P.ride);
     if(P.room){ el('gameGoal').style.visibility = 'hidden'; return; }
     var best = '', bd = 7; Object.keys(places).forEach(function(k){ var p = places[k], d = Math.min(Math.hypot(p[3] - P.x, p[4] - P.z), Math.hypot(p[1] - P.x, p[2] - P.z) + 2); if(d < bd){ bd = d; best = p[0]; } });

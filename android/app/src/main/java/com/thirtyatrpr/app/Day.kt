@@ -19,10 +19,10 @@ import org.json.JSONObject
     /** Whose timetable is open when it isn't yours, and whether a screen led to this one. */
     val whose: String = "", val deep: Boolean = false,
     /** The entry number whose Google account is connected. */
-    val google: String = "", val phone: String = "") {
+    val google: String = "", val phone: String = "", val settling: Boolean = false) {
     companion object {
         /** The tiles before the page has loaded. */
-        val STARTERS = listOf("timetable" to "Timetable", "map" to "Campus map", "attendance" to "Attendance", "mess" to "Mess", "exams" to "Exams", "squads" to "Squads", "rooms" to "Free rooms", "findtime" to "Find a time", "spectate" to "Spectate", "resources" to "Resources", "team" to "Team", "find" to "Find")
+        val STARTERS = listOf("timetable" to "Timetable", "map" to "Campus map", "attendance" to "Attendance", "mess" to "Food", "exams" to "Exams", "squads" to "Squads", "rooms" to "Free rooms", "findtime" to "Find a time", "spectate" to "Spectate", "resources" to "Resources", "team" to "Team", "find" to "Find")
             .zip(listOf(0xFF2F86E0, 0xFF35B44A, 0xFFFFC21A, 0xFFFF8A1F, 0xFFEA3F2E, 0xFFF0559B, 0xFF12A5A0, 0xFF8A54D6, 0xFF38AEF0, 0xFF46558F, 0xFFC43FA8, 0xFFFFE9BD)) { a, c -> Tile(a.first, a.second, Color(c), "") }
         private fun <T> JSONArray?.each(f: (JSONObject) -> T): List<T> = if (this == null) emptyList() else (0 until length()).map { f(getJSONObject(it)) }
         private fun JSONArray?.words(): List<String> = if (this == null) emptyList() else (0 until length()).map { getString(it) }
@@ -36,13 +36,13 @@ import org.json.JSONObject
             o.optJSONArray("free").each { Leaf(it.getString("iso"), it.getString("till"), it.getString("text"), it.getBoolean("exam"), it.getInt("in")) },
             o.optJSONArray("tiles").each { Tile(it.getString("id"), it.getString("name"), hex(it.getString("c")), it.getString("badge")) }, o.getBoolean("names"), o.getString("room"),
             o.optJSONObject("pane")?.let { Pane(it.getString("id"), it.getJSONObject("d").toString()) },
-            o.optJSONObject("ask")?.let { a -> Ask(a.getString("kind"), a.getString("title"), a.getString("text"), a.getString("skip"), a.list("all").map { Triple(it.getString("id"), it.getString("name"), it.getString("pic")) }) }, o.optString("whose"), o.optBoolean("deep"), o.optString("google"), o.optString("phone"))
+            o.optJSONObject("ask")?.let { a -> Ask(a.getString("kind"), a.getString("title"), a.getString("text"), a.getString("skip"), a.list("all").map { it.getString("id") to it.getString("name") }, a.toString()) }, o.optString("whose"), o.optBoolean("deep"), o.optString("google"), o.optString("phone"), o.optBoolean("settling"))
     }
 }
 
 /** What one screen needs, as the page worked it out. Two are the same when their words are. */
 @Immutable data class Pane(val id: String, val raw: String) { val d: JSONObject by lazy { JSONObject(raw) } }
-@Immutable data class Ask(val kind: String, val title: String, val text: String, val skip: String, val all: List<Triple<String, String, String>>)
+@Immutable data class Ask(val kind: String, val title: String, val text: String, val skip: String, val all: List<Pair<String, String>>, val raw: String) { val d: JSONObject by lazy { JSONObject(raw) } }
 fun JSONObject.list(k: String): List<JSONObject> = optJSONArray(k)?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } } ?: emptyList()
 fun JSONObject.words(k: String): List<String> = optJSONArray(k)?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
 fun JSONObject.leaf() = Leaf(getString("iso"), getString("till"), getString("text"), getBoolean("exam"), getInt("in"))
