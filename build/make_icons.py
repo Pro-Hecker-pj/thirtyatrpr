@@ -7,6 +7,7 @@ or installed copies keep the old one.
   full-bleed: macOS 26+ shrinks anything else onto a white plate. Macs get the manifests that list only these.
 - icon-maskable-192, icon-maskable-512: full-bleed, the @ inside Android's safe circle.
 - apple-touch-180: full-bleed, no transparency (iOS rounds it itself).
+- the Android app's icon_front.png: smaller still, as phones crop the outer third.
 - favicon-64: a larger @, with rounded corners, for the browser tab.
 Run from the portal root: python3 build/make_icons.py
 """
@@ -75,3 +76,5 @@ mask = Image.new('L', fav.size, 0)
 ImageDraw.Draw(mask).rounded_rectangle((0, 0, 64 * SS - 1, 64 * SS - 1), radius=14 * SS, fill=255)
 fav.putalpha(mask)
 fav.resize((64, 64), Image.LANCZOS).save(OUT + 'favicon-64.png', optimize=True)
+# The Android app's icon: phones show only the middle two thirds of it, so the @ fills about 60% of the circle people see (one pixel of the letter = 11)
+tile(512, 18 * 11 / 512).convert('RGB').save('android/app/src/main/res/drawable-nodpi/icon_front.png', optimize=True)
