@@ -283,7 +283,7 @@ function attendance(sessions, marks, iso, min){
     return c;
   });
 }
-if(typeof window !== 'undefined') window.__home = { onComputer: onComputer, six: six, ENGINE: E, DATA: D, sessionsOf: sessionsOf, attendance: attendance, sit: sit, cutouts: cutouts, isLetter: isLetter };
+if(typeof window !== 'undefined') window.__home = { onComputer: onComputer, six: six, ENGINE: E, DATA: D, sessionsOf: sessionsOf, attendance: attendance, sit: sit, cutouts: cutouts, shoot: function(l, w, h){ return map3.portraits(l, w, h); }, isLetter: isLetter };
 if(typeof document === 'undefined' || !document.getElementById) return;
 
 /* ================= state ================= */
@@ -435,7 +435,7 @@ function goTo(first){   // the student heads there by the entrances, and the cam
   if(b.id) setHtml($('pin'), '<b style="--c:' + b.color + '">' + esc(b.tag) + '<span>' + esc(b.sub) + '</span></b>');
   var other = roomOf('lhc'); hall = b.id === 'lhc' ? b.sub || '' : '';
   if(key === spot && !first && !out){ if(indoors && roomOf('lhc') !== other) fitRoom(); return; }
-  var was = spot, c = places.spiral; spot = key; map3.glow(b.id && (KIND[b.id] || b.id));
+  var was = spot, c = places.spiral; spot = key; map3.glow(b.id && (KIND[b.id] || b.id)); if(indoors && !b.id) leaveRoom(); setTimeout(roomUi, 0);   // no door to look through until they arrive at the next one
   if(!b.id){   // nothing on: out of the hostel by day, for a stroll to the Spiral
     var day = nowT() >= 360 && nowT() < 1320; if(!openId) lookAt(null, first ? 0 : 1100);
     if(h && (out || first && day)){ map3.stand(h[3], h[4]); map3.go(c[3], c[4] + 4, null, true); } else if(h && first) map3.inside(); else map3.stand(c[3], c[4] + 4);
@@ -1619,7 +1619,7 @@ function init(){
     if(appClick(b, act)) return;
     if(b.hasAttribute('data-day')) go(+b.getAttribute('data-day'));
     else if(b.dataset.look){ store(LOOK, b.dataset.look); dress(); b.parentNode.querySelectorAll('button').forEach(function(x){ x.setAttribute('aria-pressed', x === b); }); }
-    else if(b.id === 'roomBtn'){ if(indoors){ stayOut = true; var at = indoors; leaveRoom(); lookAt(at, 0); roomUi(); } else { stayOut = false; enterRoom(roomHere()); } }
+    else if(b.id === 'roomBtn'){ if(indoors){ stayOut = true; var at = indoors; leaveRoom(); lookAt(at, 0); roomUi(); } else { stayOut = false; var door = roomHere(); if(door) enterRoom(door); else roomUi(); } }
     else if(b.id === 'namesBtn'){ namesOn = !namesOn; showNames(); }
     else if(b.id === 'skyBtn') lookDown();
     else if(b.id === 'dayName') openCal();
@@ -1664,7 +1664,7 @@ function init(){
   addEventListener('hashchange', function(){ route(); });
   $('mark').addEventListener('click', function(e){ if(!location.hash){ e.preventDefault(); GAME.start(); } });   // in an app it still leads home
   $('finder').addEventListener('click', function(){ var m = map3.me; mine = false; lookAt(ownSpot(), 700, m.on ? { x: m.x, z: m.z, follow: map3.running(), d: innerWidth < innerHeight ? 150 : 120 } : null); });
-  var sky_ = function(){ moveTime(); if(me) hello(); PHONE.push(); }; SKY.load(sky_); setInterval(function(){ if(document.hidden) return; SKY.load(sky_); if(me) hello(); if(isLive()){ moveTime(); renderTiles(); } }, 30000);
+  var sky_ = function(){ moveTime(); if(me) hello(); PHONE.push(); }; SKY.load(sky_); var beat = function(){ setTimeout(beat, 60050 - Date.now() % 60000); if(document.hidden) return; SKY.load(sky_); if(me) hello(); if(isLive()){ moveTime(); renderTiles(); } }; setTimeout(beat, 60050 - Date.now() % 60000);   // on the minute, so the clock agrees with the phone's
   $('appBody').addEventListener('change', function(e){ appChange(e.target); });
   $('sizeBtn').addEventListener('click', function(){ var on = $('app').classList.toggle('wide'); store('thirtyatrpr_home_wide', on); sizeName(); });
   $('app').classList.toggle('wide', load('thirtyatrpr_home_wide', false)); sizeName();

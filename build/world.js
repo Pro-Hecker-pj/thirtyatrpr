@@ -580,15 +580,15 @@ function dress(P, c, o){
   });
   // head
   var H = joint(P, 0, 1.96, 0, calm || sw ? 0 : o.pose === 'phone' && !on ? .24 : Math.sin(t * .8) * .03, calm ? 0 : Math.sin(t * .53) * .035); if(o.head) H = mul(joint(P, 0, 1.96, 0, 0, o.head[2] || 0), mul(place(0, 0, 0, o.head[0], 1), joint(ONE_, 0, 0, 0, o.head[1], 0))); boxAt(skin, .36, .12, .36, 0, -.05, 0, H); boxAt(skin, .9, .84, .84, 0, .05, 0, H);
-  var cut = c.cut, brow = cut === 'none' || cut === 'turban' || cut === 'scarf' ? dark : hair; if(cut !== 'scarf') [-.47, .47].forEach(function(s){ boxAt(skin, .1, .2, .2, s, .36, 0, H); });
+  var cut = c.cut, brow = cut === 'none' || cut === 'turban' || cut === 'scarf' ? dark : hair; if(cut !== 'scarf' && cut !== 'long') [-.47, .47].forEach(function(s){ boxAt(skin, .1, .2, .2, s, .36, 0, H); });
   var shut = o.head ? 0 : !calm && t % 4.3 < .13; [-.21, .21].forEach(function(s){ if(shut || o.mood === 'sleep' || o.mood === 'wink' && s > 0) boxAt(dark, .17, .05, .03, s, .42, .425, H); else { boxAt(white, .19, .2, .03, s, .36, .425, H); boxAt(dark, .11, .16, .03, s, .37, .438, H); } boxAt(brow, .22, .06, .04, s, .62, .425, H); });
   boxAt(D_(shade(c.skin || '#e2a06f', .85)), .14, .13, .08, 0, .26, .44, H);
   if(c.face === 'beard'){ var fur = brow; boxAt(fur, .94, .24, .5, 0, .02, .22, H); [-.44, .44].forEach(function(s){ boxAt(fur, .06, .3, .3, s, .2, .2, H); }); boxAt(fur, .44, .08, .05, 0, .21, .43, H); } else if(c.face === 'moustache') boxAt(brow, .42, .08, .05, 0, .2, .435, H);
   if(o.mood === 'calm' || o.mood === 'sleep') on = false; if(o.mood === 'wow'){ boxAt(D_('#7a2a20'), .2, .2, .03, 0, .06, c.face === 'beard' ? .475 : .425, H); } else if(on){ boxAt(D_('#7a2a20'), .3, .12, .03, 0, .1, c.face === 'beard' ? .475 : .425, H); boxAt(white, .26, .05, .03, 0, .17, c.face === 'beard' ? .482 : .432, H); } else boxAt(D_(shade(c.skin || '#e2a06f', .7)), .24, .05, .03, 0, .12, c.face === 'beard' ? .475 : .425, H);
-  if(cut === 'cap'){ boxAt(trim, .98, .34, .94, 0, .7, -.02, H); boxAt(trim, .8, .09, .42, 0, .7, .6, H); boxAt(hair, .94, .3, .3, 0, .36, -.32, H); }
+  if(cut === 'cap'){ boxAt(trim, 1.03, .34, 1.02, 0, .7, -.03, H); boxAt(trim, .8, .09, .42, 0, .7, .6, H); roots(hair, H); boxAt(hair, .96, .4, .12, 0, .36, -.43, H); }
   else if(cut === 'turban'){ boxAt(trim, 1.02, .22, .98, 0, .68, -.02, H); boxAt(trim, 1.1, .26, 1.04, 0, .84, -.04, H); boxAt(trim, .9, .18, .86, 0, 1.08, -.04, H); boxAt(D_(shade(c.trim, .82)), .46, .1, .04, 0, .7, .485, H, .74, 0); [-1, 1].forEach(function(s){ boxAt(D_(shade(c.trim, .82)), .5, .06, .04, s * .24, .9, .49, H); }); boxAt(trim, 1, .4, .3, 0, .34, -.32, H); }
   else if(cut === 'scarf'){ boxAt(trim, 1.04, .26, 1, 0, .78, -.03, H); boxAt(trim, 1.02, 1, .5, 0, -.16, -.27, H); [-.48, .48].forEach(function(s){ boxAt(trim, .1, .92, .86, s, -.1, 0, H); }); boxAt(trim, 1, .22, .8, 0, -.18, .1, H); boxAt(D_(shade(c.trim, .85)), .4, .5, .06, .16, -.62, .42, H); }
-  else if(cut !== 'none'){ var far = cut === 'long' || cut === 'pony' ? -.35 : -.35; boxAt(hair, .98, .26, .94, 0, .8, -.03, H); boxAt(hair, .96, cut === 'long' ? .98 : .56, .3, 0, cut === 'long' ? -.12 : .32, far, H);
+  else if(cut !== 'none'){ var far = -.35; roots(hair, H); boxAt(hair, .98, .26, .94, 0, .8, -.03, H); boxAt(hair, .96, cut === 'long' ? .98 : .56, .3, 0, cut === 'long' ? -.12 : .32, far, H);
     if(cut === 'side'){ boxAt(hair, .6, .2, .2, -.2, .72, .42, H); boxAt(hair, .82, .16, .8, -.08, 1.02, 0, H); }
     else if(cut === 'curly'){ [[-.3, .98, .2], [.05, 1.05, .1], [.32, .98, -.1], [-.15, 1.02, -.25], [.3, .84, .36], [-.32, .84, .36], [0, .86, .4]].forEach(function(v){ boxAt(hair, .36, .24, .34, v[0], v[1], v[2], H); }); }
     else if(cut === 'spike') [[-.32, .1], [0, .2], [.32, .05], [-.15, -.25], [.2, -.25]].forEach(function(v){ boxAt(hair, .24, .26, .26, v[0], 1.02, v[1], H); });
@@ -596,11 +596,17 @@ function dress(P, c, o){
       [[-.3, .96, .22, .1], [.06, 1.04, .12, -.08], [.34, .95, .02, .12], [-.2, 1.03, -.2, -.1], [.22, 1, -.26, .08]].forEach(function(v){ boxAt(hair, .4, .22, .38, v[0], v[1], v[2], H, 0, v[3]); });
       [[-.36, .66, .2], [-.13, .6, .26], [.12, .68, .18], [.35, .62, .24]].forEach(function(v){ boxAt(hair, .22, v[2], .13, v[0], v[1], .44, H); });   // a fringe in uneven pieces
       [-.47, .47].forEach(function(s){ boxAt(hair, .14, .5, .34, s, .3, .12, H); boxAt(hair, .12, .34, .3, s * .98, -.02, -.24, H); });
-      [[-.36, -.22, .5], [-.12, -.42, .7], [.13, -.32, .6], [.36, -.46, .74]].forEach(function(v){ boxAt(hair, .23, v[2], .2, v[0], v[1], -.42, H); }); }
+      boxAt(hair, .98, .7, .22, 0, -.3, -.42, H); [[-.36, -.4, .5], [-.12, -.48, .6], [.13, -.38, .5], [.365, -.46, .6]].forEach(function(v){ boxAt(hair, .25, v[2], .2, v[0], v[1], -.42, H); });   // one piece down the back; only its lower edge is uneven
+      }
     else if(cut === 'long'){ [-.45, .45].forEach(function(s){ boxAt(hair, .14, .78, .5, s, .1, -.12, H); }); boxAt(hair, .56, .14, .14, .16, .76, .42, H); }
     else { boxAt(hair, .9, .15, .14, 0, .74, .42, H); if(cut === 'pony'){ boxAt(trim, .26, .2, .14, 0, .66, -.56, H); var T = joint(H, 0, .74, -.64, .18 + (sw ? Math.abs(sw) * .5 : Math.sin(t * 1.3) * .04), 0); boxAt(hair, .3, .95, .24, 0, -.92, 0, T); } if(cut === 'bun'){ boxAt(hair, .44, .36, .44, 0, 1.02, -.18, H); boxAt(trim, .46, .07, .46, 0, 1.02, -.18, H); } } }
   if(c.extra === 'glasses' || c.extra === 'shades'){ [-.21, .21].forEach(function(s){ if(c.extra === 'shades') boxAt(dark, .34, .24, .04, s, .35, .455, H); else { boxAt(dark, .3, .05, .03, s, .59, .47, H); boxAt(dark, .3, .05, .03, s, .31, .47, H); [-.13, .13].forEach(function(e){ boxAt(dark, .05, .3, .03, s + e, .32, .47, H); }); } }); boxAt(dark, .14, .05, .03, 0, .5, .47, H); }
   if(c.extra === 'phones'){ boxAt(dark, 1.06, .1, .2, 0, cut === 'turban' ? 1.2 : 1.04, 0, H); [-.53, .53].forEach(function(s){ boxAt(dark, .1, .56, .16, s, .5, 0, H); boxAt(trim, .14, .34, .34, s, .28, 0, H); }); }
+}
+// Where hair grows on every head, whatever the style on top: over the ears and in front of them, behind them, and down the nape, all one piece with the crown.
+function roots(hair, H){
+  [-1, 1].forEach(function(s){ boxAt(hair, .08, .28, .66, s * .452, .56, -.03, H); boxAt(hair, .07, .24, .15, s * .452, .34, .19, H); boxAt(hair, .08, .46, .36, s * .452, .14, -.29, H); });
+  boxAt(hair, .96, .3, .12, 0, .1, -.43, H); boxAt(hair, .78, .2, .1, 0, -.04, -.41, H);
 }
 var ONE_ = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
 // Arms with elbows, for a portrait. Each: [upper arm forward, out, forearm forward, out, what the hand does], the left one first.
@@ -618,7 +624,7 @@ function limbs(P, c, name, top, skin, trim, dark){
     if(h === 'peace') [-.08, .08].forEach(function(x){ boxAt(skin, .09, .28, .1, x * 1.15, -.88, 0, F_); }); if(h === 'phone') boxAt(dark, .22, .4, .07, 0, -.86, .16, F_);
   });
 }
-function shade(h, k){ var v = parseInt(h.slice(1), 16), c = function(n){ return ('0' + Math.round((v >> n & 255) * k).toString(16)).slice(-2); }; return '#' + c(16) + c(8) + c(0); }
+function shade(h, k){ var v = parseInt(h.slice(1), 16), c = function(n){ return ('0' + Math.min(255, Math.round((v >> n & 255) * k)).toString(16)).slice(-2); }; return '#' + c(16) + c(8) + c(0); }
 var mine_ = null;   // your own skin, on you wherever you walk
 // A castle, a tower or a flag. The flag on one that is behind you is green.
 function keep(q){
@@ -752,11 +758,12 @@ var AIR = PF + 'precision highp sampler2DShadow;uniform sampler2D uZ;uniform sam
 'float far=raw<1.?z:uNf.y,t0=0.,t1=far;if(abs(r.y)>1e-4){float h0=-uEye.y/r.y,h1=(14.-uEye.y)/r.y;t0=max(0.,min(h0,h1));t1=min(far,max(h0,h1));}t1=min(t1,t0+160.);float s=0.,n=0.;if(t1>t0){for(int i=0;i<14;i++){vec3 p=uEye+r*mix(t0,t1,(float(i)+ig)/14.);vec4 q=uLV*vec4(p,1.);vec3 l=q.xyz*.5+.5;if(max(abs(q.x),abs(q.y))<1.){s+=texture(uSh,vec3(l.xy,l.z-.0006));n+=1.;}}s=n>0.?s/n:1.;s*=1.-exp(-(t1-t0)*.022);}' +
 'float d16=clamp(z/uNf.y,0.,1.)*255.;o=vec4(ao,s,floor(d16)/255.,fract(d16));}';
 var BLUR = PF + 'uniform sampler2D uT;uniform vec2 uD;uniform float uGet;void main(){vec2 t=v*.5+.5;vec4 c=vec4(0);float W=0.;for(int i=-4;i<=4;i++){float k=exp(-float(i*i)*.11);vec4 q=texture(uT,t+uD*float(i));c+=(uGet>.5?vec4(q.rgb*(1.-q.a),1.):q)*k;W+=k;}o=c/W;}';
-var FIN = PF + 'uniform sampler2D uT,uZ,uA,uB,uB2,uRay;uniform vec2 uNf,uHp,uOff,uFx;uniform vec3 uSunC,uSun,uF,uR,uU;uniform float uBeam,uNight,uAoK,uFilm;uniform vec4 uMo,uSf;' +
+// sky: how far off a spot is, 0 near and 1 at the horizon. The land past the campus is painted without a depth, so its distance comes from the height of the eye; the sun's glow then fades over the land without a line where the campus ends.
+var FIN = PF + 'uniform sampler2D uT,uZ,uA,uB,uB2,uRay;uniform vec2 uNf,uHp,uOff,uFx;uniform vec3 uSunC,uSun,uF,uR,uU;uniform float uBeam,uNight,uAoK,uFilm,uEy;uniform vec4 uMo,uSf;' +
 'float zl(vec2 t){float d=texture(uZ,t).r*2.-1.;return 2.*uNf.x*uNf.y/(uNf.y+uNf.x-d*(uNf.y-uNf.x));}' +
 'void main(){vec2 t=v*.5+.5;vec3 c=texture(uT,t).rgb;float z=zl(t),W=.0001;if(uMo.z+abs(uMo.w)>.0004&&z>uMo.y){vec2 m=(t-vec2(.5,uMo.x))*uMo.z/z+vec2(uMo.w,0.);m*=min(1.,.03/max(length(m),1e-5));float g=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),n=1.;for(int i=0;i<8;i++){vec2 s=t+m*((float(i)+g)/8.-.5);if(zl(s)>uMo.y){c+=texture(uT,s).rgb;n+=1.;}}c/=n;}vec2 a=vec2(0);for(int i=0;i<16;i++){vec4 q=texture(uA,t+(vec2(float(i%4),float(i/4))-1.5)*uHp);float zz=(q.b*255.+q.a)/255.*uNf.y,k=1./(.02+abs(zz-z)/z);a+=q.rg*k;W+=k;}a/=W;c*=1.-a.x*uAoK*(1.-smoothstep(6.,14.,z/uNf.x));' +
-'vec2 q=(v-uOff)/uFx;vec3 r=normalize(uF+uR*q.x+uU*q.y);float ph=.1+.5*pow(max(dot(r,uSun),0.),4.)+.2*max(dot(r,uSun),0.);c+=min(uSunC*a.y*ph*uBeam,vec3(.6))*max(vec3(0),1.-c)*(z>uNf.y*.98?.45:1.);' +
-'vec2 rp=uHp*2.;float ry=(texture(uRay,t).r*2.+texture(uRay,t+rp).r+texture(uRay,t-rp).r+texture(uRay,t+vec2(rp.x,-rp.y)).r+texture(uRay,t+vec2(-rp.x,rp.y)).r)/6.;c+=(uSunC*1.1+.08)*ry*max(vec3(0),1.-c*.8)*(z>uNf.y*.98?.16:1.);' +
+'vec2 q=(v-uOff)/uFx;vec3 r=normalize(uF+uR*q.x+uU*q.y);float sky=z>uNf.y*.98?(r.y<-1e-4?uEy*dot(r,uF)/-r.y:1e6):z;sky=smoothstep(250.,2200.,sky);float ph=.1+.5*pow(max(dot(r,uSun),0.),4.)+.2*max(dot(r,uSun),0.);c+=min(uSunC*a.y*ph*uBeam,vec3(.6))*max(vec3(0),1.-c)*mix(1.,.45,sky);' +
+'vec2 rp=uHp*2.;float ry=(texture(uRay,t).r*2.+texture(uRay,t+rp).r+texture(uRay,t-rp).r+texture(uRay,t+vec2(rp.x,-rp.y)).r+texture(uRay,t+vec2(-rp.x,rp.y)).r)/6.;c+=(uSunC*1.1+.08)*ry*max(vec3(0),1.-c*.8)*mix(1.,.16,sky);' +
 'vec3 b=texture(uB,t).rgb,b2=texture(uB2,t).rgb;c+=(b*.55+b2*.75)*(1.-c*.5);' +
 'if(uSf.z>0.){float vis=0.;for(int i=0;i<9;i++)vis+=step(.99999,texture(uZ,uSf.xy+(vec2(float(i%3),float(i/3))-1.)*vec2(.008/uSf.w,.008)).r);vis*=uSf.z/9.;if(vis>0.){vec2 A=vec2(uSf.w,1.),p=(t-.5)*A,s=(uSf.xy-.5)*A;vec3 f=vec3(0);for(int i=0;i<5;i++){float k=i==0?.32:i==1?.6:i==2?1.05:i==3?-.42:1.5,R=i==0?.035:i==1?.02:i==2?.1:i==3?.028:.055,q=length(p+s*k)/R;' +
 'vec3 T=i==0?vec3(1.,.72,.4):i==1?vec3(.55,.9,.7):i==2?vec3(.5,.62,1.):i==3?vec3(1.,.6,.55):vec3(.9,.7,1.);f+=T*(1.-smoothstep(.82,1.,q))*(.35+.65*smoothstep(.3,.95,q))*(i==2?.09:.19);}vec2 e=p-s;f+=uSunC*(exp(-abs(e.y)*150.)*exp(-abs(e.x)*3.)*.42+exp(-dot(e,e)*26.)*.12);c+=f*vis*max(vec3(0),1.-c*.7);}}float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.07);c=mix(c,c*c*(3.-2.*c),.16);if(uFilm>0.){vec3 x=c*1.12;c=mix(c,clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14),0.,1.),.4);float y=dot(c,vec3(.3,.59,.11));c*=mix(vec3(.96,.99,1.06),vec3(1.05,1.01,.95),smoothstep(.1,.75,y));c*=1.-.1*dot(v,v);}c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;o=vec4(c,1);}';
@@ -858,7 +865,7 @@ function hiFinish(to){   // everything after the scene itself
   var blur = function(unit, dx, dy, get){ return function(u){ gl.uniform1i(u.uT, unit); gl.uniform2f(u.uD, dx, dy); gl.uniform1f(u.uGet, get); }; }, use12 = function(t){ gl.activeTexture(gl.TEXTURE12); gl.bindTexture(gl.TEXTURE_2D, t.t[0]); };
   if(hi.turn < 0 || hi.turn === 2){ use12(T.b2); quad(hi.links.blur, T.t1, blur(8, 1 / T.t1.w, 0, 1)); use12(T.t1); quad(hi.links.blur, T.b1, blur(12, 0, 1 / T.t1.h, 0)); use12(T.b2); quad(hi.links.blur, T.t2, blur(10, 1 / T.t2.w, 0, 0)); use12(T.t2); quad(hi.links.blur, T.b2, blur(12, 0, 1 / T.t2.h, 0)); gl.activeTexture(gl.TEXTURE0); }
   var low = Math.max(0, 1 - light.dir[1]), clear = 1 - wx.cloud * .75;
-  quad(hi.links.fin, to, function(u){ view(u); gl.uniform2f(u.uHp, 1 / T.air.w, 1 / T.air.h); gl.uniform3fv(u.uSunC, light.sun); gl.uniform1f(u.uBeam, (.4 + 1.25 * low * low) * clear * (1 + wx.fog)); gl.uniform1f(u.uAoK, .62 * (1 - Math.min(1, wx.fog * 1.3))); gl.uniform1f(u.uFilm, play ? 1 : 0); var edge = Math.min(sx, 1 - sx, sy, 1 - sy); gl.uniform4f(u.uSf, sx, sy, play && edge > 0 ? Math.min(1, edge * 14) * Math.min(1, sees) : 0, m.w / m.h);
+  quad(hi.links.fin, to, function(u){ view(u); gl.uniform2f(u.uHp, 1 / T.air.w, 1 / T.air.h); gl.uniform3fv(u.uSunC, light.sun); gl.uniform1f(u.uBeam, (.4 + 1.25 * low * low) * clear * (1 + wx.fog)); gl.uniform1f(u.uAoK, .62 * (1 - Math.min(1, wx.fog * 1.3))); gl.uniform1f(u.uFilm, play ? 1 : 0); gl.uniform1f(u.uEy, Math.max(.2, eye[1])); var edge = Math.min(sx, 1 - sx, sy, 1 - sy); gl.uniform4f(u.uSf, sx, sy, play && edge > 0 ? Math.min(1, edge * 14) * Math.min(1, sees) : 0, m.w / m.h);
     var go = play && !calm ? Math.max(0, -(play.vx * Math.sin(play.yaw) + play.vz * Math.cos(play.yaw)) - 1.5) * .02 : 0, spin = play && !calm ? Math.atan2(Math.sin(play.yaw - (hi.yaw == null ? play.yaw : hi.yaw)), Math.cos(play.yaw - (hi.yaw == null ? play.yaw : hi.yaw))) / Math.max(.008, play.dt || .016) * .008 * B.fx * .5 : 0; hi.yaw = play ? play.yaw : null;
     gl.uniform4f(u.uMo, .5 + Math.tan(cam.pitch) * B.fy * .5, play ? play.gap + .45 : 9, go, Math.max(-.02, Math.min(.02, spin))); });
   gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);

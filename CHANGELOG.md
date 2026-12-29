@@ -15,6 +15,9 @@ Still the team's draft. App version 3.6.
 - Haze and fog show when they are really there, from Chandigarh airport's reports.
 - The game starts at your own hostel's door.
 - Skins have a wolf cut.
+- Every hairstyle covers the sides, the nape and behind the ears, joined to the top. The wolf cut's back is one piece.
+- No hard slanted line at the horizon in low sunlight.
+- "Look inside" always answers, also after going back to the present from another time.
 
 ### Screens
 - Settings is rebuilt: you, your corner of campus, how the campus looks, and your night.

@@ -130,6 +130,7 @@ object Notices {
     /* ---- how they look ---- */
     private val CHANNEL = mapOf("classes" to Triple("Class reminders", "A few minutes before each class", NotificationManager.IMPORTANCE_HIGH), "changes" to Triple("Changes", "A class moved, cancelled or added", NotificationManager.IMPORTANCE_HIGH),
         "tomorrow" to Triple("Tomorrow", "Your next day, at 9 in the evening", NotificationManager.IMPORTANCE_DEFAULT), "exams" to Triple("Exams", "Three days, one day and two hours before", NotificationManager.IMPORTANCE_HIGH),
+        "updates" to Triple("App updates", "When a new version is ready", NotificationManager.IMPORTANCE_HIGH),
         "attend" to Triple("Attendance checks", "While the phone looks whether you are in class, and when it saw you there", NotificationManager.IMPORTANCE_LOW))
     private fun channel(c: Context, id: String) { val (n, d, i) = CHANNEL.getValue(id); c.getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(id, n, i).apply { description = d }) }
     /** Everything the app says looks like this: our own sign, drawn by Poster. The plain words go with it for a watch, a car, and whoever has it read out. */

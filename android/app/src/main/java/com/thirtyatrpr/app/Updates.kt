@@ -1,5 +1,6 @@
 package com.thirtyatrpr.app
 
+import android.graphics.BitmapFactory
 import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
@@ -64,8 +65,7 @@ object Updater {
     fun watch(c: Context) { if (BuildConfig.SEM1) return; val js = c.getSystemService(JobScheduler::class.java); if (js.getPendingJob(LOOK) == null) js.schedule(JobInfo.Builder(LOOK, ComponentName(c, Fetcher::class.java)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(6 * 3_600_000L).setPersisted(true).build()) }
     private fun note(c: Context, title: String, words: String) {
         val nm = c.getSystemService(NotificationManager::class.java); if (!nm.areNotificationsEnabled()) return
-        nm.createNotificationChannel(NotificationChannel("updates", "App updates", NotificationManager.IMPORTANCE_HIGH))
-        nm.notify(9, Notification.Builder(c, "updates").setSmallIcon(R.drawable.mark).setColor(0xFF1C1B3A.toInt()).setContentTitle(title).setContentText(words).setAutoCancel(true).setContentIntent(PendingIntent.getActivity(c, 9, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)).build())
+        nm.notify(9, Notices.build(c, "updates", title, words, "timetable", null, Sign("App update", title, words, "thumb", BitmapFactory.decodeResource(c.resources, R.drawable.at_day_sab), Sign.GREEN)).setContentIntent(PendingIntent.getActivity(c, 9, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)).build())
     }
     /** Fetched with the app closed: it goes in now, or a note says it is waiting, once for each version. */
     fun arrived(c: Context, u: Update) {
