@@ -70,7 +70,7 @@ function row(e, buttons, extra) {
 const inTeam = (e) => all[e] ? all[e].state === 'yes' : TEAM.includes(e), called = (e) => all[e] && all[e].said ? 'WhatsApp name: ' + all[e].said : '';
 const byName = (a, b) => person(a)[0].localeCompare(person(b)[0]);
 function draw() {
-  const ids = Object.keys(all), asked = ids.filter((e) => all[e].state === 'asked').sort((a, b) => (all[a].t ? all[a].t.toMillis() : 0) - (all[b].t ? all[b].t.toMillis() : 0)), off = ids.filter((e) => all[e].state === 'no').sort(byName), team = [...new Set([...TEAM, ...ids])].filter(inTeam).sort(byName);
+  const ids = Object.keys(all), asked = ids.filter((e) => all[e].state === 'asked').sort((a, b) => (all[a].t ? all[a].t.toMillis() : 0) - (all[b].t ? all[b].t.toMillis() : 0)), off = ids.filter((e) => all[e].state === 'no').sort(byName), team = [...new Set([...TEAM, ...ids])].filter(inTeam).sort((a, b) => (b === CREATOR) - (a === CREATOR) || byName(a, b));
   $('count').textContent = asked.length || ''; $('asked').replaceChildren(...(asked.length ? asked.map((e) => row(e, [['Approve', 'yes'], ['Turn down', 'no', 'q']], called(e))) : [el('p', 'Nobody is waiting.')]));
   $('size').textContent = team.length; $('team').replaceChildren(...team.map((e) => row(e, e === CREATOR ? [] : [['Remove', 'no', 'q']], called(e)))); $('offBox').hidden = !off.length; $('off').replaceChildren(...off.map((e) => row(e, [['Approve', 'yes']], called(e)))); find();
 }
