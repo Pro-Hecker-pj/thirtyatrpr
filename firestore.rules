@@ -255,6 +255,49 @@ service cloud.firestore {
       allow delete: if isCreator() || (canShare() && resource.data.createdBy == myEntry());
     }
 
+    // The Android app's file (public/download-draft-1.html), given only to people signed in with their own institute Google account.
+    //   /appFiles/now          { code, name, size, sha, parts: [ids], t }: the version to download
+    //   /appFiles/{sha}-{n}    { b }: a slice of the file, since one document holds at most 1 MB
+    //   /appFiles/open         { on }: the creator's switch. Off: only the team. On: everyone at IIT Ropar.
+    //   /appAccess/{entry}     { state: 'asked' | 'yes' | 'no', said, t }: a request, and the creator's answer to it (/app-access)
+    // The team, where a name in the group fits exactly one student. Everyone else in it asks once. An answer above always wins over this list.
+    // build/splice.py reads the list from here for /app-access.
+    function appTeam() {
+      return [
+        '2026AIB1045', '2026AIB1083', '2026AIB1099', '2026CEB1154', '2026CHB1105', '2026CSB1189', '2026EEB1313', '2026EEB1341',
+        '2026EEB1345', '2026EEB1352', '2026EPB1464', '2026ESB1487', '2026ESB1501', '2026MCB1513', '2026MCB1555', '2026MEB1641'
+      ];
+    }
+    function viaGoogle() {
+      return isIitrpr() && request.auth.token.email_verified == true && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+    function appAdmin() { return viaGoogle() && isCreator(); }
+    function appIsOpen() {
+      let p = /databases/$(database)/documents/appFiles/open;
+      return exists(p) && get(p).data.on == true;
+    }
+    function onAppTeam() {
+      let p = /databases/$(database)/documents/appAccess/$(myEntry());
+      return exists(p) ? get(p).data.state == 'yes' : myEntry() in appTeam();
+    }
+    match /appFiles/{docId} {
+      allow get: if appAdmin() || (docId != 'open' && viaGoogle() && (onAppTeam() || appIsOpen()));
+      allow write: if appAdmin();
+    }
+    match /appAccess/{entry} {
+      allow get: if viaGoogle() && (isCreator() || myEntry() == entry);
+      allow list, delete: if appAdmin();
+      allow create: if viaGoogle() && myEntry() == entry && entry.matches('^2026[A-Z]{2}B[0-9]{4}$')
+        && request.resource.data.keys().hasOnly(['state', 'said', 't'])
+        && request.resource.data.state == 'asked'
+        && request.resource.data.said is string && request.resource.data.said.size() <= 60
+        && request.resource.data.t == request.time;
+      allow create, update: if appAdmin()
+        && entry.matches('^2026[A-Z]{2}B[0-9]{4}$')
+        && request.resource.data.keys().hasOnly(['state', 'said', 't'])
+        && request.resource.data.state in ['yes', 'no'];
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

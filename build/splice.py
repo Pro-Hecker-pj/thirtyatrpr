@@ -388,16 +388,14 @@ for target in [PUB + '/home-draft-1.html'] + ([PUB + '/index.html'] if LAUNCH el
     print('wrote', target, 'size:', len(home_out))
 # /download-draft-1 — the page Android phones get at the main address once LAUNCH is on. Everyone else (iPhones, computers) gets the web version there.
 # On launch: / sends Android browsers to /download, and /download sends everyone else to /. The Android app itself opens /home-draft-1, so it is never sent away.
-# Its button leads to the file android/release.sh published (public/app/latest.json); until then it says the app isn't out yet.
+# Its button asks people to sign in; the file itself is in the database, behind firestore.rules. public/app/latest.json (android/release.sh) only says which version is the newest.
 ANDROID = "/Android/i.test(navigator.userAgent)"
 _app_file = PUB + '/app/latest.json' if os.path.exists(PUB + '/app/latest.json') else BASE + '/public/app/latest.json'
 _app = json.load(open(_app_file, 'r', encoding='utf-8')) if os.path.exists(_app_file) else None
 if LAUNCH and not _app:
     if not os.environ.get('LAUNCH_TO'): raise SystemExit('splice.py: LAUNCH is on, but the Android app is not published yet (bash android/release.sh "What is new"), so Android phones would have nothing to download')
     print('rehearsal: the Android app is not published, so the download button leads nowhere')
-_gradle = _read('../android/app/build.gradle.kts'); _ver = _app['name'] if _app else re.search(r'versionName = "([^"]+)"', _gradle).group(1)
-_info = ['Version ' + _ver] + (['%.1f MB' % (_app['size'] / 1e6)] if _app and _app.get('size') else []) + ['for Android 8 or newer']
-_dl = _read('download_template.html').replace('__HREF__', 'href="' + _app['url'] + '"' if _app else '').replace('__INFO__', ', '.join(_info))
+_dl = _read('download_template.html')
 with open(PUB + '/download-draft-1.html', 'w', encoding='utf-8') as f: f.write(_dl.replace('__ROUTE__', '<meta name="robots" content="noindex">\n'))
 if LAUNCH:
     with open(PUB + '/download.html', 'w', encoding='utf-8') as f: f.write(_dl.replace('__ROUTE__', "<script>if(!" + ANDROID + ") location.replace('/');</script>\n"))
@@ -405,6 +403,12 @@ if LAUNCH:
     if _web.count(_cs) < 1: raise SystemExit('splice.py: launching, but the page has no place for the Android switch')
     with open(PUB + '/index.html', 'w', encoding='utf-8') as f: f.write(_web.replace(_cs, _cs + "<script>if(" + ANDROID + " && !window.ThirtyApp && !/[?&]data=/.test(location.search)) location.replace('/download');</script>\n", 1))
 print('wrote', PUB + '/download-draft-1.html', 'size:', len(_dl))
+# /app-access — the creator approves who may download the app. The team list has one home, firestore.rules.
+_team_ids = re.findall(r"'(2026[A-Z]{3}\d{4})'", re.search(r'function appTeam\(\) \{(.*?)\}', open(BASE + '/firestore.rules', encoding='utf-8').read(), re.S).group(1))
+if not _team_ids or set(_team_ids) - set(_students): raise SystemExit('splice.py: appTeam() in firestore.rules is empty or names someone who is not in the roster')
+_acc = _read('app_access_template.html').replace('/*__APP_TEAM__*/', json.dumps(_team_ids)).replace('/*__APP_PEOPLE__*/', json.dumps({e: [s['name'], s['branch']] for e, s in _students.items()}, ensure_ascii=False, separators=(',', ':')))
+with open(PUB + '/app-access.html', 'w', encoding='utf-8') as f: f.write(_acc)
+print('wrote', PUB + '/app-access.html', 'size:', len(_acc))
 _md = ['# Contributors', '', 'Everyone whose idea, design, data or code is in THIRTY@RPR. Written by `build/splice.py` from `build/team.json`, so add new people there.', '']
 for _p in _team['people']:
     _md += ['## ' + _p['name'] + (' ([@%s](https://github.com/%s))' % (_p['github'], _p['github']) if _p.get('github') else ''), ''] + ['- ' + d for d in _p['did']] + ['']

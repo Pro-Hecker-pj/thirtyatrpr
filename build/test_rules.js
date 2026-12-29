@@ -3,7 +3,7 @@
 const HOST = process.env.FIRESTORE_EMULATOR_HOST, P = 'demo-thirty', ROOT = `projects/${P}/databases/(default)/documents`;
 if (!HOST || !/^(127\.0\.0\.1|localhost)/.test(HOST)) { console.log('Run me through the emulator'); process.exit(1); }
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
-const token = (email) => `${b64({ alg: 'none', typ: 'JWT' })}.${b64({ sub: email, user_id: email, email, email_verified: true, aud: P, iss: 'https://securetoken.google.com/' + P, iat: 1, exp: 4e9, firebase: { sign_in_provider: 'google.com' } })}.`;
+const token = (who) => { const o = who.email ? who : { email: who }, email = o.email; return `${b64({ alg: 'none', typ: 'JWT' })}.${b64({ sub: email, user_id: email, email_verified: true, aud: P, iss: 'https://securetoken.google.com/' + P, iat: 1, exp: 4e9, firebase: { sign_in_provider: 'google.com' }, ...o })}.`; };
 const at = (entry) => entry.toLowerCase() + '@iitrpr.ac.in';
 const CREATOR = at('2026AIB1099'), REP = at('2026CSB1202'), PAL = at('2026AIB1001'), OTHER = at('2026AIB1002'), OUT = 'someone@example.com';
 const val = (v) => v === null ? { nullValue: null } : typeof v === 'string' ? { stringValue: v } : typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? { integerValue: v } : { mapValue: { fields: fields(v) } };
@@ -72,6 +72,23 @@ const link = (entry, more) => ({ title: 'MA101 notes', url: 'https://drive.googl
   await check('Kaizen: own switch', true, put(OTHER, 'kaizenUsers/2026AIB1002', { on: true, t: 1 }));
   await check('Kaizen: not another\'s', false, put(OTHER, 'kaizenUsers/2026AIB1001', { on: true, t: 1 }));
   await check('Kaizen: private day stays private', false, get(REP, 'kaizenPrivate/2026AIB1002'));
+  // the Android app's file: the team list, requests, the creator's answers and the switch
+  const MATE = at('2026MCB1513'), slice = { b: 'x' }, now = { code: 2, name: '3.0', parts: { a: 'x' } }, ask = (more) => ({ state: 'asked', said: 'Goku', ...more });
+  await check('app: creator puts the file up', true, put(CREATOR, 'appFiles/now', now, 't')); await check('app: and its slices', true, put(CREATOR, 'appFiles/abc-0', slice));
+  await check('app: the team gets it', true, get(MATE, 'appFiles/now')); await check('app: with its slices', true, get(MATE, 'appFiles/abc-0'));
+  await check('app: a student outside the team does not', false, get(OTHER, 'appFiles/now')); await check('app: nor a slice', false, get(OTHER, 'appFiles/abc-0')); await check('app: not even a rep', false, get(REP, 'appFiles/abc-0'));
+  await check('app: signed out gets nothing', false, get(null, 'appFiles/abc-0')); await check('app: an outside account gets nothing', false, get(OUT, 'appFiles/abc-0')); await check('app: nor one that poses as a teammate', false, get('2026mcb1513@example.com', 'appFiles/abc-0'));
+  await check('app: an address without Google behind it gets nothing', false, get({ email: MATE, firebase: { sign_in_provider: 'password' } }, 'appFiles/abc-0')); await check('app: nor an unverified one', false, get({ email: MATE, email_verified: false }, 'appFiles/abc-0'));
+  await check('app: nobody else replaces the file', false, put(MATE, 'appFiles/abc-0', slice)); await check('app: or lists the slices', false, get(MATE, 'appFiles')); await check('app: or opens it to everyone', false, put(MATE, 'appFiles/open', { on: true }));
+  await check('app: nobody approves themselves', false, put(OTHER, 'appAccess/2026AIB1002', ask({ state: 'yes' }), 't')); await check('app: or asks for somebody else', false, put(OTHER, 'appAccess/2026AIB1001', ask(), 't'));
+  await check('app: or writes an essay', false, put(OTHER, 'appAccess/2026AIB1002', ask({ said: 'x'.repeat(61) }), 't')); await check('app: or makes up the time', false, put(OTHER, 'appAccess/2026AIB1002', ask({ t: 1 })));
+  await check('app: a student asks', true, put(OTHER, 'appAccess/2026AIB1002', ask(), 't')); await check('app: sees their request', true, get(OTHER, 'appAccess/2026AIB1002')); await check('app: but not others', false, get(REP, 'appAccess/2026AIB1002'));
+  await check('app: asking is not getting', false, get(OTHER, 'appFiles/now')); await check('app: and cannot be changed into a yes', false, put(OTHER, 'appAccess/2026AIB1002', ask({ state: 'yes' }), 't')); await check('app: or taken back and forth', false, del(OTHER, 'appAccess/2026AIB1002'));
+  await check('app: the creator sees who asked', true, get(CREATOR, 'appAccess')); await check('app: others do not', false, get(MATE, 'appAccess')); await check('app: teammates cannot approve', false, put(MATE, 'appAccess/2026AIB1002', ask({ state: 'yes' }), 't'));
+  await check('app: the creator approves', true, put(CREATOR, 'appAccess/2026AIB1002', ask({ state: 'yes' }), 't')); await check('app: who then gets it', true, get(OTHER, 'appFiles/abc-0'));
+  await check('app: the creator takes a teammate off', true, put(CREATOR, 'appAccess/2026MCB1513', { state: 'no', said: '' }, 't')); await check('app: who then does not', false, get(MATE, 'appFiles/abc-0'));
+  await check('app: the switch opens it', true, put(CREATOR, 'appFiles/open', { on: true })); await check('app: to every institute account', true, get(REP, 'appFiles/abc-0')); await check('app: and nobody else', false, get(OUT, 'appFiles/abc-0')); await check('app: still not signed out', false, get(null, 'appFiles/abc-0'));
+  await check('app: the switch closes it again', true, put(CREATOR, 'appFiles/open', { on: false })); await check('app: for everyone outside', false, get(REP, 'appFiles/abc-0'));
   await check('anything else is closed', false, put(CREATOR, 'other/x', { a: 1 }));
   console.log(bad ? `${bad} FAILED` : 'ALL RULES PASSED'); process.exit(bad ? 1 : 0);
 })();

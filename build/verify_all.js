@@ -1972,12 +1972,16 @@ const offline = (async function(){
 
 // The download page: what an Android phone gets at launch. Nobody else is sent there, and the waiting page doesn't give it away.
 allPass &= (function(){
-  const name = 'Download page: Android phones get it at launch, everyone else the web version; its button is honest until the app is out';
+  const name = 'Download page: Android phones get it at launch, everyone else the web version; the file itself only after signing in';
   try {
     const fs = require('fs'), path = require('path'), pub = path.join(__dirname, '../public/'), p = fs.readFileSync(pub + 'download-draft-1.html', 'utf8'), src = fs.readFileSync(path.join(__dirname, 'splice.py'), 'utf8');
     assert(!/__[A-Z]+__/.test(p) && p.includes('noindex') && !p.includes('location.replace'), 'the draft has a leftover or sends people away'); assert(!/20\d\d[A-Z]{3}\d{4}/.test(p), 'student data');
     [...p.matchAll(/src="(\/[^"]+)"/g)].forEach((m) => assert(fs.existsSync(pub + m[1]), m[1] + ' is missing')); [...p.matchAll(/<script>([\s\S]*?)<\/script>/g)].forEach((m) => new vm.Script(m[1]));
-    const out = fs.existsSync(pub + 'app/latest.json'), a = out && JSON.parse(fs.readFileSync(pub + 'app/latest.json', 'utf8')); assert(out ? p.includes('href="' + a.url + '"') && /^https:\/\/github\.com\/yatharth1011\/thirtyatrpr\/releases\/download\//.test(a.url) : !/id="get"[^>]*href/.test(p), 'the button leads somewhere wrong');
+    // the file is only for people who signed in: no link to it anywhere public, and the site only names the version
+    assert(!/href="[^"]*\.apk/i.test(p) && !/github\.com/i.test(p) && /data-do="wait" disabled/.test(p), 'the page links to the file'); const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((f) => { if(/^[ch]_/.test(f.name)) return; if(f.isDirectory()) walk(d + f.name + '/'); else assert(!/\.apk$/i.test(f.name), 'an app file is on the public site: ' + f.name); }); walk(pub);
+    if(fs.existsSync(pub + 'app/latest.json')){ const a = JSON.parse(fs.readFileSync(pub + 'app/latest.json', 'utf8')); assert(a.url === 'https://thirtyatrpr.web.app/download-draft-1' && /^[0-9a-f]{64}$/.test(a.sha) && a.code > 0 && a.size > 0, 'latest.json'); }
+    assert(!/gh release|github\.com/.test(fs.readFileSync(path.join(__dirname, '../android/release.sh'), 'utf8')), 'the release script publishes the file');
+    const rules = fs.readFileSync(path.join(__dirname, '../firestore.rules'), 'utf8'), team = rules.match(/function appTeam\(\) \{([\s\S]*?)\}/)[1].match(/2026[A-Z]{3}\d{4}/g), acc = fs.readFileSync(pub + 'app-access.html', 'utf8'); assert(!/\/\*__/.test(acc) && acc.includes('noindex') && acc.includes('const TEAM = ' + JSON.stringify(team).replace(/,/g, ', ') + ',') && team.includes('2026AIB1099'), 'the approvals page and the rules disagree about the team');
     const test = src.match(/^ANDROID = "(.*)"$/m)[1], go = (ua, app, search, web) => { let to = ''; vm.runInNewContext(web ? 'if(' + test + " && !window.ThirtyApp && !/[?&]data=/.test(location.search)) location.replace('/download')" : 'if(!' + test + ") location.replace('/')", { navigator: { userAgent: ua }, window: app ? { ThirtyApp: {} } : {}, location: { search: search, replace: (u) => { to = u; } } }); return to; };
     assert(src.includes('" && !window.ThirtyApp && !/[?&]data=/.test(location.search)) location.replace(\'/download\');'), 'the switch on / changed: update this test');
     const A = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/140 Mobile Safari/537.36', I = 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605 Safari/604', M = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/140';
