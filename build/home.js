@@ -120,7 +120,7 @@ function nazaara(){ return !lit || air.fog > .5 ? null : lit.alt > -6 && lit.alt
 function placeOf(v){
   v = String(v || '').toUpperCase();
   if(/TINKER|\bB-?004\b/.test(v)) return 'tink';   // in SAB, but a door of its own, and nobody has shown us its inside
-  return /SRC|LHC|\bM[1-6]\b/.test(v) ? 'lhc' : /SENATE/.test(v) ? 'senate' : /AUDI/.test(v) ? 'aud' : /^CS-?(\d|SH|LAB)/.test(v) ? 'cse' : /^EE-?(\d|SH)/.test(v) ? 'ee' : /^ME-?(\d|SH)/.test(v) ? 'me' : /^CY-?(\d|SH)/.test(v) ? 'chem' : /^S-?\d|SAB|KHORANA/.test(v) ? 'sab' : null;
+  return /SRC|LHC|\bM[1-6]\b/.test(v) ? 'lhc' : /SENATE/.test(v) ? 'senate' : /AUDI/.test(v) ? 'aud' : /^CS[- ]?(\d|SH|LAB)/.test(v) ? 'cse' : /^EE-?(\d|SH)/.test(v) ? 'ee' : /^ME-?(\d|SH)/.test(v) ? 'me' : /^CY-?(\d|SH)/.test(v) ? 'chem' : /^S-?\d|SAB|KHORANA/.test(v) ? 'sab' : null;
 }
 // Which kind of place each one is; anything not named here is around campus.
 var SORT = {}; [['Hostels', 'satluj beas chenab brahma raavi chint'], ['Eat', 'mess1 mess2 kerala juice cafe burger maggi amul bake duc chai backyard'], ['Study', 'lhc sab saba sabb sabc lib cse ee me chem crf work tink aud'], ['Play', 'football cricket courts badm scourt hcourt fcourt hockey pav sac kids']].forEach(function(g){ g[1].split(' ').forEach(function(k){ SORT[k] = g[0]; }); });

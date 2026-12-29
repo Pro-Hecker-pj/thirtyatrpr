@@ -1852,7 +1852,7 @@ allPass &= (function(){
     Object.keys(R).forEach((e, i) => {
       if (i % 5) return; dbg.state.student = R[e]; dbg.state.loginEntry = e;
       dbg.buildDays(R[e]).filter((d) => days.includes(d.d)).forEach((d) => {
-        const a = d.items.filter((t) => !['group', 'common', 'sport', 'electivePick'].includes(t.type) && !t.selfCourse && !t.kaizenCode && !/^(MESS|SELF-STUDY)$/.test(t.code || '')).map(row).sort();
+        const a = d.items.filter((t) => !['group', 'common', 'sport', 'electivePick'].includes(t.type) && !t.selfCourse && !t.kaizenCode && !/^(MESS|SELF-STUDY)$/.test(t.code || '')).map((t) => t.venue === 'LAB' && t.eMin - t.sMin === 180 /* only CS100's: AI101's is two hours */ ? Object.assign({}, t, { venue: 'CS Lab' }) : t).map(row).sort();
         const b = E.studentDay(E.DATA.roster[e], d.d).items.filter((t) => t.source !== 'ismp').map(row).sort();
         assert(JSON.stringify(a) === JSON.stringify(b), e + ' ' + d.d + '\n' + a + '\n' + b); n += a.length; quiet += !a.length;
       });

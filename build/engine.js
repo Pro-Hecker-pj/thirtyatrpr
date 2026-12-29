@@ -385,6 +385,8 @@ function studentDay(student, iso, opts){
       if(r.movedFrom) it.venueMovedFrom = r.movedFrom;
     }
     it.uid = [it.source, it.subject || it.title, it.sMin, it.eMin, (it.seatRoom ? (it.baseVenue || '') : (it.venue || '')), it.overlayId || ''].join('|');
+    // The timetable gives CS100's lab no room, or only "LAB": it is the CS Lab, in the CS Block. (After uid, so nothing saved against the class is lost.)
+    if(/^CS100/.test(it.subject || '') && (it.venue ? /^LAB$/i.test(it.venue) : /LAB/.test(it.subject) && it.category !== 'Exam')) it.venue = 'CS Lab';
   });
   function bySMin(a, b){ return (a.sMin == null ? 9999 : a.sMin) - (b.sMin == null ? 9999 : b.sMin); }
   items.sort(bySMin); hidden.sort(bySMin);

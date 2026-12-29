@@ -67,6 +67,8 @@ function setSkin(e, l){ return base().then(function(b){ if(b.who !== e) throw { 
 // Where someone lives and eats: /homes/{entry} = { h, m, t }. Only they can read it.
 function homeOf(e){ return base().then(function(b){ if(b.who !== e) throw { code: 'sign-in' }; return b.F.getDoc(b.F.doc(b.db, 'homes', e)); }).then(function(d){ d = d.exists() ? d.data() : null; return d && { h: d.h, m: d.m }; }); }
 function setHome(e, l){ return base().then(function(b){ if(b.who !== e) throw { code: 'sign-in' }; return b.F.setDoc(b.F.doc(b.db, 'homes', e), { h: l.h, m: l.m, t: b.F.serverTimestamp() }); }); }
+// The newest version of the app, in the slices the database keeps it in (firestore.rules decides who may have it). part(sha, i, of, base64) for each, in order.
+function appFile(part){ return base().then(async function(b){ if(!b.who) throw { code: 'sign-in' }; var at = function(id){ return b.F.getDoc(b.F.doc(b.db, 'appFiles', id)); }, d = await at('now'); if(!d.exists()) return; d = d.data(); for(var i = 0; i < d.parts.length; i++){ var x = await at(d.parts[i]); if(!x.exists()) return; part(d.sha, i, d.parts.length, x.data().b.toBase64()); } }); }
 function myPhoto(){ return base().then(function(b){ var u = b.auth.currentUser; return photo(u && u.photoURL); }); }
 // Logging out has to work without a connection too, so it is written down first.
 function leave(){ teamOff(); if(!APP && kept()){ kept(''); return Promise.race([base().then(function(b){ return b.A.signOut(b.auth); }), new Promise(function(r){ setTimeout(r, 2500); })]).catch(function(){}).then(function(){ kept(''); }); } if(!APP || !APP.google || !kept()) return Promise.resolve(); kept('out'); APP.googleOut(); return Promise.race([firebase().then(function(){ return own.A.signOut(own.auth); }).then(function(){ kept(''); }), new Promise(function(r){ setTimeout(r, 2500); })]).catch(function(){}); }
@@ -151,7 +153,7 @@ function live(){
   });
 }
 return {
-  team: team, teamOff: function(){ teamOff(); stamp('off'); }, live: live, google: google, leave: leave, account: function(){ var k = kept(); return k === 'out' ? '' : k; }, phoneOf: phoneOf, enter: enter, who: who, comeIn: comeIn, skinOf: skinOf, setSkin: setSkin, myPhoto: myPhoto, homeOf: homeOf, setHome: setHome, setPhone: setPhone, phoneOut: phoneOut, phone: function(){ return mine(); }, numberOf: function(e){ return nums[e]; }, box: box, res: res, open: open, link: function(u){ u = String(u || '').trim(); return GOOD_LINK.test(u) ? u : ''; },
+  team: team, teamOff: function(){ teamOff(); stamp('off'); }, live: live, google: google, leave: leave, account: function(){ var k = kept(); return k === 'out' ? '' : k; }, phoneOf: phoneOf, enter: enter, who: who, comeIn: comeIn, skinOf: skinOf, setSkin: setSkin, myPhoto: myPhoto, appFile: appFile, homeOf: homeOf, setHome: setHome, setPhone: setPhone, phoneOut: phoneOut, phone: function(){ return mine(); }, numberOf: function(e){ return nums[e]; }, box: box, res: res, open: open, link: function(u){ u = String(u || '').trim(); return GOOD_LINK.test(u) ? u : ''; },
   signIn: function(){ var a = need(), p = new a.A.GoogleAuthProvider(); p.setCustomParameters({ hd: 'iitrpr.ac.in', prompt: 'select_account' }); return a.A.signInWithPopup(a.auth, p); },
   signOut: function(){ var a = need(); return a.A.signOut(a.auth); },
   add: function(d){ var a = need(), s = ENGINE.DATA.roster[res.user]; return a.F.addDoc(a.F.collection(a.db, 'resources'), { title: d.title.trim(), url: d.url.trim(), course: d.course || '', note: (d.note || '').trim(), createdBy: res.user, createdByName: s ? ENGINE.titleCase(s.name) : res.user, createdAt: a.F.serverTimestamp() }); },
@@ -358,7 +360,7 @@ function nazaara(){ return !lit || air.fog > .5 ? null : lit.alt > -6 && lit.alt
 function placeOf(v){
   v = String(v || '').toUpperCase();
   if(/TINKER|\bB-?004\b/.test(v)) return 'tink';   // in SAB, but a door of its own, and nobody has shown us its inside
-  return /SRC|LHC|\bM[1-6]\b/.test(v) ? 'lhc' : /SENATE/.test(v) ? 'senate' : /AUDI/.test(v) ? 'aud' : /^CS-?(\d|SH|LAB)/.test(v) ? 'cse' : /^EE-?(\d|SH)/.test(v) ? 'ee' : /^ME-?(\d|SH)/.test(v) ? 'me' : /^CY-?(\d|SH)/.test(v) ? 'chem' : /^S-?\d|SAB|KHORANA/.test(v) ? 'sab' : null;
+  return /SRC|LHC|\bM[1-6]\b/.test(v) ? 'lhc' : /SENATE/.test(v) ? 'senate' : /AUDI/.test(v) ? 'aud' : /^CS[- ]?(\d|SH|LAB)/.test(v) ? 'cse' : /^EE-?(\d|SH)/.test(v) ? 'ee' : /^ME-?(\d|SH)/.test(v) ? 'me' : /^CY-?(\d|SH)/.test(v) ? 'chem' : /^S-?\d|SAB|KHORANA/.test(v) ? 'sab' : null;
 }
 // Which kind of place each one is; anything not named here is around campus.
 var SORT = {}; [['Hostels', 'satluj beas chenab brahma raavi chint'], ['Eat', 'mess1 mess2 kerala juice cafe burger maggi amul bake duc chai backyard'], ['Study', 'lhc sab saba sabb sabc lib cse ee me chem crf work tink aud'], ['Play', 'football cricket courts badm scourt hcourt fcourt hockey pav sac kids']].forEach(function(g){ g[1].split(' ').forEach(function(k){ SORT[k] = g[0]; }); });
@@ -2068,6 +2070,7 @@ var PHONE = (function(){
       NATIVE.google(token).then(function(e){ if(!e) return; var known = !!D.roster[e]; if(known && !(me && me.entry === e)) login(e); push(); A.googled(JSON.stringify({ e: e, say: known ? '' : e + ' isn\'t in the 2026 batch list, so there is no timetable to show.' })); })
         .catch(function(x){ console.warn('google', x.code || x); push(); A.googled(JSON.stringify({ e: '', say: x.code === 'auth/not-institute' ? 'That isn\'t your institute account. Choose the one that ends in @iitrpr.ac.in.' : 'Google sign-in didn\'t work. Check your connection and try again.' })); });
     },
+    fetchApp: function(){ NATIVE.appFile(function(sha, i, of, b){ A.appPart(sha, i, of, b); }).catch(function(x){ console.warn('app', x.code || x); }); },
     hold: function(on){ if(map3) map3.freeze(on); },
     tap: tap, pane: function(id){ var d = PANES[id] && own(id) ? PANES[id]() : null; return d; },
     set: function(k, v){

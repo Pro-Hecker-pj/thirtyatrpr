@@ -208,6 +208,7 @@ var PHONE = (function(){
       NATIVE.google(token).then(function(e){ if(!e) return; var known = !!D.roster[e]; if(known && !(me && me.entry === e)) login(e); push(); A.googled(JSON.stringify({ e: e, say: known ? '' : e + ' isn\'t in the 2026 batch list, so there is no timetable to show.' })); })
         .catch(function(x){ console.warn('google', x.code || x); push(); A.googled(JSON.stringify({ e: '', say: x.code === 'auth/not-institute' ? 'That isn\'t your institute account. Choose the one that ends in @iitrpr.ac.in.' : 'Google sign-in didn\'t work. Check your connection and try again.' })); });
     },
+    fetchApp: function(){ NATIVE.appFile(function(sha, i, of, b){ A.appPart(sha, i, of, b); }).catch(function(x){ console.warn('app', x.code || x); }); },
     hold: function(on){ if(map3) map3.freeze(on); },
     tap: tap, pane: function(id){ var d = PANES[id] && own(id) ? PANES[id]() : null; return d; },
     set: function(k, v){

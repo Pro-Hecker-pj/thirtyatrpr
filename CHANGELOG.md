@@ -2,7 +2,7 @@
 
 ## 29 December 2026
 
-Still the team's draft. App version 3.2.
+Still the team's draft. App version 3.3.
 
 ### Coming in
 - Both the app and the website open with your institute Google account. Your entry number comes from it, so nobody types one.
@@ -22,6 +22,8 @@ Still the team's draft. App version 3.2.
 - People who have signed in show their Google photo on their profile, in squads and in Settings.
 - Class and meal cards show their real colours. Finished ones stay pale and slim.
 - Long course names stay clear of the picture on their card, and tags on exam cards are no longer cut off (3.2.1).
+- The app updates itself (3.3): it fetches a new version in the background, open or closed, and puts it in after you leave. The Update button does the same at once, without a browser. Android asks for permission once.
+- CS100's lab says CS Lab and points to the CS Block.
 
 ## 28 December 2026
 

@@ -1,3 +1,3 @@
--keepclassmembers class com.thirtyatrpr.app.Bridge { @android.webkit.JavascriptInterface <methods>; }
+-keepclassmembers class com.thirtyatrpr.app.** { @android.webkit.JavascriptInterface <methods>; }
 -if class androidx.credentials.CredentialManager
 -keep class androidx.credentials.playservices.** { *; }

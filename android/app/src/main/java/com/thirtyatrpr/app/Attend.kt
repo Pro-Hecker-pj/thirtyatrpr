@@ -126,6 +126,7 @@ object Attend {
     private val main = Handler(Looper.getMainLooper()); private var h: Held? = null; private var best: Location? = null; private val heard = HashMap<String, Int>(); private val id = ByteArray(4)
     private var spots: LocationListener? = null; private var scan: ScanCallback? = null; private var call: AdvertiseCallback? = null; private var level = -1; private var awake: PowerManager.WakeLock? = null
     override fun onBind(i: Intent?) = null
+    companion object { /** A check is running; an update waits for it. */ @Volatile var busy = false }
 
     override fun onStartCommand(i: Intent?, flags: Int, start: Int): Int {
         val nm = getSystemService(NotificationManager::class.java); nm.createNotificationChannel(NotificationChannel("attend", "Attendance checks", NotificationManager.IMPORTANCE_LOW).apply { description = "While the phone looks whether you are in class, for a minute" })
@@ -136,7 +137,7 @@ object Attend {
         if (h != null) return START_NOT_STICKY
         if (x == null || !Attend.on(this)) { Attend.plan(this); stopSelf(); return START_NOT_STICKY }
         awake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "thirty:look").apply { acquire(80_000) }   // or a phone in a pocket falls asleep halfway
-        h = x; kotlin.random.Random(java.nio.ByteBuffer.wrap(Attend.token(x)).int.toLong() xor secret()).nextBytes(id); locate(); listen(); speak(); main.postDelayed(::finish, 60_000)
+        busy = true; h = x; kotlin.random.Random(java.nio.ByteBuffer.wrap(Attend.token(x)).int.toLong() xor secret()).nextBytes(id); locate(); listen(); speak(); main.postDelayed(::finish, 60_000)
         return START_NOT_STICKY
     }
     /** So that one phone counts once in a class and can't be followed from one class to the next. */
@@ -181,7 +182,7 @@ object Attend {
         val x = h ?: return; val here = own() || vouched(); say("${x.key}: ${best?.let { "%.0f m from it, give or take %.0f".format(far() ?: -1.0, it.accuracy) } ?: "no location"}, ${heard.size} classmates, ${if (here) "here" else if (elsewhere()) "elsewhere" else "can't tell"}")
         Attend.note(this, x, here, !here && elsewhere(), own(), heard.size); Attend.plan(this); MainActivity.tell(); quiet(); h = null; stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
     }
-    private fun quiet() { main.removeCallbacksAndMessages(null); spots?.let { getSystemService(LocationManager::class.java).removeUpdates(it) }; adapter()?.let { a -> scan?.let { runCatching { a.bluetoothLeScanner?.stopScan(it) } }; call?.let { runCatching { a.bluetoothLeAdvertiser?.stopAdvertising(it) } } }; spots = null; scan = null; call = null; awake?.let { if (it.isHeld) it.release() }; awake = null }
+    private fun quiet() { busy = false; main.removeCallbacksAndMessages(null); spots?.let { getSystemService(LocationManager::class.java).removeUpdates(it) }; adapter()?.let { a -> scan?.let { runCatching { a.bluetoothLeScanner?.stopScan(it) } }; call?.let { runCatching { a.bluetoothLeAdvertiser?.stopAdvertising(it) } } }; spots = null; scan = null; call = null; awake?.let { if (it.isHeld) it.release() }; awake = null }
     override fun onDestroy() { quiet(); super.onDestroy() }
     private fun say(s: String) { if (BuildConfig.TEST) Log.i("Attend", s) }
 }

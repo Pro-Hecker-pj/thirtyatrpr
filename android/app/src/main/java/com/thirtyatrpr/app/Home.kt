@@ -110,7 +110,9 @@ private val NEEDS_ME = listOf("timetable", "attendance", "exams", "squads")
             LaunchedEffect(day.screen, opened == null) { if (day.screen != left) left = ""; val now = opened
                 if (now != null && !closing && day.screen in OWN && day.screen != left && day.screen != now.tile.id && now.tile.id in OWN) opened = Opened((day.tiles + REST).first { it.id == day.screen }, act.spots[day.screen] ?: now.from, true)   // one screen led to another: it takes the sheet over
                  if (day.screen in OWN && day.screen != left && opened == null) opened = Opened((day.tiles + REST).firstOrNull { it.id == day.screen } ?: GEAR, act.spots[day.screen] ?: Rect.Zero) }   // the page led there itself
-            act.update?.let { u -> if (day.screen == "home" && opened == null) UpdateCard(act, u) }
+            // A newer version is fetched quietly, as soon as the page is up and signed in.
+            LaunchedEffect(act.wantUpdate, day.ready, day.google) { val u = act.update; if (u != null && day.ready && day.google.isNotEmpty() && !Updater.ready(act, u)) { delay(4000); act.js("fetchApp()") } }
+            act.update?.let { u -> if (!fronted && lifted && day.screen == "home" && opened == null) UpdateCard(act, u) }
             act.over?.invoke()
             LaunchedEffect(gate, day.ready) { if (day.ready) act.js("hello($gate)") }
             if (lifted && !gate) day.ask?.let { Setup(act, it) }

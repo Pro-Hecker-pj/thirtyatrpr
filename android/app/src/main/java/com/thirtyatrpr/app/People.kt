@@ -221,7 +221,7 @@ val GEAR = Tile("settings", "Settings", Color(0xFFC9D0E4), "")
                 Part(NIGHT[4], "At breakfast by", time(m), if (m > 360) ({ go(m - 15) }) else null, if (m < 660) ({ go(m + 15) }) else null) }
             Box(Modifier.press(sink = 1.dp, label = "Back to how it was") { act.js("tap({act:'rhythm'})") }.padding(vertical = 9.dp)) { Plain("Back to how it was", 14.sp, look.soft, 700) } }
         item { Heading("The app") }
-        item { Setting("Version ${BuildConfig.VERSION_NAME}", said.ifEmpty { "It looks for a newer one each time it opens" }) { BlockButton("Check", size = 18.sp) { said = "Looking\u2026"; lookForUpdate(act) { said = it } } } }
+        item { Setting("Version ${BuildConfig.VERSION_NAME}", said.ifEmpty { "New versions go in by themselves" }) { if (act.update != null) BlockButton("Update", fill = Grass, ink = Deep, size = 18.sp) { Updater.start(act); act.js("home()") } else BlockButton("Check", size = 18.sp) { said = "Looking\u2026"; lookForUpdate(act) { said = it } } } }
         item { Heading("Where this comes from") }
         d.words("about").forEach { t -> item { Plain(t, color = look.soft, modifier = Modifier.padding(bottom = 10.dp)) } }
         if (day.me.isNotEmpty()) item { Spacer(Modifier.height(6.dp)); BlockButton("Log out", fill = Color(0xFFC02414)) { out = true } }

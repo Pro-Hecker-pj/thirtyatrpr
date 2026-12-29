@@ -26,6 +26,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -52,6 +53,8 @@ class Bridge(private val act: MainActivity) {
     @JavascriptInterface fun screens() = OWN.joinToString(",") + ",ask,setup"
     /** A feature of the page wants a Google sign-in. */
     @JavascriptInterface fun google() = act.runOnUiThread { act.google() }
+    /** A slice of a newer version of the app, fetched by the page because it is signed in. */
+    @JavascriptInterface fun appPart(sha: String, i: Int, of: Int, b: String) { val u = act.update ?: return; val last = i == of - 1; act.runOnUiThread { act.partUpdate = (i + 1f) / of }; if (Updater.take(act.applicationContext, u, sha, i, Base64.decode(b, Base64.DEFAULT), last)) act.runOnUiThread { act.gotUpdate = u.sha; if (!MainActivity.seen) Updater.later(act.applicationContext) } }
     @JavascriptInterface fun numbered(say: String) = act.runOnUiThread { act.saving = false; act.numberSay = say }
     @JavascriptInterface fun googleOut() = act.runOnUiThread { act.googleOut() }
     @JavascriptInterface fun googled(json: String) = act.runOnUiThread { val o = JSONObject(json); act.googled(o.getString("e"), o.getString("say")) }
@@ -75,6 +78,12 @@ class MainActivity : ComponentActivity() {
     /** A question a screen asks, drawn over everything. */
     var over by mutableStateOf<(@Composable () -> Unit)?>(null)
     var update by mutableStateOf<Update?>(null)
+    /** Counts up when a newer version should be fetched, and the one that has arrived. */
+    var wantUpdate by mutableIntStateOf(0)
+    var gotUpdate by mutableStateOf("")
+    /** Update was pressed, and how much of it is here. */
+    var goUpdate by mutableStateOf(false)
+    var partUpdate by mutableFloatStateOf(0f)
     /** Counts up when a screen wants to sit low, so the campus above it can be watched. */
     var low by mutableIntStateOf(0)
     /** And when it wants the whole height, because the keyboard takes half. */
@@ -193,7 +202,7 @@ class MainActivity : ComponentActivity() {
             }
             loadUrl(home)
         }
-        lookForUpdate(this)
+        Updater.tidy(this); Updater.watch(this); goUpdate = Updater.goes(this); lookForUpdate(this)
         setContent { App(this) }
     }
 
@@ -208,8 +217,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() { super.onPause(); web.onPause() }
     override fun onResume() { super.onResume(); planned++; open = java.lang.ref.WeakReference(this); web.onResume(); moving.clear(); js("hold(false)") }
+    override fun onStart() { super.onStart(); seen = true; Updater.notNow(this) }
+    override fun onStop() { super.onStop(); seen = false; Updater.later(this) }
     override fun onDestroy() { web.destroy(); super.onDestroy() }
-    companion object { private var open: java.lang.ref.WeakReference<MainActivity>? = null
+    companion object { @Volatile var seen = false; private var open: java.lang.ref.WeakReference<MainActivity>? = null
         /** A class was looked at while the app may be open: the page takes the news. */
         fun tell() { open?.get()?.let { it.planned++; it.js("again()") } } }
 }
