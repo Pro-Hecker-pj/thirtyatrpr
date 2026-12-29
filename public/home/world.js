@@ -11,6 +11,7 @@ squads:    ['..kk....kk..','.knnk..kkkk.','.kttk..kttk.','.kttk..kttk.','.kkkk..
 rooms:     ['..kkkkkkkkk.','..knnnnnnnk.','..knooooonk.','..knooooonk.','..knooooonk.','..knooooonk.','..knoooyonk.','..knoooyonk.','..knooooonk.','..knooooonk.','..knooooonk.','.kkkkkkkkkkk'],
 findtime:  ['...kkkkkk...','.kkwwwwwwkk.','.kwwwkkwwwk.','kwwwwkkwwwwk','kwwwwkkwwwwk','kwwwwkkwwwwk','kwwwwkrrrwwk','kwwwwwwwwwwk','kwwwwwwwwwwk','.kwwwwwwwwk.','.kkwwwwwwkk.','...kkkkkk...'],
 spectate:  ['............','kkkk....kkkk','kyyk....kyyk','kyykkkkkkyyk','kyyyykkyyyyk','kkkkkkkkkkkk','kllwkyykllwk','kllllkkllllk','kllllkkllllk','kbllk..kbllk','.kkkk..kkkk.','............'],
+news: ['..........kk','........kkrk','......kkrrrk','.kkkkkrrrrrk','kwwkrrrrrrrk','kwwkrrrrrrrk','kwwkrrrrrrrk','.kkkkkrrrrrk','..kok.kkrrrk','..kook..kkrk','...kok....kk','....k.......'],
 resources: ['............','.kkkkk......','kooooook....','kookkkkkkkk.','kokwwwwwwwk.','kokwbbbbwwk.','kkyyyyyyyyyk','kyyyyyyyyyyk','kyyyyyyyyyyk','kyyyyyyyyyyk','kyyyyyyyyyyk','.kkkkkkkkkk.'],
 courses:   ['............','kkkkkk.kkkkk','kwwwwwkwwwwk','kwbbbwkwrrwk','kwwwwwkwwwwk','kwbbbwkwrrwk','kwwwwwkwwwwk','kwbbwwkwrrwk','kwwwwwkwwwwk','kkkkkwkwkkkk','....kkkkk...','.....kkk....'],
 settings:  ['....kkkk....','.kk.kssk.kk.','kssksssskssk','.kssssssssk.','..ksskkssk..','kkssk..ksskk','kkssk..ksskk','..ksskkssk..','.kssssssssk.','kssksssskssk','.kk.kssk.kk.','....kkkk....'],
@@ -162,7 +163,7 @@ function load(done){
 }
 return { light: light, stars: stars, place: place, days: days, at: at, load: load, bodies: bodies, next: function(){ tried = (tried + 1) % TRY.length; }, live: function(){ tried = 0; } };
 })();
-/* The block world on /home-draft-1: the campus as cubes, drawn with plain WebGL2. The data is public/home/campus.json?v=e437cb4c8c,
+/* The block world on /home-draft-1: the campus as cubes, drawn with plain WebGL2. The data is public/home/campus.json?v=4eeb6397db,
    made by build/blockworld.py from the team's campus map. At rest it draws the weather at about 25 frames a second,
    and not at all when the page is hidden or the visitor asks for less motion. */
 var WORLD = (function(){

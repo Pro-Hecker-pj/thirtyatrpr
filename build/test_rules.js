@@ -1,6 +1,6 @@
 // Checks firestore.rules on a local copy of the database, never the live one:
 //   firebase emulators:exec --only firestore --project demo-thirty "node build/test_rules.js"   (needs Java 21: /opt/homebrew/opt/openjdk@21)
-const HOST = process.env.FIRESTORE_EMULATOR_HOST, P = 'demo-thirty', ROOT = `projects/${P}/databases/(default)/documents`;
+const HOST = process.env.FIRESTORE_EMULATOR_HOST, P = process.env.RULES_PROJECT || 'demo-thirty', ROOT = `projects/${P}/databases/(default)/documents`;
 if (!HOST || !/^(127\.0\.0\.1|localhost)/.test(HOST)) { console.log('Run me through the emulator'); process.exit(1); }
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const token = (who) => { const o = who.email ? who : { email: who }, email = o.email; return `${b64({ alg: 'none', typ: 'JWT' })}.${b64({ sub: email, user_id: email, email_verified: true, aud: P, iss: 'https://securetoken.google.com/' + P, iat: 1, exp: 4e9, firebase: { sign_in_provider: 'google.com' }, ...o })}.`; };
@@ -106,6 +106,17 @@ const link = (entry, more) => ({ title: 'MA101 notes', url: 'https://drive.googl
   const LIVES = { h: 'beas', m: 'mess1' };
   await check('home: a student saves their own', true, put(OTHER, 'homes/2026AIB1002', LIVES, 't')); await check('home: and reads it back', true, get(OTHER, 'homes/2026AIB1002')); await check('home: another student can\'t', false, get(REP, 'homes/2026AIB1002')); await check('home: nor the creator', false, get(CREATOR, 'homes/2026AIB1002')); await check('home: nobody gets the list', false, get(CREATOR, 'homes')); await check('home: signed out sees nothing', false, get(null, 'homes/2026AIB1002'));
   await check('home: not somebody else\'s', false, put(OTHER, 'homes/2026AIB1001', LIVES, 't')); await check('home: only places we know', false, put(OTHER, 'homes/2026AIB1002', { h: 'room 101', m: 'mess1' }, 't')); await check('home: nothing else with it', false, put(OTHER, 'homes/2026AIB1002', { ...LIVES, room: '101' }, 't'));
+  // announcements
+  const say = (who, id, by, more, others) => commit(who, [{ update: { name: `${ROOT}/news/now`, fields: fields({ last: id, docs: { [id]: { h: 'CS100 lab moved', b: '', n: 'Rep', to: 'G7', by, f: 'abc123', ...more }, ...others } }) }, updateMask: { fieldPaths: ['last', `docs.${id}`, ...Object.keys(others || {}).map((k) => 'docs.' + k)] }, updateTransforms: [{ fieldPath: `docs.${id}.at`, setToServerValue: 'REQUEST_TIME' }] }]);
+  const unsay = (who, id) => commit(who, [{ update: { name: `${ROOT}/news/now`, fields: fields({ last: id }) }, updateMask: { fieldPaths: ['last', `docs.${id}`] } }]);
+  const MCB = at('2026MCB1514');
+  await check('news: a rep tells their group', true, say(REP, 'aaaaaaaa1', '2026CSB1202')); await check('news: not another group', false, say(REP, 'aaaaaaaa2', '2026CSB1202', { to: 'G2' })); await check('news: nor everyone', false, say(REP, 'aaaaaaaa2', '2026CSB1202', { to: 'all' }));
+  await check('news: the creator tells everyone', true, say(CREATOR, 'aaaaaaaa3', '2026AIB1099', { to: 'all' })); await check('news: and G2', true, say(CREATOR, 'aaaaaaaa4', '2026AIB1099', { to: 'G2' })); await check('news: so does the other rep of G2, from another branch', true, say(MCB, 'aaaaaaaa5', '2026MCB1514', { to: 'G2' }));
+  await check('news: a student cannot', false, say(OTHER, 'aaaaaaaa6', '2026AIB1002', { to: 'G1' })); await check('news: nor someone signed out', false, say(null, 'aaaaaaaa6', '2026CSB1202')); await check('news: nobody in another name', false, say(REP, 'aaaaaaaa6', '2026CSB1216')); await check('news: a headline is needed', false, say(REP, 'aaaaaaaa6', '2026CSB1202', { h: '' }));
+  await check('news: one that is out stays as it is', false, say(REP, 'aaaaaaaa1', '2026CSB1202', { h: 'Changed' })); await check('news: nothing slips in with it', false, say(REP, 'aaaaaaaa7', '2026CSB1202', {}, { aaaaaaaa8: { h: 'x' } }));
+  await check('news: a rep cannot remove another\'s', false, unsay(REP, 'aaaaaaaa4')); await check('news: but removes their own', true, unsay(REP, 'aaaaaaaa1')); await check('news: the creator removes any', true, unsay(CREATOR, 'aaaaaaaa5')); await check('news: nobody wipes them all', false, del(CREATOR, 'news/now'));
+  await check('news: students read it', true, get(OTHER, 'news/now')); await check('news: strangers do not', false, get(OUT, 'news/now')); await check('news: nor anyone signed out', false, get(null, 'news/now'));
+  await check('face: a rep puts up their own', true, put(REP, 'faces/2026CSB1202', { w: 'UklGRg==' }, 't')); await check('face: not another\'s', false, put(REP, 'faces/2026AIB1099', { w: 'UklGRg==' }, 't')); await check('face: a student cannot', false, put(OTHER, 'faces/2026AIB1002', { w: 'UklGRg==' }, 't')); await check('face: phones fetch it signed out', true, get(null, 'faces/2026CSB1202'));
   await check('anything else is closed', false, put(CREATOR, 'other/x', { a: 1 }));
   console.log(bad ? `${bad} FAILED` : 'ALL RULES PASSED'); process.exit(bad ? 1 : 0);
 })();

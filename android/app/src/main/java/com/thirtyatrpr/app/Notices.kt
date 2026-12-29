@@ -115,6 +115,11 @@ object Notices {
     fun room(s: String) = s.replace(Regex(" \\([^)]*\\)"), "").trim()
     /** "CS100 Lab", "MA103 Tutorial", or the title of anything without a code. */
     fun code(x: Coming) = Regex("^([A-Z]{2,3}\\d{3}[A-Z]?)(?:-(LAB|TUT))?").find(x.id)?.let { it.groupValues[1] + when (it.groupValues[2]) { "LAB" -> " Lab"; "TUT" -> " Tutorial"; else -> "" } } ?: x.title
+    /** Someone announced something. The one on the sign is whoever says it, not you. */
+    fun news(c: Context, id: String, head: String, body: String, by: String, to: String, face: Bitmap?) {
+        val now = System.currentTimeMillis(); val scene = place(c, Coming(now, now, "", "", view = "sab")); val gold = 0xFFFFC21A.toInt()
+        post(c, "news", id.hashCode(), head, if (body.isEmpty()) by else "$by: $body", "news", Sign(if (to == "all") "Announcement" else "Announcement for $to", head, "", "", scene, gold, more = by, icon = icon(c, "news"), face = face, words = body))
+    }
     /** A class is over and the phone saw you there. Quiet, and only the latest one stays. */
     fun thanks(c: Context, x: Coming) = c.getSystemService(NotificationManager::class.java).notify(6, build(c, "attend", "Thanks for attending", "${code(x)}, ${hour(x.start)} to ${hour(x.end)}", "attendance", x, Sign("Thanks for attending", code(x), "${hour(x.start)} to ${hour(x.end)}", "thumb", place(c, x), Sign.GREEN)).setTimeoutAfter(3 * HOUR).build())
 
@@ -130,6 +135,7 @@ object Notices {
     /* ---- how they look ---- */
     private val CHANNEL = mapOf("classes" to Triple("Class reminders", "A few minutes before each class", NotificationManager.IMPORTANCE_HIGH), "changes" to Triple("Changes", "A class moved, cancelled or added", NotificationManager.IMPORTANCE_HIGH),
         "tomorrow" to Triple("Tomorrow", "Your next day, at 9 in the evening", NotificationManager.IMPORTANCE_DEFAULT), "exams" to Triple("Exams", "Three days, one day and two hours before", NotificationManager.IMPORTANCE_HIGH),
+        "news" to Triple("Announcements", "From your branch rep and THIRTY@RPR", NotificationManager.IMPORTANCE_HIGH),
         "updates" to Triple("App updates", "When a new version is ready", NotificationManager.IMPORTANCE_HIGH),
         "attend" to Triple("Attendance checks", "While the phone looks whether you are in class, and when it saw you there", NotificationManager.IMPORTANCE_LOW))
     private fun channel(c: Context, id: String) { val (n, d, i) = CHANNEL.getValue(id); c.getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(id, n, i).apply { description = d }) }

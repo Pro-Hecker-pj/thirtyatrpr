@@ -1292,8 +1292,16 @@ function timelineBar(blocks, opts){
   return '<div class="tl'+(opts.mini ? ' mini' : '')+'">'+html+marker+'</div>';
 }
 
+// Something was just saved that phones should hear about: wakes the sender (build/push.gs), which reads the database itself, so there is nothing
+// to say to it. Not reaching it is no harm: it also looks by itself every five minutes. Settles with what it sent, or null.
+var SENDER = '', nudging = null;
+function nudge(){
+  if(!SENDER || location.hostname !== 'thirtyatrpr.web.app') return Promise.resolve(null);
+  return nudging = nudging || new Promise(function(r){ setTimeout(r, 1200); }).then(function(){ nudging = null; return fetch(SENDER, { method: 'POST', body: '' }); }).then(function(r){ return r.json(); }).catch(function(){ return null; });   // a few saves in a row are one call
+}
+
 return {
-  DATA: DATA, ROSTER: ROSTER, INDEX: INDEX, N: N, UNITS: UNITS, UNIT_BY_ID: UNIT_BY_ID, KINDS: KINDS, ATOMS: ATOMS,
+  nudge: nudge, instant: !!SENDER, DATA: DATA, ROSTER: ROSTER, INDEX: INDEX, N: N, UNITS: UNITS, UNIT_BY_ID: UNIT_BY_ID, KINDS: KINDS, ATOMS: ATOMS,
   BRANCH_NAMES: BRANCH_NAMES, bshort: bshort, seatListHtml: seatListHtml, ALL_VENUES: ALL_VENUES, TIME_ORDER: TIME_ORDER,
   isoToDate: isoToDate, addDaysISO: addDaysISO, weekdayNameOf: weekdayNameOf, todayISO: todayISO, nowMinutes: nowMinutes,
   dateLabel: dateLabel, toHHMM: toHHMM, weekRange: weekRange, titleCase: titleCase, escapeHtml: escapeHtml, WEEKDAYS: WEEKDAYS,

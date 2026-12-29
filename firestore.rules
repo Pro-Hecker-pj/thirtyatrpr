@@ -331,6 +331,55 @@ service cloud.firestore {
         && request.resource.data.get('p', '') is string && request.resource.data.get('p', '').matches('(https://lh3[.]googleusercontent[.]com/[A-Za-z0-9_/=.-]{1,400})?');
     }
 
+    // Announcements: /news/now = { docs: { id: { h: headline, b: more, n: their name, to: 'all' or a group like 'G2', by: entry, f: how they look, at } }, last: id }.
+    // One document, so an opening costs one read. A branch rep reaches their own group, whatever its branches; the creator reaches theirs or everyone.
+    // One at a time: a write adds the one named in `last` or takes it away, and nobody changes one that is out. build/push.gs sends each to phones.
+    function repGroup() {
+      return {
+        '2026AIB1041': 'G1', '2026AIB1028': 'G1',
+        '2026AIB1099': 'G2',
+        '2026CEB1162': 'G12',
+        '2026CHB1125': 'G11',
+        '2026CSB1202': 'G7', '2026CSB1216': 'G7',
+        '2026CSB1257': 'G8', '2026CSB1269': 'G8',
+        '2026DAB1308': 'G4',
+        '2026EEB1317': 'G5', '2026EEB1330': 'G5',
+        '2026EEB1412': 'G6', '2026EEB1417': 'G6',
+        '2026EPB1468': 'G9',
+        '2026ESB1499': 'G4',
+        '2026ICB1429': 'G9',
+        '2026MCB1546': 'G3', '2026MCB1578': 'G3',
+        '2026MCB1514': 'G2',
+        '2026MEB1608': 'G10', '2026MEB1623': 'G10',
+        '2026MEB1647': 'G11',
+        '2026MMB1686': 'G12',
+      };
+    }
+    function goodNews(n) {
+      return n.keys().hasOnly(['h', 'b', 'n', 'to', 'by', 'f', 'at']) && n.by == myEntry() && n.at == request.time
+        && n.h is string && n.h.size() >= 2 && n.h.size() <= 60 && n.b is string && n.b.size() <= 400
+        && n.n is string && n.n.size() >= 1 && n.n.size() <= 80
+        && n.f is string && n.f.matches('[0-9a-z]{1,12}')
+        && ((n.to == 'all' && isCreator()) || n.to == repGroup()[myEntry()]);
+    }
+    function oneNews(before, d) {
+      return d.keys().hasOnly(['docs', 'last']) && d.last is string && d.last.matches('[0-9a-zA-Z]{8,24}')
+        && d.docs.diff(before).affectedKeys().hasOnly([d.last])
+        && (d.last in d.docs ? !(d.last in before) && goodNews(d.docs[d.last]) : d.last in before && (isCreator() || before[d.last].by == myEntry()));
+    }
+    match /news/{docId} {
+      allow get: if docId == 'now' && viaGoogle();
+      allow create: if docId == 'now' && viaGoogle() && isBr() && oneNews({}, request.resource.data);
+      allow update: if docId == 'now' && viaGoogle() && isBr() && oneNews(resource.data.docs, request.resource.data);
+    }
+    // The block figure of whoever announces, as a small picture, so a phone can draw it on the notification without signing in.
+    match /faces/{entry} {
+      allow get: if true;
+      allow create, update: if viaGoogle() && isBr() && entry == myEntry()
+        && request.resource.data.keys().hasOnly(['w', 't']) && request.resource.data.t == request.time
+        && request.resource.data.w is string && request.resource.data.w.size() <= 60000 && request.resource.data.w.matches('[A-Za-z0-9+/=]+');
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

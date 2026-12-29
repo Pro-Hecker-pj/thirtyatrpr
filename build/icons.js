@@ -11,6 +11,7 @@ squads:    ['..kk....kk..','.knnk..kkkk.','.kttk..kttk.','.kttk..kttk.','.kkkk..
 rooms:     ['..kkkkkkkkk.','..knnnnnnnk.','..knooooonk.','..knooooonk.','..knooooonk.','..knooooonk.','..knoooyonk.','..knoooyonk.','..knooooonk.','..knooooonk.','..knooooonk.','.kkkkkkkkkkk'],
 findtime:  ['...kkkkkk...','.kkwwwwwwkk.','.kwwwkkwwwk.','kwwwwkkwwwwk','kwwwwkkwwwwk','kwwwwkkwwwwk','kwwwwkrrrwwk','kwwwwwwwwwwk','kwwwwwwwwwwk','.kwwwwwwwwk.','.kkwwwwwwkk.','...kkkkkk...'],
 spectate:  ['............','kkkk....kkkk','kyyk....kyyk','kyykkkkkkyyk','kyyyykkyyyyk','kkkkkkkkkkkk','kllwkyykllwk','kllllkkllllk','kllllkkllllk','kbllk..kbllk','.kkkk..kkkk.','............'],
+news: ['..........kk','........kkrk','......kkrrrk','.kkkkkrrrrrk','kwwkrrrrrrrk','kwwkrrrrrrrk','kwwkrrrrrrrk','.kkkkkrrrrrk','..kok.kkrrrk','..kook..kkrk','...kok....kk','....k.......'],
 resources: ['............','.kkkkk......','kooooook....','kookkkkkkkk.','kokwwwwwwwk.','kokwbbbbwwk.','kkyyyyyyyyyk','kyyyyyyyyyyk','kyyyyyyyyyyk','kyyyyyyyyyyk','kyyyyyyyyyyk','.kkkkkkkkkk.'],
 courses:   ['............','kkkkkk.kkkkk','kwwwwwkwwwwk','kwbbbwkwrrwk','kwwwwwkwwwwk','kwbbbwkwrrwk','kwwwwwkwwwwk','kwbbwwkwrrwk','kwwwwwkwwwwk','kkkkkwkwkkkk','....kkkkk...','.....kkk....'],
 settings:  ['....kkkk....','.kk.kssk.kk.','kssksssskssk','.kssssssssk.','..ksskkssk..','kkssk..ksskk','kkssk..ksskk','..ksskkssk..','.kssssssssk.','kssksssskssk','.kk.kssk.kk.','....kkkk....'],

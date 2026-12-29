@@ -202,6 +202,8 @@ private fun WindowInsets_top(act: MainActivity): Float = act.window.decorView.ro
                 }
             }
             Column(Modifier.padding(14.dp, 10.dp, 14.dp, 12.dp)) {
+                day.news?.let { (head, by) -> Row(Modifier.fillMaxWidth().press(label = "Announcement: $head") { act.js("open('news')") }.clip(rememberNotch(4.dp)).background(Color(0xFFFFC21A)).padding(12.dp, 8.dp, 12.dp, 10.dp), Arrangement.spacedBy(11.dp), Alignment.CenterVertically) {
+                    PixelIcon("news", Modifier.size(28.dp)); Column(Modifier.weight(1f)) { Pixel(head, 20.sp, Deep, maxLines = 2); Plain(by, 12.5.sp, Deep, 600) } }; Spacer(Modifier.height(11.dp)) }
                 AnimatedContent(Triple(day.title, day.lines, day.acts), transitionSpec = { (fadeIn(tween(200)) + slideInVertically { it / 5 }) togetherWith fadeOut(tween(110)) }, contentKey = { it.first.replace(Regex("\\d+"), "") }, label = "now") { (title, lines, acts) ->
                     Column(Modifier.fillMaxWidth()) {
                         if (act.failed) { Pixel("No connection", 27.sp); Plain("The campus needs the internet the first time.", color = look.soft); Spacer(Modifier.height(9.dp)); BlockButton("Try again") { act.reload() } }

@@ -44,7 +44,7 @@ object Alarms {
     /** A new plan. What changed is told against the last one that knew the timetable. */
     @Synchronized fun save(c: Context, plan: String) {
         val new = runCatching { JSONObject(plan) }.getOrNull() ?: return; val knows = new.optBoolean("known") && new.has("days"); val old = if (knows) runCatching { JSONObject(kept(c).getString("base", null)!!) }.getOrNull() else null
-        kept(c).edit().putString("plan", plan).apply { if (knows) putString("base", plan) }.commit(); if (old != null) runCatching { Notices.compare(c, old, new) }.onFailure { android.util.Log.w("Thirty", "changes", it) }; plan(c); Attend.plan(c)
+        kept(c).edit().putString("plan", plan).apply { if (knows) putString("base", plan) }.commit(); if (knows) Post.join(c, new); if (old != null) runCatching { Notices.compare(c, old, new) }.onFailure { android.util.Log.w("Thirty", "changes", it) }; plan(c); Attend.plan(c)
     }
     fun page(c: Context, url: String?) = kept(c).edit().putString("page", url).apply()
     fun page(c: Context) = (if (BuildConfig.TEST) kept(c).getString("page", null) else null) ?: if (BuildConfig.SEM1) "$HOME?data=sem1" else HOME
@@ -92,6 +92,11 @@ object Alarms {
     /** Anything at all to look out for. */
     fun wanted(c: Context) = Notices.on(c)
 
+    /** A branch rep just changed something that may be yours: look at once. */
+    fun look(c: Context) {
+        if (!wanted(c) && !Attend.on(c)) return
+        c.getSystemService(JobScheduler::class.java).schedule(JobInfo.Builder(JOB + 1, ComponentName(c, Checker::class.java)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).apply { if (Build.VERSION.SDK_INT >= 31) setExpedited(true) else setOverrideDeadline(0) }.build())
+    }
     /** Looks for changes to the timetable every three hours, while reminders or automatic attendance are on. */
     fun watch(c: Context) {
         val js = c.getSystemService(JobScheduler::class.java); if (!wanted(c) && !Attend.on(c)) return js.cancel(JOB)

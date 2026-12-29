@@ -149,7 +149,7 @@ class MainActivity : ComponentActivity() {
     /** A reminder was tapped: its screen opens as soon as the page can. */
     var asksFor by mutableStateOf<String?>(null)
     var fly by mutableStateOf<String?>(null)
-    override fun onNewIntent(i: Intent) { super.onNewIntent(i); i.getStringExtra("open")?.takeIf { Regex("timetable|attendance|exams|map/[a-z0-9]{2,12}").matches(it) }?.let { asksFor = it } }
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i); i.getStringExtra("open")?.takeIf { Regex("timetable|attendance|exams|news|map/[a-z0-9]{2,12}").matches(it) }?.let { asksFor = it } }
     lateinit var web: WebView
     private lateinit var home: String
 
@@ -222,5 +222,7 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() { web.destroy(); super.onDestroy() }
     companion object { @Volatile var seen = false; private var open: java.lang.ref.WeakReference<MainActivity>? = null
         /** A class was looked at while the app may be open: the page takes the news. */
-        fun tell() { open?.get()?.let { it.planned++; it.js("again()") } } }
+        fun tell() { open?.get()?.let { it.planned++; it.js("again()") } }
+        /** An announcement came in while the app may be open. */
+        fun news() { open?.get()?.let { a -> a.runOnUiThread { a.js("fresh()") } } } }
 }

@@ -179,12 +179,12 @@ private fun androidx.compose.foundation.lazy.LazyListScope.card(act: MainActivit
 /* ================= team ================= */
 /** Everyone stands on the campus above this sheet (dressStage in build/home.js). Tap someone, there or here, to read what they did. */
 @Composable fun Team(act: MainActivity, link: NestedScrollConnection, box: ColumnScope) = with(box) {
-    val d = act.panes["team"]?.d; val look = LocalLook.current; val pick = d?.optInt("mate") ?: 0; val list = rememberLazyListState(); val at = d?.optString("at").orEmpty(); LaunchedEffect(at) { list.scrollToItem(0) }
+    val d = act.panes["team"]?.d; val look = LocalLook.current; val pick = d?.optInt("mate", -1) ?: -1; val list = rememberLazyListState(); val at = d?.optString("at").orEmpty(); LaunchedEffect(at) { list.scrollToItem(0) }
     SheetList(act, link, list) {
         if (d == null) return@SheetList
         if (at == "draft") { d.optJSONObject("draft")?.let { clashes(it) }; return@SheetList }
-        val all = d.list("people"); val fig = d.words("fig"); val p = all.getOrNull(pick) ?: all.first()
-        item(key = "one") { Pixel(p.getString("name"), 33.sp, modifier = Modifier.padding(top = 12.dp)); val tag = p.words("tag")
+        val all = d.list("people"); val fig = d.words("fig"); val p = all.getOrNull(pick)
+        if (p != null) item(key = "one") { Pixel(p.getString("name"), 33.sp, modifier = Modifier.padding(top = 12.dp)); val tag = p.words("tag")
             if (tag.size == 2) Row(Modifier.padding(top = 7.dp), Arrangement.spacedBy(6.dp)) { Tag(tag[0], hex(p.getString("shirt")), Color.White); Tag(tag[1], hex(p.getString("cap")), if (p.getString("capInk") == "#fff") Color.White else Deep) }
             Column(Modifier.padding(top = 9.dp), Arrangement.spacedBy(6.dp)) { p.words("did").forEach { Plain(it) } }
             FlowRow(Modifier.padding(top = 11.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) { p.list("links").forEach { x -> BlockButton(x.getString("name"), size = 17.sp) { act.visit(x.getString("url")) } }

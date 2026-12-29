@@ -2,7 +2,7 @@
 
 ## 29 December 2026
 
-Still the team's draft. App version 3.6.
+Still the team's draft. App version 3.7.
 
 ### Coming in
 - Both the app and the website open with your institute Google account. Your entry number comes from it, so nobody types one.
@@ -33,6 +33,14 @@ Still the team's draft. App version 3.6.
 - Anyone whose Google photo is only a letter gets a portrait of their character instead (3.5). Change your photo picks the pose, where it looks, its expression and what is behind it.
 - The photo can be taken on campus at any time of day (3.6): slide through the sky, and the light on you follows. The flat block faces are gone everywhere.
 - Sign-in buttons carry Google's logo. On a computer, a note at the top points to the Android app, and the download page has a code to scan with your phone.
+
+### Announcements (3.7)
+- Branch reps can announce something to their whole group, whatever its branches: G2's reach both AIDE and MnC. The creator can also tell everyone.
+- It shows on the day card until it is read, and all of them stay under Announcements.
+- On phones it is a notification with the character of whoever announces. A change made in BR Tools makes the phones it concerns look at once, instead of within three hours.
+- The Team screen starts with everyone standing together. Tap someone and they come forward with their name; tap again and they go back.
+- Tomorrow's meals keep their colours and pictures.
+- Campus: Nalanda Library's entrance is at the back, away from the Auditorium's, with its planted courtyard and grey corridors. The Shiv Mandir opens to the east. The road behind the library, the paved garden and square beside it, its car park and the paving south of the SAB are there.
 
 ## 28 December 2026
 

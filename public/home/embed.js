@@ -2153,7 +2153,7 @@ function saveChange(ref, data){
   if(data) b.set(ref, data); else b.delete(ref);
   docs[ref.id] = data || deleteField();
   b.set(NOW, { docs: docs, last: ref.id }, { mergeFields: [at, 'last'] });
-  return b.commit();
+  return b.commit().then(function(){ if(E.nudge) E.nudge(); });
 }
 onSnapshot(DATA.term ? NOW : COL, { includeMetadataChanges: true }, function(snap){
   if(snap.metadata.fromCache && !overlay.length) return;   // no connection yet: not the same as no changes

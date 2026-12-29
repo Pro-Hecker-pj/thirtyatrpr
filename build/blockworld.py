@@ -46,6 +46,13 @@ ROWS = {'path': PATH, 'trail': PATH, 'lane': PATH, 'road': ROAD, 'public': ROAD}
 for kinds in (('trail', 'path'), ('lane',), ('road', 'public')):
     for n, k, w, p in geo.ROADS:
         if k in kinds: ground(ROWS[k], .34, lines=[(p, max(w, 6.5 if k in ('path', 'trail') else 9))])
+# Round the Auditorium and the library, off the satellite: the paved square to the north-west, the paved garden with its planted diamonds along
+# the west wall, the car park beside the library filled in, the road behind the library and the path round the lawn south of it.
+ground(PATH, polys=[L('1464,892 1502,892 1506,984 1484,982'), L('1482,978 1512,978 1512,1108 1472,1108 1484,1088 1480,1066 1486,1050 1480,1030 1487,1010'), L('1422,1022 1432,1014 1458,1010 1458,1091 1432,1089 1422,1080'), L('1456,1182 1438,1222 1484,1222 1469,1182')])
+ground(PLAZA, polys=[L('1428,929 1463,913 1491,970 1485,982 1441,982')])
+ground(PATH, .34, lines=[(L('1462,1107 1622,1107'), 11), (L('1484,1110 1484,1190 1492,1203 1600,1203 1610,1190 1611,1110'), 5)])
+ground(PATH, polys=[L('1628,1166 1960,1160 1960,1206 1628,1210')]); ground(LAWN, polys=[L('1692,1172 1752,1168 1756,1200 1686,1204'), L('1800,1172 1868,1166 1898,1180 1902,1203 1802,1205'), L('1912,1160 1948,1150 1954,1190 1944,1203 1912,1204')])   # south of the SAB
+ground(LAWN, polys=[L('1493,1014 1499,1024 1493,1034 1487,1024'), L('1493,1042 1499,1052 1493,1062 1487,1052'), L('1436,1033 1454,1033 1454,1040 1436,1040'), L('1436,1061 1454,1061 1454,1068 1436,1068')])
 
 # What each building really looks like: [id, name, wall, roof, pattern, two accent colours]. Roofs are read off the satellite
 # imagery; walls and patterns off the captioned photos in IIT Ropar's annual report 2022-23 and its Omeka archive.
@@ -106,7 +113,7 @@ def fine(x0, y0, x1, y1, lo, hi, k):   # like deck, but down to a tenth of a met
 ox, oy = xy(30.9735, 76.4590, 18); OX, OY = int(ox * 256) + 1100, int(oy * 256) + 300
 def P(q): x, y = xy(q['lat'], q['lon'], 18); return x * 256 - OX, y * 256 - OY
 pl = {p[0]: p for p in geo.PL}
-AT = dict(util=(930, 968, 905.5, 980), sac=(925, 925, 905.5, 938), sbi=(938, 945, 905.5, 938), badm=(332, 1053, 362, 1109), mandir=(2146, 934, 2146, 945), bake=(1126.5, 856, 1152, 856), chai=(1921, 833, 1921, 848), amul=(718.5, 1194, 718.5, 1184), bom=(643.5, 867, 643.5, 857), burger=(812, 943, 812, 956), maggi=(815, 906, 836, 906), kerala=(770, 1083.5, 746, 1083.5), juice=(770, 1095, 746, 1095), cafe=(770, 1106.5, 746, 1106.5), lhc=(1320, 955, 1267, 906))
+AT = dict(util=(930, 968, 905.5, 980), sac=(925, 925, 905.5, 938), sbi=(938, 945, 905.5, 938), badm=(332, 1053, 362, 1109), mandir=(2146, 934, 2157, 934), lib=(1553, 1062, 1553, 1108), bake=(1126.5, 856, 1152, 856), chai=(1921, 833, 1921, 848), amul=(718.5, 1194, 718.5, 1184), bom=(643.5, 867, 643.5, 857), burger=(812, 943, 812, 956), maggi=(815, 906, 836, 906), kerala=(770, 1083.5, 746, 1083.5), juice=(770, 1095, 746, 1095), cafe=(770, 1106.5, 746, 1106.5), lhc=(1320, 955, 1267, 906))
 for i, q in AT.items(): pl[i] = pl[i][:4] + type(pl[i])(q) + pl[i][8:]
 def near(poly, ids):
     x = sum(p[0] for p in poly) / len(poly); y = sum(p[1] for p in poly) / len(poly)
@@ -212,7 +219,7 @@ def edge(j, lo, hi):   # first and last built column of row j between two column
     c = [i for i in range(lo, hi) if hgt[j, i]]; return c[0], c[-1]
 row = lambda y: int((y - Y0) // C); col = lambda x: int((x - X0) // C)
 AUD = [(1500, 908), (1606, 908), (1599, 1022), (1507, 1022)]; LIB = [(1507, 1022), (1599, 1022), (1594, 1100), (1512, 1098)]
-build('aud', 3, [AUD]); build('lib', 4, [LIB]); hole([R(1540, 1040, 1566, 1066)], PLAZA)
+build('aud', 3, [AUD]); build('lib', 4, [LIB]); hole([R(1541, 1025, 1568, 1073)], LAWN)
 for j in range(row(911), row(1021)):   # the parapet climbs slowly toward the library
     a, b = edge(j, col(1490), col(1615)); h = 12 + max(1, round((j - row(908)) / (row(1022) - row(908)) * 4))
     for x in (a * 4, b * 4 + 3): decks.append([x, j * 4, x + 1, j * 4 + 4, 12, h, kind('audp')])
@@ -260,11 +267,15 @@ build('libroof', 5, [R(1578, 1036, 1596, 1076)], pid='lib'); build('misc2', 1, [
 Z = 1; deck(1526, 1025, 1533, 1032, 4, 5, 'kdark')
 for x in (1514, 1523, 1532): fine(x, 1046, x + 4, 1050, 4, 4.6, 'tank')
 Z = .75
-j = row(1055); e = X0 + (edge(j, col(1490), col(1615))[1] + 1) * C   # the library's own door, on the east
-deck(e, 1046, e + 1.5, 1066, 0, 2.5, 'slate'); deck(e + 1.5, 1050, e + 3, 1062, .5, 2.25, 'door'); deck(e, 1046, e + 7.5, 1066, 2.5, 2.75, 'misc2')
-for q in (0, 1): deck(e, 1045, e + 9 - q * 3, 1067, q / 4, (q + 1) / 4, 'slate')
-q = 1597   # the wall steps out here
-sign(q, 1080, 3.62, 'e', 2.8, .6, ['NALANDA LIBRARY'], BROWN, 'silver')
+# The library's own door is at the back of the whole building, facing away from the Auditorium's (Yatharth; the satellite image shows the recess
+# in the middle of that wall and the paving that runs to it from the path behind).
+Z = 1; e = Y0 + (max(i for i in range(row(1085), row(1106)) if hgt[i, col(1553)]) + 1) * C
+hole([R(1541, e - 9, 1565, e + 3)], PLAZA); surface_later.append(('pband', [R(1535, e - 9, 1571, 1109)])); ground(PLAZA, polys=[R(1535, e - 9, 1571, 1109)])
+deck(1539.5, e - 9.75, 1566.5, e, 2.25, 4, 'audp'); deck(1541, e - 9.75, 1565, e - 9, 0, 2.25, 'dstone'); deck(1546, e - 9, 1560, e - 8.25, .25, 1.75, 'door')
+for q in (0, 1): deck(1541 - 3 + q * 3, e - 9, 1565 + 3 - q * 3, e + 4.5 - q * 3, q / 8, (q + 1) / 8, 'slate')
+deck(1538, e, 1568, e + 4.5, 2.25, 2.5, 'misc2')
+for x in (1539.5, 1565): deck(x, e + 2.25, x + 1.5, e + 3.75, .125, 2.25, 'dstone')
+sign(1553, e, 3.2, 's', 3.4, .6, ['NALANDA LIBRARY'], BROWN, 'silver')
 Z = 1
 # The Utility Block, which is the Student Activity Centre, after a video from September 2026: cream walls with a row of tall narrow slots, two
 # gates set deep in the wall behind yellow frames, the name in silver on a long beam over the wall between them, SBI's teal board and India
@@ -625,10 +636,24 @@ def corkscrew():   # a square section pushed along the path, cut on the slant at
     out_.append((ring, pts[-2])); return out_
 for q, mid in corkscrew():
     facet('steel', [((SPX - X0) / C + p[0] / 3.072, .53 + max(0, p[1]) / 3.072, (SPY - Y0) / C + p[2] / 3.072) for p in q], sum(q) / 4 - mid, True)
+# The library's open square (Yatharth: greenery and grey corridors; the plan is off the satellite): grey covered walks along its walls, planted
+# rows between grey paths, one corridor crossing it on the slant higher up, and a small white block at the south end.
+for q in ((1541, 1025, 1568, 1029), (1541, 1069, 1568, 1073), (1541, 1029, 1545, 1069), (1564, 1029, 1568, 1069)): fine(*q, 0, .08, 'slab'); fine(*q, 1.05, 1.17, 'concrete')
+for y in range(1029, 1070, 8):
+    for x in (1544.3, 1564): fine(x, y - .4, x + .7, y + .3, .08, 1.05, 'concrete')
+for q, y in enumerate((1030.5, 1036.5, 1047, 1053, 1059)):
+    fine(1546.5, y, 1553, y + 3.4, 0, .16 + q % 2 * .06, 'hedge'); fine(1556, y, 1562.5, y + 3.4, 0, .22 - q % 2 * .06, 'hedge'); fine(1545, y + 3.8, 1564, y + 5.4, 0, .05, 'slab')
+fine(1553.4, 1029, 1555.6, 1069, 0, .06, 'slab')
+for x, y in ((1549, 1048.5), (1559.5, 1038), (1560, 1060.5)): fine(x - .3, y - .3, x + .3, y + .3, 0, .9, 'wood'); fine(x - 2, y - 2, x + 2, y + 2, .8, 1.5, 'hedge'); fine(x - 1.2, y - 1.2, x + 1.2, y + 1.2, 1.5, 1.8, 'hedge')
+turned([(1541, 1043), (1568, 1032), (1568, 1037), (1541, 1048)], 2.4, 2.55, 'concrete'); turned([(1541, 1043), (1568, 1032), (1568, 1032.6), (1541, 1043.6)], 2.55, 2.9, 'concrete'); turned([(1541, 1047.4), (1568, 1036.4), (1568, 1037), (1541, 1048)], 2.55, 2.9, 'concrete')
+deck(1550, 1064.5, 1558, 1070, 0, 3, 'lines')
 # Shiv Mandir, from the user's photo inside it: an open shed of white corrugated sheets under a grey sloping tin roof, on black granite. The
 # back wall has two small windows, a framed picture and garlands; the right wall is open in the middle. In front of the picture the murti in
 # red on a steel table; to its right the shivling on its granite block, under a copper pot on a tall stand, with Nandi beside it.
-hole([R(2130, 918, 2162, 950)]); ground(16 + kind('slab'), polys=[R(2134, 941, 2158, 946)])
+# It opens to the east (Yatharth). It is written down below as if it faced south, and `fine_` turns every piece a quarter round its middle.
+fine_ = fine
+def fine(x0, y0, x1, y1, lo, hi, k): fine_(y0 + 1212, 3080 - x1, y1 + 1212, 3080 - x0, lo, hi, k)
+hole([R(2130, 918, 2162, 950)]); ground(16 + kind('slab'), polys=[R(2153, 922, 2158, 946)])
 fine(2135, 926, 2157, 942, 0, .06, 'kdark')
 for q in (2141, 2147.4): fine(q, 928, q + .5, 941.6, .06, .075, 'slab')
 fine(2136, 927, 2156, 927.4, .06, .9, 'mandir'); fine(2155.6, 927.4, 2156, 940.6, .06, .5, 'mandir'); fine(2155.6, 927.4, 2156, 940.6, .7, .95, 'mandir')
@@ -637,7 +662,7 @@ for q in range(4): fine(2156, 927.4, 2156.2, 940.6, .1 + q * .1, .14 + q * .1, '
 for q in (2136, 2142.6, 2149.2, 2155.4): fine(q, 940.4, q + .5, 940.9, .06, 1.06, 'lines'); fine(q, 927.4, q + .4, 927.8, .06, .9, 'lines')
 for q in range(16): fine(2134.8, 925.8 + q, 2157.2, 926.8 + q, .9 + q * .012, .95 + q * .012, 'tinroof')
 for x in (2139, 2150.4): fine(x, 927.5, x + 2.1, 927.8, .42, .62, 'lines'); fine(x + .2, 927.8, x + 1.9, 927.9, .44, .6, 'kblue')
-sign(2145, 927.7, .7, 's', .32, .36, ['#picture'], '#b8862e', '#ffffff', to=32)
+sign(927.7 + 1212, 3080 - 2145, .7, 'e', .32, .36, ['#picture'], '#b8862e', '#ffffff', to=32)
 fine(2143.8, 929.2, 2146.2, 931, .06, .3, 'steel'); fine(2143.6, 929, 2146.4, 931.2, .3, .33, 'kred')
 fine(2144.3, 929.4, 2145.7, 930.6, .33, .43, 'kred'); fine(2144.6, 929.6, 2145.4, 930.4, .43, .5, 'kred'); fine(2144.75, 929.7, 2145.25, 930.3, .5, .56, 'cream'); fine(2144.7, 929.7, 2145.3, 930.3, .56, .61, 'kyellow')
 fine(2141.8, 930.6, 2143.3, 931.8, .06, .13, 'maroon'); fine(2140, 933, 2143, 935.4, .06, .075, 'kred'); fine(2140.6, 933.5, 2142.4, 934.9, .075, .085, 'kyellow')
@@ -645,6 +670,7 @@ fine(2150.6, 929.4, 2153.8, 931.4, .06, .22, 'maroon'); fine(2151, 929.9, 2151.9
 for x, y in ((2150.3, 929.3), (2152.3, 929.3), (2151.3, 931.5)): fine(x, y, x + .15, y + .15, .06, .56, 'kdark')
 fine(2150.9, 929.8, 2152, 931, .56, .7, 'bronze'); fine(2151.15, 930.05, 2151.75, 930.75, .7, .74, 'bronze')
 for x, y, z in ((2137.6, 928, .3), (2138.2, 928, .4), (2142.1, 928, .36), (2139.4, 940.6, .82), (2146, 940.6, .84), (2152.4, 940.6, .8), (2154.6, 928.2, .62)): fine(x, y, x + .4, y + .4, z, .92 if y < 930 and x > 2150 else z + .2, 'lilac'); fine(x + .1, y, x + .6, y + .3, z + .16, z + .25, 'hedge')
+fine = fine_
 
 
 # ---- everything else on Map 1: sports grounds, courts, the bus stand, food stalls, gardens, car parks ----
@@ -1047,7 +1073,7 @@ def rle(a):
         if out and out[-2] == v: out[-1] += 1
         else: out += [int(v), 1]
     return out
-NORTH = dict(chem=(1070, 672), me=(1240, 716), ee=(1826, 709), cse=(2010, 658), chenab=(160, 655), beas=(393, 655), satluj=(681, 640), aud=(1513, 898), lib=(1610, 1056))   # where a walk to the place ends
+NORTH = dict(chem=(1070, 672), me=(1240, 716), ee=(1826, 709), cse=(2010, 658), chenab=(160, 655), beas=(393, 655), satluj=(681, 640), aud=(1513, 898), lib=(1553, 1106))   # where a walk to the place ends
 cell = lambda x, y: [round((x - X0) / C, 1), round((y - Y0) / C, 1)]
 places = {p[0]: [p[1]] + cell(p[4], p[5]) + cell(*NORTH.get(p[0], (p[6], p[7]))) + [p[8], p[9] or p[1]] for p in pl.values() if X0 < p[6] < X1 and Y0 < p[7] < Y1 and X0 < p[4] < X1 and Y0 < p[5] < Y1}
 assert fine_run.wait() == 0, 'the fine layout failed'

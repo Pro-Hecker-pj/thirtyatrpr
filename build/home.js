@@ -622,6 +622,7 @@ var APPS = [
   { id: 'spectate', c: '#38aef0', name: 'Spectate', tab: 'day', words: 'spectate branch division group any guest' },
   { id: 'resources', c: '#46558f', name: 'Resources', words: 'resources material notes drive link pdf slides books share upload', body: resBody },
   { id: 'br', c: '#46558f', name: 'BR Tools', off: true, rep: true, words: 'br branch rep representative cancel move change class' },
+  { id: 'news', c: '#ffc21a', name: 'Announcements', off: true, words: 'announcement announce news notice notify everyone group', body: newsBody },
   { id: 'team', c: '#c43fa8', name: 'Team', words: 'team credits people contributors who made about',
     body: teamBody },
   { id: 'courses', c: '#2f86e0', name: 'Courses', off: true, tab: 'courses', words: 'course instructor teacher professor syllabus who takes' },
@@ -820,15 +821,15 @@ function personBody(){
 
 /* ================= team =================
    Everyone standing on the grass in front of the Super Academic Block, in the light it has now. Tap someone to hear what they did. */
-var mate = 0, teamSay = '';
+var mate = -1, teamSay = '';
 function crew(){ return TEAM.people.map(function(p){ return Object.assign(p.e ? dressed(p.e) : { shirt: '#5a6478', cap: '#4a4a66', capInk: '#fff' }, { name: p.name, first: callName(p.name), e: p.e || '', did: p.did, tag: p.e && D.roster[p.e] ? [D.roster[p.e].branch, D.roster[p.e].academicGroup] : [], links: (p.github ? [{ name: 'GitHub', url: 'https://github.com/' + p.github }] : []).concat(p.link ? [{ name: p.link.label, url: new URL(p.link.href, location.origin).href }] : []) }); }); }
 function dataCrew(){ var by = {}; Object.keys(D.roster).forEach(function(e){ by[E.titleCase(D.roster[e].name).toLowerCase() + '|' + D.roster[e].branch] = e; });
   return TEAM.data.map(function(p){ var b = Object.keys(D.branchNames).filter(function(k){ return k === p[1] || D.branchNames[k] === p[1]; })[0] || String(p[1]).split(/[ ,]/)[0], e = by[p[0].toLowerCase() + '|' + b] || ''; return Object.assign(e ? dressed(e) : { shirt: SHIRT[b] || '#5a6478', cap: '#4a4a66' }, { e: e, name: p[0], branch: p[1] }); }); }
 function teamBody(){
   if(openArg === 'draft') return draftHtml();
-  var l = crew(), p = l[mate] || l[0];
-  return '<h2 class="who">' + esc(p.name) + '</h2>' + (p.tag.length ? '<p class="tags"><b style="background:' + p.shirt + ';color:#fff">' + esc(p.tag[0]) + '</b><b style="background:' + p.cap + ';color:' + p.capInk + '">' + esc(p.tag[1]) + '</b></p>' : '') + p.did.map(function(d){ return '<p>' + esc(d) + '</p>'; }).join('') +
-    (p.links.length || p.e ? '<div class="acts">' + p.links.map(function(x){ return '<a class="btn" href="' + esc(x.url) + '">' + esc(x.name) + '</a>'; }).join('') + (p.e ? '<a class="btn" href="#person/' + p.e + '">Their profile</a>' : '') + '</div>' : '') +
+  var l = crew(), p = l[mate];   // nobody is in front until someone is tapped, and a second tap sends them back
+  return (!p ? '' : '<h2 class="who">' + esc(p.name) + '</h2>' + (p.tag.length ? '<p class="tags"><b style="background:' + p.shirt + ';color:#fff">' + esc(p.tag[0]) + '</b><b style="background:' + p.cap + ';color:' + p.capInk + '">' + esc(p.tag[1]) + '</b></p>' : '') + p.did.map(function(d){ return '<p>' + esc(d) + '</p>'; }).join('') +
+    (p.links.length || p.e ? '<div class="acts">' + p.links.map(function(x){ return '<a class="btn" href="' + esc(x.url) + '">' + esc(x.name) + '</a>'; }).join('') + (p.e ? '<a class="btn" href="#person/' + p.e + '">Their profile</a>' : '') + '</div>' : '')) +
     '<h2>Everyone</h2><div class="chips">' + l.map(function(x, i){ return '<button class="chip" data-mate="' + i + '" aria-pressed="' + (x === p) + '">' + esc(x.name) + '</button>'; }).join('') + '</div>' +
     '<h2>Timetable data</h2><p>These students shared or checked their branch\'s schedule.</p><div class="peeps small">' + dataCrew().map(function(x){ return (x.e ? '<a href="#person/' + x.e + '">' : '<a>') + (x.e ? faceImg(x.e) : figure(x)) + '<b>' + esc(x.name) + '</b><small>' + esc(x.branch) + '</small></a>'; }).join('') + '</div>' +
     '<h2>Your name here</h2><p>An idea, a sketch, a corrected room or a line of code all count. Send it in the 30@RPR Team group or read <a href="https://github.com/yatharth1011/thirtyatrpr/blob/main/CONTRIBUTING.md">how to contribute</a>.</p>' +
@@ -914,7 +915,7 @@ function sit(list){   // [{ look, f }] to pictures
 }
 // You, cut out from the hips up, for the notifications of the app.
 var CUTOUTS = { wave: '', think: 'calm', cheer: '', cross: '', thumb: 'wink', shrug: '', sleep: 'sleep' };
-function cutouts(look){ var ks = Object.keys(CUTOUTS), l = map3.portraits(ks.map(function(k){ return { look: look, arms: k === 'sleep' ? 'cross' : k, mood: CUTOUTS[k], turn: -.25, head: [-.2, k === 'sleep' ? .22 : 0, k === 'sleep' ? .16 : 0], h: 1.95, tall: 3.5 }; }), 150, 180), o = {}; l.forEach(function(c, i){ o[ks[i]] = c.toDataURL('image/webp', .92); }); return o; }
+function cutouts(look, only){ var ks = only || Object.keys(CUTOUTS), l = map3.portraits(ks.map(function(k){ return { look: look, arms: k === 'sleep' ? 'cross' : k, mood: CUTOUTS[k], turn: -.25, head: [-.2, k === 'sleep' ? .22 : 0, k === 'sleep' ? .16 : 0], h: 1.95, tall: 3.5 }; }), 150, 180), o = {}; l.forEach(function(c, i){ o[ks[i]] = c.toDataURL('image/webp', .92); }); return o; }
 function portrait(e){
   if(!map3) return noCampus ? blockFace(e) : soon(e); var q = { look: Object.assign({ home: hex6(dressed(e).shirt) }, lookOf(e, dressed(e))), f: sitOf(e) }, k = JSON.stringify(q); if(posed[k]) return posed[k]; sitting[k] = q;
   if(!sitLater) sitLater = setTimeout(function more(){ sitLater = 0; if(GAME.on()) return void (sitLater = setTimeout(more, 3000)); var ks = Object.keys(sitting).slice(0, 12), got, q_ = Object.assign({}, sitting); try { got = sit(ks.map(function(k){ return sitting[k]; })); } catch(x){ console.warn('portrait', x); got = []; } ks.forEach(function(k, i){ delete sitting[k]; if(got[i]) posed[k] = got[i]; else if(tries[k] = (tries[k] || 0) + 1, tries[k] < 20) sitting[k] = q_[k]; }); if(Object.keys(sitting).length) sitLater = setTimeout(more, got.length ? 60 : 500); if(got.length) faces(); }, 40);
@@ -933,7 +934,7 @@ function blockFace(e){
 }
 function faceImg(e, big){ var p = photoOf(e), b = portrait(e); return '<img class="pfp' + (big ? ' big' : '') + '" alt="" referrerpolicy="no-referrer" src="' + esc(p || b) + '"' + (p ? ' data-else="' + b + '"' : '') + '>'; }
 document.addEventListener('error', function(ev){ var i = ev.target; if(i && i.dataset && i.dataset.else){ i.src = i.dataset.else; delete i.dataset.else; } }, true);   // the photo is gone, or there is no connection
-function faces(){ if(openId === 'person' || openId === 'squads' || openId === 'settings') renderApp(); PHONE.push(); }
+function faces(){ if(openId === 'person' || openId === 'squads' || openId === 'settings' || openId === 'news') renderApp(); PHONE.push(); }
 function wearMine(){ PHONE.dressed(); if(map3) map3.wear(me ? lookOf(me.entry, dressed(me.entry)) : null); }
 function hash_(key){ var h = 2166136261; String(key).split('').forEach(function(x){ h = Math.imul(h ^ x.charCodeAt(0), 16777619) >>> 0; }); return function(l){ h = Math.imul(h ^ h >>> 13, 16777619) >>> 0; return l[(h >>> 7) % l.length]; }; }
 function fresh(key){ var p = hash_(key), at = p([0, 1, 2, 3, 4, 8]), d = [2, at, p([0, 1, 2]), 0, p([0, 0, 1, 3, 0]), p([0, 1, 2, 3, 4, 0]), 0, 0, 0, p([0, 1, 2, 3, 4]), p([0, 1, 2, 3]), p([0, 0, 1, 2, 3, 4])]; return d.map(function(v){ return v.toString(36); }).join(''); }
@@ -963,7 +964,7 @@ function setting(){   // what stands on the grass for the open screen, or null
     var e = setup || openId === 'settings' ? (me ? me.entry : 'guest') : openArg.toUpperCase(), cs = me || !setup ? dressed(e) : { shirt: '#ffcf1a', cap: '#ea3f2e' }, who = setup ? null : personCard(e); out.jump = !!setup && setup.n !== lastN; lastN = setup ? setup.n : 0;
     put(e, setup && setup.k ? wear(setup.k, e, cs) : lookOf(e, cs), 0, 0, setup && setup.tab === PARTS.length - 1 && !setup.hello ? (function(q){ return { pose: 'stand', arms: q.arms, turn: q.turn, head: q.head, mood: q.mood }; })(sitFor(null, setup.f)) : { pose: setup && !setup.hello ? 'stand' : 'wave' }, who && { text: me && e === me.entry ? aka() : callName(D.roster[e].name), sub: who.bubble, on: true }); out.wide = setup ? 1.25 : 1.6; out.tall = setup ? .82 : 1.15; out.h = setup ? .3 : .36; out.pitch = .08; if(who) needSkins([e]);
   } else if(id === 'team'){
-    var l = crew(), n = Math.ceil(l.length / 2); l.forEach(function(p, i){ var on = i === (l[mate] ? mate : 0), b = i >= n, m = b ? l.length - n : n, j = b ? i - n : i, u = (j - (m - 1) / 2) * .62;
+    var l = crew(), n = Math.ceil(l.length / 2); l.forEach(function(p, i){ var on = i === mate, b = i >= n, m = b ? l.length - n : n, j = b ? i - n : i, u = (j - (m - 1) / 2) * .62;
       put(p.e || p.name, lookOf(p.e || p.name, p), on ? 0 : u, on ? .95 : (b ? -.62 : 0) - u * u * .06, { pick: on, pose: POSES[i * 3 % 7] === 'wave' ? 'stand' : POSES[i * 3 % 7] }, { text: p.first, on: on, mate: i }); }); out.wide = Math.max(3.1, n * .62 + .5); needSkins(l.map(function(p){ return p.e; }));
   } else if(id === 'squads'){
     var g = squad(), names = g ? S.groupShortNames(g.members) : {}, q = g && g.members.length ? squadNow(g) : [], busy = q.filter(function(x){ return x.on; }), free = q.filter(function(x){ return !x.on; }), both = busy.length && free.length, row = function(list, v, desk){ var w = both || desk ? .82 : .66; list.forEach(function(x, i){ var per = 6, line = Math.floor(i / per), m = Math.min(per, list.length - line * per), u = (i % per - (m - 1) / 2) * w + (desk && both && (m - Math.min(per, free.length)) % 2 === 0 ? w / 2 : 0); out.wide = Math.max(out.wide || 2.6, m * w + .5); put(x.s.entry, lookOf(x.s.entry, dressed(x.s.entry)), u, v - line * (desk ? .95 : .6) - u * u * .04, { pose: desk ? 'desk' : POSES[(i + 4) % 7] }, { text: names[x.s.entry], sub: desk ? codeOf(x.on) : '', on: !desk, e: x.s.entry }); }); };
@@ -989,15 +990,16 @@ function tagStage(s){
   var box = $('crew'), all = Object.assign({}, s.tags); (s.keeps || []).forEach(function(k){ all[k.id] = Object.assign({ x: k.x, z: k.z, y: k.kind === 'castle' ? 2.25 : k.kind === 'tower' ? 1.95 : 1.05 }, k.tag); }); box.textContent = ''; tagEls = {};
   Object.keys(all).forEach(function(id){ var t = all[id], el = document.createElement('span'), b = document.createElement('b'); b.textContent = t.text; el.appendChild(b); if(t.sub){ b = document.createElement('small'); b.textContent = t.sub; el.appendChild(b); } el.className = (t.on ? 'on' : '') + (t.done ? ' done' : ''); box.appendChild(el); tagEls[id] = Object.assign({ el: el, w: el.offsetWidth, h: el.offsetHeight }, t); });
 }
+// In the team only whoever has come forward is named: with room for some names and not others, it looked like a choice.
 function drawTags(){
   if($('crew').hidden) return; var heads = {}, used = [], f = freeSpace(), top = (1 - f.y) / 2 * innerHeight - f.h / 2; map3.heads().forEach(function(q){ heads[q.id] = q; });
   Object.keys(tagEls).sort(function(a, b){ return !!tagEls[b].on - !!tagEls[a].on; }).forEach(function(id){
     var t = tagEls[id], p = t.x != null ? map3.project(t.x, t.y, t.z) : heads[id] && heads[id].top, q = p && [p.x - t.w / 2, Math.max(top + 4, p.y - t.h - 5), p.x + t.w / 2, 0]; if(q) q[3] = q[1] + t.h;
-    var ok = q && p.x > (f.x + 1) / 2 * innerWidth - f.w / 2 && p.x < (f.x + 1) / 2 * innerWidth + f.w / 2 && !used.some(function(u){ return u[0] < q[2] + 2 && u[2] > q[0] - 2 && u[1] < q[3] + 1 && u[3] > q[1] - 1; });
+    var ok = q && (t.mate == null || t.on) && p.x > (f.x + 1) / 2 * innerWidth - f.w / 2 && p.x < (f.x + 1) / 2 * innerWidth + f.w / 2 && !used.some(function(u){ return u[0] < q[2] + 2 && u[2] > q[0] - 2 && u[1] < q[3] + 1 && u[3] > q[1] - 1; });
     if(ok) used.push(q); t.el.style.visibility = ok ? '' : 'hidden'; if(ok) t.el.style.transform = 'translate(' + q[0].toFixed(1) + 'px,' + q[1].toFixed(1) + 'px)'; });
 }
 function whoAt(x, y){ var best = null, bd = 1e9; if($('crew').hidden) return null; map3.heads().forEach(function(q){ if(!q.top || !q.foot) return; var h = q.foot.y - q.top.y, w = Math.max(16, h * .3), d = Math.abs(x - q.top.x); if(d < w && y > q.top.y - 26 && y < q.foot.y + 8 && d - q.foot.y * .2 < bd){ bd = d - q.foot.y * .2; best = q.id; } }); return best; }
-function touchStage(x, y){ var id = whoAt(x, y), t = id && tagEls[id]; if(!t) return; if(t.mate != null){ mate = t.mate; renderAll(); } else if(t.e) location.hash = 'person/' + t.e; }
+function touchStage(x, y){ var id = whoAt(x, y), t = id && tagEls[id]; if(!t) return; if(t.mate != null){ mate = mate === t.mate ? -1 : t.mate; renderAll(); } else if(t.e) location.hash = 'person/' + t.e; }
 function teamIn(){
   teamSay = 'Signing in\u2026'; renderAll();
   NATIVE.team(true).then(function(){ location.hash = 'timetable'; location.reload(); }, function(e){ console.warn('team', e.code || e); teamSay = e.code === 'permission-denied' ? 'This account isn\'t on the team list. If you are on the team, ask Yatharth to add you.' : e.code === 'nothing' ? 'There is nothing here for the team right now.' : e.code === 'not-institute' ? 'That isn\'t an institute account.' : /popup|cancelled/.test(e.code) ? '' : 'Couldn\'t load it. Check your connection and try again.'; renderAll(); });
@@ -1093,6 +1095,43 @@ function resPeople(r){
 function oops(e){ var c = (e && e.code) || ''; resErr = /popup-closed|cancelled/.test(c) ? '' : /permission/.test(c) ? 'That account isn\'t allowed to do this.' : /popup-blocked/.test(c) ? 'The browser blocked the sign-in window. Allow pop-ups for this site and try again.' : (e && e.message) || 'That didn\'t work. Try again.'; renderApp(); }
 function did(p){ resErr = ''; return p.then(function(){ renderApp(); }, oops); }
 
+/* ================= announcements =================
+   Whatever a branch rep tells their group, or the creator tells their group or everyone. Phones get it at once (build/push.gs); here it waits on the day card until it is read. */
+var NEWS_SEEN = 'thirtyatrpr_news_seen', say = { h: '', b: '', to: '' }, sayAsk = false, sayErr = '', sayDone = '', newsAt = 0, saying = false;
+function myRole(){ return me ? NATIVE.role(me.entry) : null; }
+function newsFor(){ return !me ? [] : NATIVE.newsKept().filter(function(n){ return n.to === 'all' || n.to === me.academicGroup || n.by === me.entry || myRole() === 'creator'; }); }
+function lookForNews(now){
+  if(!me || PHONE.planning || NATIVE.account() !== me.entry || (!now && Date.now() - newsAt < 3e5)) return; newsAt = Date.now();
+  NATIVE.news().then(function(){ newsBar(); if(openId === 'news') renderApp(); PHONE.push(); }, function(e){ console.warn('news', e.code || e); });
+}
+// The latest one not read yet, for three days.
+function unread(){ var n = newsFor().filter(function(x){ return x.by !== me.entry; })[0]; return n && n.at > load(NEWS_SEEN, 0) && Date.now() - n.at < 2592e5 ? n : null; }
+function newsBar(){ var n = unread(), el = $('newsBar'); el.hidden = !n; setHtml(el, n ? '<span class="mini">' + ICONS('news') + '</span><span><b>' + esc(n.h) + '</b><small>' + esc(byName(n)) + (n.to === 'all' ? '' : ', to ' + esc(n.to)) + '</small></span>' : ''); }
+function byName(n){ var s = D.roster[n.by]; return s ? nameOf(s) : 'THIRTY@RPR'; }
+function whenSaid(t){ var d = new Date(t), iso = new Date(t + 198e5).toISOString(), day = iso.slice(0, 10), m = +iso.slice(11, 13) * 60 + +iso.slice(14, 16), today = E.todayISO(); return (day === today ? 'Today' : day === E.addDaysISO(today, -1) ? 'Yesterday' : shortDay(day)) + ', ' + T(m); }
+function howMany(to){ return D.roster ? Object.keys(D.roster).filter(function(e){ return to === 'all' || D.roster[e].academicGroup === to; }).length : 0; }
+function newsBody(){
+  var l = newsFor(), r = myRole(), h = ''; if(me && l.length) store(NEWS_SEEN, Math.max(l[0].at, load(NEWS_SEEN, 0))); newsBar(); lookForNews();
+  if(r && me.academicGroup){
+    var g = me.academicGroup, to = r === 'creator' ? say.to : g, who = to === 'all' ? 'everyone' : 'everyone in ' + g;
+    h += '<form id="sayForm" class="stack say">' + (r === 'creator' ? '<div class="tabs2" role="group" aria-label="Who gets it">' + [['all', 'Everyone'], [g, g]].map(function(x){ return '<button type="button" data-sayto="' + x[0] + '" aria-pressed="' + (to === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' : '') +
+      '<label>Headline<input class="input" data-say="h" maxlength="60" autocomplete="off" placeholder="CS100 lab needs a USB drive" value="' + esc(say.h) + '"></label><label>More, if it needs it<textarea class="input" data-say="b" maxlength="400" rows="3">' + esc(say.b) + '</textarea></label>' +
+      '<div class="err" role="alert">' + esc(sayErr) + '</div>' + (sayDone ? '<p class="said" role="status">' + esc(sayDone) + '</p>' : '') +
+      (sayAsk ? '<p><b>Send to ' + who + '?</b> That is ' + howMany(to) + ' people.' + (E.instant ? ' It can\'t be called back from their notifications.' : '') + '</p><div class="acts"><button type="button" class="btn go" data-act="saygo"' + (saying ? ' disabled' : '') + '>' + (saying ? 'Sending\u2026' : 'Send') + '</button><button type="button" class="btn" data-act="sayno"' + (saying ? ' disabled' : '') + '>Not yet</button></div>'
+        : '<div class="acts"><button class="btn go">' + (to ? 'Announce to ' + (to === 'all' ? 'everyone' : g) : 'Announce') + '</button></div>') + '</form>' + (l.length ? '<h2>Sent so far</h2>' : '');
+  }
+  if(!l.length) return h || '<p>Nothing yet. What your branch rep announces shows up here.</p>';
+  return h + l.map(function(n){ return '<article class="notice">' + faceImg(n.by) + '<div><b>' + esc(n.h) + '</b>' + (n.b ? '<p>' + esc(n.b).replace(/https:\/\/[^\s<]+[^\s<.,)]/g, function(u){ return '<a href="' + u + '" target="_blank" rel="noopener noreferrer">' + u.replace(/^https:\/\/(www\.)?/, '').slice(0, 40) + '</a>'; }) + '</p>' : '') + '<small>' + esc(byName(n)) + ', to ' + (n.to === 'all' ? 'everyone' : esc(n.to)) + '. ' + whenSaid(n.at) + '</small></div>' +
+    (r === 'creator' || n.by === me.entry ? '<button class="icon-btn" data-unsay="' + n.id + '" aria-label="Remove this announcement" title="Remove">&#215;</button>' : '') + '</article>'; }).join('');
+}
+function sayIt(){
+  var look = lookOf(me.entry, dressed(me.entry)), w = '', f = 'none', n = { h: say.h.trim().replace(/\s+/g, ' '), b: say.b.trim(), n: nameOf(me), to: myRole() === 'creator' ? say.to : me.academicGroup };
+  try { if(map3){ w = cutouts(look, ['wave']).wave.split(',')[1]; f = hash36(JSON.stringify(look)); } } catch(e){ w = ''; console.warn('face', e); }
+  saying = true; sayErr = ''; renderApp();
+  NATIVE.announce(Object.assign({ f: f }, n), w).then(function(r){ saying = sayAsk = false; say = { h: '', b: '', to: '' }; sayDone = r && r.news ? 'Sent. Phones are getting it now.' : E.instant ? 'Sent. Phones get it within five minutes.' : 'Posted. It shows on their home page; notifications for it aren\'t switched on yet.'; }, function(e){ console.warn('announce', e.code || e); saying = sayAsk = false; sayErr = e.code === 'permission-denied' ? 'This account isn\'t allowed to announce that.' : 'It wasn\'t sent. Check your connection and try again.'; }).then(function(){ $('appBody').__h = null; renderApp(); PHONE.push(); });
+}
+function hash36(s){ var h = 2166136261; for(var i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h.toString(36); }
+
 /* ================= settings ================= */
 var GFX = 'thirtyatrpr_look3d';   // auto, on or off, only on this device
 // Light, dark, or with the campus's own sun. The page's first line (home_template.html) sets it before anything is drawn.
@@ -1178,7 +1217,7 @@ function appClick(b, act){
   var v = function(n){ return b.getAttribute('data-' + n); }, has = function(n){ return b.hasAttribute('data-' + n); }, g;
   if(act === 'face') begin(['skin'], true); else if(act === 'hostel' || act === 'skin' || act === 'mess') begin([act]); else if(has('nudge')) nudge(v('nudge'), +v('by'));
   else if(has('gfx')){ store(GFX, v('gfx')); map3.graphics(v('gfx')); renderAll(); }
-  else if(has('mate')){ mate = +v('mate'); renderAll(); }
+  else if(has('mate')){ mate = mate === +v('mate') ? -1 : +v('mate'); renderAll(); }
   else if(act === 'teamin') teamIn(); else if(act === 'teamoff'){ NATIVE.teamOff(); location.reload(); }
   else if(has('elective')){ myElective(v('elective')); renderAll(); $('appTitle').focus({ preventScroll: true }); }
   else if(has('pick')) toDay(v('pick'));
@@ -1204,6 +1243,10 @@ function appClick(b, act){
   else if(has('ban')) did(NATIVE.disallow(v('ban')));
   else if(act === 'rhythm'){ Object.assign(S.settings, { arrive: '07:45', prep: 75, buffer: 10, sleepTarget: 7.5, winddown: 30 }); try { localStorage.removeItem(RHYTHM); } catch(e){} stale = true; $('appBody').__h = null; renderApp(); }
   else if(act === 'logout'){ try { localStorage.removeItem('thirtyatrpr_entry'); } catch(e){} NATIVE.leave().then(function(){ location.hash = ''; location.reload(); }); }
+  else if(has('sayto')){ say.to = v('sayto'); sayAsk = false; sayErr = sayDone = ''; renderApp(); }
+  else if(act === 'saygo') sayIt();
+  else if(act === 'sayno'){ sayAsk = false; renderApp(); }
+  else if(has('unsay')){ if(confirm('Remove this announcement? It goes from everyone\'s list, but not from phones that already showed it.')) NATIVE.unannounce(v('unsay')).then(renderApp, function(e){ console.warn(e); sayErr = 'It wasn\'t removed. Try again.'; renderApp(); }); }
   else if(act === 'here') whereAmI();
   else if(act === 'walk'){ var a = walkEnd(walk.a), z = walkEnd(walk.b); spot = 'walk'; map3.glow(walk.b); map3.stand(a[3], a[4]); lookAt(null, 0, { x: a[3], z: a[4], d: 120, pitch: TILT }); map3.go(z[3], z[4], function(){ map3.inside(); showSign(z[0], z[1], map3.roof(z[1], z[2]) + 1, z[2]); }, false, true); lookAt(walk.b, 900, { x: map3.me.x, z: map3.me.z, follow: map3.running(), d: innerWidth < innerHeight ? 95 : 75 }); }
   else if(b.id === 'backBtn') location.hash = trail[trail.length - 1] || '';
@@ -1217,6 +1260,9 @@ function flip(id){
 }
 function appSubmit(f){
   if(f.id === 'squadForm'){ var n = $('squadName').value.trim(), g = S.loadGroups(); if(!n) return; sq.id = 'g' + Date.now().toString(36); g.push({ id: sq.id, name: n, members: me ? [me.entry] : [] }); S.saveGroups(g); sq.make = false; document.activeElement.blur(); renderAll(); $('sqAdd').focus(); }
+  else if(f.id === 'sayForm'){
+    document.activeElement.blur(); sayDone = ''; sayErr = myRole() === 'creator' && !say.to ? 'Choose who gets it.' : say.h.trim().length < 2 ? 'Write a headline first.' : ''; sayAsk = !sayErr; renderApp();
+  }
   else if(f.id === 'resForm'){
     var u = NATIVE.link(draft.url); document.activeElement.blur();
     if(!u || draft.title.trim().length < 2){ resErr = !u ? 'That isn\'t a Google Drive or Docs link. It starts with https://drive.google.com or https://docs.google.com.' : 'Say what the link is, so people can find it.'; return renderApp(); }
@@ -1224,7 +1270,8 @@ function appSubmit(f){
   }
 }
 function appInput(el){
-  if(el.hasAttribute('data-draft')) draft[el.getAttribute('data-draft')] = el.value;
+  if(el.hasAttribute('data-say')){ say[el.getAttribute('data-say')] = el.value; sayErr = sayDone = ''; }
+  else if(el.hasAttribute('data-draft')) draft[el.getAttribute('data-draft')] = el.value;
   else if(el.id === 'sqAdd') $('sqRes').innerHTML = addList(el.value, squad().members, 'data-add');
   else if(el.id === 'teamAdd') $('teamRes').innerHTML = addList(el.value, NATIVE.res.team.map(function(p){ return p.entry; }), 'data-allow');
   else if(el.id === 'resQ'){ resQ = el.value; $('resList').innerHTML = resList(); }
@@ -1320,9 +1367,9 @@ function showBox(a, el){
     all.click(); i.value = openArg; i.dispatchEvent(new Event('input', { bubbles: true })); openArg = '';
   }
 }
-function halls(){ if($('halls')) setHtml($('halls'), openId === 'rooms' ? hallsHtml() : ''); }
+function halls(){ if($('halls')) setHtml($('halls'), openId === 'rooms' ? hallsHtml() : openId === 'br' ? '<div class="acts"><a class="btn go" href="#news">Announce something</a></div>' : ''); }
 function heading(a){ $('app').style.setProperty('--c', a.c); $('appIcon').innerHTML = ICONS(a.id === 'person' ? 'squads' : a.id); $('appTitle').textContent = a.name; document.title = a.name + ' — THIRTY@RPR'; $('app').classList.toggle('roomy', !!a.tab || a.id === 'br'); }
-function renderAll(){ hello(); drawDay(); renderTiles(); if(openId) renderApp(); dressStage(); PHONE.push(); }
+function renderAll(){ hello(); newsBar(); drawDay(); renderTiles(); if(openId) renderApp(); dressStage(); PHONE.push(); }
 // Opening an app turns the campus to the place it is about.
 function openPlace(){
   var b = busySpot(), x;
@@ -1338,7 +1385,7 @@ function route(first){
   if($('appBody').contains(document.activeElement)) document.activeElement.blur();   // a focused field would hold the old app's page in place
   var from = openId, was = from && '#' + from + (openArg ? '/' + openArg : ''), key = id && '#' + id + (arg ? '/' + arg : '');
   if(!id) trail = []; else if(trail[trail.length - 1] === key) trail.pop(); else if(was) trail.push(was);
-  if(id !== 'timetable' && id !== 'person') seeing = null;
+  if(id !== 'timetable' && id !== 'person') seeing = null; if(!id) mate = -1;
   openArg = arg; calOpen = false; $('backBtn').hidden = !trail.length;
   var tile = $('tiles').querySelector('[data-id="' + (id || from) + '"]'), box = tile && tile.firstChild.getBoundingClientRect();
   if(id && !from) homeY = scrollY;
@@ -1429,7 +1476,7 @@ function init(){
   $('sizeBtn').addEventListener('click', function(){ var on = $('app').classList.toggle('wide'); store('thirtyatrpr_home_wide', on); sizeName(); });
   $('app').classList.toggle('wide', load('thirtyatrpr_home_wide', false)); sizeName();
   $('gear').innerHTML = ICONS('settings'); swipes(); if(D.debug) document.querySelector('.draft').textContent = 'Sem 1 data'; if(D.draft) document.querySelector('.draft').textContent = D.draft.badge; NATIVE.team().then(function(x){ if(x) location.reload(); else PHONE.checked(); }, function(){ PHONE.checked(); });
-  started = true; document.body.classList.add('ready');
+  started = true; document.body.classList.add('ready'); newsBar(); setTimeout(lookForNews, 3000); document.addEventListener('visibilitychange', function(){ if(!document.hidden) lookForNews(); });
   myElective(); myHome(); if(me){ daysOf(me); }
   setInterval(function(){ if(!document.hidden && openId === 'rooms') halls(); }, 60000);
   route(true); if(!PHONE.on && !NATIVE.account()) gate(); startMap(); keepOffline();

@@ -20,7 +20,7 @@ class Slot(val time: String, val name: String, val room: String, val colour: Int
  * What a notification shows, drawn in the app's own look. tag: the strip over the sign. stamp: the yellow plate of the closed one. from, to: what it was and what it is now.
  * pose: how your character stands in it (build/home.js, CUTOUTS).
  */
-class Sign(val tag: String, val title: String, val line: String, val pose: String, val scene: Bitmap?, val colour: Int = BLUE, val stamp: String = "", val from: String = "", val to: String = "", val more: String = "", val slots: List<Slot> = emptyList(), val icon: Bitmap? = null) {
+class Sign(val tag: String, val title: String, val line: String, val pose: String, val scene: Bitmap?, val colour: Int = BLUE, val stamp: String = "", val from: String = "", val to: String = "", val more: String = "", val slots: List<Slot> = emptyList(), val icon: Bitmap? = null, /** Somebody else than you on the sign. */ val face: Bitmap? = null, /** More than a line, written out in full as far as it fits. */ val words: String? = null) {
     companion object { const val BLUE = 0xFF1F62B8.toInt(); const val RED = 0xFFD8392B.toInt(); const val GREEN = 0xFF2C8A3E.toInt() }
 }
 
@@ -46,6 +46,12 @@ object Poster {
             var z = size; while (z > size * .74f && wide(s, z, block, bold) > room) z -= .5f; var t = s; if (wide(t, z, block, bold) > room) { while (t.length > 2 && p.measureText("$t\u2026") > room) t = t.dropLast(1).trimEnd(); t += "\u2026" }
             p.color = col; val w = p.measureText(t); k.drawText(t, if (right) x - w else x, y, p); return x + w
         }
+        /** s in lines no wider than room, the last one cut short if there is more. */
+        fun lines(s: String, size: Float, room: Float, block: Boolean, bold: Int, most: Int): List<String> {
+            val out = ArrayList<String>(); var now = ""
+            for (w in s.split(Regex("\\s+")).filter { it.isNotEmpty() }) { val t = if (now.isEmpty()) w else "$now $w"; if (now.isEmpty() || wide(t, size, block, bold) <= room) now = t else { out += now; now = w } }
+            if (now.isNotEmpty()) out += now; return if (out.size <= most) out else out.take(most - 1) + out.drop(most - 1).joinToString(" ")
+        }
         /** A picture filling a box, cut to it. at: which part of its width stays in the middle. */
         fun fill(b: Bitmap, x: Float, y: Float, w: Float, h: Float) { val s = maxOf(w / b.width, h / b.height); val sw = (w / s).toInt(); val sh = (h / s).toInt(); val l = (b.width - sw) / 2; val t = ((b.height - sh) * .6f).toInt(); p.color = WHITE; p.shader = null; k.drawBitmap(b, Rect(l, t, l + sw, t + sh), RectF(x, y, x + w, y + h), p) }
         fun put(b: Bitmap, x: Float, y: Float, h: Float) { p.color = WHITE; p.shader = null; k.drawBitmap(b, null, RectF(x, y, x + h * b.width / b.height, y + h), p) }
@@ -67,14 +73,14 @@ object Poster {
     fun small(c: Context, s: Sign, title: String, line: String, w: Float, clock: Float = 0f): Bitmap = Pen(c).run {
         val h = 50f; val b = page(w, h); val col = ground(s.colour); val ink = ink(s.colour); val side = 62f; box(0f, 0f, w, h, col, 3f, 4.5f)
         k.save(); k.clipPath(shape(0f, 0f, w, h, 3f)); k.clipRect(0f, 0f, side, h)
-        if (s.scene != null) fill(s.scene, 0f, 0f, side, h) else sky(0f, 0f, side, h, s.pose == "sleep"); val me = you(c, s.pose); if (me != null) { val z = 86f; put(me, side / 2 - z * me.width / me.height / 2 - 1, if (s.pose == "cheer") -1f else 1f, z) } else s.icon?.let { put(it, side / 2 - 15, 9f, 30f) }
+        if (s.scene != null) fill(s.scene, 0f, 0f, side, h) else sky(0f, 0f, side, h, s.pose == "sleep"); val me = s.face ?: you(c, s.pose); if (me != null) { val z = 86f; put(me, side / 2 - z * me.width / me.height / 2 - 1, if (s.pose == "cheer") -1f else 1f, z) } else s.icon?.let { put(it, side / 2 - 15, 9f, 30f) }
         p.color = 0x33000000; k.drawRect(0f, h - 4.5f, side, h, p); k.restore()
         var end = w - 11f; if (clock > 0) end -= clock + 6 else if (s.stamp.isNotEmpty()) { val z = wide(s.stamp, 17f) + 14; end -= z; box(end, 11.5f, z, 25f, if (ink == DEEP) DEEP else GOLD, 1.5f, 2.5f); text(s.stamp, end + 7, 29f, 17f, if (ink == DEEP) GOLD else DEEP, z); end -= 7 }
         val x = side + 11; text(title, x, 22f, 21f, ink, end - x); text(line, x, 37.5f, 12.5f, ink, end - x, false, 650); b
     }
 
     /** Open: the building itself, you standing in front of it, and a sign with everything on it. */
-    fun big(c: Context, s: Sign, w: Float): Bitmap = Pen(c).run {
+    fun big(c: Context, s: Sign, w: Float): Bitmap = if (s.words != null) said(c, s, w) else Pen(c).run {
         val list = s.slots.take(6); val plates = s.to.isNotEmpty(); val up = 1 + (f - 1) * .8f; val sign = if (list.isNotEmpty()) 58 * up + list.size * 25 * up + (if (s.slots.size > 6) 16 else 0) else (76 + (if (plates) 36 else 0) + (if (s.more.isNotEmpty()) 17 else 0)) * up + 4; val h = maxOf(sign + 20, 136f)
         val b = page(w, h); val me = you(c, s.pose); val pw = if (me == null) w - 20 else if (list.isNotEmpty()) w * .71f else w * .6f
         k.save(); k.clipPath(shape(0f, 0f, w, h, 3.5f)); if (s.scene != null) fill(s.scene, 0f, 0f, w, h) else sky(0f, 0f, w, h, s.pose == "sleep")
@@ -90,6 +96,16 @@ object Poster {
             if (s.more.isNotEmpty()) text(s.more, x + 12, q + 9, 12f, SOFT, r, false, 500)
         }
         b
+    }
+    /** Open, with something written out: the headline, the words and who says them. */
+    private fun said(c: Context, s: Sign, w: Float): Bitmap = Pen(c).run {
+        val up = 1 + (f - 1) * .8f; val pw = if (s.face == null) w - 20 else w * .66f; val r = pw - 24; val head = lines(s.title, 23f, r, true, 0, 2); val body = lines(s.words.orEmpty(), 13f, r, false, 600, 4)
+        val sign = (24 + 9 + head.size * 23 + body.size * 16.5f + (if (body.isEmpty()) 0 else 3) + 24) * up; val h = maxOf(sign + 20, 136f); val b = page(w, h)
+        k.save(); k.clipPath(shape(0f, 0f, w, h, 3.5f)); if (s.scene != null) fill(s.scene, 0f, 0f, w, h) else sky(0f, 0f, w, h, false)
+        s.face?.let { val z = 152f; val mw = z * it.width / it.height; put(it, w - mw * .9f, h - z, z) }; k.restore()
+        val x = 10f; var q = (h - sign) / 2; box(x, q, pw, sign, DEEP, 3f, 4f); k.save(); k.clipPath(shape(x, q, pw, sign, 3f)); p.color = ground(s.colour); k.drawRect(x, q, x + pw, q + 24 * up, p); k.restore(); mark(c, x + 7, q + 4 * up, 16 * up); text(s.tag, x + 29 * up, q + 17.5f * up, 16f, ink(s.colour), pw - 40 * up)
+        q += 29 * up; head.forEach { q += 23 * up; text(it, x + 12, q - 3 * up, 23f, WHITE, r) }; if (body.isNotEmpty()) q += 3 * up; body.forEach { q += 16.5f * up; text(it, x + 12, q - 2 * up, 13f, 0xFFE9E8FA.toInt(), r, false, 600) }
+        text(s.more, x + 12, q + 16 * up, 12f, GOLD, r, false, 700); b
     }
     /** One of our buttons. */
     fun button(c: Context, words: String, col: Int, ink: Int, least: Float = 0f): Bitmap = Pen(c).run { val w = maxOf(wide(words, 19f) + 30, least); val b = page(w, 38f); box(0f, 0f, w, 38f, col, 2.5f, 4.5f); val z = wide(words, 19f); text(words, (w - z) / 2, 23.5f, 19f, ink, z + 2); b }

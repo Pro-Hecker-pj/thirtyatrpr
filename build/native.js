@@ -93,6 +93,22 @@ function team(ask){
   });
 }
 
+/* ---- announcements: /news/now, one document with all of them (firestore.rules) ----
+   Kept on this device too, so the last ones show at once and without a connection. */
+var NEWS = 'thirtyatrpr_news', newsHas = (function(){ try { return JSON.parse(localStorage.getItem(NEWS) || 'null') || []; } catch(e){ return []; } })();
+function news(){
+  return base().then(function(b){ if(!b.who) throw { code: 'sign-in' }; return b.F.getDoc(b.F.doc(b.db, 'news', 'now')); }).then(function(d){
+    var all = d.exists() ? d.data().docs : {}; newsHas = Object.keys(all).map(function(id){ var n = all[id]; return { id: id, h: n.h, b: n.b, to: n.to, by: n.by, f: n.f, at: n.at && n.at.toMillis ? n.at.toMillis() : Date.now() }; }).sort(function(a, b){ return b.at - a.at; });
+    try { localStorage.setItem(NEWS, JSON.stringify(newsHas.slice(0, 40))); } catch(e){} return newsHas;
+  });
+}
+function newsPut(id, n){ return base().then(function(b){
+  var F = b.F, ref = F.doc(b.db, 'news', 'now'), docs = {}; docs[id] = n ? Object.assign({ at: F.serverTimestamp(), by: b.who }, n) : F.deleteField();
+  return F.setDoc(ref, { docs: docs, last: id }, { mergeFields: [new F.FieldPath('docs', id), 'last'] }); }).then(function(){ return Promise.all([n ? ENGINE.nudge() : null, news()]); }).then(function(r){ return r[0]; }); }
+// w: the announcer's figure as a picture, for other people's notifications.
+function announce(n, w){ var id = ''; while(id.length < 16) id += Math.random().toString(36).slice(2); id = id.slice(0, 16);
+  return base().then(function(b){ if(!b.who) throw { code: 'sign-in' }; return w && b.F.setDoc(b.F.doc(b.db, 'faces', b.who), { w: w, t: b.F.serverTimestamp() }); }).then(function(){ return newsPut(id, n); }); }
+
 /* ---- a whole page in a box ---- */
 var boxes = {};
 // kind: 'spectate' | 'br'. at: the tab to open on. moved(hash): the page changed its own tab.
@@ -153,6 +169,7 @@ function live(){
   });
 }
 return {
+  role: role, news: news, newsKept: function(){ return newsHas; }, announce: announce, unannounce: function(id){ return newsPut(id, null); },
   team: team, teamOff: function(){ teamOff(); stamp('off'); }, live: live, google: google, leave: leave, account: function(){ var k = kept(); return k === 'out' ? '' : k; }, phoneOf: phoneOf, enter: enter, who: who, comeIn: comeIn, skinOf: skinOf, setSkin: setSkin, myPhoto: myPhoto, appFile: appFile, homeOf: homeOf, setHome: setHome, setPhone: setPhone, phoneOut: phoneOut, phone: function(){ return mine(); }, numberOf: function(e){ return nums[e]; }, box: box, res: res, open: open, link: function(u){ u = String(u || '').trim(); return GOOD_LINK.test(u) ? u : ''; },
   signIn: function(){ var a = need(), p = new a.A.GoogleAuthProvider(); p.setCustomParameters({ hd: 'iitrpr.ac.in', prompt: 'select_account' }); return a.A.signInWithPopup(a.auth, p); },
   signOut: function(){ var a = need(); return a.A.signOut(a.auth); },
