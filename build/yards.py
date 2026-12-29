@@ -30,6 +30,8 @@ def over_the_ground(g):   # laid last, over what the older pictures showed
     on = lambda *q: (cover(polys=list(q)) > .5) & (hgt == 0)
     g['ground'](g['SAND'], polys=[[(1201, 419), (1222, 418), (1231, 425), (1266, 429), (1266, 434), (1214, 435)]]); mat[on(R(1217, 350, 1247, 371))] = 16 + kind('strips')   # a sand heap spread out, and a bare slab, on the Fest Ground
     m = (cover(lines=[([(1036, 1817), (1160, 1841), (1292, 1867)], 6)]) > .3) & (hgt == 0) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'])); mat[m] = yard
+    m = (cover(lines=[([(412, 1190), (411.5, 1179), (418, 1163), (474, 1103.4), (553.5, 1089), (647, 1097), (690, 1128), (703, 1163), (704, 1190), (412, 1190)], 13)]) > .5) & (hgt == 0) & ~np.isin(mat, (g['ROAD'], g['PLAZA'])); mat[m] = yard   # the lane round the big mess
+    mat[on(R(390, 1080, 725, 1208)) & (mat == 16 + kind('pcross'))] = yard; mat[on(R(1555, 1224, 1765, 1252)) & np.isin(mat, [16 + kind(k) for k in ('pcream', 'pzig')])] = yard
     m = on(R(1726, 596, 1912, 608), *[R(x + a, y0, x + b, y1) for x in (2103, 2221, 2332) for a, b, y0, y1 in ((11, 34, 1373, 1385), (37, 56, 1366, 1385), (61, 83, 1373, 1385))]) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'], g['ROAD'])); mat[m & (mat != g['ROAD'])] = yard   # cars by the Bose block; the yards in front of the south flats
     m = on(R(834.8, 423.6, 885, 519), R(781.5, 485.5, 803, 516)) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'])); mat[m] = 16 + kind('strips')   # the AC Plant's yards
     m = on(R(1514, 267, 1580, 281), R(1698, 276, 1702.5, 537), R(1407, 452, 1411, 538)) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'])); mat[m] = yard   # behind the gate: a paved bay, and the footpaths beside the avenue
@@ -115,7 +117,9 @@ def on_the_grass(g):
     for q in ((1192, 1166, 1222, 1196), (1228, 1112, 1258, 1196), (1264, 1094, 1294, 1196)): hip(g, *q, 2.04, .62)
     for n in range(6):   # little round vents along the longest one
         for x in (1271.5, 1286): y = 1108 + n * 15; fine(x - .5, y - .5, x + .5, y + .5, 2.2, 2.62, 'steel')
-    ac_plant(g)
+    ac_plant(g); z = 2.1   # on the big mess's roof: two sunk strips, two stair rooms, the joint across it
+    for q in ((489, 1156.7, 516, 1163), (600, 1154.5, 631, 1161.5)): fine(*q, z, z + .16, 'concrete'); fine(q[0] + .8, q[1] + .8, q[2] - .8, q[3] - .8, z + .16, z + .175, 'kdark')
+    for q in ((496, 1140.5, 505, 1151.5), (508, 1144, 517, 1150), (606, 1140, 616, 1150)): fine(*q, z, z + .8, 'plaster'); fine(q[0] - .4, q[1] - .4, q[2] + .4, q[3] + .4, z + .8, z + .86, 'concrete')
     for x, k in ((1782, 'lines'), (1788, 'lines'), (1797, 'steel'), (1802, 'lines'), (1808, 'lines'), (1821, 'lines'), (1832, 'lines'), (1775, 'kdark')): g['car'](x, 597, k)
     for x, y, k in ((2121, 1375, 'lines'), (2172, 1375, 'steel'), (2239, 1375, 'lines'), (2290, 1375, 'lines'), (2297, 1375, 'kred'), (2350, 1375, 'steel'), (2399, 1375, 'lines')): g['car'](x, y, k)
     for q in ((838, 1150, 868, 1176), (926, 1150, 950, 1176), (996, 1150, 1021, 1176)): panels(g, *q)
