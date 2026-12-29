@@ -8,7 +8,7 @@ or installed copies keep the old one.
 - icon-maskable-192, icon-maskable-512: full-bleed, the @ inside Android's safe circle.
 - apple-touch-180: full-bleed, no transparency (iOS rounds it itself).
 - the Android app's icon_front.png: smaller still, as phones crop the outer third.
-- favicon-64: a larger @, with rounded corners, for the browser tab.
+- tab-64, tab-192: for the browser tab: only the outlined @, nothing behind it, as large as fits.
 Run from the portal root: python3 build/make_icons.py
 """
 import os
@@ -36,14 +36,14 @@ AT = """
 YELLOW, INK = '#ffd21f', '#1c1b3a'
 
 
-def tile(n, fill=.6):
+def tile(n, fill=.6, back='white'):
     """An n x n white square with the @ in the middle, outlined and standing on a one-pixel shadow like the logo; it takes up `fill` of the width."""
     w, h = len(AT[0]), len(AT)
     on = {(x, y) for y, row in enumerate(AT) for x, c in enumerate(row) if c == '#'}
     ink = {(x + i, y + j) for x, y in on for i in (-1, 0, 1) for j in (-1, 0, 1, 2)}
     u = n * fill / (w + 2)   # one pixel of the letter
     ox, oy = (n - u * w) / 2, (n - u * (h + 1)) / 2
-    t = Image.new('RGBA', (n, n), 'white')
+    t = Image.new('RGBA', (n, n), back)
     d = ImageDraw.Draw(t)
     for cells, colour in ((ink, INK), (on, YELLOW)):
         for x, y in cells:
@@ -71,10 +71,7 @@ for size in (192, 512):
     on_apple_grid(size).save(f'{OUT}icon-{size}.png', optimize=True)
     tile(size * SS, .54).convert('RGB').resize((size, size), Image.LANCZOS).save(f'{OUT}icon-maskable-{size}.png', optimize=True)
 tile(180 * SS).convert('RGB').resize((180, 180), Image.LANCZOS).save(OUT + 'apple-touch-180.png', optimize=True)
-fav = tile(64 * SS, .88)
-mask = Image.new('L', fav.size, 0)
-ImageDraw.Draw(mask).rounded_rectangle((0, 0, 64 * SS - 1, 64 * SS - 1), radius=14 * SS, fill=255)
-fav.putalpha(mask)
-fav.resize((64, 64), Image.LANCZOS).save(OUT + 'favicon-64.png', optimize=True)
+for size in (64, 192):
+    tile(size * SS, 18 / 19, '#ffd21f00').resize((size, size), Image.LANCZOS).save(f'{OUT}tab-{size}.png', optimize=True)
 # The Android app's icon: phones show only the middle two thirds of it, so the @ fills about 60% of the circle people see (one pixel of the letter = 11)
 tile(512, 18 * 11 / 512).convert('RGB').save('android/app/src/main/res/drawable-nodpi/icon_front.png', optimize=True)
