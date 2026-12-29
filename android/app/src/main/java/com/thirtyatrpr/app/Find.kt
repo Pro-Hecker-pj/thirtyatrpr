@@ -16,6 +16,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -120,15 +121,59 @@ import org.json.JSONObject
     fun open(x: JSONObject) = act.js("open('person/${x.getString("e")}')")
     SheetList(act, link, list) {
         if (d == null) return@SheetList
+        d.optJSONObject("card")?.let { card(act, it, d.words("fig"), e); return@SheetList }
         item { if (d.getString("name").isNotEmpty()) Pixel(d.getString("name"), 32.sp); if (d.getString("say").isNotEmpty()) Plain(d.getString("say"), color = look.soft, modifier = Modifier.padding(top = 3.dp)); Spacer(Modifier.height(14.dp)) }
         if (d.getString("see").isNotEmpty()) item { BlockButton("See ${d.getString("see")} timetable") { act.js("tap({see:'$e'})") }; Spacer(Modifier.height(14.dp)) }
-        itemsIndexed(d.list("facts")) { _, f -> Column(Modifier.fillMaxWidth().padding(bottom = 7.dp).clip(rememberNotch(5.dp)).background(look.well2).padding(14.dp, 9.dp, 14.dp, 11.dp)) {
+        itemsIndexed(d.list("facts")) { _, f -> val tel = f.optString("tel"); Column(Modifier.fillMaxWidth().padding(bottom = 7.dp).then(if (tel.isEmpty()) Modifier else Modifier.press(label = "Call them") { runCatching { act.startActivity(android.content.Intent(android.content.Intent.ACTION_DIAL, android.net.Uri.parse("tel:$tel"))) } }).clip(rememberNotch(5.dp)).background(look.well2).padding(14.dp, 9.dp, 14.dp, 11.dp)) {
             Plain(f.getString("k"), 13.sp, look.soft); if (f.getString("v").isNotEmpty()) Plain(f.getString("v"), 15.5.sp, weight = 700); if (f.list("l").isNotEmpty()) People(f.list("l"), ::open) } }
         val sq = d.list("squads"); if (sq.isNotEmpty()) item { Heading("Your squads"); FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) { sq.forEach { x -> val on = x.getBoolean("on")
             Box(Modifier.semantics { selected = on }.press(label = if (on) "Take them out" else "Add them") { act.js("tap({join:${JSONObject.quote(x.getString("id"))},e:'$e'})") }.clip(rememberNotch(4.dp)).background(if (on) Color(0xFFF0559B) else look.well).lit(Color.Transparent, Color(0x33000000), 0.dp, 4.dp).padding(13.dp, 8.dp, 13.dp, 12.dp)) { Pixel((if (on) "" else "+ ") + x.getString("name"), 20.sp, if (on) Deep else look.ink, maxLines = 1) } } } }
         val l = d.list("people"); if (l.isNotEmpty()) item { Heading("Students"); People(l, ::open) }
     }
 }
+/* A student: a block person on the grass in front of where they are now. The page works out every word (personCard in build/home.js). */
+private fun androidx.compose.foundation.lazy.LazyListScope.card(act: MainActivity, c: JSONObject, fig: List<String>, e: String) {
+    val self = c.getBoolean("self"); val tel = c.getString("tel"); val first = c.getString("first"); val days = c.list("days"); val same = c.words("same")
+    item(key = "scene$e") { val drop = remember { Animatable(-190f) }; val hap = androidx.compose.ui.platform.LocalHapticFeedback.current; val look = LocalLook.current
+        LaunchedEffect(Unit) { delay(260); drop.animateTo(0f, spring(.55f, 320f)) }; LaunchedEffect(Unit) { delay(520); hap.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove) }
+        Box(Modifier.fillMaxWidth().height(212.dp).clip(rememberNotch(6.dp)).background(if (look.dark) Color(0xFF3A3A7A) else Color(0xFF9FD0F2))) {
+            act.pictures[c.optString("pic")]?.let { p -> Fade { a -> Image(p, null, Modifier.fillMaxSize().padding(bottom = 12.dp).graphicsLayer { alpha = a }, contentScale = ContentScale.Crop) } }
+            Canvas(Modifier.fillMaxWidth().height(24.dp).align(Alignment.BottomCenter)) { val u = 6.dp.toPx(); drawRect(Color(0xFF8A5A2B)); drawRect(Grass, size = Size(size.width, u * 1.6f)); var x = 0f; var i = 0
+                while (x < size.width) { val deep = listOf(2, 1, 0, 2, 1, 3, 0, 1)[i++ % 8]; drawRect(Color(0xFF58A035), Offset(x, u * 1.6f), Size(u * 1.7f, u * .55f * deep)); if (i % 5 == 0) drawRect(Color(0xFF6E4520), Offset(x, u * 3f), Size(u, u * .6f)); x += u * 1.7f } }
+            Figure(fig, c.getString("shirt"), c.getString("cap"), Modifier.align(Alignment.BottomStart).padding(start = 22.dp, bottom = 20.dp).size(92.dp, 138.dp).graphicsLayer { translationY = drop.value.dp.toPx() })
+            if (c.getString("bubble").isNotEmpty()) Box(Modifier.align(Alignment.TopStart).padding(start = 122.dp, top = 32.dp, end = 14.dp).graphicsLayer { alpha = 1f - (-drop.value / 60f).coerceIn(0f, 1f) }.clip(rememberNotch(4.dp)).background(Color.White).padding(13.dp, 7.dp, 13.dp, 10.dp)) { Pixel(c.getString("bubble"), 22.sp, Deep) }
+        }
+        Spacer(Modifier.height(12.dp)); Pixel(c.getString("name"), 35.sp); Spacer(Modifier.height(8.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { Tag(c.getString("branch"), hex(c.getString("shirt")), Color.White); if (c.getString("group").isNotEmpty()) Tag(c.getString("group"), hex(c.getString("cap")), hex(if (c.getString("capInk") == "#fff") "#ffffff" else c.getString("capInk"))); c.words("tags").forEach { Tag(it, look.well, look.ink) } }
+        if (c.getString("did").isNotEmpty()) Plain(c.getString("did"), modifier = Modifier.padding(top = 9.dp)); Spacer(Modifier.height(14.dp)) }
+    item(key = "acts$e") { val look = LocalLook.current
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+            if (tel.isNotEmpty()) { BlockButton("Call", Modifier.weight(1f), Grass, Deep) { runCatching { act.startActivity(android.content.Intent(android.content.Intent.ACTION_DIAL, android.net.Uri.parse("tel:$tel"))) } }; BlockButton("WhatsApp", Modifier.weight(1.25f), Grass, Deep) { act.visit("https://wa.me/" + tel.drop(1)) } }
+            BlockButton("Timetable", Modifier.weight(1.25f)) { act.js("tap({see:'$e'})") } }
+        if (tel.isNotEmpty()) Row(Modifier.padding(top = 9.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Plain(c.getString("telOut"), 15.sp, weight = 700); Plain(if (self) "Not verified" else "Typed by them, not verified", 13.sp, look.soft) }
+        else if (c.optString("telSay").isNotEmpty()) Plain(c.getString("telSay").let { if (it == "Not added yet") "$first hasn't added a phone number yet" else it }, 13.5.sp, look.soft, modifier = Modifier.padding(top = 9.dp)) }
+    if (same.isNotEmpty() || days.isNotEmpty()) item(key = "both$e") { Heading(if (self) "Your day" else "You and $first")
+        if (same.isNotEmpty()) FlowRow(Modifier.padding(bottom = 10.dp), Arrangement.spacedBy(6.dp), Arrangement.spacedBy(6.dp)) { same.forEach { Tag("\u2713 $it", Grass, Deep) } }
+        if (days.isNotEmpty()) { TwoDays(days, c.getInt("now")); if (c.getString("free").isNotEmpty()) Plain(c.getString("free"), modifier = Modifier.padding(top = 6.dp)) } }
+    val peeps = c.list("peeps"); if (peeps.isNotEmpty()) item(key = "peeps$e") { Heading(if (self) "Your people" else "Who looks after them")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) { peeps.forEach { p -> Column(Modifier.press(label = p.getString("name") + ", " + p.getString("role")) { act.js("open('person/${p.getString("e")}')") }.clip(rememberNotch(4.dp)).background(LocalLook.current.well2).widthIn(min = 102.dp).padding(11.dp, 11.dp, 11.dp, 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Figure(fig, p.getString("shirt"), p.getString("cap"), Modifier.size(42.dp, 63.dp)); Spacer(Modifier.height(6.dp)); Plain(p.getString("name"), 14.5.sp, weight = 700, maxLines = 1); Plain(p.getString("role"), 12.5.sp, LocalLook.current.soft, maxLines = 1) } } } }
+    val sq = c.list("squads"); if (sq.isNotEmpty()) item(key = "squads$e") { Heading("Your squads"); val look = LocalLook.current
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) { sq.forEach { x -> val on = x.getBoolean("on")
+            Box(Modifier.semantics { selected = on }.press(label = if (on) "Take them out" else "Add them") { act.js("tap({join:${JSONObject.quote(x.getString("id"))},e:'$e'})") }.clip(rememberNotch(4.dp)).background(if (on) Color(0xFFF0559B) else look.well).lit(Color.Transparent, Color(0x33000000), 0.dp, 4.dp).padding(13.dp, 8.dp, 13.dp, 12.dp)) { Pixel((if (on) "" else "+ ") + x.getString("name"), 20.sp, if (on) Deep else look.ink, maxLines = 1) } } } }
+    if (self) item(key = "why$e") { Plain("Your shirt is the colour of your branch, and your cap is your group's.", 13.sp, LocalLook.current.soft, modifier = Modifier.padding(top = 14.dp)) }
+}
+/** The block person, 12 by 18. */
+@Composable private fun Figure(rows: List<String>, shirt: String, cap: String, modifier: Modifier) { val s = hex(shirt); val h = hex(cap)
+    val col = remember(shirt, cap) { mapOf('c' to h, 'C' to deepen(h, .7f), 's' to Color(0xFFF2BD7C), 'S' to Color(0xFFC98A4C), 'e' to Deep, 't' to s, 'T' to deepen(s, .78f), 'b' to Color(0xFFF4F1FF), 'p' to Color(0xFF34406E), 'k' to Deep) }
+    Canvas(modifier) { val u = size.height / 18f; rows.forEachIndexed { y, r -> r.forEachIndexed { x, q -> col[q]?.let { val l = (x * u).roundToInt().toFloat(); val t = (y * u).roundToInt().toFloat(); drawRect(it, Offset(l, t), Size(((x + 1) * u).roundToInt() - l, ((y + 1) * u).roundToInt() - t)) } } } } }
+/** Two days, one above the other, from 8 AM to 9 PM. */
+@Composable private fun TwoDays(days: List<JSONObject>, now: Int) { val look = LocalLook.current; fun x(m: Int) = ((m - 480) / 780f).coerceIn(0f, 1f)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        days.forEach { d -> if (d.getString("name").isNotEmpty()) Plain(d.getString("name"), 13.sp, look.soft, 700)
+            Canvas(Modifier.fillMaxWidth().height(30.dp).clip(rememberNotch(3.dp)).background(look.well)) { val p = 4.dp.toPx(); d.list("b").forEach { b -> val l = x(b.getInt("s")) * size.width; val w = x(b.getInt("e")) * size.width - l; val c = hex(b.getString("c")); drawRect(c, Offset(l, p), Size(w, size.height - 2 * p)); drawRect(deepen(c, .75f), Offset(l, size.height - 2 * p), Size(w, p)) }
+                if (now in 480..1260) drawRect(look.rose, Offset(x(now) * size.width, 0f), Size(3.dp.toPx(), size.height)) } }
+        Row(Modifier.fillMaxWidth()) { listOf(8 to 3f, 11 to 3f, 14 to 3f, 17 to 4f).forEach { (h, w) -> Plain(time(h * 60).replace(":00", ""), 12.sp, look.soft, modifier = Modifier.weight(w)) } } } }
 @Composable private fun People(l: List<JSONObject>, open: (JSONObject) -> Unit) = FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(7.dp), Arrangement.spacedBy(7.dp)) { l.forEach { x -> Box(Modifier.press { open(x) }.clip(rememberNotch(4.dp)).background(LocalLook.current.well).lit(Color.Transparent, Color(0x22000000), 0.dp, 4.dp).padding(11.dp, 6.dp, 11.dp, 10.dp)) { Plain(x.getString("name"), 14.5.sp, weight = 700, maxLines = 1) } } }
 
 /* ================= team ================= */
@@ -156,7 +201,7 @@ private val SHIRTS = listOf(0xFFC43FA8, 0xFF2F86E0, 0xFF35B44A, 0xFFEA3F2E, 0xFF
         if (d == null) return@SheetList
         if (d.getString("text").isNotEmpty()) { item { Plain(d.getString("text"), color = look.soft) }; return@SheetList }
         val all = d.list("all"); val shelf = d.list("shelf")
-        if (at == "share" || at == "people") { item { Pixel("Add links on the website", 27.sp); Plain("Branch reps can add links, and so can anyone the creator has allowed. It needs your IIT Ropar Google account, and the app can't sign in to Google yet.", color = look.soft, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp)); BlockButton("Open the website") { act.visit("$HOME#resources/share") } }; return@SheetList }
+        if (at == "share" || at == "people") { item { Pixel("Add links on the website", 27.sp); Plain("Branch reps can add links, and so can anyone the creator has allowed. It isn't in the app yet, so it opens in your browser.", color = look.soft, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp)); BlockButton("Open the website") { act.visit("$HOME#resources/share") } }; return@SheetList }
         if (at.isNotEmpty()) {
             val b = shelf.firstOrNull { it.getString("id") == at }; val l = all.filter { it.getString("course") == if (at == "general") "" else at }
             item { Column(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(rememberNotch(5.dp)).background(deepen(hex(b?.getString("c") ?: "#46558f"), if (look.dark) .56f else .72f)).lit(Color(0x44FFFFFF), Color(0x44000000), 4.dp, 5.dp).padding(15.dp, 12.dp, 15.dp, 17.dp)) { Pixel(b?.getString("name") ?: at, 31.sp, Color.White); Plain(b?.getString("title").orEmpty(), 15.sp, Color.White) } }

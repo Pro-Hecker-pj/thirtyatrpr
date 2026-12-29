@@ -197,10 +197,10 @@ fun Modifier.clickableTile(touch: MutableInteractionSource, onClick: () -> Unit)
     }
 }
 
-@Composable fun Field(value: String, hint: String, modifier: Modifier = Modifier, one: Boolean, onDone: () -> Unit = {}, plain: Boolean = false, set: (String) -> Unit) {
+@Composable fun Field(value: String, hint: String, modifier: Modifier = Modifier, one: Boolean, onDone: () -> Unit = {}, plain: Boolean = false, phone: Boolean = false, set: (String) -> Unit) {
     val look = LocalLook.current
     BasicTextField(value, set, modifier.fillMaxWidth().clip(rememberNotch(4.dp)).background(look.well).padding(13.dp, 11.dp), textStyle = TextStyle(look.ink, 16.sp, fontFamily = Fig), singleLine = one, cursorBrush = SolidColor(look.ink),
-        keyboardOptions = KeyboardOptions(if (one && !plain) KeyboardCapitalization.Characters else if (plain) KeyboardCapitalization.Words else KeyboardCapitalization.Sentences, autoCorrect = !one, imeAction = if (one) ImeAction.Done else ImeAction.Default), keyboardActions = KeyboardActions(onDone = { onDone() })) { inner -> Box { if (value.isEmpty()) BasicText(hint, style = TextStyle(look.soft, 16.sp, fontFamily = Fig)); inner() } }
+        keyboardOptions = KeyboardOptions(if (one && !plain) KeyboardCapitalization.Characters else if (plain) KeyboardCapitalization.Words else KeyboardCapitalization.Sentences, autoCorrect = !one, keyboardType = if (phone) androidx.compose.ui.text.input.KeyboardType.Phone else androidx.compose.ui.text.input.KeyboardType.Text, imeAction = if (one) ImeAction.Done else ImeAction.Default), keyboardActions = KeyboardActions(onDone = { onDone() })) { inner -> Box { if (value.isEmpty()) BasicText(hint, style = TextStyle(look.soft, 16.sp, fontFamily = Fig)); inner() } }
 }
 
 @Composable fun LeafRow(x: Leaf, next: Boolean) {
@@ -228,7 +228,29 @@ fun Modifier.clickableTile(touch: MutableInteractionSource, onClick: () -> Unit)
     Pixel("Your entry number", 30.sp); Plain("There is no password: it only looks up your schedule.", color = look.soft, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
     Field(text, "2026AIB1001", Modifier.graphicsLayer { translationX = shake.value.dp.toPx() }.focusRequester(focus), true, { send() }) { text = it.uppercase().take(12); bad = false }
     AnimatedVisibility(bad) { Plain("That entry number isn't in the 2026 batch list. It looks like 2026AIB1001.", 13.sp, look.rose, 600, Modifier.padding(top = 8.dp)) }
-    Spacer(Modifier.height(16.dp)); BlockButton("Continue") { send() }
+    Spacer(Modifier.height(16.dp)); BlockButton("Continue", Modifier.fillMaxWidth(), Grass, Deep) { send() }
+}
+
+/** The app is for people we can put a name to: first the Google account, then the phone number. Neither can be skipped; Back leaves the app. */
+@Composable fun Gate(act: MainActivity, day: Day) {
+    val look = LocalLook.current; val out = { act.moveTaskToBack(true); Unit }
+    if (day.google.isEmpty()) Window({}) {
+        androidx.activity.compose.BackHandler(onBack = out)
+        Pixel("Log in", 30.sp); Plain("Use your institute account, the one that ends in @iitrpr.ac.in.", color = look.soft, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp))
+        BlockButton(if (act.signing) "Connecting\u2026" else "Continue with Google", Modifier.fillMaxWidth(), Grass, Deep) { act.google() }
+    } else Window({}) { androidx.activity.compose.BackHandler(onBack = out); PhoneForm(act, "") {} }
+}
+
+/** Asks for the number, or changes it. */
+@Composable fun ColumnScope.PhoneForm(act: MainActivity, now: String, done: () -> Unit) {
+    var text by remember { mutableStateOf(now) }; val focus = remember { FocusRequester() }; val look = LocalLook.current; val say = act.numberSay
+    fun send() { if (text.isNotBlank()) act.number(text) }
+    LaunchedEffect(Unit) { act.numberSay = null; delay(200); runCatching { focus.requestFocus() } }
+    LaunchedEffect(say) { if (say == "") { act.numberSay = null; done() } }
+    Pixel("Your phone number", 30.sp); Plain("So others can reach you. Anyone signed in with an IIT Ropar account can see it on your page.", color = look.soft, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
+    Field(text, "98765 43210", Modifier.focusRequester(focus), true, { send() }, phone = true) { v -> text = v.filter { it.isDigit() || it in "+ -()" }.take(20); act.numberSay = null }
+    AnimatedVisibility(!say.isNullOrEmpty()) { Plain(say.orEmpty(), 13.sp, look.rose, 600, Modifier.padding(top = 8.dp)) }
+    Spacer(Modifier.height(16.dp)); BlockButton(if (act.saving) "Saving\u2026" else "Save", Modifier.fillMaxWidth().graphicsLayer { alpha = if (text.count { it.isDigit() } >= 10) 1f else .45f }, Grass, Deep) { send() }
 }
 
 @Composable fun Calendar(day: Day, close: () -> Unit, pick: (String) -> Unit) = Window(close) {

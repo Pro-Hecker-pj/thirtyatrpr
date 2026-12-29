@@ -89,6 +89,7 @@ private val NEEDS_ME = listOf("timetable", "attendance", "exams", "squads")
             AndroidView({ act.web.apply { layoutParams = android.view.ViewGroup.LayoutParams(-1, -1) } }, Modifier.fillMaxSize())   // without a fixed size the page's vh is 0
             Cover(act, day)
             LaunchedEffect(act.asksFor, day.told) { if (day.told) act.asksFor?.let { act.asksFor = null; act.js("open('$it')") } }
+            LaunchedEffect(day.told, lifted) { if (day.told && lifted) { delay(900); if (act.day.screen == "home") act.connect() } }
             // The bars are back as soon as a screen starts to close, so it has its tile to shrink into.
             val shown = lifted && (closing || opened == null && (day.screen == "home" || day.screen == left) || !day.told)
             // They are kept, not drawn, behind an open screen: there is nothing left to build when it closes.
@@ -105,9 +106,11 @@ private val NEEDS_ME = listOf("timetable", "attendance", "exams", "squads")
                  if (day.screen in OWN && day.screen != left && opened == null) opened = Opened((day.tiles + REST).firstOrNull { it.id == day.screen } ?: GEAR, act.spots[day.screen] ?: Rect.Zero) }   // the page led there itself
             act.update?.let { u -> if (day.screen == "home" && opened == null) UpdateCard(act, u) }
             act.over?.invoke()
-            day.ask?.let { AskCard(act, it) }
+            val gate = lifted && day.told && !BuildConfig.SEM1 && (day.google.isEmpty() || day.phone.isEmpty())
+            if (!gate) day.ask?.let { AskCard(act, it) }
             if (asking) Login(act) { asking = false }
             if (calendar) Calendar(day, { calendar = false }) { act.js("day('$it')"); calendar = false }
+            if (gate) Gate(act, day)
             Splash(act, day.told || act.failed) { lifted = true }
         }
     }

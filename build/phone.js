@@ -22,7 +22,7 @@ var PHONE = (function(){
     var t = nowT(), today = view.iso === E.todayISO() || !!(D.debug && view.t != null), other = openId === 'timetable' && seeing, day = function(iso){ return !other ? timed(iso) : needsLive(iso) ? [] : E.studentDay(other, iso).items.filter(function(i){ return i.sMin != null; }); }, l = day(view.iso), h = $('nowText').querySelector('h2'), off = (E.isoToDate(view.iso).getDay() + 6) % 7, wx = $('wx').cloneNode(true), wind = wx.querySelector('span'), w = [], x = me && !other && !l.length && nextDayWith(), ctx = E.dayContext(view.iso), sent = GAME.on() ? 'game' : $('calPop').open || ($('hostels').open && !can('ask')) ? 'web' : openId ? (own(openId) ? openId : 'web') : 'home';
     if(wind) wind.remove();
     for(var i = 0; i < 7; i++){ var iso = E.addDaysISO(view.iso, i - off); w.push({ iso: iso, n: +iso.slice(8), today: iso === E.todayISO(), c: day(iso).slice(0, 8).map(function(q){ return hex(q.color); }) }); }
-    return { screen: sent, ready: !!map3, me: me ? me.entry : '', hello: $('hello').textContent, t: t, from: FROM, to: TO, clock: T(t), iso: view.iso, today: E.todayISO(), day: longDay(view.iso), dayName: $('dayName').textContent, live: isLive(), up: lit ? !!lit.up : true, dark: root.getAttribute('data-look') === 'dark', sky: lit ? lit.sky : [], wx: $('wx').hidden ? '' : wx.textContent.trim(), wind: wind ? wind.textContent : '',
+    return { screen: sent, ready: !!map3, me: me ? me.entry : '', google: NATIVE.account(), phone: NATIVE.phoneOut(NATIVE.phone()), hello: $('hello').textContent, t: t, from: FROM, to: TO, clock: T(t), iso: view.iso, today: E.todayISO(), day: longDay(view.iso), dayName: $('dayName').textContent, live: isLive(), up: lit ? !!lit.up : true, dark: root.getAttribute('data-look') === 'dark', sky: lit ? lit.sky : [], wx: $('wx').hidden ? '' : wx.textContent.trim(), wind: wind ? wind.textContent : '',
       title: h ? h.textContent : '', lines: Array.prototype.map.call($('nowText').querySelectorAll('p:not(:has(a))'), lines), acts: buttons().map(function(b){ return b.textContent; }),
       whose: other ? nameOf(other) : '', deep: !!openId && trail.length > 0,
       items: l.map(function(i){ var r = row(i, t, today); if(other) r.note = ''; return r; }), week: w, wait: (me || other) && needsLive(view.iso) ? (live === 'fail' ? 'Can\'t check for live changes right now, so the timetable stays hidden. Check your connection.' : 'Checking for live changes\u2026') : '', saved: live === 'saved' ? savedLine() : '',
@@ -136,6 +136,7 @@ var PHONE = (function(){
       return { text: '', at: at.code, title: at.title || '', by: by(at), n: at.students || 0, tag: tag(at), c: c_(at), on: n.on, say: n.say, takers: at.fresher ? E.courseTakers(at.code).length : 0, days: days, week: E.courseWeekPattern(at.code).map(function(p){ return { day: p.wd.slice(0, 3), s: p.s, kind: p.kind, where: p.venues.slice(0, 3).join(', ') + (p.venues.length > 3 ? ' and ' + (p.venues.length - 3) + ' more' : '') }; }) };
     });
   };
+  var telFail = '';
   PANES.person = function(){
     var e = openArg.toUpperCase(), s = D.roster[e], o = { e: e, name: '', say: '', facts: [], squads: [], people: [], see: '' }, one = function(x){ return { e: x, name: D.roster[x] ? nameOf(D.roster[x]) : x }; }, fact = function(k, v, l){ if(v || (l && l.length)) o.facts.push({ k: k, v: v || '', l: l || [] }); };
     if(!s){
@@ -145,9 +146,14 @@ var PHONE = (function(){
     var roles = S.personRolesFor(e), did_ = S.contributionSummaryFor(e), v = S.verifierForStudent(s), br = S.brsForStudent(s), t = nowT(), head = S.personCardHeading(roles).replace(/^\W+/, ''), on = !TT || needsLive(view.iso) ? null : E.studentDay(s, view.iso).items.filter(function(i){ return i.sMin != null && t >= i.sMin && t < i.eMin; })[0];
     o.name = nameOf(s); o.say = [head === 'Student' ? '' : head, did_].filter(Boolean).map(function(x){ return x + '.'; }).join(' '); o.see = s === me ? 'your' : 'their';
     if(TT && !needsLive(view.iso)) fact(isLive() ? 'Right now' : shortDay(view.iso) + ', ' + T(t), on ? on.title + (on.venue ? ', ' + place(on.venue) : '') + ' until ' + T(on.eMin) : 'Free');
+    if(NATIVE.account()){   // looked up when their page opens, then the page is said again
+      var tel = NATIVE.numberOf(e); if(tel == null && telFail !== e) NATIVE.phoneOf(e).then(push, function(x){ console.warn('phone', x.code || x); telFail = e; push(); });
+      fact('Phone number, not verified', tel ? NATIVE.phoneOut(tel) : tel === '' ? 'Not added yet' : telFail === e ? 'Couldn\'t load it. Check your connection' : 'Loading\u2026'); if(tel) o.facts[o.facts.length - 1].tel = tel; else if(telFail === e) telFail = '';
+    }
     fact('Entry number', s.entry); fact('Branch', D.branchNames[s.branch] || s.branch); fact('Group', [s.academicGroup, s.division].filter(Boolean).join(', ')); fact(br.length > 1 ? 'Branch reps' : 'Branch rep', '', br.map(function(b){ return one(b.entry); }));
     if(s.mentorEntry) fact('Mentor', '', [{ e: s.mentorEntry, name: E.titleCase(s.mentor) }]); if(v) fact('Timetable checked by', '', [one(v)]);
-    o.squads = S.loadGroups().map(function(q){ return { id: q.id, name: q.name, on: q.members.indexOf(e) >= 0 }; }); return o;
+    var c = personCard(e); c.pic = pic(c.view, c.t); c.days.forEach(function(d){ d.b.forEach(function(b){ b.c = hex(b.c); }); }); c.tel = NATIVE.account() ? NATIVE.numberOf(e) || '' : ''; c.telOut = c.tel && NATIVE.phoneOut(c.tel); c.telSay = !NATIVE.account() || c.tel ? '' : (o.facts.filter(function(f){ return /^Phone/.test(f.k); })[0] || {}).v || ''; c.first = callName(s.name); c.fig = FIG;
+    o.card = c; o.fig = FIG; o.squads = S.loadGroups().map(function(q){ return { id: q.id, name: q.name, on: q.members.indexOf(e) >= 0 }; }); return o;
   };
   PANES.team = function(){ return { people: TEAM.people.map(function(p){ return { name: p.name, did: p.did, links: (p.github ? [{ name: 'GitHub', url: 'https://github.com/' + p.github }] : []).concat(p.link ? [{ name: p.link.label, url: new URL(p.link.href, location.origin).href }] : []) }; }), data: TEAM.data.map(function(p){ return { name: p[0], branch: p[1] }; }) }; };
   PANES.resources = function(){
@@ -189,6 +195,12 @@ var PHONE = (function(){
     back: function(){ if(GAME.on()) GAME.back(); else if($('calPop').open) $('calPop').close(); else if($('hostels').open) $('hostels').dispatchEvent(new Event('cancel', { cancelable: true })); else if(openId) location.hash = trail[trail.length - 1] || ''; else if(indoors) $('roomBtn').click(); },
     day: function(iso){ toDay(iso); }, now: function(){ view = { iso: E.todayISO(), t: null }; renderAll(); }, time: slideTo, timed: letGo,
     act: function(i){ var b = buttons()[i]; if(b) b.click(); }, note: function(k, v){ saveNote('c', k, v); renderAll(); }, login: function(v){ return login(v); }, sky: function(){ $('wx').click(); },
+    number: function(v){ NATIVE.setPhone(v).then(function(){ push(); A.numbered(''); }, function(x){ console.warn('phone', x.code || x); A.numbered(x.code === 'number' ? 'That doesn\'t look like a phone number. Type its 10 digits.' : 'Couldn\'t save it. Check your connection and try again.'); }); },
+    // Google's proof from the app. The account decides whose schedule this is, so the app is always connected to the one you see.
+    google: function(token){
+      NATIVE.google(token).then(function(e){ if(!e) return; var known = !!D.roster[e]; if(known && !(me && me.entry === e)) login(e); push(); A.googled(JSON.stringify({ e: e, say: known ? '' : e + ' isn\'t in the 2026 batch list, so there is no timetable to show.' })); })
+        .catch(function(x){ console.warn('google', x.code || x); push(); A.googled(JSON.stringify({ e: '', say: x.code === 'auth/not-institute' ? 'That isn\'t your institute account. Choose the one that ends in @iitrpr.ac.in.' : 'Google sign-in didn\'t work. Check your connection and try again.' })); });
+    },
     hold: function(on){ if(map3) map3.freeze(on); },
     tap: tap, pane: function(id){ var d = PANES[id] && own(id) ? PANES[id]() : null; return d; },
     set: function(k, v){

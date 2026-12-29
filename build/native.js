@@ -5,9 +5,58 @@ var NATIVE = (function(){
 var V = 'https://www.gstatic.com/firebasejs/12.19.0/firebase-', mods = null;
 function firebase(){
   return mods || (mods = Promise.all(['app', 'auth', 'firestore'].map(function(n){ return import(V + n + '.js'); })).then(function(m){
-    var o = {}; ['app', 'auth', 'firestore'].forEach(function(n, i){ o[V + n + '.js'] = m[i]; o[n] = m[i]; }); return o;
+    var o = {}; ['app', 'auth', 'firestore'].forEach(function(n, i){ var x = n === 'auth' && APP && APP.google ? inApp(m[0], m[1], m[2]) : m[i]; o[V + n + '.js'] = x; o[n] = x; }); return o;
   }).catch(function(e){ mods = null; throw e; }));
 }
+
+/* ---- Google sign-in inside the Android app ----
+   Google's own sign-in page refuses to open in an app, so Android asks which account and hands over its proof (Google.kt).
+   Every feature here signs in with signInWithPopup and leaves with signOut, so swapping those two covers all of them.
+   The entry number connected is kept in this place, so opening the app doesn't have to load Firebase to know it. 'out': logged out before Firebase could be told. */
+var APP = window.ThirtyApp, KEEP = 'thirtyatrpr_google', asked = null, own = null;
+function kept(v){ try { if(v == null) return localStorage.getItem(KEEP) || ''; if(v) localStorage.setItem(KEEP, v); else localStorage.removeItem(KEEP); } catch(e){} return v || ''; }
+// On this computer, ?emu talks to the pretend sign-in and database instead (tests only).
+var test = null;
+function appOf(P, A, F){
+  if(!(location.hostname === 'localhost' && /[?&]emu\b/.test(location.search))) return P.getApps().length ? P.getApp() : P.initializeApp(EMBED.firebase);
+  if(!test){ test = P.initializeApp(Object.assign({}, EMBED.firebase, { projectId: 'demo-thirty' }), 'test'); A.connectAuthEmulator(A.getAuth(test), 'http://localhost:9099', { disableWarnings: true }); F.connectFirestoreEmulator(F.getFirestore(test), 'localhost', 8080); }
+  return test;
+}
+function inApp(P, A, F){
+  var app = appOf(P, A, F), auth = A.getAuth(app);
+  own = { auth: auth, A: A };
+  A.onAuthStateChanged(auth, function(u){ if(u && kept() === 'out') return void A.signOut(auth); kept(entryOf(u) || (kept() === 'out' ? 'out' : '')); if(window.PHONE) window.PHONE.again(); });
+  return Object.assign({}, A, {
+    signInWithPopup: function(){ if(asked) asked.no({ code: 'auth/cancelled-popup-request' }); return new Promise(function(yes, no){ asked = { yes: yes, no: no }; APP.google(); }); },
+    signOut: function(){ kept(''); APP.googleOut(); return A.signOut(auth); }
+  });
+}
+// The app's answer: Google's proof of who this is, or nothing if they changed their mind. Settles with the entry number.
+function google(token){
+  var a = asked; asked = null; if(!token){ if(a) a.no({ code: 'auth/popup-closed-by-user' }); return Promise.resolve(''); }
+  return firebase().then(function(){ kept(''); return own.A.signInWithCredential(own.auth, own.A.GoogleAuthProvider.credential(token)); }).then(function(r){
+    var e = entryOf(r.user); if(!e) return own.A.signOut(own.auth).then(function(){ throw { code: 'auth/not-institute' }; }); kept(e); if(a) a.yes(r); return phoneOf(e).then(function(n){ mine(e, n); return e; }, function(){ return e; });
+  }).catch(function(e){ if(a) a.no(e); throw e; });
+}
+/* ---- phone numbers ----
+   /phones/{entry} = { n: '+919876543210', t }: typed by its owner, not checked by a code. Anyone signed in with an institute account can look up one person;
+   nobody can fetch the list (firestore.rules). The app doesn't open without yours. */
+var MINE = 'thirtyatrpr_phone', nums = {}, going = {};
+function mine(e, n){ try { if(n) localStorage.setItem(MINE, e + ' ' + n); var l = (localStorage.getItem(MINE) || '').split(' '); return l[0] === kept() ? l[1] || '' : ''; } catch(x){ return n || ''; } }
+function base(){ return firebase().then(function(m){ var app = appOf(m.app, m.auth, m.firestore), auth = m.auth.getAuth(app); return auth.authStateReady().then(function(){ return { F: m.firestore, db: m.firestore.getFirestore(app), A: m.auth, auth: auth, who: entryOf(auth.currentUser) }; }); }); }
+// '' when they haven't given one; fails with code 'sign-in' for someone not signed in.
+function phoneOf(e){ if(nums[e] != null) return Promise.resolve(nums[e]); if(going[e]) return going[e]; going[e] = base().then(function(b){ if(!b.who) throw { code: 'sign-in' }; return b.F.getDoc(b.F.doc(b.db, 'phones', e)); }).then(function(d){ return (nums[e] = d.exists() ? d.data().n : ''); });
+  going[e].catch(function(){}).then(function(){ delete going[e]; }); return going[e]; }
+function enter(){ return base().then(function(b){ var p = new b.A.GoogleAuthProvider(); p.setCustomParameters({ hd: 'iitrpr.ac.in', prompt: 'select_account' }); return b.A.signInWithPopup(b.auth, p); }); }
+// Ten digits are taken as Indian; any other country needs its + code.
+function phoneIn(v){ v = String(v).replace(/[\s().-]/g, '').replace(/^00/, '+'); var m = /^(?:\+?91|0)?([6-9]\d{9})$/.exec(v); return m ? '+91' + m[1] : /^\+(?!91)[1-9]\d{7,14}$/.test(v) ? v : ''; }
+function phoneOut(n){ return n.replace(/^(\+91)(\d{5})(\d{5})$/, '$1 $2 $3'); }
+function setPhone(v){
+  var n = phoneIn(v); if(!n) return Promise.reject({ code: 'number' });
+  return Promise.race([base().then(function(b){ if(!b.who) throw { code: 'sign-in' }; return b.F.setDoc(b.F.doc(b.db, 'phones', b.who), { n: n, t: b.F.serverTimestamp() }).then(function(){ nums[b.who] = n; mine(b.who, n); return n; }); }), new Promise(function(y, no){ setTimeout(function(){ no({ code: 'slow' }); }, 15000); })]);
+}
+// Logging out has to work without a connection too, so it is written down first.
+function leave(){ if(!APP || !APP.google || !kept()) return Promise.resolve(); kept('out'); APP.googleOut(); return Promise.race([firebase().then(function(){ return own.A.signOut(own.auth); }).then(function(){ kept(''); }), new Promise(function(r){ setTimeout(r, 2500); })]).catch(function(){}); }
 
 /* ---- a whole page in a box ---- */
 var boxes = {};
@@ -69,7 +118,7 @@ function live(){
   });
 }
 return {
-  live: live, box: box, res: res, open: open, link: function(u){ u = String(u || '').trim(); return GOOD_LINK.test(u) ? u : ''; },
+  live: live, google: google, leave: leave, account: function(){ var k = kept(); return k === 'out' ? '' : k; }, phoneOf: phoneOf, enter: enter, setPhone: setPhone, phoneOut: phoneOut, phone: function(){ return mine(); }, numberOf: function(e){ return nums[e]; }, box: box, res: res, open: open, link: function(u){ u = String(u || '').trim(); return GOOD_LINK.test(u) ? u : ''; },
   signIn: function(){ var a = need(), p = new a.A.GoogleAuthProvider(); p.setCustomParameters({ hd: 'iitrpr.ac.in', prompt: 'select_account' }); return a.A.signInWithPopup(a.auth, p); },
   signOut: function(){ var a = need(); return a.A.signOut(a.auth); },
   add: function(d){ var a = need(), s = ENGINE.DATA.roster[res.user]; return a.F.addDoc(a.F.collection(a.db, 'resources'), { title: d.title.trim(), url: d.url.trim(), course: d.course || '', note: (d.note || '').trim(), createdBy: res.user, createdByName: s ? ENGINE.titleCase(s.name) : res.user, createdAt: a.F.serverTimestamp() }); },

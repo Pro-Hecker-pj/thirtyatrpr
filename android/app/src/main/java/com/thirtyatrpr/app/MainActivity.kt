@@ -35,6 +35,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 const val HOME = "https://thirtyatrpr.web.app/home-draft-1"
@@ -48,6 +50,11 @@ private val PLACE = arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, an
 class Bridge(private val act: MainActivity) {
     @JavascriptInterface fun state(json: String) = act.runOnUiThread { act.day = Day.of(JSONObject(json)); act.day.pane?.let { act.panes[it.id] = it }; act.failed = false }
     @JavascriptInterface fun screens() = OWN.joinToString(",") + ",ask"
+    /** A feature of the page wants a Google sign-in. */
+    @JavascriptInterface fun google() = act.runOnUiThread { act.google() }
+    @JavascriptInterface fun numbered(say: String) = act.runOnUiThread { act.saving = false; act.numberSay = say }
+    @JavascriptInterface fun googleOut() = act.runOnUiThread { act.googleOut() }
+    @JavascriptInterface fun googled(json: String) = act.runOnUiThread { val o = JSONObject(json); act.googled(o.getString("e"), o.getString("say")) }
     @JavascriptInterface fun plan(json: String) = act.runOnUiThread { Alarms.save(act, json); act.planned++ }
     /** The classes this phone settled by itself, and the ones the page has now taken. */
     @JavascriptInterface fun seen(): String = Attend.tell(act.applicationContext)
@@ -80,6 +87,26 @@ class MainActivity : ComponentActivity() {
     var sheetY = -1f
     /** What was typed in Find, kept while you look at what it found. */
     var asked by mutableStateOf("")
+    /** Google is being asked, or the page is still checking its answer. */
+    var signing by mutableStateOf(false)
+    /** The phone number is on its way, and what went wrong with it. */
+    var saving by mutableStateOf(false)
+    var numberSay by mutableStateOf<String?>(null)
+    fun number(v: String) { if (saving) return; saving = true; numberSay = null; js("number(${JSONObject.quote(v)})") }
+    private var selfAsked = false
+    fun google(self: Boolean = false) {
+        if (signing) return; signing = true
+        lifecycleScope.launch {
+            val a = try { Google.ask(this@MainActivity, self, day.me.isEmpty()) } catch (e: kotlinx.coroutines.CancellationException) { signing = false; throw e }
+            if (a.token.isEmpty()) signing = false; if (a.say.isNotEmpty()) Toast.makeText(this@MainActivity, a.say, Toast.LENGTH_LONG).show()
+            js("google(${JSONObject.quote(a.token)})")
+            if (signing) { kotlinx.coroutines.delay(20_000); signing = false }   // the page never answered
+        }
+    }
+    /** Opened and not connected: it connects by itself, once each time the app starts. */
+    fun connect() { if (selfAsked || BuildConfig.SEM1 || day.google.isNotEmpty() || Google.quiet(this)) return; selfAsked = true; google(true) }
+    fun googled(entry: String, say: String) { signing = false; if (entry.isNotEmpty()) { Google.quiet(this, false); Toast.makeText(this, say.ifEmpty { "Connected to ${entry.lowercase()}@iitrpr.ac.in" }, Toast.LENGTH_LONG).show() } else { if (say.startsWith("That isn't")) googleOut(); Toast.makeText(this, say, Toast.LENGTH_LONG).show() } }
+    fun googleOut() { Google.quiet(this, true); lifecycleScope.launch { Google.forget(applicationContext) } }
     /** Opens a link in the browser. */
     fun visit(url: String) { runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
     /** Minutes before class to remind, 0 for never; and a count that rises when the coming classes are known better. */
@@ -156,8 +183,7 @@ class MainActivity : ComponentActivity() {
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
                     if (!r.isForMainFrame || r.url.host == host && r.url.path == Uri.parse(home).path) return false   // the site's other pages open in the browser: they know nothing of this app
-                    if (r.url.path.orEmpty().startsWith("/__/auth")) Toast.makeText(this@MainActivity, "Signing in with Google isn't in the app yet. Use the website for now.", Toast.LENGTH_LONG).show()
-                    else if (r.url.scheme == "https" || r.url.scheme == "http") runCatching { startActivity(Intent(Intent.ACTION_VIEW, r.url)) }
+                    if (r.url.scheme == "https" || r.url.scheme == "http") runCatching { startActivity(Intent(Intent.ACTION_VIEW, r.url)) }
                     return true
                 }
                 override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean { recreate(); return true }   // short of memory: start again instead of closing

@@ -89,6 +89,11 @@ const link = (entry, more) => ({ title: 'MA101 notes', url: 'https://drive.googl
   await check('app: the creator takes a teammate off', true, put(CREATOR, 'appAccess/2026MCB1513', { state: 'no', said: '' }, 't')); await check('app: who then does not', false, get(MATE, 'appFiles/abc-0'));
   await check('app: the switch opens it', true, put(CREATOR, 'appFiles/open', { on: true })); await check('app: to every institute account', true, get(REP, 'appFiles/abc-0')); await check('app: and nobody else', false, get(OUT, 'appFiles/abc-0')); await check('app: still not signed out', false, get(null, 'appFiles/abc-0'));
   await check('app: the switch closes it again', true, put(CREATOR, 'appFiles/open', { on: false })); await check('app: for everyone outside', false, get(REP, 'appFiles/abc-0'));
+  await check('phone: a student saves their own', true, put(OTHER, 'phones/2026AIB1002', { n: '+919876543210' }, 't')); await check('phone: and changes it', true, put(OTHER, 'phones/2026AIB1002', { n: '+919876543211' }, 't'));
+  await check('phone: not somebody else\'s', false, put(OTHER, 'phones/2026AIB1001', { n: '+919876543210' }, 't')); await check('phone: not even the creator', false, put(CREATOR, 'phones/2026AIB1002', { n: '+919876543210' }, 't'));
+  await check('phone: only a number', false, put(OTHER, 'phones/2026AIB1002', { n: 'call me' }, 't')); await check('phone: nothing else with it', false, put(OTHER, 'phones/2026AIB1002', { n: '+919876543210', x: 1 }, 't')); await check('phone: the time is the server\'s', false, put(OTHER, 'phones/2026AIB1002', { n: '+919876543210', t: 1 }));
+  await check('phone: a student looks one up', true, get(REP, 'phones/2026AIB1002')); await check('phone: nobody gets the list', false, get(REP, 'phones')); await check('phone: not even the creator', false, get(CREATOR, 'phones'));
+  await check('phone: signed out sees nothing', false, get(null, 'phones/2026AIB1002')); await check('phone: an outside account neither', false, get(OUT, 'phones/2026AIB1002'));
   await check('anything else is closed', false, put(CREATOR, 'other/x', { a: 1 }));
   console.log(bad ? `${bad} FAILED` : 'ALL RULES PASSED'); process.exit(bad ? 1 : 0);
 })();

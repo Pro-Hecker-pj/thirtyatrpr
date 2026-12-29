@@ -185,14 +185,16 @@ private class Busy(val s: Int, val e: Int, val c: Color, val title: String, val 
 val GEAR = Tile("settings", "Settings", Color(0xFFC9D0E4), "")
 
 @Composable fun Settings(act: MainActivity, day: Day, link: NestedScrollConnection, box: ColumnScope, login: () -> Unit) = with(box) {
-    val d = act.panes["settings"]?.d; val look = LocalLook.current; var out by remember { mutableStateOf(false) }; var said by remember { mutableStateOf("") }; fun set(k: String, v: String) = act.js("set('$k',${JSONObject.quote(v)})")
+    val d = act.panes["settings"]?.d; val look = LocalLook.current; var out by remember { mutableStateOf(false) }; var num by remember { mutableStateOf(false) }; var said by remember { mutableStateOf("") }; fun set(k: String, v: String) = act.js("set('$k',${JSONObject.quote(v)})")
     SheetList(act, link) {
         if (d == null) return@SheetList
         item { Setting("Theme", "With the sun turns dark after sunset on campus", true) { Choice(listOf("light" to "Light", "dark" to "Dark", "sun" to "With the sun"), d.getString("look"), Modifier.fillMaxWidth()) { set("look", it) } } }
-        if (day.me.isEmpty()) item { Setting("Your entry number", "Add it to see your own schedule") { BlockButton("Add", size = 18.sp, onClick = login) } }
+        if (day.me.isEmpty()) item { Setting("Your entry number", "Log in to see your own schedule") { BlockButton("Log in", size = 18.sp, onClick = login) } }
         else {
             item { Heading("You") }
             item { Setting(d.getString("full"), day.me) { BlockButton("My page", size = 18.sp) { act.js("open('person/${day.me}')") } } }
+if (day.google.isNotEmpty()) { item { Setting("Google account", "${day.google.lowercase()}@iitrpr.ac.in") {} }
+                item { Setting("Phone number", day.phone + ". Anyone signed in with an IIT Ropar account can see it") { BlockButton("Change", size = 18.sp) { num = true } } } }
             item { var name by remember { mutableStateOf(d.getString("alias")) }; Setting("What to call you", "Only you see this", true) { Field(name, d.getString("first"), one = true, plain = true) { name = it.take(30); set("alias", name) } } }
             item { Setting("My hostel", if (d.getString("hostel").isEmpty()) "Pick it and the walk starts there" else "The walk around campus starts here") { BlockButton(d.getString("hostel").ifEmpty { "Choose" }, size = 18.sp) { act.js("tap({act:'hostel'})") } } }
             val messes = d.list("messes"); if (messes.isNotEmpty()) item { Setting("My mess", "Where the walk goes at meal times", true) { Choice(messes.map { it.getString("id") to it.getString("name") }, d.getString("mess"), Modifier.fillMaxWidth()) { set("mess", it) } } }
@@ -220,6 +222,7 @@ val GEAR = Tile("settings", "Settings", Color(0xFFC9D0E4), "")
         d.words("about").forEach { t -> item { Plain(t, color = look.soft, modifier = Modifier.padding(bottom = 10.dp)) } }
         if (day.me.isNotEmpty()) item { Spacer(Modifier.height(6.dp)); BlockButton("Log out", fill = Color(0xFFC02414)) { out = true } }
     }
+    Over(act, num) { Window({ num = false }) { PhoneForm(act, day.phone) { num = false } } }
     Over(act, out) { Window({ out = false }) { Pixel("Log out?", 28.sp); Plain("Your notes, marks and squads stay on this device, for when you log in again.", color = look.soft, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)); Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { BlockButton("Log out", fill = Color(0xFFC02414)) { out = false; act.panes.clear(); act.js("tap({act:'logout'})") }; BlockButton("Stay", fill = look.trayFrame) { out = false } } } }
 }
 

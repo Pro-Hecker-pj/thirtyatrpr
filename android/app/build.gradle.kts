@@ -11,7 +11,7 @@ android {
     // -Psem1: the debugging copy with Semester 1's data. Its own icon and name, installs next to the real app, never updates itself, and can be looked into from a computer.
     val sem1 = hasProperty("sem1"); if (sem1) sourceSets["main"].res.srcDir("src/sem1/res"); if (trial != null) sourceSets["main"].assets.srcDir(rootProject.file("signing/trial-$trial-assets"))   // Google's proof snippet goes here
     defaultConfig { applicationId = "com.thirtyatrpr.app" + (if (trial != null) ".trial$trial" else if (sem1) ".sem1" else if (hasProperty("beside")) ".test" else "");   // -Pbeside: a copy that installs next to the real one
-        minSdk = 26; targetSdk = 36; versionCode = (findProperty("code") as String?)?.toInt() ?: 2; versionName = "3.0"
+        minSdk = 26; targetSdk = 36; versionCode = (findProperty("code") as String?)?.toInt() ?: 3; versionName = "3.1"
         manifestPlaceholders["label"] = if (trial != null) "Trial ${trial.uppercase()}" else if (sem1) "THIRTY Sem-1" else "THIRTY@RPR"; manifestPlaceholders["icon"] = if (sem1) "@mipmap/ic_launcher_sem1" else "@mipmap/ic_launcher"; buildConfigField("boolean", "SEM1", "$sem1") }
     // -Ptest makes a finished build that can still be pointed at a local page, to time it; release.sh never does
     buildTypes.all { buildConfigField("boolean", "TEST", "${name == "debug" || hasProperty("test") || sem1}") }
@@ -30,4 +30,8 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.activity:activity-compose:1.9.0")
+    // Android's own "which Google account" question
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 }

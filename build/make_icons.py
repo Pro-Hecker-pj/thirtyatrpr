@@ -7,6 +7,7 @@ or installed copies keep the old one.
   full-bleed: macOS 26+ shrinks anything else onto a white plate. Macs get the manifests that list only these.
 - icon-maskable-192, icon-maskable-512: full-bleed, the @ inside Android's safe circle.
 - apple-touch-180: full-bleed, no transparency (iOS rounds it itself).
+- icon-shape-512 and the Android app's icon_shape.png: the @ alone, see-through, for phones that recolour icons.
 - the Android app's icon_front.png: smaller still, as phones crop the outer third.
 - tab-64, tab-192: for the browser tab: only the outlined @, nothing behind it, as large as fits.
 Run from the portal root: python3 build/make_icons.py
@@ -73,5 +74,17 @@ for size in (192, 512):
 tile(180 * SS).convert('RGB').resize((180, 180), Image.LANCZOS).save(OUT + 'apple-touch-180.png', optimize=True)
 for size in (64, 192):
     tile(size * SS, 18 / 19, '#ffd21f00').resize((size, size), Image.LANCZOS).save(f'{OUT}tab-{size}.png', optimize=True)
+# For phones that recolour icons (themed icons, Nothing): only the @'s own shape on nothing. They colour it and the background themselves.
+def shape(n, u):
+    t = Image.new('RGBA', (n, n), (255, 255, 255, 0)); d = ImageDraw.Draw(t); ox, oy = (n - u * len(AT[0])) // 2, (n - u * len(AT)) // 2
+    for y, row in enumerate(AT):
+        for x, c in enumerate(row):
+            if c == '#': d.rectangle((ox + x * u, oy + y * u, ox + (x + 1) * u - 1, oy + (y + 1) * u - 1), fill='white')
+    return t
+
+
+RES = 'android/app/src/%s/res/drawable-nodpi/%s.png'
+shape(512, 12).save(RES % ('main', 'icon_shape'), optimize=True)
+shape(512, 18).save(OUT + 'icon-shape-512.png', optimize=True)   # the same, for the installed website (it is cropped less)
 # The Android app's icon: phones show only the middle two thirds of it, so the @ fills about 60% of the circle people see (one pixel of the letter = 11)
 tile(512, 18 * 11 / 512).convert('RGB').save('android/app/src/main/res/drawable-nodpi/icon_front.png', optimize=True)

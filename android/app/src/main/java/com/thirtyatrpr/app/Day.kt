@@ -17,7 +17,9 @@ import org.json.JSONObject
     val acts: List<String> = emptyList(), val items: List<Lesson> = emptyList(), val week: List<WeekDay> = emptyList(), val wait: String = "", val saved: String = "", val note: String = "", val empty: String = "", val next: String = "", val rest: String = "", val dates: List<Leaf> = emptyList(),
     val tiles: List<Tile> = STARTERS, val names: Boolean = false, val room: String = "", val pane: Pane? = null, val ask: Ask? = null,
     /** Whose timetable is open when it isn't yours, and whether a screen led to this one. */
-    val whose: String = "", val deep: Boolean = false) {
+    val whose: String = "", val deep: Boolean = false,
+    /** The entry number whose Google account is connected. */
+    val google: String = "", val phone: String = "") {
     companion object {
         /** The tiles before the page has loaded. */
         val STARTERS = listOf("timetable" to "Timetable", "map" to "Campus map", "attendance" to "Attendance", "mess" to "Mess", "exams" to "Exams", "squads" to "Squads", "rooms" to "Free rooms", "findtime" to "Find a time", "spectate" to "Spectate", "resources" to "Resources", "team" to "Team", "find" to "Find")
@@ -34,7 +36,7 @@ import org.json.JSONObject
             o.optJSONArray("free").each { Leaf(it.getString("iso"), it.getString("till"), it.getString("text"), it.getBoolean("exam"), it.getInt("in")) },
             o.optJSONArray("tiles").each { Tile(it.getString("id"), it.getString("name"), hex(it.getString("c")), it.getString("badge")) }, o.getBoolean("names"), o.getString("room"),
             o.optJSONObject("pane")?.let { Pane(it.getString("id"), it.getJSONObject("d").toString()) },
-            o.optJSONObject("ask")?.let { a -> Ask(a.getString("kind"), a.getString("title"), a.getString("text"), a.getString("skip"), a.list("all").map { Triple(it.getString("id"), it.getString("name"), it.getString("pic")) }) }, o.optString("whose"), o.optBoolean("deep"))
+            o.optJSONObject("ask")?.let { a -> Ask(a.getString("kind"), a.getString("title"), a.getString("text"), a.getString("skip"), a.list("all").map { Triple(it.getString("id"), it.getString("name"), it.getString("pic")) }) }, o.optString("whose"), o.optBoolean("deep"), o.optString("google"), o.optString("phone"))
     }
 }
 

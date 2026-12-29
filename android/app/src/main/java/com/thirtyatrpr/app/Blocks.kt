@@ -63,6 +63,7 @@ val Night = Look(Color(0xFF1F1D47), Color(0xFF7A5CF0), Color(0xFF4A4596), Color(
     Color(0xFFFFD21F), Color(0xFF3F3B80), Color(0xFF1F1D47), Color(0xFF12112E), Color(0xFF2F6FD6), Color(0xFFFF9385), Color(0xFF4B3F12), Color(0xFFFFEEB0), Color(0xFF243A72), true)
 val Deep = Color(0xFF1C1B3A)
 val Gold = Color(0xFFFFD21F)
+val Grass = Color(0xFF6FBF45)   // go ahead: the main button of a window
 val LocalLook = compositionLocalOf { Day_ }
 
 /** The look changes at sunset as slowly as the light does. */

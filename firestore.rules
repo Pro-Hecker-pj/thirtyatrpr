@@ -299,6 +299,15 @@ service cloud.firestore {
         && request.resource.data.state in ['yes', 'no'];
     }
 
+    // Phone numbers, typed by their owners and not checked by a code. Someone signed in with an institute Google account can look up
+    // one person at a time; nobody can fetch the whole list.
+    match /phones/{entry} {
+      allow get: if viaGoogle();
+      allow create, update: if viaGoogle() && entry == myEntry()
+        && request.resource.data.keys().hasOnly(['n', 't']) && request.resource.data.t == request.time
+        && request.resource.data.n is string && request.resource.data.n.matches('[+][1-9][0-9]{7,14}');
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
