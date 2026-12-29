@@ -36,6 +36,15 @@ module.exports = function(){
     while(n++ < 20000){ while(i < r.length && Math.hypot(r[i][0] - P.x, r[i][1] - P.z) < 1.6) i++; if(i >= r.length) break; var x = P.x, z = P.z; P.yaw = Math.atan2(P.x - r[i][0], P.z - r[i][1]) + (still > 20 ? 1.6 * Math.sin(still * .05) : 0); T.walk(33); if(Math.hypot(P.x - x, P.z - z) < .01) still++; else still = Math.max(0, still - .3); if(still > 400) break; }
     if(i < r.length) bad.push(id + ': the cycle stuck at ' + P.x.toFixed(1) + ', ' + P.z.toFixed(1)); WORLD.ride(false); if(P.ride || !P.bike) bad.push('could not get off'); WORLD.play(null);
   });
+  // The campus wall: nobody gets through it anywhere, standing or off the top of something, and its line is unbroken but for the Main Gate's two roads.
+  var Q = D.ring, ends = {}, P2 = WORLD.play(D.places.gate[3], D.places.gate[4], 0), holes = 0; if(!(Q || []).length) bad.push('no campus wall');
+  for(var k = 0; k < Q.length; k += 4){ var L = Math.hypot(Q[k + 2] - Q[k], Q[k + 3] - Q[k + 1]), m2 = Math.ceil(L / .05);
+    [[Q[k], Q[k + 1]], [Q[k + 2], Q[k + 3]]].forEach(function(e){ ends[e] = (ends[e] || 0) + 1; });
+    for(n = 0; n <= m2; n++){ x = Q[k] + (Q[k + 2] - Q[k]) * n / m2; z = Q[k + 1] + (Q[k + 3] - Q[k + 1]) * n / m2; if(!T.meet(x, z, .105, .2, .5).hit || !T.meet(x, z, .105, 1.4, 1.7).hit) holes++; } }
+  if(holes) bad.push(holes + ' gaps in the campus wall');
+  var loose = Object.keys(ends).filter(function(e){ var v = e.split(',').map(Number); return ends[e] === 1 && v[1] < D.ny - 1.5 && v[0] < D.nx - 1.5 && !(Math.abs(v[1] - 62.8667) < .01); }); if(loose.length) bad.push('the campus wall stops at ' + loose.join(' | ')); WORLD.play(null);
+  // And someone coming from the cafe across the highway walks in by the gate.
+  var out = [(1300 + 1100) / 6, (60 + 160) / 6], inn = T.route(out, [D.places.lhc[3], D.places.lhc[4]]), through = inn && inn.some(function(q){ var x = q[0] * 6 - 1100, y = q[1] * 6 - 160; return y > 205 && y < 230 && (x > 1494 && x < 1522 || x > 1566 && x < 1592); }); if(!through) bad.push('the way in from the highway misses the Main Gate');
   if(stuck.length) bad.push('caught at ' + stuck.join(' '));
   return { places: names.length, bad: bad, high: high };
 };

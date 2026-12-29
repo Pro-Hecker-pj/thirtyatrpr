@@ -609,7 +609,7 @@ function lookDown(){ skyward = false; lookAt(places[spot] ? spot : null, 1200); 
 var starSet = null, starEls = null;
 function starNames(){ return (starSet = starSet || SKY.stars()).names; }
 function drawStarNames(){
-  var box = $('stars'), on = map3.cam.pitch < .12 && !openId && lit && lit.night > .8 && air.cloud < .8 && air.fog < .5; if(box.hidden === on) box.hidden = !on; if(!on) return;
+  var box = $('stars'), on = map3.cam.pitch < .12 && !setup && !openId && lit && lit.night > .8 && air.cloud < .8 && air.fog < .5; if(box.hidden === on) box.hidden = !on; if(!on) return;
   if(!starEls) starEls = starNames().map(function(n){ var el = document.createElement('span'); el.textContent = n.name; box.appendChild(el); return { el: el, dir: n.dir }; });
   starEls.forEach(function(n){ var p = map3.star(n.dir), ok = p && p.x > 0 && p.x < innerWidth && p.y > 60 && p.y < innerHeight; n.el.style.visibility = ok ? '' : 'hidden'; if(ok) n.el.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px) translate(-50%,22px)'; });
 }
@@ -647,7 +647,7 @@ function onFrame(){
   if(spot && places[spot]) pinTo($('pin'), places[spot][1], map3.roof(places[spot][1], places[spot][2]) + 2, places[spot][2], innerHeight < 700 && innerWidth < 760 ? 122 : 156); if(sign) pinTo($('sign'), sign.x, sign.y, sign.z); }
 function startMap(){
   if(PHONE.planning) return;   // opened by the app in the background, only to read the coming classes
-  var got = fetch('/home/campus.json?v=ae3443bd88').then(function(r){ if(!r.ok) throw 0; return r.json(); }); try { WORLD.warm($('world')); } catch(e){}
+  var got = fetch('/home/campus.json?v=6bec7514b0').then(function(r){ if(!r.ok) throw 0; return r.json(); }); try { WORLD.warm($('world')); } catch(e){}
   got.then(function(d){
     places = d.places; map3 = WORLD; if(PHONE.on) WORLD.lean();
     if(!WORLD.init($('world'), d, { calm: calm, onframe: onFrame })){ map3 = null; noCampus = true; faces(); return; }
@@ -1749,7 +1749,7 @@ function keepOffline(){
   if(!('serviceWorker' in navigator) || !window.caches || D.debug) return;
   navigator.serviceWorker.register('/sw.js').then(function(){ return navigator.serviceWorker.ready; }).then(function(){ return caches.keys(); }).then(function(k){
     k = k.filter(function(x){ return /^thirtyatrpr-v\d+$/.test(x); }).sort(function(a, b){ return a.slice(13) - b.slice(13); }).pop(); if(!k) return;
-    return caches.open(k).then(function(c){ return Promise.all([location.pathname, '/home/campus.json?v=ae3443bd88', '/home/around.json?v=f40b044582'].concat([].map.call(document.querySelectorAll('script[src^="/home/"], link[href^="/home/"][rel=stylesheet]'), function(e){ return e.getAttribute('src') || e.getAttribute('href'); })).map(function(u){ return c.match(u).then(function(hit){ return hit || c.add(u); }); })); });
+    return caches.open(k).then(function(c){ return Promise.all([location.pathname, '/home/campus.json?v=6bec7514b0', '/home/around.json?v=f40b044582'].concat([].map.call(document.querySelectorAll('script[src^="/home/"], link[href^="/home/"][rel=stylesheet]'), function(e){ return e.getAttribute('src') || e.getAttribute('href'); })).map(function(u){ return c.match(u).then(function(hit){ return hit || c.add(u); }); })); });
   }).catch(function(){});
 }
 function useOverlay(docs, how){ E.setOverlay(docs); S.fresh(); stale = true; live = how; if(started) renderAll(); }

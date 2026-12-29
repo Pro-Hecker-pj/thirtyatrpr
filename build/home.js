@@ -352,7 +352,7 @@ function lookDown(){ skyward = false; lookAt(places[spot] ? spot : null, 1200); 
 var starSet = null, starEls = null;
 function starNames(){ return (starSet = starSet || SKY.stars()).names; }
 function drawStarNames(){
-  var box = $('stars'), on = map3.cam.pitch < .12 && !openId && lit && lit.night > .8 && air.cloud < .8 && air.fog < .5; if(box.hidden === on) box.hidden = !on; if(!on) return;
+  var box = $('stars'), on = map3.cam.pitch < .12 && !setup && !openId && lit && lit.night > .8 && air.cloud < .8 && air.fog < .5; if(box.hidden === on) box.hidden = !on; if(!on) return;
   if(!starEls) starEls = starNames().map(function(n){ var el = document.createElement('span'); el.textContent = n.name; box.appendChild(el); return { el: el, dir: n.dir }; });
   starEls.forEach(function(n){ var p = map3.star(n.dir), ok = p && p.x > 0 && p.x < innerWidth && p.y > 60 && p.y < innerHeight; n.el.style.visibility = ok ? '' : 'hidden'; if(ok) n.el.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px) translate(-50%,22px)'; });
 }

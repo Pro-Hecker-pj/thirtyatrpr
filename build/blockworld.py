@@ -9,7 +9,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W = ROOT + '/campus_map/work'
 sys.path[:0] = [W, ROOT + '/build']; os.chdir(W)
 import subprocess
-import geo, blocks, rooms
+import geo, blocks, rooms, groundwork, entrance
 from tiles import xy
 
 FINE = os.environ.get('FINE')   # the campus is laid out twice: 3 m cells for walking, trees and names, and 1.5 m cells for the shapes you see
@@ -38,11 +38,11 @@ photo = cv2.imread('esri18.png')[300 + Y0:, :][:NY * C, :NX * C]
 sm = cv2.resize(cv2.GaussianBlur(photo, (0, 0), 5), (NX, NY), interpolation=cv2.INTER_AREA).astype(int)
 b_, g_, r_ = sm[..., 0], sm[..., 1], sm[..., 2]; lum = (b_ + g_ + r_) / 3
 land = np.full((NY, NX), 2, np.uint8); land[g_ - r_ > 4] = 0; land[(r_ - g_ > 8) & (lum > 112)] = 1; land[(lum > 148) & (r_ - b_ > 18)] = 3; land[(lum < 66) & (g_ >= r_ - 1)] = 4
-land = cv2.medianBlur(land, 5); shade3 = cv2.medianBlur(np.digitize(lum, (74, 90)).astype(np.uint8), 7)
+redder = (r_ - g_).astype(np.float32); land = cv2.medianBlur(land, 5); shade3 = cv2.medianBlur(np.digitize(lum, (74, 90)).astype(np.uint8), 7)
 outside = cover(polys=CORE) <= .5
 ground(LAWN, polys=[L('979,902 1257,902 1232,939 1242,972 1280,1014 1290,1027 1292,1082 1080,1090 1038,1041 981,1041'), R(1398, 262, 1700, 670), R(545, 905, 735, 1000), R(560, 1050, 745, 1120)])
 ground(PLAZA, polys=[R(1905, 870, 2085, 1100), L('1668,884 1920,884 1920,935 1668,935'), R(841, 634, 944, 800), R(1535, 1868, 1805, 1904), R(518, 1012, 572, 1074), R(1000, 843, 1064, 895), R(646, 1240, 750, 1337), R(1886, 1250, 1960, 1354), R(2114, 1064, 2168, 1172), R(1405, 1095, 1462, 1180), R(2248, 240, 2305, 342), R(2441, 1502, 2550, 1578)])
-ROWS = {'path': PATH, 'trail': PATH, 'lane': PATH, 'road': ROAD, 'public': ROAD}
+ROWS = {'path': PATH, 'trail': PATH, 'lane': ROAD, 'road': ROAD, 'public': ROAD}
 for kinds in (('trail', 'path'), ('lane',), ('road', 'public')):
     for n, k, w, p in geo.ROADS:
         if k in kinds: ground(ROWS[k], .34, lines=[(p, max(w, 6.5 if k in ('path', 'trail') else 9))])
@@ -76,10 +76,10 @@ LOOKS = {k: [k] + v for k, v in dict(
   work=['Workshops', '#f1eee6', '#e4dfd3', 0, '#7f9cb0', '#7f9cb0'], blue=['Workshops', '#f1eee6', '#62acd8', 0, '#7f9cb0', '#7f9cb0'],
   t4=['Faculty Residences', '#a9685a', '#d9d4c9', 7, '#8d4d42', '#dcd7cc'], t5=['Faculty Residences', '#f0e6c4', '#ddd8cc', 7, '#e2cf96', '#ffffff'], t6=['Faculty Residences', '#f3efe6', '#ddd8cc', 7, '#cf4a30', '#ecd56b'],
   visitor=['Guest House', '#e0b594', '#d2bd9f', 0, '#8a6a58', '#8a6a58'], director=["Director's Residence", '#cfa566', '#d9c49a', 0, '#6d5a44', '#6d5a44'], shop=['Shops', '#e9e4d9', '#d0554a', 0, '#7f9cb0', '#7f9cb0'], misc=['', '#eae6da', '#d6cfc0', 0, '#8aa0ad', '#8aa0ad'],
-  gate=['Main Gate', '#d3bf96', '#dcc79c', 10, '#a48d62', '#fff'], steel=['', '#aeb6bf', '#c9d0d8', 1, '#fff', '#fff'], bronze=['', '#8c7a66', '#b7a58c', 1, '#fff', '#fff'], slat=['Chai Sutta Bar', '#6e4526', '#6e4526', 1, '#fff', '#fff'], mandir=['Shiv Mandir', '#e9e6e4', '#e9e6e4', 1, '#fff', '#fff'], tinroof=['Shiv Mandir', '#8d9298', '#a9aeb4', 1, '#fff', '#fff'], pink=['', '#e4568f', '#ee6ba0', 1, '#fff', '#fff'], lilac=['', '#8f72c4', '#8f72c4', 1, '#fff', '#fff'],
+  gate=['Main Gate', '#dfc6aa', '#dcc4a9', 10, '#a48d62', '#fff'], cubic=['Main Gate', '#b9bfc6', '#d3d8dd', 40, '#fff', '#fff'], gstone=['', '#80868d', '#858b92', 1, '#fff', '#fff'], cobble=['Cafe Backyard', '#9c978f', '#a6a199', 41, '#fff', '#fff'], cafeb=['Cafe Backyard', '#cdb497', '#cdb497', 1, '#fff', '#fff'], sheetg=['Cafe Backyard', '#77797f', '#7d8086', 1, '#fff', '#fff'], pmix=['', '#aba59f', '#aba59f', 42, '#a87a70', '#fff'], steel=['', '#aeb6bf', '#c9d0d8', 1, '#fff', '#fff'], bronze=['', '#8c7a66', '#b7a58c', 1, '#fff', '#fff'], slat=['Chai Sutta Bar', '#6e4526', '#6e4526', 1, '#fff', '#fff'], mandir=['Shiv Mandir', '#e9e6e4', '#e9e6e4', 1, '#fff', '#fff'], tinroof=['Shiv Mandir', '#8d9298', '#a9aeb4', 1, '#fff', '#fff'], pink=['', '#e4568f', '#ee6ba0', 1, '#fff', '#fff'], lilac=['', '#8f72c4', '#8f72c4', 1, '#fff', '#fff'],
   deck=['Admin Block', '#f2f1ec', '#d6d3ca', 1, '#fff', '#fff'], glass=['Admin Block', '#7fa9c0', '#7fa9c0', 1, '#fff', '#fff'], walk=['', '#7fa9a0', '#7fa9a0', 1, '#fff', '#fff'], brick=['', '#c06a50', '#c06a50', 1, '#fff', '#fff'], lines=['', '#fbf8ea', '#fbf8ea', 1, '#fff', '#fff'], turf=['', '#6fa84a', '#6fa84a', 1, '#fff', '#fff'], turf2=['', '#639a43', '#639a43', 1, '#fff', '#fff'], track=['', '#96a066', '#96a066', 1, '#fff', '#fff'], pitch=['', '#c8b083', '#c8b083', 1, '#fff', '#fff'],
   cocoa=['Nescafe / Maggi Point', '#6b4632', '#4a3024', 22, '#e8502a', '#2c3138'], canteen=['Cafeteria', '#ece6d8', '#7f93ab', 22, '#f0c12c', '#3a4a58'], cabin=['Chai Sutta Bar', '#c98848', '#c9433a', 22, '#8a5428', '#f7dfae'], bakery=['Bake-o-Mocha', '#a9adb0', '#efe8d6', 22, '#23262c', '#d9b27a'],
-  roofblue=['', '#a3aec4', '#aeb8cc', 1, '#fff', '#fff'], dstone=['', '#7d7973', '#8b8780', 1, '#fff', '#fff'], bay=['', '#f0d57c', '#f0d57c', 1, '#fff', '#fff'], concrete=['', '#c9bfad', '#c9bfad', 1, '#fff', '#fff'], eave=['', '#2f7fe0', '#4a93ea', 1, '#fff', '#fff'], maroon=['', '#8c2f2c', '#8c2f2c', 1, '#fff', '#fff'], tiles=['Super Academic Block', '#efeeea', '#e4e1d9', 21, '#cfc6b6', '#cf3b31'], bulb=['', '#ffd98a', '#ffd98a', 23, '#fff', '#fff'], cream=['', '#efe3c6', '#efe3c6', 1, '#fff', '#fff'],
+  roofblue=['', '#a3aec4', '#aeb8cc', 1, '#fff', '#fff'], dstone=['', '#7d7973', '#8b8780', 1, '#fff', '#fff'], bay=['', '#f0d57c', '#f0d57c', 1, '#fff', '#fff'], concrete=['', '#c9bfad', '#c9bfad', 1, '#fff', '#fff'], eave=['', '#2f7fe0', '#4a93ea', 1, '#fff', '#fff'], maroon=['', '#8c2f2c', '#8c2f2c', 1, '#fff', '#fff'], tiles=['Super Academic Block', '#efeeea', '#e4e1d9', 21, '#cfc6b6', '#cf3b31'], glow=['', '#fff4dc', '#fff4dc', 23, '#fff', '#fff'], bulb=['', '#ffd98a', '#ffd98a', 23, '#fff', '#fff'], cream=['', '#efe3c6', '#efe3c6', 1, '#fff', '#fff'],
   pstone=['', '#a49d96', '#a49d96', 33, '#c6beb1', '#fff'], pstoneh=['', '#a49d96', '#a49d96', 34, '#c6beb1', '#fff'],
   pzig=['', '#b9b2a6', '#b9b2a6', 25, '#b0604f', '#fff'], pband=['', '#d8d0bf', '#d8d0bf', 26, '#b0604f', '#fff'], pcross=['', '#c3beb4', '#c3beb4', 27, '#b0604f', '#fff'], pcream=['', '#eadfc8', '#eadfc8', 25, '#c06a50', '#fff'], strips=['', '#cdbca5', '#cdbca5', 28, '#b3a08a', '#fff'],
   clay=['', '#c0805a', '#c0805a', 1, '#fff', '#fff'], hard=['', '#5aaee6', '#5aaee6', 1, '#fff', '#fff'], teal=['', '#1f5f59', '#1f5f59', 1, '#fff', '#fff'], hardg=['', '#7fbd8c', '#7fbd8c', 1, '#fff', '#fff'], slab=['', '#b9b3a6', '#b9b3a6', 1, '#fff', '#fff'],
@@ -88,7 +88,7 @@ LOOKS = {k: [k] + v for k, v in dict(
   dirt=['', '#a88a64', '#a88a64', 1, '#fff', '#fff'], glassy=['', '#1d2a33', '#1d2a33', 1, '#fff', '#fff'],
   sand=['', '#dcc7a8', '#d3bfa2', 1, '#fff', '#fff'],
   lattice=['', '#a98f86', '#b59c92', 1, '#fff', '#fff'], slats=['', '#c6beb1', '#d3cbbe', 1, '#fff', '#fff'], eeslats=['', '#5b3a2a', '#472c1f', 1, '#fff', '#fff'],
-  crop0=['', '#4f8f3c', '#4f8f3c', 11, '#fff', '#fff'], crop1=['', '#67a548', '#67a548', 11, '#fff', '#fff'], crop2=['', '#8fb85a', '#8fb85a', 11, '#fff', '#fff'], earth=['', '#c4a377', '#c4a377', 11, '#fff', '#fff'], river=['', '#dfcda6', '#dfcda6', 1, '#fff', '#fff'], wild=['', '#5b8240', '#5b8240', 1, '#fff', '#fff'],
+  crop0=['', '#4f8f3c', '#4f8f3c', 11, '#fff', '#fff'], crop1=['', '#67a548', '#67a548', 11, '#fff', '#fff'], crop2=['', '#8fb85a', '#8fb85a', 11, '#fff', '#fff'], earth=['', '#c4a377', '#c4a377', 11, '#fff', '#fff'], straw=['', '#c9b183', '#c9b183', 11, '#fff', '#fff'], clip=['', '#3f6328', '#48702d', 39, '#fff', '#fff'], river=['', '#dfcda6', '#dfcda6', 1, '#fff', '#fff'], wild=['', '#5b8240', '#5b8240', 1, '#fff', '#fff'],
   poolgreen=['Super Academic Block', '#2b7768', '#2b7768', 37, '#fff', '#fff'], mosaic=['Super Academic Block', '#7f9cc6', '#7f9cc6', 38, '#fff', '#fff'], mosaic2=['Super Academic Block', '#a9bbd3', '#a9bbd3', 1, '#fff', '#fff'], granite=['Super Academic Block', '#34363b', '#34363b', 1, '#fff', '#fff'],
   pond=['', '#3f7f9c', '#3f7f9c', 1, '#fff', '#fff']).items()}
 SIGNS = []   # real lettering: where, which way it faces, its size in blocks, its lines, board and letter colours. Only boards that could be read in the footage.
@@ -107,6 +107,7 @@ def build(k, h, polys, cut=.5, pid=None, name=None):
 plain = outside & np.isin(mat, (GRASS, DRY))
 for k, m in (('crop0', (land == 0) & (shade3 == 0)), ('crop1', (land == 0) & (shade3 == 1)), ('crop2', (land == 0) & (shade3 == 2)), ('earth', land == 1), ('river', land == 3), ('wild', land == 4)): mat[plain & m] = 16 + kind(k)
 mat[plain & (land == 2)] = DRY
+for k, t, p in groundwork.FIELDS: mat[plain & (cover(polys=[p]) > .5)] = 16 + kind(k)   # the farmland, field by field
 def hole(polys, g=LAWN):
     m = (cover(polys=polys) > .5) & (hgt > 0); hgt[m] = 0; mat[m] = g
 Z = 1   # storeys are drawn at their real height: sections first measured with taller ones are pressed down by this much
@@ -344,7 +345,7 @@ build('misc2', 1, [(lambda q: [tuple(np.mean(q, 0) + (np.array(p) - np.mean(q, 0
 SKEW = []   # flat faces at any slant: a look, then four corners in blocks, seen from the side they turn to
 def facet(k, q, out, steel=False):
     q = [np.array(p, float) for p in q]; q = q if np.dot(np.cross(q[1] - q[0], q[2] - q[0]) + np.cross(q[2] - q[0], q[3] - q[0]), out) > 0 else q[::-1]
-    SKEW.append([(kind(k) if isinstance(k, str) else k) + (0 if steel else 1000)] + [round(float(v), 4) for p in q for v in p])
+    SKEW.append([2016 + k if not isinstance(k, str) and k < 0 else (kind(k) if isinstance(k, str) else k) + (0 if steel else 1000)] + [round(float(v), 4) for p in q for v in p])
 def roof(q, lo, hi, k, edge, wall=None, over=.1, thick=.09):   # a pitched roof over four corners as true flat sheets, ridge from the middle of the first side to the middle of the third, on straight walls
     a, b, c, d = [np.array([(x - X0) / C, (y - Y0) / C]) for x, y in q]; up = np.array([0, 1, 0]); at = lambda p, y: np.array([p[0], y, p[1]]); fall = (hi - lo) / (np.linalg.norm(b - a) / 2)
     if wall:
@@ -453,8 +454,8 @@ for a in (.52, .74): box(a * WD, a * WD + .9, 3, 3.9, .27, .42, 'kred'); box(a *
 turned([(RX + 10.6 * math.cos(math.radians(v)), RY + 10.6 * math.sin(math.radians(v))) for v in (92, 124)] + [tuple(pa + po * 8.6 + pw * .1), tuple(pa + po * 1 + pw * .1)], 1.12, 1.5, 'misc2')   # a flat roof over the step between the two
 sx, sy = pm + po * 11; SIGNS.append([round((sx - X0) / C, 2), 2.03, round((sy - Y0) / C, 2), [round(float(v), 4) for v in po], 2.6, .52, ['एस. राधाकृष्णन परिसर', 'S. RADHAKRISHNAN COMPLEX'], '#7b4636', 'silver', ''])
 Z = 1   # Raavi's board, on the link between two wings.
-y = min(j for j in range(row(1100), row(1130)) if hgt[j, col(900)]) * C + Y0
-fine(894.5, y - .8, 905.5, y, 1.62, 2.38, 'sign'); sign(900, y - .8, 2, 'n', 1.75, .68, ['रावी छात्रावास', 'RAVI HOSTEL'], '#5c3029', 'silver', to=32)
+y = min(j for j in range(row(1100), row(1130)) if hgt[j, col(907)]) * C + Y0
+fine(899.6, y - .8, 913.4, y, 1.58, 2.5, 'sign'); sign(906.5, y - .8, 2.04, 'n', 2.16, .82, ['रावी छात्रावास', 'RAVI HOSTEL'], '#5c3029', 'silver', to=32)
 # Satluj, Beas and Chenab: a plain pale wall stands out from the front of the left wing (as you face the hostel from the road), at its outer
 # end, with the name painted on maroon across the third and fourth floors (the user's photo of Chenab).
 def painted(pid, x0, x1, lines):   # x0..x1: the stretch of map where that wing's outer front end lies
@@ -489,7 +490,11 @@ totem(1212, 706, 'n', ['सतीश धवन', 'ब्लॉक', 'SATISH DHAW
 # stands by the outer tower, turned to the road, and slopes down at its far end (drone footage; places from the satellite image).
 for m in (1, -1):
     far, near_ = np.array([1543 - m * 109, 167.]), np.array([1543 - m * 89, 179.]); u = (near_ - far) / np.linalg.norm(near_ - far); nn = np.array([m * u[1], -abs(u[0])]); L_ = np.linalg.norm(near_ - far)
-    for q in range(int(L_ / .75) + 1): t = q * .75; x, y = far + u * t; fine(x - .75, y - .75, x + .75, y + .75, 0, min(.65, .3 + t * .12), 'sand')
+    P_ = lambda t, o, z: (lambda p: ((p[0] - X0) / C, z, (p[1] - Y0) / C))(far + u * t + nn * o)
+    for t0, t1, h0, h1 in ((-.75, 2.9, .24, .65), (2.9, L_ + .75, .65, .65)):
+        for o in (-.9, .9): facet('sand', [P_(t0, o, 0), P_(t1, o, 0), P_(t1, o, h1), P_(t0, o, h0)], (nn[0] * o, 0, nn[1] * o))
+        facet('sand', [P_(t0, -.9, h0), P_(t1, -.9, h1), P_(t1, .9, h1), P_(t0, .9, h0)], (0, 1, 0))
+    for t, h, o in ((-.75, .24, -1), (L_ + .75, .65, 1)): facet('sand', [P_(t, -.9, 0), P_(t, .9, 0), P_(t, .9, h), P_(t, -.9, h)], (u[0] * o, 0, u[1] * o))
     c = (far + near_) / 2 + u * 1.2 + nn * 1.25; SIGNS.append([round((c[0] - X0) / C, 3), .37, round((c[1] - Y0) / C, 3), [round(float(v), 4) for v in nn], 2.7, .5, ['ਭਾਰਤੀ ਤਕਨਾਲੋਜੀ ਸੰਸਥਾਨ ਰੋਪੜ', 'भारतीय प्रौद्योगिकी संस्थान रोपड़', 'INDIAN INSTITUTE OF TECHNOLOGY ROPAR'], '', '#17171a', ''])
 # IIT ROPAR on the lawn before the Spiral, read from the north: real letters of white pebbles, 5 m tall, each edged with red brick, in a
 # low clipped bed with a brick kerb.
@@ -774,22 +779,7 @@ for v in range(984, 1106, 24):
 for v in range(1728, 1872, 24):
     for a, b, q in ((970, 984, 975), (1105, 1124, 1115)): deck(v, a, v + 2, b, 9, 9.5, 'red'); deck(v, q, v + 2, q + 2, 7, 9, 'kdark')
 # The gate: entry road on one side, exit on the other, the gate building between them, and two pillars beside each road.
-# The pillars rise in stepped courses of sandstone, after Harappan brickwork, and each carries an open steel cube on its corner.
-def edges(size):   # the twelve edges of a cube standing on one corner, as quarter blocks
-    a = np.array([1, 0, -1]) / math.sqrt(2); b = np.array([1, -2, 1]) / math.sqrt(6); n = np.array([1, 1, 1]) / math.sqrt(3); out = set()
-    for u in range(3):
-        for p in range(4):
-            v = np.zeros(3); v[(u + 1) % 3], v[(u + 2) % 3] = p & 1, p >> 1
-            for t in np.linspace(0, 1, 40): v[u] = t; out.add((round(float(v @ a) * size), round(float(v @ b) * size), round(float(v @ n) * size)))
-    return out
-for x, y in ((1469, 199), (1469, 233), (1614, 199), (1614, 233)):   # 13 m wide at the foot, 14 m tall, and the cube another 5 m
-    cx, cy = round((x - X0) / C * 4), round((y - Y0) / C * 4); w4 = 6 / C
-    for n in range(18): a = (8.2 - n * .27) * w4; decks.append([round(v * 8) / 8 for v in (cx - a, cy - a, cx + a, cy + a)] + [n, n + 1, kind('gate')])
-    for a, b, c in edges(9): decks.append([cx + a * w4 / 2, cy + b * w4 / 2, cx + (a + 1) * w4 / 2, cy + (b + 1) * w4 / 2, 18 + c / 2, 18.5 + c / 2, kind('steel')])
-# Two white cabins under one-storey roofs with yellow windows, and a white sliding gate between them.
-for x0, x1 in ((1519, 1537), (1552, 1570)): fine(x0, 213, x1, 222, 0, 1.05, 'canteen'); fine(x0 - 1, 212, x1 + 1, 223, 1.05, 1.2, 'lines')
-for x in np.arange(1537.5, 1552, 1): fine(x, 217, x + .3, 217.4, 0, .5, 'lines')
-for v in (.1, .45): fine(1537, 217, 1552, 217.4, v, v + .06, 'lines')
+# All of it is in entrance.py.
 # The Spiral, from a photo of 2020 on Wikimedia Commons and a campus tour of 2024: one square tube of polished steel climbing in a square
 # corkscrew, three turns, its last piece lifted to the sky, on a block of black granite. Sizes: the granite's top is level with the eye in both
 # pictures (1.6 m), which makes the steel 15 m tall, 6 m wide and 2.1 m thick; the satellite gives the path round it, 25 m a side.
@@ -808,8 +798,7 @@ for q in range(6):
 fine(1542.5, 629.6, 1557, 633.4, 0, .145, 'kdark'); fine(1542.5, 629.6, 1556.2, 631.8, .145, .27, 'kdark'); fine(1548, 631.8, 1549.2, 631.95, .165, .25, 'bronze')
 fine(1542.9, 630.55, 1555.1, 630.85, .27, .285, 'kdark')
 for x, n in ((1546, 1), (1552, 2)): sign(x, 630.9, .41, 's', .98, .25, ['#love%d' % n], '', '#ffffff', to=32); sign(x, 630.7, .41, 'n', .98, .25, ['#evol%d' % n], '', '#ffffff', to=32)
-fine(1550.4, 615.4, 1551.6, 616.6, 0, .1, 'slab')
-for lo_, hi_, r_ in ((.1, 2, .3), (2, 4, .24), (4, 5.6, .18), (5.6, 5.68, .3)): fine(1551 - r_, 616 - r_, 1551 + r_, 616 + r_, lo_, hi_, 'lines')
+FLAG = entrance.flagpole(globals())
 def corkscrew():   # a square section pushed along the path, cut on the slant at every corner so that each face stays flat
     side_, up_, thick, pts = 3.7, .98, 2.1, []; turn_ = math.radians(18)
     for n in range(14): c = [(-1, 1), (1, 1), (1, -1), (-1, -1)][n % 4]; pts.append(np.array([c[0] * side_ / 2, .75 + n * up_, c[1] * side_ / 2]))
@@ -903,8 +892,12 @@ for q in range(24):
     for z in (.26, .33, .4): fine(x, y - .06, x + .5, y + .13, z, z + .032, 'kdark')
     if q % 3 == 0: fine(x, y - .06, x + .19, y + .13, .26, .47, 'kdark')
 for q in (-12.4, 12): x, y = np.array([331.5, 1053]) + b_ * q * .497; fine(x, y - .15, x + .3, y + .2, 0, .52, 'steel')
-for x0, k in ((964, 'hard'), (890, 'pitch')):   # the courts between Raavi's wings
-    m = (cover(polys=[R(x0, 1156, x0 + 16, 1190)]) > .5) & (hgt == 0); mat[m] = 16 + kind(k)
+# ribbed paving round the department blocks, from the same view
+for q in (R(1108, 758, 1131, 797), R(1048, 780, 1066, 798), R(1002, 846, 1062, 898), R(1016, 800, 1039, 846), R(1888, 784, 1905, 808), R(1823, 816, 1842, 832), R(2030, 757, 2050, 773), R(1997, 757, 2026, 773), R(1963, 785, 1987, 822)):
+    mat[(cover(polys=[q]) > .5) & (hgt == 0) & np.isin(mat, (GRASS, LAWN, DRY))] = 16 + kind('strips')
+for q in (R(882, 1124, 918, 1200), R(954, 1124, 992, 1200), R(824, 1192, 998, 1212)): mat[(cover(polys=[q]) > .5) & (hgt == 0) & np.isin(mat, (GRASS, LAWN, DRY))] = PLAZA   # paved between Raavi's wings and in front, as Google's 2026 view shows
+for x0, k in ((969, 'hard'), (893, 'slab')):   # the courts there
+    m = (cover(polys=[R(x0, 1143, x0 + 17, 1177)]) > .5) & (hgt == 0); mat[m] = 16 + kind(k)
 # buses and cars; every car park gets a few
 def bus(x, y):   # 11 m long, 2.6 m wide, 3.1 m tall
     fine(x, y, x + 21.5, y + 5, .15, 1.02, 'kyellow'); fine(x + .8, y - .1, x + 20.6, y + 5.1, .55, .82, 'kdark'); fine(x - .1, y + .5, x + .3, y + 4.5, .5, .85, 'kdark')
@@ -1075,7 +1068,6 @@ for x, y, k in ((1938, 832, 'cream'), (1948, 841, 'maroon'), (1956, 831, 'cream'
 for x0, y0, x1, y1 in ((1929, 841, 1962, 847), (1962, 847, 1997, 847), (1997, 810, 1997, 847), (1968, 810, 1997, 810), (1929, 826, 1968, 810)):
     for q in range(15): t = q / 14; x, y, z = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, 1.05 - .22 * math.sin(math.pi * t); fine(x, y, x + .5, y + .5, z, z + .08, 'bulb')
 for x, y in ((1962, 847), (1997, 847), (1997, 810), (1968, 810)): fine(x, y, x + .5, y + .5, 0, 1.12, 'steel')
-hut(1283, 40, 1295, 49, 1.5, 'wood', 'kgreen')   # Cafe Backyard has no picture yet
 # White four-panel roofs on posts: where Google's 2026 imagery shows them. The hostels' own cycles stand in the open (Yatharth), in long
 # rows by the entrances. Chintpurni's rows, on its north and east, are a guess.
 # Each stands on a concrete floor a little above the grass; the one by Burger House is much higher, with a ramp up to it (Yatharth).
@@ -1173,13 +1165,8 @@ deck(2204, 590, 2211, 597, 0, 2.5, 'kyellow')
 for n in range(5): deck(2211 + n * 3, 591, 2214 + n * 3, 596, 2 - n * .5, 2.5 - n * .5, 'kgreen')
 deck(2225, 614, 2235, 624, .25, .5, 'kred'); deck(2196, 621, 2214, 623, .5, .75, 'kblue')
 
-Z = 1   # The institute's logo wheel in the garden outside the gate, the round common blocks between the wings of the three boys' hostels,
+Z = 1   # The round common blocks between the wings of the three boys' hostels,
 # the paved way into the Super Academic Block, and the bicycles by the cycle shop.
-surface('slab', circles=[(1543, 122, 26)])
-for r, lo, hi, k in ((19, .25, .75, 'kdark'), (14, .75, 1, 'steel'), (11, 1, 1.25, 'kdark')):
-    for y in range(-r, r, 2): w = math.sqrt(r * r - (y + 1) ** 2); deck(1543 - w, 122 + y, 1543 + w, 124 + y, lo, hi, k)
-for n in range(8):
-    for t in range(2, 11): a = n * math.pi / 4; deck(1542 + t * math.cos(a), 121 + t * math.sin(a), 1544 + t * math.cos(a), 123 + t * math.sin(a), 1.25, 1.5, 'lines')
 for i, x, y in (('chenab', 160, 712), ('beas', 393, 716), ('beas', 394, 738), ('satluj', 681, 692), ('satluj', 681, 714)):   # flat-topped drums with bands of glass, not domes
     m = (cover(circles=[(x, y, 19)]) > .5); mat[m] = 16 + kind('drum', i, pl[i][1]); hgt[m] = 3
 surface('brick', polys=[R(1756, 892, 1786, 917)])
@@ -1247,8 +1234,7 @@ def barrier(pts, lo, hi, k, w, post=None, gaps=()):
             if clear(x, y) and not any(math.hypot(x - g[0], y - g[1]) < g[2] for g in gaps): fine(x - post[1], y - post[1], x + post[1], y + post[1], 0, post[2], post[3])
     FENCED.update(j * NX + i for i, j in shut)
     print('fence', k, 'pieces', n_, 'open', off)
-barrier([(343, 1535), (-258, 1241), (-536, 1087), (-959, 393), (-611, 427), (-637, 548), (-286, 561), (-282, 596), (352, 596), (372, 590), (428, 536), (636, 533), (635, 403), (915, 405), (958, 38), (1313, 102), (1390, 98), (1455, 196)], (0,), (.7,), 'slab', .3)   # up to the gate's towers; how it meets them is a guess
-barrier([(1631, 196), (1700, 78), (1788, 72), (1787, 58), (2476, 36), (2790, 10), (2966, 21), (3036, 963), (3046, 1443), (3060, 1937), (2159, 1927), (2163, 2555), (2146, 2845), (1893, 2817), (1335, 2159), (1179, 2015), (343, 1535)], (0,), (.7,), 'slab', .3)
+RINGED, shut_ = entrance.ring(globals()); FENCED |= shut_   # the campus's own wall
 # Brahmaputra's back is a solid wall from the tip of its upper arm to the tip of its lower one, two storeys high,
 # so nobody gets out that way (Yatharth, who says it is tall; the height is a guess; the
 # satellite view shows it with its shadow). It runs into both buildings, and the loop road outside it is open.
@@ -1280,14 +1266,46 @@ for n, k, w, p in geo.ROADS:
         while run < L:
             x, y = x0 + u * run - v * side * (w / 2 + 3), y0 + v * run + u * side * (w / 2 + 3); run += 60; side = -side; i, j = int((x - X0) / C), int((y - Y0) / C)
             if not (2 < i < NX - 3 and 2 < j < NY - 3) or hgt[j - 1:j + 2, i - 1:i + 2].max() or mat[j, i] in (ROAD, PATH) or any(math.hypot(x - a, y - b) < 38 for a, b in lamps) or any(math.hypot((x - X0) / C - q[0], (y - Y0) / C - q[2]) < 8 for q in SIGNS): continue   # never in front of a sign
-            lamps.append((x, y)); fine(x - .25, y - .25, x + .25, y + .25, 0, 1.95, 'steel'); fine(x - .5, y - .5, x + .5, y + .5, 1.9, 1.98, 'cream'); fine(x - 1.1, y - 1.1, x + 1.1, y + 1.1, 1.98, 2.05, 'kdark')
+            lamps.append((x, y)); fine(x - .2, y - .2, x + .2, y + .2, 0, 2.2, 'lines'); fine(x - 1.15, y - .55, x + 1.15, y + .55, 2.2, 2.27, 'glow'); fine(x - .55, y - 1.15, x + .55, y + 1.15, 2.2, 2.27, 'glow'); fine(x - .85, y - .85, x + .85, y + .85, 2.19, 2.29, 'glow'); fine(x - .5, y - .5, x + .5, y + .5, 2.29, 2.34, 'slab')   # a white post under a bright round head, as in the photos of the gate
+           
         run -= L
 print('lamps', len(lamps))
+entrance.on_the_ground(globals())
 if FINE: np.savez_compressed(FINE, mat=mat, hgt=hgt, names=np.array(names, object)); sys.exit()
+entrance.before_the_gate(globals()); entrance.cafe(globals())
+# The lawns inside the four department blocks are closed off: a plastered wall across each gap between the wings, 1.5 m high under a coping,
+# with one open gateway where the satellite view shows paving going in. The wall itself is a best guess from Yatharth's word.
+def lawn_wall(x0, y0, x1, y1, gate=None):
+    along = abs(x1 - x0) > abs(y1 - y0); a, b = (x0, x1) if along else (y0, y1); runs = [(a, b)] if gate is None else [(a, gate - 3.4), (gate + 3.4, b)]
+    put = lambda p, q, w, lo, hi, k: fine(p, y0 - w, q, y0 + w, lo, hi, k) if along else fine(x0 - w, p, x0 + w, q, lo, hi, k)
+    for p, q in runs:
+        if q - p > 1: put(p, q, .45, 0, .47, 'cream'); put(p, q, .65, .47, .53, 'slab')
+    if gate is not None:
+        for q in (gate - 3.4, gate + 3.4): put(q - .8, q + .8, .8, 0, .69, 'cream'); put(q - 1, q + 1, 1, .69, .75, 'slab')
+for q in ((1901, 744, 1901, 783), (1888, 783, 1901.4, 783, 1894.5), (1780, 813, 1818, 813), (1965, 692, 1965, 727), (2032, 756, 2067, 756, 2041), (1121, 757, 1129, 757), (1008, 779, 1052, 779), (1203, 752, 1203, 793), (1268, 818, 1303, 818, 1285)): lawn_wall(*q)
+fine(1130, 703, 1144, 757, 0, 4.02, 'cream'); fine(1131.5, 703, 1142.5, 757.4, 4.02, 4.3, 'slab')   # Chemistry's long rounded wing on the east
+# Hedges clipped square, and rows of bushes clipped into cubes: only where there is grass to grow on.
+grown = lambda x, y: 0 < (x - X0) // C < NX - 1 and 0 < (y - Y0) // C < NY - 1 and mat[int((y - Y0) // C), int((x - X0) // C)] in (GRASS, LAWN, DRY) and hgt[int((y - Y0) // C), int((x - X0) // C)] == 0
+for x0, y0, x1, y1, h in groundwork.HEDGES:
+    n = math.hypot(x1 - x0, y1 - y0); u, v = (x1 - x0) / n, (y1 - y0) / n; q = 0; start = None; flat_ = abs(u) > abs(v)
+    while q <= n + 6:   # one long block while the line runs straight and the grass lasts
+        x, y = x0 + u * q, y0 + v * q; ok = q <= n and grown(x, y) and all(grown(x + a, y + b) for a, b in ((v * 1.4, u * 1.4), (-v * 1.4, -u * 1.4)))
+        if ok and start is None: start = (x, y)
+        if start is not None and (not ok or math.hypot(x - start[0], y - start[1]) > 36 or (abs(y - start[1]) if flat_ else abs(x - start[0])) > .7):
+            sx, sy = start; tall_ = round((h + (int(sx * 7 + sy * 3) % 3 - 1) * .03) * 32) / 32
+            if flat_ and x - sx > 3: fine(sx, sy - .9, x - .1, sy + .9, 0, tall_, 'clip')
+            elif not flat_ and y - sy > 3: fine(sx - .9, sy, sx + .9, y - .1, 0, tall_, 'clip')
+            start = (x, y) if ok else None
+        q += 3
+for x0, y0, x1, y1, gap in groundwork.CUBES:
+    n = int(math.hypot(x1 - x0, y1 - y0) // gap)
+    for q in range(n + 1):
+        x, y = x0 + (x1 - x0) * q / max(1, n), y0 + (y1 - y0) * q / max(1, n); w_ = .85 + (q * 7 % 4) * .1
+        if grown(x, y) and (q * 13 % 17): fine(x - w_, y - w_, x + w_, y + w_, 0, .24 + (q * 5 % 4) * .03, 'clip')
 trees = []
-block = np.zeros((NY, NX), bool)   # no tree grows through a stall, a car or a pitch
+block = np.zeros((NY, NX), bool); block[14:36, 392:405] = True   # no tree grows through a stall, a car or a pitch
 for d in decks:
-    if d[6] != kind('bulb') and not (d[6] == kind('hedge') and d[5] <= 1): block[max(0, int(d[1] // 4) - 1):int(d[3] // 4) + 2, max(0, int(d[0] // 4) - 1):int(d[2] // 4) + 2] = True
+    if d[6] != kind('bulb') and not (d[6] in (kind('hedge'), kind('clip')) and d[5] <= 1.8): block[max(0, int(d[1] // 4) - 1):int(d[3] // 4) + 2, max(0, int(d[0] // 4) - 1):int(d[2] // 4) + 2] = True
 for x, _, z, face, w, *_ in SIGNS:   # nor in front of a sign
     i, j, a = int(x), int(z), int(w / 2) + 2
     if face == 'n': block[j - 9:j + 1, i - a:i + a + 1] = True
@@ -1295,16 +1313,24 @@ for x, _, z, face, w, *_ in SIGNS:   # nor in front of a sign
     elif isinstance(face, str): block[j - 9:j + 5, i - a:i + a + 1] = True
     else: block[j - 10:j + 3, i - 10:i + 3] = True
 spiral = int((1549 - X0) / C), int((481 - Y0) / C)   # its lawn is open, so the sculpture can be seen
-# Every tree Map 1 has: the ones traced one by one, the bus stand's, and rows wherever the imagery shows woodland.
-taken = np.zeros((NY, NX), bool); rng = np.random.default_rng(4); soft = [16 + n for n, k in enumerate(names) if k[0] in ('crop0', 'crop1', 'crop2', 'earth', 'wild')] + [GRASS, LAWN, DRY, PLAZA]
-wood = [(X0 + x * C + int(rng.integers(0, 6)), Y0 + y * C + int(rng.integers(0, 6)), int(rng.integers(5, 11))) for y in range(1, NY - 1, 2) for x in range(1 + (y // 2) % 2, NX - 1, 2) if land[y, x] == 4 and rng.random() < .8]
+# Rows, belts, plantations and scrub come from trees.py; the trees traced one by one for Map 1 fill in between them, but not on the lake lawns
+# or beyond the hostels' wall, where the newer imagery shows open grass and bare fields. A tree stands on a half block; its number is kind * 3 + size.
+import trees as planted
+soft = [16 + n for n, k in enumerate(names) if k[0] in ('crop0', 'crop1', 'crop2', 'earth', 'wild')] + [GRASS, LAWN, DRY, PLAZA]
 stand = [(870, 648, 6), (880, 640, 6), (877, 682, 6), (877, 700, 6), (876, 716, 6), (904, 732, 6), (903, 764, 7), (926, 668, 6), (925, 728, 7), (924, 762, 6), (926, 786, 6), (848, 676, 5), (846, 730, 6), (848, 796, 4)]
-for x, y, r in garden + walk_trees + json.load(open('trees.json')) + stand + wood:
-    i, j = int((x - X0) // C), int((y - Y0) // C)
-    if math.hypot(i - spiral[0], j - spiral[1]) < 11: continue
-    if ((x - 1543) / 125) ** 2 + ((y - 90) / 78) ** 2 < 1 or 1478 < x < 1620 and 405 < y < 500 or 1425 < x < 1661 and 145 < y < 290 or math.hypot(x - 1543, y - 122) < 34 or 1488 < x < 1618 and 872 < y < 910 or 1505 < x < 1597 and 584 < y < 656 or 1527 < x < 1571 and 496 < y < 584 or 1518 < x < 1580 and 640 < y < 742: continue   # the gate, its two roads and the logo stay in view, and so do the porches of Admin and the Auditorium
-    if not (1 <= i < NX - 1 and 1 <= j < NY - 1) or mat[j, i] not in soft or block[j, i] or taken[j - 1:j + 2, i - 1:i + 2].any() or hgt[j - 1:j + 2, i - 1:i + 2].max(): continue
-    taken[j, i] = True; trees.append((i, j, 0 if r < 6 else 1 if r < 9 else 2))
+old = [(x, y, 0 if r < 6 else 1 if r < 9 else 2, 0, 11, None) for x, y, r in json.load(open('trees.json')) if not (1395 < x < 1705 and 262 < y < 690) and not (y < 535 and x < 1300) and not (y > 1250 and x < 2100)]
+stood = {}
+def plant(x, y, s, k, gap, side):
+    for step in (0, 3, 6, 9, -3, -6, 12) if side else (0,):
+        px, py = x + (side[0] * step if side else 0), y + (side[1] * step if side else 0); i, j = int((px - X0) // C), int((py - Y0) // C)
+        if not (1 <= i < NX - 1 and 1 <= j < NY - 1) or math.hypot(i - spiral[0], j - spiral[1]) < 9: continue
+        if ((px - 1543) / 125) ** 2 + ((py - 90) / 78) ** 2 < 1 or 1488 < px < 1620 and 405 < py < 512 or 890 < px < 924 and 1028 < py < 1112 or 1470 < px < 1618 and 145 < py < 262 or math.hypot(px - 1543, py - 122) < 34 or 1488 < px < 1618 and 872 < py < 910 or 1505 < px < 1597 and 584 < py < 652 or 1532 < px < 1566 and 496 < py < 584 or 1518 < px < 1580 and 640 < py < 742: continue   # the gate, its two roads and the logo stay in view, and so do the porches of Admin and the Auditorium
+        if mat[j, i] not in soft or block[j, i] and k != 2 or hgt[j - 1:j + 2, i - 1:i + 2].max(): continue
+        if any(math.hypot(px - a, py - b) < min(gap, g) for q in range(-2, 3) for r in range(-2, 3) for a, b, g in stood.get((i + q, j + r), ())): continue
+        stood.setdefault((i, j), []).append((px, py, gap)); trees.append((round((px - X0) / C * 2), round((py - Y0) / C * 2), k * 3 + s)); return
+for x, y, r in garden + walk_trees: plant(x, y, 0 if r < 6 else 1 if r < 9 else 2, 3 if r < 6 else 0, 8, None)
+for x, y, a, b in entrance.TREES: stood.setdefault((int((x - X0) // C), int((y - Y0) // C)), []).append((x, y, 7)); trees.append((round((x - X0) / C * 2), round((y - Y0) / C * 2), b * 3 + a))
+for t in list(planted.every()) + [(x, y, 0 if r < 6 else 1, 0, 9, None) for x, y, r in stand] + old: plant(*t)
 def rle(a):
     out = []; a = a.ravel()
     for v in a:
@@ -1403,10 +1429,19 @@ balconies(('satluj', 'beas', 'chenab'))
 decks = apart(decks, (mat2, hgt2)); inside = rooms.build(kind)
 for r_ in inside.values():
     n_ = len(r_['r']); all_ = [v for d in apart([(r_['r'] + r_['shut'])[k:k + 7] for k in range(0, n_ + len(r_['shut']), 7)]) for v in d]; r_['r'], r_['shut'] = all_[:n_], all_[n_:]
-out = dict(skew=[v for t in SKEW for v in t], cycles=[round(v, 2) for x, y, a in CYCLES for v in ((x - X0) / C, (y - Y0) / C, a)], flight=[round(v, 3) for v in FLIGHT], lamps=[round(v, 1) for x, y in lamps for v in ((x - X0) / C, (y - Y0) / C)], mat2=rle(mat2), hgt2=rle(hgt2), rooms=inside, nx=NX, ny=NY, kinds=names, mat=rle(mat), hgt=rle(hgt), decks=[v for t in decks for v in t], trees=[v for t in trees for v in t], places=places, tent=cell(1802, 1040), hall=cell(1549, 964), mess=[round(v, 4) for v in MESS], rise=RISE, fenced=sorted(FENCED), clear=[round(v, 3) for a, b, c, d, lo, hi in CLEAR for v in ((a - X0) / C, (b - Y0) / C, (c - X0) / C, (d - Y0) / C, lo, hi)], slant=SLANT, signs=SIGNS)
+# How dry the ground is, in cells of two blocks: from groundwork.py where it was read off the satellite view, from the kind of ground elsewhere.
+base_ = np.full((NY, NX), .3)
+for k, t in ((LAWN, .27), (DRY, .54), (16 + kind('crop0'), .16), (16 + kind('crop1'), .27), (16 + kind('crop2'), .42), (16 + kind('earth'), .74), (16 + kind('river'), 1), (16 + kind('wild'), .3)): base_[mat == k] = t
+base_ = cv2.GaussianBlur(base_, (0, 0), 1.6); photo_ = np.clip((cv2.GaussianBlur(redder, (0, 0), 2) + 4) / 40, 0, 1); base_ = base_ * .8 + photo_ * .2
+for t, p in groundwork.ZONES: m = cv2.GaussianBlur(cover(polys=[p]), (0, 0), 1.1); base_ = base_ * (1 - m) + (t * .85 + photo_ * .15) * m
+for k, t, p in groundwork.FIELDS: m = cover(polys=[p]) * outside; base_ = base_ * (1 - m) + t * m
+for p, w, t in groundwork.BARE: m = np.clip(cover(lines=[(p, max(w, 6))]) * 1.3, 0, 1); base_ = base_ * (1 - m) + t * m
+rough = cv2.GaussianBlur(np.clip(cover(polys=groundwork.SCRUB) + (mat == 16 + kind('wild')) * .8, 0, 1), (0, 0), 1.5)
+tone = np.clip(np.round(base_ * 31), 0, 31).astype(int) + 32 * np.clip(np.round(rough * 3), 0, 3).astype(int)
+roads_ = [round(v, 2) for n, k, w, p in geo.ROADS if k in ROWS for (x0, y0), (x1, y1) in zip(p, p[1:]) for v in ((x0 - X0) / C, (y0 - Y0) / C, (x1 - X0) / C, (y1 - Y0) / C, max(w, 6.5 if k in ('path', 'trail') else 9) / C / 2 * (2 if k == 'public' and 'Ropar Road' in n else 1), 2 if k == 'public' and 'Ropar Road' in n else 1 if k in ('road', 'lane', 'public') else 0)]
+out = dict(ring=RINGED, emblem=[round((entrance.E['x'] - X0) / C, 4), entrance.E['h'], round((entrance.E['y'] - Y0) / C, 4), entrance.E['r'], entrance.E['tilt'], open(ROOT + '/build/emblem.txt').read()], flag=[round(v, 4) for v in FLAG], tone=rle(tone), ways=roads_, skew=[v for t in SKEW for v in t], cycles=[round(v, 2) for x, y, a in CYCLES for v in ((x - X0) / C, (y - Y0) / C, a)], flight=[round(v, 3) for v in FLIGHT], lamps=[round(v, 1) for x, y in lamps for v in ((x - X0) / C, (y - Y0) / C)], mat2=rle(mat2), hgt2=rle(hgt2), rooms=inside, nx=NX, ny=NY, kinds=names, mat=rle(mat), hgt=rle(hgt), decks=[v for t in decks for v in t], trees=[v for t in trees for v in t], places=places, tent=cell(1802, 1040), hall=cell(1549, 964), mess=[round(v, 4) for v in MESS], rise=RISE, fenced=sorted(FENCED), clear=[round(v, 3) for a, b, c, d, lo, hi in CLEAR for v in ((a - X0) / C, (b - Y0) / C, (c - X0) / C, (d - Y0) / C, lo, hi)], slant=SLANT, signs=SIGNS)
 missing = [p[0] for p in geo.PL if p[0] not in places]; print('places', len(places), 'of', len(geo.PL), 'missing', missing); assert not missing
 os.makedirs(ROOT + '/public/home', exist_ok=True)
 json.dump(out, open(ROOT + '/public/home/campus.json', 'w'), separators=(',', ':'), ensure_ascii=False)
-__import__('subprocess').run(['node', ROOT + '/build/cuts.js'], check=True)
 assert len(names) <= 180, 'the shader holds 180 looks'
 print(NX, NY, 'looks', len(names), 'decks', len(decks), 'trees', len(trees), 'bytes', os.path.getsize(ROOT + '/public/home/campus.json'), [n[0] for n in names])
