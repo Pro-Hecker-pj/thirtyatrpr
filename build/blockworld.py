@@ -43,7 +43,7 @@ outside = cover(polys=CORE) <= .5
 ground(LAWN, polys=[L('979,902 1257,902 1232,939 1242,972 1280,1014 1290,1027 1292,1082 1080,1090 1038,1041 981,1041'), R(1398, 262, 1700, 670), R(545, 905, 735, 1000), R(560, 1050, 745, 1120)])
 ground(PLAZA, polys=[R(1905, 870, 2085, 1100), L('1668,884 1920,884 1920,935 1668,935'), R(841, 634, 944, 800), R(1535, 1868, 1805, 1904), R(518, 1012, 572, 1074), R(1000, 843, 1064, 895), R(646, 1240, 750, 1337), R(1886, 1250, 1960, 1354), R(2114, 1064, 2168, 1172), R(1405, 1095, 1462, 1180), R(2248, 240, 2305, 342), R(2441, 1502, 2550, 1578)])
 ROWS = {'path': PATH, 'trail': PATH, 'lane': ROAD, 'road': ROAD, 'public': ROAD}
-DIRT = ('North-east track', 'Sports ground trail', 'South-east gate track', 'Scrub trail A', 'Scrub trail B', 'Old farm trail')   # bare earth, never paved: groundwork.BARE
+DIRT = ('North-east track', 'Sports ground trail', 'South-east gate track', 'Scrub trail A', 'Scrub trail B', 'Old farm trail', 'Utility-LHC trail')   # bare earth, never paved: groundwork.BARE
 for kinds in (('trail', 'path'), ('lane',), ('road', 'public')):
     for n, k, w, p in geo.ROADS:
         if k in kinds and n not in DIRT: ground(ROWS[k], .34, lines=[(p, max(w, 6.5 if k in ('path', 'trail') else 9))])
@@ -82,7 +82,7 @@ LOOKS = {k: [k] + v for k, v in dict(
   cocoa=['Nescafe / Maggi Point', '#6b4632', '#4a3024', 22, '#e8502a', '#2c3138'], canteen=['Cafeteria', '#ece6d8', '#7f93ab', 22, '#f0c12c', '#3a4a58'], cabin=['Chai Sutta Bar', '#c98848', '#c9433a', 22, '#8a5428', '#f7dfae'], bakery=['Bake-o-Mocha', '#a9adb0', '#efe8d6', 22, '#23262c', '#d9b27a'],
   roofblue=['', '#8f9ab2', '#99a4ba', 1, '#fff', '#fff'], dstone=['', '#7d7973', '#8b8780', 1, '#fff', '#fff'], bay=['', '#dfcc8d', '#dfcc8d', 1, '#fff', '#fff'], concrete=['', '#c9bfad', '#c9bfad', 1, '#fff', '#fff'], eave=['', '#2f7fe0', '#4a93ea', 1, '#fff', '#fff'], maroon=['', '#8c2f2c', '#8c2f2c', 1, '#fff', '#fff'], tiles=['Super Academic Block', '#efeeea', '#e4e1d9', 21, '#cfc6b6', '#cf3b31'], glow=['', '#fff4dc', '#fff4dc', 23, '#fff', '#fff'], bulb=['', '#ffd98a', '#ffd98a', 23, '#fff', '#fff'], cream=['', '#efe3c6', '#efe3c6', 1, '#fff', '#fff'],
   pstone=['', '#a49d96', '#a49d96', 33, '#c6beb1', '#fff'], pstoneh=['', '#a49d96', '#a49d96', 34, '#c6beb1', '#fff'],
-  pzig=['', '#b9b2a6', '#b9b2a6', 25, '#b0604f', '#fff'], pband=['', '#d8d0bf', '#d8d0bf', 26, '#b0604f', '#fff'], pcross=['', '#c3beb4', '#c3beb4', 27, '#b0604f', '#fff'], pcream=['', '#eadfc8', '#eadfc8', 25, '#c06a50', '#fff'], strips=['', '#cdbca5', '#cdbca5', 28, '#b3a08a', '#fff'],
+  pzig=['', '#bdb3a4', '#bdb3a4', 25, '#a5786a', '#fff'], pband=['', '#d8d0bf', '#d8d0bf', 26, '#b0604f', '#fff'], pcross=['', '#c3beb4', '#c3beb4', 27, '#b0604f', '#fff'], pcream=['', '#eadfc8', '#eadfc8', 25, '#c06a50', '#fff'], strips=['', '#cdbca5', '#cdbca5', 28, '#b3a08a', '#fff'],
   clay=['', '#bb977b', '#bb977b', 1, '#fff', '#fff'], hard=['', '#6d7797', '#6d7797', 1, '#fff', '#fff'], teal=['', '#1f5f59', '#1f5f59', 1, '#fff', '#fff'], hardg=['', '#758f7a', '#758f7a', 1, '#fff', '#fff'], slab=['', '#b9b3a6', '#b9b3a6', 1, '#fff', '#fff'],
   kred=['', '#d8322c', '#d8322c', 1, '#fff', '#fff'], kyellow=['', '#f2bd1d', '#f2bd1d', 1, '#fff', '#fff'], kdark=['', '#3a3d44', '#3a3d44', 1, '#fff', '#fff'], hedge=['', '#4f8a3a', '#4f8a3a', 1, '#fff', '#fff'], kgreen=['', '#2f8f57', '#2f8f57', 1, '#fff', '#fff'], kblue=['', '#3b7fc4', '#3b7fc4', 1, '#fff', '#fff'], wood=['', '#a8754a', '#a8754a', 1, '#fff', '#fff'], stone=['', '#ddd8ca', '#e6e2d6', 1, '#fff', '#fff'], shed=['', '#a39c90', '#7d7a74', 0, '#6a7076', '#6a7076'],
   cocoa1=['Chai Sutta Bar', '#4a2c1c', '#4a2c1c', 1, '#fff', '#fff'], korange=['', '#ee6a3c', '#ee6a3c', 1, '#fff', '#fff'], leaf=['', '#6f9f3a', '#7fae44', 1, '#fff', '#fff'], plaster=['Super Academic Block', '#ece3d2', '#d9cfbc', 1, '#fff', '#fff'],
@@ -1323,7 +1323,8 @@ def plant(x, y, s, k, gap, side):
         stood.setdefault((i, j), []).append((px, py, gap)); trees.append((round((px - X0) / C * 2), round((py - Y0) / C * 2), k * 3 + s)); return
 for x, y, r in garden + walk_trees + yards.trees(): plant(x, y, 0 if r < 6 else 1 if r < 9 else 2, 3 if r < 6 else 0, 8, None)
 for x, y, a, b in entrance.TREES: stood.setdefault((int((x - X0) // C), int((y - Y0) // C)), []).append((x, y, 7)); trees.append((round((x - X0) / C * 2), round((y - Y0) / C * 2), b * 3 + a))
-for t in list(planted.every()) + [(x, y, 0 if r < 6 else 1, 0, 9, None) for x, y, r in stand] + old: plant(*t)
+lawn = lambda t: 1745 < t[0] < 2080 and 466 < t[1] < 517   # the open strip north of the Bose block, planted tree by tree in yards.trees
+for t in [t for t in planted.every() if not lawn(t)] + [(x, y, 0 if r < 6 else 1, 0, 9, None) for x, y, r in stand] + [t for t in old if not lawn(t)]: plant(*t)
 def rle(a):
     out = []; a = a.ravel()
     for v in a:

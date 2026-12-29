@@ -30,6 +30,7 @@ def over_the_ground(g):   # laid last, over what the older pictures showed
     on = lambda *q: (cover(polys=list(q)) > .5) & (hgt == 0)
     g['ground'](g['SAND'], polys=[[(1201, 419), (1222, 418), (1231, 425), (1266, 429), (1266, 434), (1214, 435)]]); mat[on(R(1217, 350, 1247, 371))] = 16 + kind('strips')   # a sand heap spread out, and a bare slab, on the Fest Ground
     m = (cover(lines=[([(1036, 1817), (1160, 1841), (1292, 1867)], 6)]) > .3) & (hgt == 0) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'])); mat[m] = yard
+    m = on(R(1726, 596, 1912, 608), *[R(x + a, y0, x + b, y1) for x in (2103, 2221, 2332) for a, b, y0, y1 in ((11, 34, 1373, 1385), (37, 56, 1366, 1385), (61, 83, 1373, 1385))]) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'], g['ROAD'])); mat[m & (mat != g['ROAD'])] = yard   # cars by the Bose block; the yards in front of the south flats
     m = on(R(834.8, 423.6, 885, 519), R(781.5, 485.5, 803, 516)) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'])); mat[m] = 16 + kind('strips')   # the AC Plant's yards
     m = on(R(1514, 267, 1580, 281), R(1698, 276, 1702.5, 537), R(1407, 452, 1411, 538)) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'])); mat[m] = yard   # behind the gate: a paved bay, and the footpaths beside the avenue
     m = on(*[R(*q) for q in FLATS('290,215,560,234 290,326,560,352 290,446,560,470 290,562,560,590 635,562,840,590')]) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'])); mat[m] = yard   # where the flats' cars stand
@@ -48,7 +49,8 @@ def trees():
     d = [(2202.7 + .576 * x, 138.9 + .576 * y, r) for x, y, r in [(x, y, 6) for y in (208, 322, 440, 556) for x in range(282, 575, 26)] + [(x, y, 7) for x in (268, 570) for y in (150, 185, 270, 300, 385, 415, 500, 540)] + [(628, y, 8) for y in range(95, 470, 24)] + [(x, 92, 8) for x in range(235, 600, 24)] + [(x, 438, 8) for x in range(640, 860, 24)]
          + [(872, y, 8) for y in range(480, 620, 24)] + [(668, y, 4) for y in range(110, 400, 20)] + [(x, 404, 4) for x in range(680, 780, 24)] + [(735, 210, 9), (850, 118, 8), (970, 95, 11), (1040, 112, 9), (1072, 180, 10), (915, 310, 8), (970, 600, 12), (1110, 600, 9), (1165, 185, 9), (755, 60, 10), (70, 420, 11)] + [(x, y, 11) for x in range(950, 1178, 38) for y in (20, 55)]]
     e = [(x, y + q, 10) for x in (808, 826) for y, q in ((442, 0), (455, 3), (468, -2), (481, 2), (495, 0), (508, 1))] + [(892, 461, 11), (911, 453, 13), (908, 475, 11), (893, 496, 9), (773, 494, 9), (774, 511, 10), (816, 430, 8)]
-    return a + b + c + d + e
+    f = [(1696.7 + .3226 * x, 472 + .3226 * y, r) for x, y, r in [(185, 38, 7), (262, 22, 6), (320, 50, 10), (835, 50, 6), (108, 165, 7), (185, 165, 5), (232, 170, 8), (268, 168, 8), (300, 172, 7), (360, 165, 9), (412, 168, 5), (440, 168, 6), (490, 168, 5), (532, 168, 7), (598, 160, 10), (648, 162, 10), (740, 165, 5), (825, 160, 10), (873, 165, 6), (912, 165, 6), (955, 165, 5), (995, 165, 8), (1038, 165, 8), (1078, 155, 10), (1170, 150, 8)] + [(x, 108, 4) for x in range(262, 1170, 62)]]
+    return a + b + c + d + e + f
 
 np_range = lambda n: [q * 1.4 for q in range(int(n / 1.4) + 1)]
 
@@ -114,6 +116,9 @@ def on_the_grass(g):
     for n in range(6):   # little round vents along the longest one
         for x in (1271.5, 1286): y = 1108 + n * 15; fine(x - .5, y - .5, x + .5, y + .5, 2.2, 2.62, 'steel')
     ac_plant(g)
+    for x, k in ((1782, 'lines'), (1788, 'lines'), (1797, 'steel'), (1802, 'lines'), (1808, 'lines'), (1821, 'lines'), (1832, 'lines'), (1775, 'kdark')): g['car'](x, 597, k)
+    for x, y, k in ((2121, 1375, 'lines'), (2172, 1375, 'steel'), (2239, 1375, 'lines'), (2290, 1375, 'lines'), (2297, 1375, 'kred'), (2350, 1375, 'steel'), (2399, 1375, 'lines')): g['car'](x, y, k)
+    for q in ((838, 1150, 868, 1176), (926, 1150, 950, 1176), (996, 1150, 1021, 1176)): panels(g, *q)
     for n in range(7): cooler(g, 1649.5, 1007 + n * 8.2 + (n > 3) * 4); cooler(g, 1655.5, 1007 + n * 8.2 + (n > 3) * 4)
     for x, y, k in ((398, 338, 'lines'), (410, 338, 'steel'), (425, 338, 'lines'), (448, 338, 'kred'), (330, 338, 'lines'), (322, 458, 'lines'), (470, 458, 'lines'), (482, 458, 'steel'), (520, 458, 'lines'), (395, 574, 'lines'), (418, 574, 'lines'), (431, 574, 'steel'), (505, 574, 'lines'), (655, 574, 'lines'), (740, 574, 'steel'), (780, 574, 'lines')): g['car'](2202.7 + .576 * x, 138.9 + .576 * y - 5, k)
     fine(2803, 1608, 2832, 1637, 0, .16, 'slab'); fine(2809, 1614, 2826, 1631, .16, .2, 'pitch'); g['hut'](2786, 1657, 2826, 1675, 1, 'cream', 'sheetgrey'); g['hut'](2855, 1651, 2875, 1670, 1, 'cream', 'sheetgrey')
