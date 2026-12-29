@@ -24,9 +24,12 @@ def on_the_ground(g):
     mat[soft & (cover(polys=[R(1935, 590, 2100, 618), R(2166, 800, 2293, 818)]) > .5)] = 16 + kind('yard')
     mat[soft & (cover(polys=[R(2483, 755, 2510, 764)]) > .5)] = 16 + kind('pitch')
 
+FLATS = lambda s: [(2202.7 + .576 * a, 138.9 + .576 * b, 2202.7 + .576 * c, 138.9 + .576 * d) for a, b, c, d in (map(float, q.split(',')) for q in s.split())]
 def over_the_ground(g):   # laid last, over what the older pictures showed
     R, mat, hgt, cover, kind = g['R'], g['mat'], g['hgt'], g['cover'], g['kind']; LAWN = g['LAWN']; yard = 16 + kind('yard'); np = g['np']
     on = lambda *q: (cover(polys=list(q)) > .5) & (hgt == 0)
+    m = on(*[R(*q) for q in FLATS('290,215,560,234 290,326,560,352 290,446,560,470 290,562,560,590 635,562,840,590')]) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'])); mat[m] = yard   # where the flats' cars stand
+    m = on(R(2434, 1493, 2560, 1590)) & (mat == g['PLAZA']); mat[m] = yard
     m = on(R(644, 1228, 766, 1346), R(506, 1180, 614, 1199)); mat[m & (mat != g['ROAD'])] = yard
     # East of the Super Academic Block: plain paving with a few green islands, bicycle stands by the car park
     m = on(R(1920, 880, 1958, 1100)) & np.isin(mat, (g['PLAZA'], g['PATH'])); mat[m] = yard
@@ -38,7 +41,9 @@ def trees():
     a = [(671.4 + .3226 * x, 450.3 + .3226 * y, r) for x, y, r in [(1022, 235, 10), (1066, 205, 11), (1105, 250, 10), (1062, 280, 9), (560, 555, 9), (605, 540, 10), (650, 560, 9), (690, 540, 8), (640, 600, 8), (130, 480, 8), (165, 510, 8), (235, 500, 7), (275, 505, 7), (375, 295, 5), (440, 280, 8), (490, 270, 8), (530, 285, 5), (575, 290, 5), (640, 275, 7), (675, 270, 7)] + [(x, 395, 8) for x in range(105, 390, 26)] + [(x, 388, 8) for x in range(560, 700, 26)] + [(x, 392, 5) for x in range(715, 1170, 34)]]
     b = [(2162.7 + .3226 * x, 689.4 + .3226 * y, r) for x, y, r in [(455, 180, 9), (500, 150, 7), (570, 160, 8), (632, 130, 8), (632, 170, 8), (430, 235, 8), (510, 235, 7), (580, 210, 8), (640, 270, 10), (660, 310, 10), (625, 325, 9), (460, 345, 8), (535, 345, 8), (582, 345, 7), (130, 370, 7), (300, 335, 6), (350, 370, 7), (750, 325, 9), (770, 400, 9), (830, 410, 9), (735, 95, 9), (760, 170, 9), (790, 250, 9), (690, 620, 9), (700, 680, 9), (400, 720, 9), (480, 720, 9), (220, 735, 8)] + [(832, y, 4) for y in (20, 55, 92, 128, 165, 200, 260, 318)]]
     c = [(298.6 + .3226 * x, 885.1 + .3226 * y, r) for x, y, r in [(340, 455, 8), (300, 470, 7), (372, 438, 7), (460, 300, 10), (440, 350, 10), (470, 400, 9), (690, 400, 4), (688, 450, 4), (690, 500, 4), (690, 550, 4), (745, 590, 4), (715, 605, 4), (870, 590, 6), (910, 600, 6), (950, 610, 6)]]
-    return a + b + c
+    d = [(2202.7 + .576 * x, 138.9 + .576 * y, r) for x, y, r in [(x, y, 6) for y in (208, 322, 440, 556) for x in range(282, 575, 26)] + [(x, y, 7) for x in (268, 570) for y in (150, 185, 270, 300, 385, 415, 500, 540)] + [(628, y, 8) for y in range(95, 470, 24)] + [(x, 92, 8) for x in range(235, 600, 24)] + [(x, 438, 8) for x in range(640, 860, 24)]
+         + [(872, y, 8) for y in range(480, 620, 24)] + [(668, y, 4) for y in range(110, 400, 20)] + [(x, 404, 4) for x in range(680, 780, 24)] + [(735, 210, 9), (850, 118, 8), (970, 95, 11), (1040, 112, 9), (1072, 180, 10), (915, 310, 8), (970, 600, 12), (1110, 600, 9), (1165, 185, 9), (755, 60, 10), (70, 420, 11)] + [(x, y, 11) for x in range(950, 1178, 38) for y in (20, 55)]]
+    return a + b + c + d
 
 np_range = lambda n: [q * 1.4 for q in range(int(n / 1.4) + 1)]
 
@@ -87,6 +92,12 @@ def on_the_grass(g):
     for n in range(6):   # little round vents along the longest one
         for x in (1271.5, 1286): y = 1108 + n * 15; fine(x - .5, y - .5, x + .5, y + .5, 2.2, 2.62, 'steel')
     for n in range(7): cooler(g, 1649.5, 1007 + n * 8.2 + (n > 3) * 4); cooler(g, 1655.5, 1007 + n * 8.2 + (n > 3) * 4)
+    for x, y, k in ((398, 338, 'lines'), (410, 338, 'steel'), (425, 338, 'lines'), (448, 338, 'kred'), (330, 338, 'lines'), (322, 458, 'lines'), (470, 458, 'lines'), (482, 458, 'steel'), (520, 458, 'lines'), (395, 574, 'lines'), (418, 574, 'lines'), (431, 574, 'steel'), (505, 574, 'lines'), (655, 574, 'lines'), (740, 574, 'steel'), (780, 574, 'lines')): g['car'](2202.7 + .576 * x, 138.9 + .576 * y - 5, k)
+    fine(2803, 1608, 2832, 1637, 0, .16, 'slab'); fine(2809, 1614, 2826, 1631, .16, .2, 'pitch'); g['hut'](2786, 1657, 2826, 1675, 1, 'cream', 'sheetgrey'); g['hut'](2855, 1651, 2875, 1670, 1, 'cream', 'sheetgrey')
+    import groundwork   # between the farmers' plots run low ridges with weeds on them
+    for k, t, p in groundwork.FIELDS:
+        a, b, c, d = p[0][0], p[0][1], p[2][0], p[2][1]
+        for x0, y0, x1, y1 in ((a, b, c, b), (a, b, a, d)): fine(max(x0, g['X0']) - .5, max(y0, g['Y0']) - .5, x1 + .5, y1 + .5, 0, .07, 'ridge')
     for q in range(1, 7): fine(523 + q * 8.6 - .3, 1008, 523 + q * 8.6 + .3, 1071.6, 0, .03125, 'kdark')
     for n in range(4): fine(564, 955 + n * 7.4, 586, 959.4 + n * 7.4, 0, .66, 'sheetgrey'); fine(565, 954.7 + n * 7.4, 585, 955 + n * 7.4, .12, .5, 'kdark')
     for n in range(3): fine(782, 484 + n * 10.5, 800, 489.5 + n * 10.5, 0, .7, 'sheetgrey'); fine(783, 489.5 + n * 10.5, 799, 489.8 + n * 10.5, .12, .5, 'kdark')
