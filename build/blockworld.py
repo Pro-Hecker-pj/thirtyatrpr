@@ -68,7 +68,7 @@ LOOKS = {k: [k] + v for k, v in dict(
   slate=['', '#4b4d52', '#5f6166', 1, '#fff', '#fff'], door=['', '#9cc3d6', '#2f74c8', 20, '#2f74c8', '#fff'], lgate=['Lecture Hall Complex', '#f4f2ec', '#fbfaf5', 36, '#fff', '#fff'], lgatew=['Lecture Hall Complex', '#f3e8c8', '#f3e8c8', 36, '#fff', '#fff'], gdoor=['', '#9cc3d6', '#2f74c8', 20, '#2f9a44', '#fff'], sign=['', '#23262c', '#23262c', 1, '#fff', '#fff'], tank=['', '#8fc79a', '#a9d8b0', 1, '#fff', '#fff'], yellow=['', '#f0c12c', '#f0c12c', 1, '#fff', '#fff'],
   slant=['Lecture Hall Complex', '#f4f2ec', '#fbfaf5', 35, '#3f8f52', '#5d7f96'],   # walls that run at a slant: see SLANT
   balg=['', '#2f9e48', '#2f9e48', 1, '#fff', '#fff'], baly=['', '#d9dc4a', '#d9dc4a', 1, '#fff', '#fff'],
-  sab=['Super Academic Block', '#efede6', '#648a93', 18, '#4f7186', '#c23b34'], sabw=['Super Academic Block', '#ebe9e2', '#d4d0c6', 29, '#4f7186', '#c23b34'], sabx=['Super Academic Block', '#f1efe8', '#dcd8cd', 9, '#4a5a66', '#4a5a66'], sabin=['Super Academic Block', '#ece3d2', '#cdbfa6', 5, '#33424e', '#c23b34'], tent=['Super Academic Block', '#fdf9ef', '#fdf9ef', 8, '#4c5148', '#b5382f'], red=['Super Academic Block', '#b8433a', '#b8433a', 1, '#fff', '#fff'],
+  sab=['Super Academic Block', '#efede6', '#648a93', 18, '#4f7186', '#c23b34'], sabw=['Super Academic Block', '#ebe9e2', '#d4d0c6', 29, '#4f7186', '#c23b34'], sabx=['Super Academic Block', '#f1efe8', '#dcd8cd', 9, '#4a5a66', '#4a5a66'], sabin=['Super Academic Block', '#ece3d2', '#cdbfa6', 5, '#33424e', '#c23b34'], tent=['Super Academic Block', '#fdf9ef', '#fdf9ef', 1, '#4c5148', '#b5382f'], red=['Super Academic Block', '#b8433a', '#b8433a', 1, '#fff', '#fff'],
   tin=['Brahmaputra Hostel', '#b4c0bd', '#a6b4af', 12, '#fff', '#fff'],
   drum=['', '#c6beaf', '#dcd8cd', 5, '#33424e', '#33424e'],
   crown=['Super Academic Block', '#c9302b', '#c9302b', 1, '#fff', '#fff'], crowntop=['Super Academic Block', '#c9302b', '#648a93', 1, '#fff', '#fff'],
@@ -583,12 +583,39 @@ def rim(o, i, inset, lo, hi, k):   # a square ring, pulled in from both edges by
 OUT, IN = (1661, 926, 1927, 1168), (1711, 974, 1878, 1120)
 rim(OUT, IN, 0, 41, 42, 'crowntop')
 for t in range(9): rim(OUT, IN, round(1 + 12 * (t / 8) ** 2), 40 - t, 41 - t, 'crown')
-for j, i in zip(*np.nonzero(cover(polys=[geo.SAB[2]]) > .45)):
-    r = math.hypot(X0 + (i + .5) * C - 1802, Y0 + (j + .5) * C - 1040); h = round((6 + 3.9 * min(1, r / 78) ** 1.3) * 4)
-    decks.append([int(i) * 4, int(j) * 4, int(i) * 4 + 4, int(j) * 4 + 4, h - 3, h, kind('tent')])
+# The canopy, as Google's 2026 satellite view shows it: a web of separate white cloths in rings round a wheel, laced together at their corners, so
+# the sides, pulled tight, leave a leaf of air between each two. Sixteen lines of knots run out from the wheel, an open red metal ring with a plus
+# across it (Yatharth). The knots below are read off that view by eye, in its own pixels.
+def tent_h(r_): return 6 + 3.9 * min(1, r_ / 78) ** 1.3
+KX, KY, KS = 516, 530, 4.4; kn = lambda t: [tuple(int(v) for v in q.split(',')) for q in t.split()]
+K1 = kn('513,455 548,458 577,466 586,480 592,498 593,538 590,567 574,594 550,607 513,612 472,597 450,578 437,553 440,500 450,484 462,468')
+K2 = kn('508,380 571,392 612,407 637,430 658,473 662,556 645,607 607,637 574,676 511,690 422,662 373,612 363,575 368,478 390,440 407,415')
+K3 = kn('500,310 597,316 658,350 690,380 727,447 738,578 718,652 665,718 607,762 505,766 368,732 300,657 280,600 287,455 318,385 345,358')
+WHEEL, WIN = 9.6, 6.8; K0 = [(KX + (WHEEL - .4) * KS * math.cos(a), KY + (WHEEL - .4) * KS * math.sin(a)) for a in [math.atan2(y - KY, x - KX) for x, y in K1]]
+CLOTHS = [[A[q], A[(q + 1) % 16], B[(q + 1) % 16], B[q]] for A, B in ((K0, K1), (K1, K2), (K2, K3)) for q in range(16)] + [kn(t) for t in (
+    '345,358 292,307 500,310', '345,358 318,385 242,332 292,307', '318,385 287,455 223,432 242,332', '242,332 223,432 210,308 292,307', '287,455 280,600 223,617 223,432', '280,600 300,657 225,707 223,617',
+    '300,657 368,732 342,765 240,778 225,707', '368,732 505,766 342,765', '607,762 665,718 715,770', '665,718 718,652 788,697 796,776 715,770', '718,652 738,578 783,592 788,697', '738,578 727,447 780,427 783,592',
+    '727,447 690,380 753,327 780,427', '753,327 690,303 783,300 780,427', '690,380 658,350 690,303 753,327', '658,350 597,316 690,303')]
+def cloth_at(p, up=0): u, v = (p[0] - KX) / KS, (p[1] - KY) / KS; return ((1802 + u - X0) / C, tent_h(math.hypot(u, v)) + up, (1040 + v - Y0) / C)
+for n, q_ in enumerate(CLOTHS):
+    q_ = [np.array(p, float) for p in q_]; mid = sum(q_) / len(q_); rim_ = []
+    for e, (a, b) in enumerate(zip(q_, q_[1:] + q_[:1])):
+        d_ = b - a; o = np.array([-d_[1], d_[0]]) / np.linalg.norm(d_); o = o if np.dot(o, mid - a) > 0 else -o
+        bow = 0 if n < 16 and e == 0 else (.02 if n < 16 and e in (1, 3) else .06) * np.linalg.norm(d_)
+        rim_ += [a + d_ * t + o * bow * 4 * t * (1 - t) for t in (0, .25, .5, .75)]
+    for e in range(0, len(rim_), 2):
+        for z in (1, -1): facet('tent', [cloth_at(p, z * .012) for p in (mid, rim_[e], rim_[e + 1], rim_[(e + 2) % len(rim_)])], (0, z, 0))
+for p in set(K1 + K2 + K3): x, y = 1802 + (p[0] - KX) / KS, 1040 + (p[1] - KY) / KS; h = tent_h(math.hypot(x - 1802, y - 1040)); fine(x - .35, y - .35, x + .35, y + .35, h - .04, h + .05, 'steel')
+at_ = lambda a, r_, y: ((1802 + r_ * math.cos(a) - X0) / C, y, (1040 + r_ * math.sin(a) - Y0) / C)
+for q in range(40):
+    a, b = q * math.pi / 20, (q + 1) * math.pi / 20; m_ = (a + b) / 2; lo, hi = 6.1, 6.4
+    for z, y in ((1, hi), (-1, lo)): facet('red', [at_(a, WIN, y), at_(b, WIN, y), at_(b, WHEEL, y), at_(a, WHEEL, y)], (0, z, 0))
+    for z, r_ in ((1, WHEEL), (-1, WIN)): facet('red', [at_(a, r_, lo), at_(b, r_, lo), at_(b, r_, hi), at_(a, r_, hi)], (z * math.cos(m_), 0, z * math.sin(m_)))
+fine(1802 - WIN - .3, 1039, 1802 + WIN + .3, 1041, 6.14, 6.38, 'red'); fine(1801, 1040 - WIN - .3, 1803, 1040 + WIN + .3, 6.14, 6.38, 'red')
 # Round the courtyard (the user's photo): on every floor an open gallery that curves, a pale slab with a white railing, on round columns;
-# plain plaster and glass set back behind it. Some columns wear a red band where a cable of the canopy is tied. In one corner a stair tower
-# stands forward, open and round in front, and broad steps lead from a low stage down to the water. Which corner is a guess: the north-east.
+# plain plaster and glass set back behind it. Some columns wear a red band where a cable of the canopy is tied. Stair towers stand forward,
+# open and round in front; two on the south, where the satellite view shows two round roofs just as wide, and between them broad steps lead from
+# a low stage down to the water.
 def B_(p, y): return ((p[0] - X0) / C, y, (p[1] - Y0) / C)
 def flat_(k, q, lo, hi, out): facet(k, [B_(q[0], lo), B_(q[1], lo), B_(q[1], hi), B_(q[0], hi)], out)   # an upright face between two points
 def post_(x, y, lo, hi, k, w=.95): fine(x - w, y - w * .45, x + w, y + w * .45, lo, hi, k); fine(x - w * .45, y - w, x + w * .45, y + w, lo, hi, k); fine(x - w * .75, y - w * .75, x + w * .75, y + w * .75, lo, hi, k)
@@ -616,40 +643,42 @@ def gallery(p0, pm_, p1, n, cols, ground_=0):
     for q in range(cols):
         t = (q + .5) / cols * n; i = int(t); f = F[i] + (F[i + 1] - F[i]) * (t - i) + N_[i] * 1.5; post_(f[0], f[1], 0, 6, 'plaster')
         if q % 2 == 1:
-            post_(f[0], f[1], 3.2, 3.72, 'red', 1.05); u = f - N_[i] * 7; rr = math.hypot(u[0] - 1802, u[1] - 1040); top = 6 + 3.9 * min(1, rr / 78) ** 1.3 - .7
+            post_(f[0], f[1], 3.2, 3.72, 'red', 1.05); u = f - N_[i] * 7; rr = math.hypot(u[0] - 1802, u[1] - 1040); top = tent_h(rr)
             v = np.array([N_[i][1], -N_[i][0]]) * .16
             for sg in (1, -1): facet('kdark', [B_(f - N_[i] * 1.1 - v, 3.72), B_(f - N_[i] * 1.1 + v, 3.72), B_(u + v, top), B_(u - v, top)], (-N_[i][0] * sg, 0, -N_[i][1] * sg))
 STAGE = .3
-gallery((1746, 986), (1734, 1036), (1742, 1085), 14, 8); gallery((1761, 1095), (1813, 1102), (1865, 1096), 14, 8)
-gallery((1810, 996), (1832, 988), (1851, 990), 8, 4, STAGE); gallery((1864, 1093), (1868, 1075), (1865, 1055), 6, 3); gallery((1865, 1003), (1866, 1008.5), (1865, 1014), 2, 1)
+gallery((1746, 986), (1734, 1036), (1742, 1085), 14, 8); gallery((1810, 996), (1836, 987), (1864, 990), 10, 5); gallery((1865, 1003), (1866, 1008.5), (1865, 1014), 2, 1)
+gallery((1761, 1095), (1779, 1099), (1798, 1101), 6, 3); gallery((1816, 1101.6), (1827, 1102), (1838, 1101), 4, 3, STAGE); gallery((1856, 1098), (1860, 1097.3), (1865, 1096), 2, 1); gallery((1864, 1093), (1868, 1075), (1865, 1055), 6, 3)
 # The tower: 8 m across, round toward the water, floors with rails, two flights between each, a round lid on top.
-tc, tr = np.array((1857., 998.)), 8; ta = math.atan2(1040 - tc[1], 1802 - tc[0])
-def tp(a, r_=tr): return tc + r_ * np.array([math.cos(ta + a), math.sin(ta + a)])
-hole([[tuple(tp(q * math.pi / 8, 10)) for q in range(16)]], PLAZA)
-TA = [(-1 + q / 7) * 1.75 for q in range(15)]; back = [tp(1.75) - 9 * np.array([math.cos(ta), math.sin(ta)]), tp(-1.75) - 9 * np.array([math.cos(ta), math.sin(ta)])]
-ring_ = [tp(a) for a in TA]; body = ring_ + back
-for h, lo, hi in ((0, 0, STAGE), (2, 1.76, 2.08), (4, 3.76, 4.08), (6, 5.76, 6.08), (8, 7.55, 8.2)):
-    turned([tuple(p) for p in body], lo, hi, 'slab' if h == 0 else 'plaster', .75)
-    if 1:
-        for a, b in zip(ring_, ring_[1:]):
-            m_ = (a + b) / 2 - tc; flat_('plaster' if h else 'slab', (a + m_ * .03, b + m_ * .03), lo, hi, (m_[0], 0, m_[1]))
-            if 0 < h < 8: rail_(a, b, (m_[0], 0, m_[1]), h + .08, 3)
-dv, sv = np.array([math.cos(ta), math.sin(ta)]), np.array([-math.sin(ta), math.cos(ta)])
-for a in (-1.45, 1.45): p_ = tp(a, tr - 1); post_(p_[0], p_[1], 0, 7.6, 'plaster', 1.15)
-p_ = tc - dv * 5; post_(p_[0], p_[1], 0, 7.6, 'plaster', 1.3)
-for sg in (1, -1): q0, q1 = tc + sv * sg * 7.6 - dv * 2, tc + sv * sg * 7.6 - dv * 10; [flat_('plaster', (q0, q1), 0, 7.6, tuple(np.array([sv[0], 0, sv[1]]) * z)) for z in (1, -1)]
-flat_('plaster', (tc + sv * 7.6 - dv * 9.6, tc - sv * 7.6 - dv * 9.6), 0, 7.6, (dv[0], 0, dv[1]))
-for h in (0, 2, 4):
-    for d0, s0, s1, lo in ((-1.2, -5, 4.2, h), (-5.2, 4.2, -5, h + 1)):   # up to the right in front, then up to the left behind
-        a, b, w = tc + dv * d0 + sv * s0, tc + dv * d0 + sv * s1, dv * 3
-        for up, z in ((1, .1), (-1, 0)): facet('slab' if up > 0 else 'plaster', [B_(a, lo + z), B_(b, lo + 1 + z), B_(b - w, lo + 1 + z), B_(a - w, lo + z)], (0, up, 0))
-        for e in (a, a - w):
-            for z in (1, -1): facet('lines', [B_(e, lo - .04), B_(e + (b - a), lo + .96), B_(e + (b - a), lo + 1.32), B_(e, lo + .32)], (dv[0] * z, 0, dv[1] * z))
-    m_ = tc - dv * 3.2 + sv * 5.6; turned([tuple(m_ + dv * x + sv * y) for x, y in ((-3.8, -1.4), (3.8, -1.4), (3.8, 1.6), (-3.8, 1.6))], h + .92, h + 1.1, 'plaster', .75)
-# The stage before that gallery, and four broad dark steps with pale edges down toward the water.
-fine(1808, 992, 1851, 1001, 0, STAGE, 'slab'); stand(1808, 992, 1851, 1001, STAGE)
-for q in range(4): y = 1001 + q * 1.6; z = STAGE * (4 - q) / 5; fine(1812, y, 1848, y + 1.6, 0, z, 'kdark'); fine(1812, y + 1.35, 1848, y + 1.6, z, z + .008, 'lines'); stand(1812, y, 1848, y + 1.6, z)
-for x in (1816, 1836): fine(x - .2, 993.8, x + .2, 994.2, STAGE, 1.42, 'lines'); fine(x - .7, 993.3, x + .7, 994.7, 1.42, 1.5, 'bulb')
+def tower(at):
+    tc, tr, ta = np.array(at, float), 8, -math.pi / 2
+    def tp(a, r_=tr): return tc + r_ * np.array([math.cos(ta + a), math.sin(ta + a)])
+    hole([[tuple(tp(q * math.pi / 8, 10)) for q in range(16)]], PLAZA)
+    TA = [(-1 + q / 7) * 1.75 for q in range(15)]; back = [tp(1.75) - 9 * np.array([math.cos(ta), math.sin(ta)]), tp(-1.75) - 9 * np.array([math.cos(ta), math.sin(ta)])]
+    ring_ = [tp(a) for a in TA]; body = ring_ + back
+    for h, lo, hi in ((0, 0, STAGE), (2, 1.76, 2.08), (4, 3.76, 4.08), (6, 5.76, 6.08), (8, 8.6, 9.2)):
+        turned([tuple(p) for p in body], lo, hi, 'slab' if h == 0 else 'plaster', .75)
+        if 1:
+            for a, b in zip(ring_, ring_[1:]):
+                m_ = (a + b) / 2 - tc; flat_('plaster' if h else 'slab', (a + m_ * .03, b + m_ * .03), lo, hi, (m_[0], 0, m_[1]))
+                if 0 < h < 8: rail_(a, b, (m_[0], 0, m_[1]), h + .08, 3)
+    dv, sv = np.array([math.cos(ta), math.sin(ta)]), np.array([-math.sin(ta), math.cos(ta)])
+    for a in (-1.45, 1.45): p_ = tp(a, tr - 1); post_(p_[0], p_[1], 0, 8.6, 'plaster', 1.15)
+    p_ = tc - dv * 5; post_(p_[0], p_[1], 0, 8.6, 'plaster', 1.3)
+    for sg in (1, -1): q0, q1 = tc + sv * sg * 7.6 - dv * 2, tc + sv * sg * 7.6 - dv * 10; [flat_('plaster', (q0, q1), 0, 8.6, tuple(np.array([sv[0], 0, sv[1]]) * z)) for z in (1, -1)]
+    flat_('plaster', (tc + sv * 7.6 - dv * 9.6, tc - sv * 7.6 - dv * 9.6), 0, 8.6, (dv[0], 0, dv[1]))
+    for h in (0, 2, 4):
+        for d0, s0, s1, lo in ((-1.2, -5, 4.2, h), (-5.2, 4.2, -5, h + 1)):   # up to the right in front, then up to the left behind
+            a, b, w = tc + dv * d0 + sv * s0, tc + dv * d0 + sv * s1, dv * 3
+            for up, z in ((1, .1), (-1, 0)): facet('slab' if up > 0 else 'plaster', [B_(a, lo + z), B_(b, lo + 1 + z), B_(b - w, lo + 1 + z), B_(a - w, lo + z)], (0, up, 0))
+            for e in (a, a - w):
+                for z in (1, -1): facet('lines', [B_(e, lo - .04), B_(e + (b - a), lo + .96), B_(e + (b - a), lo + 1.32), B_(e, lo + .32)], (dv[0] * z, 0, dv[1] * z))
+        m_ = tc - dv * 3.2 + sv * 5.6; turned([tuple(m_ + dv * x + sv * y) for x, y in ((-3.8, -1.4), (3.8, -1.4), (3.8, 1.6), (-3.8, 1.6))], h + .92, h + 1.1, 'plaster', .75)
+tower((1807, 1099)); tower((1847, 1097))
+# The stage between the towers, and four broad dark steps with pale edges down toward the water.
+fine(1815, 1093, 1839, 1103, 0, STAGE, 'slab'); stand(1815, 1093, 1839, 1103, STAGE)
+for q in range(4): y = 1093 - (q + 1) * 1.6; z = STAGE * (4 - q) / 5; fine(1815.5, y, 1838.5, y + 1.6, 0, z, 'kdark'); fine(1815.5, y, 1838.5, y + .25, z, z + .008, 'lines'); stand(1815.5, y, 1838.5, y + 1.6, z)
+for x in (1819, 1835): fine(x - .2, 1097.8, x + .2, 1098.2, STAGE, 1.42, 'lines'); fine(x - .7, 1097.3, x + .7, 1098.7, 1.42, 1.5, 'bulb')
 for q in range(36):
     a, b = [math.pi * 2 * v / 36 for v in (q, q + 1)]; f = lambda t, r_: B_((1802 + r_ * math.cos(t), 1040 + r_ * math.sin(t)), .03); facet('cream', [f(a, 23.2), f(b, 23.2), f(b, 29), f(a, 29)], (0, 1, 0))
 # Its south-west corner is the way in: the front stops short on both sides, a plain white wall curves inwards from each end, and the bare
