@@ -1,7 +1,7 @@
 // The Android app (android/) draws its own screens and shows this page's campus behind them. This is all the two say to each other:
 // the page sends what is on (ThirtyApp.state) and pictures of buildings (ThirtyApp.picture); the app calls PHONE's functions. In a browser it does nothing.
 var PHONE = (function(){
-  var A = window.ThirtyApp, root = document.documentElement; if(!A) return { on: false, planning: false, push: function(){}, picture: function(){}, free: function(){ return null; } };
+  var A = window.ThirtyApp, root = document.documentElement; if(!A) return { on: false, planning: false, push: function(){}, checked: function(){}, picture: function(){}, free: function(){ return null; } };
   root.classList.add('in-app');
   var gap = { t: 90, b: 420 }, last = '', wait = 0, probe = document.createElement('i'), hexes = {}, CAN = (A.screens ? A.screens() : 'timetable').split(',');   // an older app draws fewer screens itself
     function can(id){ return CAN.indexOf(id) >= 0; }
@@ -21,7 +21,7 @@ var PHONE = (function(){
     var t = nowT(), today = view.iso === E.todayISO() || !!(D.debug && view.t != null), other = openId === 'timetable' && seeing, day = function(iso){ return !other ? timed(iso) : needsLive(iso) ? [] : E.studentDay(other, iso).items.filter(function(i){ return i.sMin != null; }); }, l = day(view.iso), h = $('nowText').querySelector('h2'), off = (E.isoToDate(view.iso).getDay() + 6) % 7, wx = $('wx').cloneNode(true), wind = wx.querySelector('span'), w = [], x = me && !other && !l.length && nextDayWith(), ctx = E.dayContext(view.iso), sent = GAME.on() ? 'game' : $('calPop').open || (setup && !can('ask')) ? 'web' : openId ? (own(openId) ? openId : 'web') : 'home';
     if(wind) wind.remove();
     for(var i = 0; i < 7; i++){ var iso = E.addDaysISO(view.iso, i - off); w.push({ iso: iso, n: +iso.slice(8), today: iso === E.todayISO(), c: day(iso).slice(0, 8).map(function(q){ return hex(q.color); }) }); }
-    return { screen: sent, ready: !!map3, me: me ? me.entry : '', google: NATIVE.account(), settling: settling, phone: NATIVE.phoneOut(NATIVE.phone()), hello: $('hello').textContent, t: t, from: FROM, to: TO, clock: T(t), iso: view.iso, today: E.todayISO(), day: longDay(view.iso), dayName: $('dayName').textContent, live: isLive(), up: lit ? !!lit.up : true, dark: root.getAttribute('data-look') === 'dark', sky: lit ? lit.sky : [], wx: $('wx').hidden ? '' : wx.textContent.trim(), wind: wind ? wind.textContent : '',
+    return { screen: sent, ready: !!map3, me: me ? me.entry : '', google: NATIVE.account(), settling: settling, done: asked1 && !setup, phone: NATIVE.phoneOut(NATIVE.phone()), hello: $('hello').textContent, t: t, from: FROM, to: TO, clock: T(t), iso: view.iso, today: E.todayISO(), day: longDay(view.iso), dayName: $('dayName').textContent, live: isLive(), up: lit ? !!lit.up : true, dark: root.getAttribute('data-look') === 'dark', sky: lit ? lit.sky : [], wx: $('wx').hidden ? '' : wx.textContent.trim(), wind: wind ? wind.textContent : '',
       title: h ? h.textContent : '', lines: Array.prototype.map.call($('nowText').querySelectorAll('p:not(:has(a))'), lines), acts: buttons().map(function(b){ return b.textContent; }),
       whose: other ? nameOf(other) : '', deep: !!openId && trail.length > 0,
       items: l.map(function(i){ var r = row(i, t, today); if(other) r.note = ''; return r; }), week: w, wait: (me || other) && needsLive(view.iso) ? (live === 'fail' ? 'Can\'t check for live changes right now, so the timetable stays hidden. Check your connection.' : 'Checking for live changes\u2026') : '', saved: [D.draft && openId === 'timetable' ? D.draft.badge + ', only for the team.' + (clashesOf(other || me).length ? ' It has ' + clashesOf(other || me).length + ' of ' + (other ? 'their' : 'your') + ' classes clashing: see Team.' : '') : '', live === 'saved' ? savedLine() : ''].filter(Boolean).join(' '),
@@ -179,17 +179,18 @@ var PHONE = (function(){
   }
   var WHERE = /*__WHERE__*/{};   // outlines of the buildings classes are held in (build/where.py)
   // The classes of the next two weeks, for the app's reminders. Said again whenever they change, and never before the live changes are known.
+  var checked = false; setTimeout(function(){ checked = true; push(); }, 10000);   // opened unseen, it first asks whether the timetable itself has a newer version
   var told = '', placed = false;   // placed: the app has said which part of the screen is free, so the camera can start in its place
   function plan(){
-    if(!A.plan) return; var from = E.todayISO(), k = [from, me ? me.entry : '', me && me.hsElective, E.overlayVersion(), live].join(); if(k === told) return;
-    if(me && TT && live !== 'ok' && live !== 'saved') return; told = k; var all = [];
-    if(me && TT) for(var i = 0; i < 14; i++){ var iso = E.addDaysISO(from, i), at = Date.parse(iso + 'T00:00:00+05:30'); timed(iso).forEach(function(c){ var r = row(c, 0, false), o = { s: at + r.s * 6e4, e: at + r.e * 6e4, title: r.title, where: r.where }, p = placeOf(c.venue); if(WHERE[p] && counts(c) && iso >= D.calendar.classesStart && iso <= D.calendar.classesEnd){ o.k = sessionKey(iso, c); o.p = p; } all.push(o); }); }
-    A.plan(JSON.stringify({ at: live === 'saved' ? savedAt : Date.now(), known: !!TT, me: me ? me.entry : '', all: all, where: WHERE }));
+    if(!A.plan) return; var from = E.todayISO(), k = [from, me ? me.entry : '', me && me.hsElective, E.overlayVersion(), live, me && JSON.stringify(marks()).length].join(); if(k === told || PHONE.planning && !checked) return;
+    if(me && TT && live !== 'ok' && live !== 'saved') return; told = k; var all = [], days = [], marked = me ? marks() : {};
+    if(me && TT) for(var i = 0; i < 14; i++){ var iso = E.addDaysISO(from, i), at = Date.parse(iso + 'T00:00:00+05:30'); days.push({ d: iso, n: String(E.dayContext(iso).note || '').replace(/ \u2014 no class.*$/, ''), t: iso >= D.calendar.classesStart && iso <= D.calendar.classesEnd }); timed(iso).forEach(function(c){ var r = row(c, 0, false), o = { s: at + r.s * 6e4, e: at + r.e * 6e4, title: r.title, where: r.where, i: String(c.subject || c.title), c: r.c, v: viewOf(c.venue) || '', x: /^(exam|quiz|lab exam|viva)$/i.test(c.category || ''), was: r.moved }, p = placeOf(c.venue); if(p) o.m = p; if(marked[sessionKey(iso, c)]) o.y = 1; if(WHERE[p] && counts(c) && iso >= D.calendar.classesStart && iso <= D.calendar.classesEnd){ o.k = sessionKey(iso, c); o.p = p; } all.push(o); }); }
+    A.plan(JSON.stringify({ at: live === 'saved' ? savedAt : Date.now(), known: !!TT, me: me ? me.entry : '', el: me && me.hsElective || '', days: days, all: all, where: WHERE }));
   }
   // Classes the phone settled by itself. A mark you made is never changed, and one you change stays changed: each is taken once.
   function take(){
     if(!A.seen || !me || !TT || live !== 'ok' && live !== 'saved') return; var l = JSON.parse(A.seen()).filter(function(x){ return x.me === me.entry; }); if(!l.length) return;
-    var m = marks(), all = load(AUTO_KEY, {}), a = all[me.entry] || (all[me.entry] = {}); l.forEach(function(x){ a[x.k] = { v: x.v, n: x.n, own: x.own, place: x.place }; if(x.v === 'a' && !m[x.k]) m[x.k] = 'a'; });
+    var m = marks(), all = load(AUTO_KEY, {}), a = all[me.entry] || (all[me.entry] = {}); l.forEach(function(x){ if(x.you){ m[x.k] = x.v; delete a[x.k]; return; } a[x.k] = { v: x.v, n: x.n, own: x.own, place: x.place }; if(x.v === 'a' && !m[x.k]) m[x.k] = 'a'; });
     store(AUTO_KEY, all); saveMarks(m); undo = null; A.took(JSON.stringify(l.map(function(x){ return x.k; })));
   }
   // Once the home page has settled, one picture of it: the app opens on that next time, while the campus is being built.
@@ -236,5 +237,5 @@ var PHONE = (function(){
     game: function(){ GAME.start(); }, names: function(){ $('namesBtn').click(); }, room: function(){ $('roomBtn').click(); },
     free: function(t, b){ var first = !placed; placed = true; gap = { t: t, b: b }; if(started && map3 && (!openId || openId === 'map' || shown || setup)) setup || shown ? lookAt(openPlace(), first ? 0 : 500) : reframe(first ? 0 : 400); }, again: function(){ last = ''; push(); }
   };
-  return { on: true, setup: can('ask'), skins: can('setup'), planning: /[?&]plan\b/.test(location.search), own: own, push: push, picture: function(k, url){ A.picture(k, url); }, free: function(){ var w = innerWidth, h = innerHeight, t = gap.t, b = Math.max(t + 60, gap.b); return { x: 0, y: 1 - (t + b) / h, w: w, h: b - t }; } };
+  return { on: true, setup: can('ask'), skins: can('setup'), planning: /[?&]plan\b/.test(location.search), own: own, push: push, checked: function(){ checked = true; push(); }, picture: function(k, url){ A.picture(k, url); }, free: function(){ var w = innerWidth, h = innerHeight, t = gap.t, b = Math.max(t + 60, gap.b); return { x: 0, y: 1 - (t + b) / h, w: w, h: b - t }; } };
 })();

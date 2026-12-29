@@ -83,7 +83,7 @@ var ASKED = 'thirtyatrpr_team_asked';
 function stamp(v){ try { if(v != null) localStorage.setItem(ASKED, v); return localStorage.getItem(ASKED) || ''; } catch(e){ return 'off'; } }
 function team(ask){
   var self = !ask && !teamHas && !!kept() && kept() !== 'out' && stamp() !== 'off' && !(Date.now() - +stamp() < 864e5);
-  if(!ask && !self && !(teamHas && Date.now() - teamHas.at > 864e5)) return Promise.resolve(false); if(ask || self) stamp(Date.now());
+  if(!ask && !self && !(teamHas && Date.now() - teamHas.at > 18e5)) return Promise.resolve(false); if(ask || self) stamp(Date.now());
   return base().then(function(b){ return b.who || !ask ? b : enter().then(base); }).then(function(b){
     if(!b.who){ if(ask) throw { code: 'not-institute' }; var had = !!teamHas; teamOff(); return had; }
     return b.F.getDoc(b.F.doc(b.db, 'team', 'draft')).then(function(d){

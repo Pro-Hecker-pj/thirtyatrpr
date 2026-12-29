@@ -90,13 +90,16 @@ private val NEEDS_ME = listOf("timetable", "attendance", "exams", "squads")
         Box(Modifier.fillMaxSize()) {
             AndroidView({ act.web.apply { layoutParams = android.view.ViewGroup.LayoutParams(-1, -1) } }, Modifier.fillMaxSize())   // without a fixed size the page's vh is 0
             Cover(act, day)
-            LaunchedEffect(act.asksFor, day.told) { if (day.told) act.asksFor?.let { act.asksFor = null; act.js("open('$it')") } }
+            LaunchedEffect(act.asksFor, day.told, day.ready) { val go = act.asksFor; if (day.told && go != null) { val at = go.substringAfter("map/", ""); if (at.isEmpty() || day.ready) { act.asksFor = null; if (at.isEmpty()) act.js("open('$go')") else act.fly = at } } }
+            // "Show on map": the map opens and settles first, then flies to the building.
+            LaunchedEffect(act.fly) { act.fly?.let { at -> if (act.day.screen != "map") { act.js("open('map')"); while (act.day.screen != "map") delay(60); delay(1400) }; act.js("place('$at')"); act.fly = null } }
             LaunchedEffect(day.told, lifted) { if (day.told && lifted) { delay(900); if (act.day.screen == "home") act.connect() } }
             // The bars are back as soon as a screen starts to close, so it has its tile to shrink into.
             val gate = lifted && day.told && !BuildConfig.SEM1 && (day.google.isEmpty() || day.phone.isEmpty()); var hold by remember { mutableStateOf(false) }
             // After the last sign-in screen the page looks up what to ask first; nothing else shows until it knows.
             LaunchedEffect(gate) { if (gate) hold = true else if (hold) { delay(500); while (act.day.settling) delay(50); hold = false } }
-            val fronted = gate || hold || day.ask != null
+            val heads = !act.offered && lifted && !gate && !hold && day.done && day.me.isNotEmpty() && day.screen == "home" && opened == null && act.asksFor == null
+            val fronted = gate || hold || day.ask != null || heads
             val shown = lifted && !fronted && (closing || opened == null && (day.screen == "home" || day.screen == left) || !day.told)
             // They are kept, not drawn, behind an open screen: there is nothing left to build when it closes.
             val there by animateFloatAsState(if (shown) 1f else 0f, tween(if (closing) 110 else 170), label = "bars"); val up = there > 0f
@@ -116,6 +119,7 @@ private val NEEDS_ME = listOf("timetable", "attendance", "exams", "squads")
             act.over?.invoke()
             LaunchedEffect(gate, day.ready) { if (day.ready) act.js("hello($gate)") }
             if (lifted && !gate) day.ask?.let { Setup(act, it) }
+            if (heads) HeadsUp(act)
             if (asking) Login(act) { asking = false }
             if (calendar) Calendar(day, { calendar = false }) { act.js("day('$it')"); calendar = false }
             if (gate) Gate(act, day)

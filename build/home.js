@@ -285,12 +285,12 @@ function entered(e){
     askedSkin = true; gateBusy = false; document.documentElement.classList.remove('gate'); settled(); if(known) login(e); else renderAll(); firstAsk();
   });
 }
-var askedSkin = false;
+var askedSkin = false, asked1 = false;   // asked1: it is known whether there is anything left to ask at the start
 function firstAsk(){
   if(!me || !map3 || openId || setup || GAME.on()) return; var e = me.entry;
   if(!askedSkin && (!skinKept(e) || !live_) && NATIVE.account() === e) return void foundSkin(e).then(firstAsk);
   var q = []; if(!skinKept(e) && !(PHONE.on && !PHONE.skins)) q.push('skin');   // apps before 3.2 can't show the skin maker
-   if(!live_) q.push('hostel', 'mess'); else if(hostel() && !live_.m) q.push('mess'); begin(q);
+   if(!live_) q.push('hostel', 'mess'); else if(hostel() && !live_.m) q.push('mess'); begin(q); asked1 = true; PHONE.push();
 }
 // The day card and the apps slide down to a strip, so the campus has the whole screen.
 var down = false, PEEK = 54;
@@ -1370,7 +1370,7 @@ function init(){
   $('appBody').addEventListener('change', function(e){ appChange(e.target); });
   $('sizeBtn').addEventListener('click', function(){ var on = $('app').classList.toggle('wide'); store('thirtyatrpr_home_wide', on); sizeName(); });
   $('app').classList.toggle('wide', load('thirtyatrpr_home_wide', false)); sizeName();
-  $('gear').innerHTML = ICONS('settings'); swipes(); if(D.debug) document.querySelector('.draft').textContent = 'Sem 1 data'; if(D.draft) document.querySelector('.draft').textContent = D.draft.badge; NATIVE.team().then(function(x){ if(x) location.reload(); }, function(){});
+  $('gear').innerHTML = ICONS('settings'); swipes(); if(D.debug) document.querySelector('.draft').textContent = 'Sem 1 data'; if(D.draft) document.querySelector('.draft').textContent = D.draft.badge; NATIVE.team().then(function(x){ if(x) location.reload(); else PHONE.checked(); }, function(){ PHONE.checked(); });
   started = true; document.body.classList.add('ready');
   myElective(); myHome(); if(me){ daysOf(me); }
   setInterval(function(){ if(!document.hidden && openId === 'rooms') halls(); }, 60000);

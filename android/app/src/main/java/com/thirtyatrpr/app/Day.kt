@@ -19,7 +19,7 @@ import org.json.JSONObject
     /** Whose timetable is open when it isn't yours, and whether a screen led to this one. */
     val whose: String = "", val deep: Boolean = false,
     /** The entry number whose Google account is connected. */
-    val google: String = "", val phone: String = "", val settling: Boolean = false) {
+    val google: String = "", val phone: String = "", val settling: Boolean = false, val done: Boolean = false) {
     companion object {
         /** The tiles before the page has loaded. */
         val STARTERS = listOf("timetable" to "Timetable", "map" to "Campus map", "attendance" to "Attendance", "mess" to "Food", "exams" to "Exams", "squads" to "Squads", "rooms" to "Free rooms", "findtime" to "Find a time", "spectate" to "Spectate", "resources" to "Resources", "team" to "Team", "find" to "Find")
@@ -36,7 +36,7 @@ import org.json.JSONObject
             o.optJSONArray("free").each { Leaf(it.getString("iso"), it.getString("till"), it.getString("text"), it.getBoolean("exam"), it.getInt("in")) },
             o.optJSONArray("tiles").each { Tile(it.getString("id"), it.getString("name"), hex(it.getString("c")), it.getString("badge")) }, o.getBoolean("names"), o.getString("room"),
             o.optJSONObject("pane")?.let { Pane(it.getString("id"), it.getJSONObject("d").toString()) },
-            o.optJSONObject("ask")?.let { a -> Ask(a.getString("kind"), a.getString("title"), a.getString("text"), a.getString("skip"), a.list("all").map { it.getString("id") to it.getString("name") }, a.toString()) }, o.optString("whose"), o.optBoolean("deep"), o.optString("google"), o.optString("phone"), o.optBoolean("settling"))
+            o.optJSONObject("ask")?.let { a -> Ask(a.getString("kind"), a.getString("title"), a.getString("text"), a.getString("skip"), a.list("all").map { it.getString("id") to it.getString("name") }, a.toString()) }, o.optString("whose"), o.optBoolean("deep"), o.optString("google"), o.optString("phone"), o.optBoolean("settling"), o.optBoolean("done"))
     }
 }
 

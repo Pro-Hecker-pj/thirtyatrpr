@@ -3,9 +3,6 @@ package com.thirtyatrpr.app
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.AlarmManager
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.bluetooth.BluetoothManager
@@ -105,8 +102,12 @@ object Attend {
         all.keys().asSequence().toList().forEach { k -> val o = all.getJSONObject(k); if (!o.has("v") && o.getLong("e") <= now) { new = true; o.put("v", if (o.optInt("h") > o.optInt("w")) "a" else if (o.optInt("h") == 0 && o.optInt("w") >= 2) "n" else "?") }; if (o.getLong("e") < now - 30L * 86_400_000) { all.remove(k); new = true } }
         if (new) save(c, all)
     }
+    /** What you said yourself when asked. */
+    fun answer(c: Context, x: Coming, yes: Boolean) { val all = seen(c); val o = all.optJSONObject(x.key) ?: JSONObject().put("me", Alarms.said(c)?.optString("me")).put("e", x.end); o.put("v", if (yes) "a" else "m").put("you", true).remove("told"); all.put(x.key, o); save(c, all) }
+    /** It is over, and it was settled that you were there. */
+    fun there(c: Context, key: String): Boolean { settle(c); return seen(c).optJSONObject(key)?.optString("v") == "a" }
     /** For the page: every settled class it hasn't taken yet. */
-    fun tell(c: Context): String { settle(c); val o = seen(c); val a = JSONArray(); o.keys().forEach { k -> val x = o.getJSONObject(k); if (x.has("v") && x.getString("v") != "?" && !x.has("told")) a.put(JSONObject().put("k", k).put("me", x.optString("me")).put("v", x.getString("v")).put("n", x.optInt("n")).put("own", x.optBoolean("own")).put("place", x.optString("place"))) }; return a.toString() }
+    fun tell(c: Context): String { settle(c); val o = seen(c); val a = JSONArray(); o.keys().forEach { k -> val x = o.getJSONObject(k); if (x.has("v") && x.getString("v") != "?" && !x.has("told")) a.put(JSONObject().put("k", k).put("me", x.optString("me")).put("v", x.getString("v")).put("n", x.optInt("n")).put("own", x.optBoolean("own")).put("you", x.optBoolean("you")).put("place", x.optString("place"))) }; return a.toString() }
     fun told(c: Context, keys: String) { val o = seen(c); val a = JSONArray(keys); for (i in 0 until a.length()) o.optJSONObject(a.getString(i))?.put("told", true); save(c, o) }
 
     /** How far a place is from the building's outline, in metres; 0 inside. */
@@ -129,9 +130,8 @@ object Attend {
     companion object { /** A check is running; an update waits for it. */ @Volatile var busy = false }
 
     override fun onStartCommand(i: Intent?, flags: Int, start: Int): Int {
-        val nm = getSystemService(NotificationManager::class.java); nm.createNotificationChannel(NotificationChannel("attend", "Attendance checks", NotificationManager.IMPORTANCE_LOW).apply { description = "While the phone looks whether you are in class, for a minute" })
-        val x = Attend.now(this); val open = PendingIntent.getActivity(this, 4, Intent(this, MainActivity::class.java).putExtra("open", "attendance"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val n = Notification.Builder(this, "attend").setSmallIcon(R.drawable.bell).setColor(0xFF1F62B8.toInt()).setContentTitle("Checking you're in class").setContentText(x?.place ?: "Done in a moment").setContentIntent(open).setOngoing(true).build()
+        val x = Attend.now(this); val cls = x?.let { y -> Alarms.coming(this).firstOrNull { it.key == y.key }?.copy(map = "") }
+        val n = Notices.build(this, "attend", if (cls == null) "Checking you're in class" else "Checking you're in ${Notices.code(cls)}", x?.place ?: "Done in a moment", "attendance", cls).setOngoing(true).build()
         // Without the "all the time" permission Android refuses here, and there is nothing to look with.
         if (runCatching { if (Build.VERSION.SDK_INT >= 29) startForeground(5, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION) else startForeground(5, n) }.isFailure) { Attend.plan(this); stopSelf(); return START_NOT_STICKY }
         if (h != null) return START_NOT_STICKY

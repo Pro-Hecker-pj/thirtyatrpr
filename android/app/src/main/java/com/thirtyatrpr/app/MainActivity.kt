@@ -121,14 +121,20 @@ class MainActivity : ComponentActivity() {
     /** Minutes before class to remind, 0 for never; and a count that rises when the coming classes are known better. */
     var lead by mutableIntStateOf(0)
     var planned by mutableIntStateOf(0)
-    private var wanted = 0
-    private val mayNotify = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) remind(wanted) else notifySettings() }
+    /** The other kinds of notification that are on, and whether the app has asked about them. */
+    var kinds by mutableStateOf(setOf<String>())
+    var offered by mutableStateOf(true)
+    private var wanted: (() -> Unit)? = null
+    private val mayNotify = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) wanted?.invoke() else notifySettings(); wanted = null }
     private fun notifySettings() { Toast.makeText(this, "Allow notifications for this app, then choose again.", Toast.LENGTH_LONG).show(); runCatching { startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)) } }
     fun mayRemind() = getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled()
     fun remind(m: Int) {
-        if (m > 0 && !mayRemind()) { wanted = m; if (android.os.Build.VERSION.SDK_INT >= 33) mayNotify.launch(android.Manifest.permission.POST_NOTIFICATIONS) else notifySettings(); return }
-        Alarms.lead(this, m); lead = m
+        allowed(m > 0) { Alarms.lead(this, m); lead = m }
     }
+    fun notices(on: Set<String>, more: Boolean = true) = allowed(more && on.isNotEmpty()) { Notices.set(this, on); Alarms.fresh(this); kinds = on }
+    private fun allowed(need: Boolean, then: () -> Unit) { if (!need || mayRemind()) return then(); wanted = then; if (android.os.Build.VERSION.SDK_INT >= 33) mayNotify.launch(android.Manifest.permission.POST_NOTIFICATIONS) else notifySettings() }
+    /** The one question about notifications was answered. */
+    fun offer(on: Set<String>, m: Int) { offered = true; Notices.asked(this, true); if (on.isEmpty() && m == 0) return; allowed(true) { Alarms.lead(this, m); lead = m; Notices.set(this, on); Alarms.fresh(this); kinds = on } }
     /** Attendance by itself: on only once Android has allowed everything it needs. */
     var attending by mutableStateOf(false)
     private val mayLook = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { attend(true, 1) }
@@ -149,7 +155,8 @@ class MainActivity : ComponentActivity() {
     fun coverFile(day: Boolean) = java.io.File(filesDir, if (day) "cover_day.jpg" else "cover_night.jpg")
     /** A reminder was tapped: its screen opens as soon as the page can. */
     var asksFor by mutableStateOf<String?>(null)
-    override fun onNewIntent(i: Intent) { super.onNewIntent(i); i.getStringExtra("open")?.takeIf { it == "timetable" || it == "attendance" }?.let { asksFor = it } }
+    var fly by mutableStateOf<String?>(null)
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i); i.getStringExtra("open")?.takeIf { Regex("timetable|attendance|exams|map/[a-z0-9]{2,12}").matches(it) }?.let { asksFor = it } }
     lateinit var web: WebView
     private lateinit var home: String
 
@@ -171,7 +178,7 @@ class MainActivity : ComponentActivity() {
         if (android.os.Build.VERSION.SDK_INT >= 31) splashScreen.setOnExitAnimationListener { it.remove() }   // ours starts from the same picture
         enableEdgeToEdge(SystemBarStyle.dark(AColor.TRANSPARENT), SystemBarStyle.dark(AColor.TRANSPARENT))
         home = (if (BuildConfig.TEST) intent.getStringExtra("page") else null) ?: Alarms.page(this)
-        val host = Uri.parse(home).host; if (BuildConfig.TEST) Alarms.page(this, home); lead = Alarms.lead(this); Alarms.plan(this); attending = Attend.on(this); Attend.plan(this); Alarms.watch(this); if (saved == null) onNewIntent(intent)
+        val host = Uri.parse(home).host; if (BuildConfig.TEST) Alarms.page(this, home); lead = Alarms.lead(this); kinds = Notices.all(this); offered = Notices.asked(this) || BuildConfig.SEM1; Alarms.plan(this); attending = Attend.on(this); Attend.plan(this); Alarms.watch(this); if (saved == null) onNewIntent(intent)
         if (BuildConfig.TEST) WebView.setWebContentsDebuggingEnabled(true)
         web = WebView(this).apply {
             setBackgroundColor(AColor.rgb(27, 26, 56))

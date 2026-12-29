@@ -65,7 +65,7 @@ object Updater {
     private fun note(c: Context, title: String, words: String) {
         val nm = c.getSystemService(NotificationManager::class.java); if (!nm.areNotificationsEnabled()) return
         nm.createNotificationChannel(NotificationChannel("updates", "App updates", NotificationManager.IMPORTANCE_HIGH))
-        nm.notify(9, Notification.Builder(c, "updates").setSmallIcon(R.drawable.bell).setColor(0xFF1F62B8.toInt()).setContentTitle(title).setContentText(words).setAutoCancel(true).setContentIntent(PendingIntent.getActivity(c, 9, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)).build())
+        nm.notify(9, Notification.Builder(c, "updates").setSmallIcon(R.drawable.mark).setColor(0xFF1F62B8.toInt()).setContentTitle(title).setContentText(words).setAutoCancel(true).setContentIntent(PendingIntent.getActivity(c, 9, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)).build())
     }
     /** Fetched with the app closed: it goes in now, or a note says it is waiting, once for each version. */
     fun arrived(c: Context, u: Update) {

@@ -61,6 +61,17 @@ import kotlin.math.roundToInt
     }
 }
 
+val HEADS = listOf(Triple("classes", "Before class", "10 minutes before, with the room"), Triple("changes", "Changes", "A class moved, cancelled or added"), Triple("tomorrow", "Tomorrow", "At 9 PM: when you start and finish"), Triple("exams", "Exams", "3 days, 1 day and 2 hours before"))
+/** The one question about notifications: everything is ready to go, and each can be left out. */
+@Composable fun HeadsUp(act: MainActivity) {
+    var on by remember { mutableStateOf(HEADS.map { it.first }.toSet()) }; val no = { act.offer(emptySet(), 0) }
+    Front(act, "Get a heads-up", "Pick what your phone should tell you", 0, 1, no) {
+        Column { HEADS.forEach { (k, a, b) -> Setting(a, b) { Flip(k in on, a) { on = if (k in on) on - k else on + k } } } }
+        Spacer(Modifier.height(6.dp)); BlockButton("Turn on", Modifier.fillMaxWidth(), Grass, Deep) { act.offer(on - "classes", if ("classes" in on) act.lead.takeIf { it > 0 } ?: 10 else 0) }
+        Box(Modifier.align(Alignment.CenterHorizontally).press(sink = 1.dp, label = "Not now", onClick = no).padding(16.dp, 10.dp, 16.dp, 2.dp)) { Plain("Not now", 14.5.sp, LocalLook.current.soft, 700) }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable fun Setup(act: MainActivity, a: Ask) {
     val look = LocalLook.current; val o = a.d; fun say(what: String, vararg x: Any) = act.js("setup(${(listOf(what) + x).joinToString(",") { if (it is String) JSONObject.quote(it) else it.toString() }})")
