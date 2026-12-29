@@ -84,6 +84,8 @@ LOOKS = {k: [k] + v for k, v in dict(
   pzig=['', '#b9b2a6', '#b9b2a6', 25, '#b0604f', '#fff'], pband=['', '#d8d0bf', '#d8d0bf', 26, '#b0604f', '#fff'], pcross=['', '#c3beb4', '#c3beb4', 27, '#b0604f', '#fff'], pcream=['', '#eadfc8', '#eadfc8', 25, '#c06a50', '#fff'], strips=['', '#cdbca5', '#cdbca5', 28, '#b3a08a', '#fff'],
   clay=['', '#c0805a', '#c0805a', 1, '#fff', '#fff'], hard=['', '#5aaee6', '#5aaee6', 1, '#fff', '#fff'], teal=['', '#1f5f59', '#1f5f59', 1, '#fff', '#fff'], hardg=['', '#7fbd8c', '#7fbd8c', 1, '#fff', '#fff'], slab=['', '#b9b3a6', '#b9b3a6', 1, '#fff', '#fff'],
   kred=['', '#d8322c', '#d8322c', 1, '#fff', '#fff'], kyellow=['', '#f2bd1d', '#f2bd1d', 1, '#fff', '#fff'], kdark=['', '#3a3d44', '#3a3d44', 1, '#fff', '#fff'], hedge=['', '#4f8a3a', '#4f8a3a', 1, '#fff', '#fff'], kgreen=['', '#2f8f57', '#2f8f57', 1, '#fff', '#fff'], kblue=['', '#3b7fc4', '#3b7fc4', 1, '#fff', '#fff'], wood=['', '#a8754a', '#a8754a', 1, '#fff', '#fff'], stone=['', '#ddd8ca', '#e6e2d6', 1, '#fff', '#fff'], shed=['', '#a39c90', '#7d7a74', 0, '#6a7076', '#6a7076'],
+  dirt=['', '#a88a64', '#a88a64', 1, '#fff', '#fff'], glassy=['', '#1d2a33', '#1d2a33', 1, '#fff', '#fff'],
+  sand=['', '#dcc7a8', '#d3bfa2', 1, '#fff', '#fff'],
   lattice=['', '#a98f86', '#b59c92', 1, '#fff', '#fff'], slats=['', '#c6beb1', '#d3cbbe', 1, '#fff', '#fff'], eeslats=['', '#5b3a2a', '#472c1f', 1, '#fff', '#fff'],
   crop0=['', '#4f8f3c', '#4f8f3c', 11, '#fff', '#fff'], crop1=['', '#67a548', '#67a548', 11, '#fff', '#fff'], crop2=['', '#8fb85a', '#8fb85a', 11, '#fff', '#fff'], earth=['', '#c4a377', '#c4a377', 11, '#fff', '#fff'], river=['', '#dfcda6', '#dfcda6', 1, '#fff', '#fff'], wild=['', '#5b8240', '#5b8240', 1, '#fff', '#fff'],
   pond=['', '#3f7f9c', '#3f7f9c', 1, '#fff', '#fff']).items()}
@@ -259,6 +261,9 @@ for x0, x1, leg in ((1500, 1526, 1500), (1580, 1606, 1601.5)):
         u0, u1 = sorted((i0 + q * out, i0 + (q + 1) * out)); h = .333 * (1 - (q + .5) / 20)
         for t in (.12, .22, .32): fine(u0, 892.45, u1, 892.6, h + t, h + t + .031, 'steel')
 surface_later = [('pband', [R(1494, 884, 1612, 900)])]; ground(PLAZA, polys=[R(1494, 884, 1612, 899)])
+for a, b in ((1526.6, 1538), (1568, 1579.4)):   # blue-framed strips of glass in the middle block, beside each porch
+    fine(a, 895.7, b, 896, 1.0, 1.28, 'kblue')
+    for q in range(3): u = a + .25 + q * (b - a) / 3; fine(u, 895.55, u + (b - a) / 3 - .5, 895.7, 1.03, 1.25, 'door')
 # Silver letters at the west end of the stage tower. They can't be read in any footage; the name is the one Google Maps gives the hall, and its Hindi line (there is one: Yatharth) is worked out from it.
 sign(1549, 914, 7.25, 'n', 2.6, .95, ['स्वामी विवेकानंद सभागार', 'SWAMI VIVEKANANDA', 'AUDITORIUM'], '', 'silver', '#59616b')
 for q in range(10): deck(1495.5, 966 + q * 2.25, 1501, 968.25 + q * 2.25, q / 4, q / 4 + .5, 'audp')   # the outside stair on the west wall, up to its landing
@@ -281,13 +286,14 @@ Z = 1
 # gates set deep in the wall behind yellow frames, the name in silver on a long beam over the wall between them, SBI's teal board and India
 # Post's red one left of the north gate, white concrete frames across the roof. It is raised: each gate has a black stone platform with a low
 # step, hedges, and a wheelchair ramp along the wall, going north from the north gate and south from the south one (Yatharth). SBI is inside
-# and has no door of its own. The gates' places are the two dark patches on the satellite view. The floor being built on top is left out.
+# and has no door of its own. The gates' places are the two dark patches on the satellite view. The floor that was being built on top then is there now.
 STAND = []   # where a walker stands higher: x0, y0, x1, y1 and the height, in blocks
 def stand(x0, y0, x1, y1, h): STAND.append((x0, y0, x1, y1, h))
 SACH = .1875; GATES = ((932, 944, -1), (974, 986, 1)); hole([R(910, a, 916, b) for a, b, d in GATES])
 for a, b, top in ((905.6, 932, 1.5), (944, 974, 1.56), (986, 1008, 1.5)):   # the three slotted walls
     fine(909, a, 911.5, b, 0, top, 'lines')
-    for q in range(int((b - a - 5) / 1.3)): fine(908.8, a + 2.8 + q * 1.3, 909, a + 3.35 + q * 1.3, .56, 1.06, 'kdark')
+    for q in range(int((b - a - 5) / 1.3)):
+        if a + 2.8 + q * 1.3 > 916.5: fine(908.8, a + 2.8 + q * 1.3, 909, a + 3.35 + q * 1.3, .56, 1.06, 'kdark')
 fine(911, 905.6, 929, 1008, 1, 1.42, 'lines')
 for a, b, d in GATES:
     fine(909, a, 916.4, b, 1.08, 1.5, 'lines'); ground(16 + kind('slab'), polys=[R(898, a - 1, 916, b + 1)])
@@ -306,7 +312,14 @@ for a, b, d in GATES:
             if q % 5 == 0: fine(x, u + .2, x + .2, u + .4, t, t + .28, 'steel')
     u, v = sorted((e + d * .3, e + d * 11)); fine(901.8, u, 904.6, v, 0, .36, 'hedge')
     u, v = sorted((f, f - d * 6)); fine(901.8, u, 904.6, v, 0, .3, 'hedge'); fine(905.4, u, 908.4, v, 0, .38, 'hedge')
-for y in (910, 925, 940, 955, 970, 985, 1000):   # the frames over the roof: a post on the wall, a beam running back, a post behind
+for y in (907, 912): fine(908.7, y, 909, y + 3.8, .45, .95, 'lines'); fine(908.55, y + .25, 908.7, y + 1.8, .5, .9, 'door'); fine(908.55, y + 2, 908.7, y + 3.55, .5, .9, 'door')   # two plain white windows north of SBI, no slots there
+# The new floor (Yatharth; seen from the north-west in a picture of autumn 2026): it starts right of SBI's board and runs south behind the name, a
+# plain cream storey with a parapet on short posts and white windows. How far back and south it goes is a guess.
+fine(912.5, 936, 936, 1006, 1.42, 2.5, 'lines'); fine(913.3, 936.8, 935.2, 1005.2, 2.5, 2.52, 'slab')
+for a, b, c, d in ((912.5, 936, 936, 936.8), (912.5, 1005.2, 936, 1006), (912.5, 936.8, 913.3, 1005.2), (935.2, 936.8, 936, 1005.2)): fine(a, b, c, d, 2.5, 2.62, 'lines')
+for q in range(8): fine(912.3, 936 + q * 9.85, 913.4, 937.1 + q * 9.85, 2.5, 2.74, 'lines')
+for q in range(6): fine(912.2, 939 + q * 11, 912.5, 943.6 + q * 11, 1.92, 2.3, 'lines'); fine(912.05, 939.3 + q * 11, 912.2, 941.2 + q * 11, 1.96, 2.26, 'door'); fine(912.05, 941.5 + q * 11, 912.2, 943.3 + q * 11, 1.96, 2.26, 'door')
+for y in (900, 915):   # the frames over the roof: a post on the wall, a beam running back, a post behind
     fine(909.2, y, 911, y + 1.5, 1.4, 2.02, 'lines'); fine(909.2, y, 929, y + 1.5, 1.88, 2.02, 'lines'); fine(927.2, y, 929, y + 1.5, 1.4, 2.02, 'lines')
 fine(908.4, 941, 909.2, 977, 1.64, 1.98, 'lines'); sign(908.4, 959, 1.81, 'w', 5.6, .34, ['STUDENTS ACTIVITY CENTRE'], '', 'light', '#59616b', to=32)
 fine(908.4, 917, 909, 931, 1.44, 1.86, 'teal'); sign(908.4, 924, 1.65, 'w', 2.25, .38, ['SBI'], '#2b939b', '#ffffff', to=32)
@@ -474,7 +487,7 @@ totem(1212, 706, 'n', ['सतीश धवन', 'ब्लॉक', 'SATISH DHAW
 # stands by the outer tower, turned to the road, and slopes down at its far end (drone footage; places from the satellite image).
 for m in (1, -1):
     far, near_ = np.array([1543 - m * 109, 167.]), np.array([1543 - m * 89, 179.]); u = (near_ - far) / np.linalg.norm(near_ - far); nn = np.array([m * u[1], -abs(u[0])]); L_ = np.linalg.norm(near_ - far)
-    for q in range(int(L_ / .75) + 1): t = q * .75; x, y = far + u * t; fine(x - .75, y - .75, x + .75, y + .75, 0, min(.65, .3 + t * .12), 'stone')
+    for q in range(int(L_ / .75) + 1): t = q * .75; x, y = far + u * t; fine(x - .75, y - .75, x + .75, y + .75, 0, min(.65, .3 + t * .12), 'sand')
     c = (far + near_) / 2 + u * 1.2 + nn * 1.25; SIGNS.append([round((c[0] - X0) / C, 3), .37, round((c[1] - Y0) / C, 3), [round(float(v), 4) for v in nn], 2.7, .5, ['ਭਾਰਤੀ ਤਕਨਾਲੋਜੀ ਸੰਸਥਾਨ ਰੋਪੜ', 'भारतीय प्रौद्योगिकी संस्थान रोपड़', 'INDIAN INSTITUTE OF TECHNOLOGY ROPAR'], '', '#17171a', ''])
 # IIT ROPAR on the lawn before the Spiral, read from the north: real letters of white pebbles, 5 m tall, each edged with red brick, in a
 # low clipped bed with a brick kerb.
@@ -622,6 +635,15 @@ for n in range(28):   # clipped shrubs round the granite, some of them tall cone
     for r_, lo_, hi_ in ((1.1, 0, .28), (.85, .28, .5), (.5, .5, .68)) if tall_ else ((1.2, 0, .2), (.8, .2, .28)): fine(px_ - r_, py_ - r_, px_ + r_, py_ + r_, lo_, hi_, 'hedge')
 for q in (-1, 1):
     for r_ in (-1, 1): fine(SPX + q * 5.2 * M - .4, SPY + r_ * 5.2 * M - .4, SPX + q * 5.2 * M + .4, SPY + r_ * 5.2 * M + .4, 0, .09, 'bulb')
+# From pictures of 2026: two rows of clipped cypress lead over the grass to the Spiral from the south. Further south, facing Admin, "I ♥ IIT ROPAR"
+# in standing letters on a two-step seat of black granite, and the bare flagpole behind it (its foot is on the satellite image, its height a guess).
+for q in range(6):
+    for x in (1542.5, 1555.5): y = 503 + q * 7.2; [fine(x - r_, y - r_, x + r_, y + r_, lo_, hi_, 'hedge') for r_, lo_, hi_ in ((1.1, .02, .5), (.85, .5, .72), (.45, .72, .84))]
+fine(1542.5, 629.6, 1557, 633.4, 0, .145, 'kdark'); fine(1542.5, 629.6, 1556.2, 631.8, .145, .27, 'kdark'); fine(1548, 631.8, 1549.2, 631.95, .165, .25, 'bronze')
+fine(1542.9, 630.55, 1555.1, 630.85, .27, .285, 'kdark')
+for x, n in ((1546, 1), (1552, 2)): sign(x, 630.9, .41, 's', .98, .25, ['#love%d' % n], '', '#ffffff', to=32); sign(x, 630.7, .41, 'n', .98, .25, ['#evol%d' % n], '', '#ffffff', to=32)
+fine(1550.4, 615.4, 1551.6, 616.6, 0, .1, 'slab')
+for lo_, hi_, r_ in ((.1, 2, .3), (2, 4, .24), (4, 5.6, .18), (5.6, 5.68, .3)): fine(1551 - r_, 616 - r_, 1551 + r_, 616 + r_, lo_, hi_, 'lines')
 def corkscrew():   # a square section pushed along the path, cut on the slant at every corner so that each face stays flat
     side_, up_, thick, pts = 3.7, .98, 2.1, []; turn_ = math.radians(18)
     for n in range(14): c = [(-1, 1), (1, 1), (1, -1), (-1, -1)][n % 4]; pts.append(np.array([c[0] * side_ / 2, .75 + n * up_, c[1] * side_ / 2]))
@@ -770,11 +792,24 @@ for x in (826.4, 827.5): fine(x, 950, x + .3, 950.6, 0, .22, 'steel')
 fine(815.5, 951, 825, 954.5, 0, .035, 'maroon')
 table(823.5, 963, 'maroon', 'steel')   # just the one
 # The Cafeteria: Kerala Canteen, Sohail Juice and the Cafeteria share one building and one big grey-blue roof. It looks west.
-deck(756, 1078.5, 786.5, 1110.5, 0, 1.75, 'canteen')
+deck(757, 1078.5, 786.5, 1110.5, 0, 1.75, 'canteen'); fine(755.9, 1078.6, 757, 1110.4, 0, 1.75, 'steel')
 deck(752, 1077, 788, 1112, 1.75, 2, 'roofblue')
 for y in (1077, 1088.5, 1100, 1110.5): deck(752, y, 753.5, y + 1.5, 0, 1.75, 'steel')
 for y in (1083.5, 1095, 1106.5):   # three doorways to the west, one each, facing the tables
-    fine(755.2, y - 3.2, 756, y + 3.2, 0, 1.38, 'kyellow'); fine(755, y - 2.6, 755.2, y + 2.6, 0, 1.25, 'kdark'); fine(754.8, y - .15, 755, y + .15, 0, 1.25, 'steel'); fine(752.6, y - 3.2, 755, y + 3.2, 0, .0625, 'slab')
+    fine(755.2, y - 3.2, 755.9, y + 3.2, 0, 1.38, 'steel'); fine(755, y - 2.6, 755.2, y + 2.6, 0, 1.25, 'kdark'); fine(754.8, y - .15, 755, y + .15, 0, 1.25, 'steel'); fine(752.6, y - 3.2, 755, y + 3.2, 0, .0625, 'slab')
+# Between and beside the three doors: grey metal frames of dark glass over a low wall of white brick, under a strip of white ribbed sheet;
+# tall glasses of juice on Sohail's doors, a menu above, yellow stickers; idli, uttapam, vada and dosas on Kerala
+# Canteen's, its printed board above, and bare earth in front (pictures from autumn 2026).
+for a, b in ((1078.7, 1080.2), (1086.8, 1088.4), (1088.8, 1091.6), (1098.4, 1103.1), (1109.9, 1110.5)):
+    fine(755.5, a, 755.9, b, 0, .3, 'cream'); fine(755.7, a, 755.9, b, .3, 1.38, 'steel')
+    for n, y in enumerate(np.arange(a + .15, b - .5, 1.15)):
+        for lo, hi in ((.34, .62), (.66, 1.02), (1.06, 1.34)) if n % 2 else ((.34, .78), (.82, 1.34)): fine(755.5, y, 755.7, min(y + 1, b - .1), lo, hi, 'glassy')
+for q in range(65): fine(754.6, 1078.8 + q * .5, 755.2, 1079.1 + q * .5, 1.36, 1.6, 'lines')
+fine(754.75, 1078.8, 755.2, 1111, 1.38, 1.58, 'slab')
+sign(754.7, 1083.5, .82, 'w', .84, .72, ['#kerala'], '#2a2c31', '#ffffff', to=32); sign(754.4, 1083.5, 1.3, 'w', 1.9, .2, ['#canteen'], '#17180f', '#ffffff', to=32)
+ground(16 + kind('dirt'), polys=[[(752, 1075), (752, 1113), (741, 1114), (733, 1110), (728, 1101), (731, 1090), (727, 1082), (735, 1074)]])
+sign(754.7, 1095, .78, 'w', .84, .72, ['#juice'], '#2a2c31', '#ffffff', to=32); sign(755.3, 1090.2, 1.17, 'w', .44, .3, ['#menu'], '#f3efe2', '#ffffff', to=32)
+for y in (1099.2, 1102.4): sign(755.4, y, .74, 'w', .2, .24, ['#nopark'], '#ffd400', '#ffffff', to=32)
 # Their boards, as filmed: red with yellow capitals; white with a blue curve and a red name; red with white letters.
 for y, k, w, t_, bg, fg in ((1083.5, 'kred', 1.6, ['KERALA', 'CANTEEN'], '#c4242c', '#ffd21f'), (1095, 'kblue', 1.6, ['Sohil', 'Juice Corner'], '#ffffff', '#d8322c'), (1106.5, 'kred', 1.6, ['Welcome To', 'Cafeteria'], '#d8322c', '#ffffff')):
     fine(751.4, y - 5.2, 752, y + 5.2, 1.62, 2.3, k); sign(751.4, y, 1.96, 'w', w, .56, t_, bg, fg, to=32)
@@ -889,6 +924,7 @@ for n in range(6): deck(719, 1008, 720.5, 1014, n + .25, n + .75, ('kyellow', 'k
 deck(719, 1003.5, 720.5, 1006.5, .25, 5.75, 'kyellow')
 for y in (921, 990, 1015.5): deck(722, y, 723.5, y + 1.5, 0, 2, 'steel')
 Z = 1; ground(PATH, polys=[R(719, 964, 750, 975)])
+fine(706, 1006, 718, 1017, 3, 3.45, 'lines')   # the stair head on the roof's south-east corner
 # Ways in from the north, so you walk south to enter (Yatharth): a canopy on posts, a dark doorway and a paved way to it.
 def way_in(x, y, w, road, h=1.25, out=9):
     deck(x - w / 2, y - out, x + w / 2, y + 2, h, h + .25, 'lines'); 
@@ -1026,11 +1062,14 @@ for q in range(42): FENCED.add(row(1093 + q * .5) * NX + col(293))   # the jaali
 barrier([(611, 909.8), (800, 909.8), (800, 1026), (611, 1026), (611, 909.8)], (.18, .36, .54), (.21, .39, .57), 'kdark', .1, (6, .2, .62, 'kdark'), ((738, 1026, 7),))
 # Chintpurni's big gate, at the foot of the lane between the hostel and its courts, facing the Cafeteria; the girls come out of the
 # reception in the middle of the east side and down that lane (Yatharth).
-for x in (729.5, 745): fine(x, 1025, x + 1.5, 1027, 0, 1, 'misc2')
-fine(729.5, 1025.4, 746.5, 1026.6, 1, 1.12, 'maroon')
+# Tall black bars, the leaves standing open, nothing over the top, and the same bars either side of it (a picture from autumn 2026).
+for x in (730, 745.3): fine(x, 1025.8, x + .6, 1026.4, 0, .86, 'kdark')
+for a, b in ((719.5, 730), (745.9, 756)):
+    for h in (.08, .72): fine(a, 1026, b, 1026.2, h, h + .04, 'kdark')
+    for q in range(int((b - a) / .7)): fine(a + q * .7, 1026, a + q * .7 + .18, 1026.2, .03, .8, 'kdark')
 for x, y in ((731, 1026.6), (744.6, 1026.6)):
     for h in (.08, .4, .72): fine(x, y, x + .3, y + 6, h, h + .05, 'kdark')
-    for q in range(7): fine(x, y + q, x + .3, y + q + .2, .05, .8, 'kdark')
+    for q in range(10): fine(x, y + q * .64, x + .3, y + q * .64 + .18, .05, .8, 'kdark')
 m = (cover(polys=[R(721, 963, 736, 976)]) > .4) & (hgt == 0); mat[m] = 16 + kind('slab')
 # Road lamps: a post every 30 m or so, on alternate sides. Map 1 doesn't mark lamps, so the spacing is ours, not surveyed.
 lamps, Z = [], 1
@@ -1064,7 +1103,7 @@ stand = [(870, 648, 6), (880, 640, 6), (877, 682, 6), (877, 700, 6), (876, 716, 
 for x, y, r in garden + walk_trees + json.load(open('trees.json')) + stand + wood:
     i, j = int((x - X0) // C), int((y - Y0) // C)
     if math.hypot(i - spiral[0], j - spiral[1]) < 11: continue
-    if ((x - 1543) / 125) ** 2 + ((y - 90) / 78) ** 2 < 1 or 1478 < x < 1620 and 405 < y < 500 or 1425 < x < 1661 and 145 < y < 290 or math.hypot(x - 1543, y - 122) < 34 or 1488 < x < 1618 and 872 < y < 910 or 1518 < x < 1580 and 640 < y < 742: continue   # the gate, its two roads and the logo stay in view, and so do the porches of Admin and the Auditorium
+    if ((x - 1543) / 125) ** 2 + ((y - 90) / 78) ** 2 < 1 or 1478 < x < 1620 and 405 < y < 500 or 1425 < x < 1661 and 145 < y < 290 or math.hypot(x - 1543, y - 122) < 34 or 1488 < x < 1618 and 872 < y < 910 or 1505 < x < 1597 and 584 < y < 656 or 1527 < x < 1571 and 496 < y < 584 or 1518 < x < 1580 and 640 < y < 742: continue   # the gate, its two roads and the logo stay in view, and so do the porches of Admin and the Auditorium
     if not (1 <= i < NX - 1 and 1 <= j < NY - 1) or mat[j, i] not in soft or block[j, i] or taken[j - 1:j + 2, i - 1:i + 2].any() or hgt[j - 1:j + 2, i - 1:i + 2].max(): continue
     taken[j, i] = True; trees.append((i, j, 0 if r < 6 else 1 if r < 9 else 2))
 def rle(a):

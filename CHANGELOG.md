@@ -41,6 +41,7 @@ Still the team's draft. App version 3.7.
 - The Team screen starts with everyone standing together. Tap someone and they come forward with their name; tap again and they go back.
 - Tomorrow's meals keep their colours and pictures.
 - Campus: Nalanda Library's entrance is at the back, away from the Auditorium's, with its planted courtyard and grey corridors. The Shiv Mandir opens to the east. The road behind the library, the paved garden and square beside it, its car park and the paving south of the SAB are there.
+- Campus, from photos: the "I love IIT ROPAR" letters and the flagpole before the Spiral, its rows of cypress, the SAC's new floor, Sohail's and the Cafeteria's glass front, and Chintpurni's black gate.
 
 ## 28 December 2026
 

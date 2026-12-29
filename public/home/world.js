@@ -163,7 +163,7 @@ function load(done){
 }
 return { light: light, stars: stars, place: place, days: days, at: at, load: load, bodies: bodies, next: function(){ tried = (tried + 1) % TRY.length; }, live: function(){ tried = 0; } };
 })();
-/* The block world on /home-draft-1: the campus as cubes, drawn with plain WebGL2. The data is public/home/campus.json?v=4eeb6397db,
+/* The block world on /home-draft-1: the campus as cubes, drawn with plain WebGL2. The data is public/home/campus.json?v=bf6afafc8e,
    made by build/blockworld.py from the team's campus map. At rest it draws the weather at about 25 frames a second,
    and not at all when the page is hidden or the visitor asks for less motion. */
 var WORLD = (function(){
@@ -381,6 +381,28 @@ function poster(g, what, h){
   var hex = function(x, y, w, k){ g.strokeStyle = '#e9e9ea'; g.lineWidth = w * .035; g.beginPath(); [[-1, -.36], [-.45, -.62], [.45, -.62], [1, -.36], [1, .36], [0, .82], [-1, .36]].forEach(function(p, i){ g[i ? 'lineTo' : 'moveTo'](x + p[0] * w, y + p[1] * w); }); g.closePath(); g.stroke(); bun(x, y - w * .72, w * .3); T('Burger', x, y - w * .06, w * .5); T('HOUSE', x, y + w * .32, w * .24); };
   var bun = function(x, y, w){ O(x, y + w * .42, w * .95, w * .3, '#d08a3c'); g.fillStyle = '#5a2e18'; g.fillRect(x - w, y + w * .05, w * 2, w * .32); g.fillStyle = '#d8352b'; g.fillRect(x - w * .95, y - w * .06, w * 1.9, w * .14); O(x, y - w * .08, w * 1.08, w * .16, '#6fae3a'); g.fillStyle = '#e39a45'; g.beginPath(); g.ellipse(x, y - w * .14, w, w * .72, 0, Math.PI, 0); g.fill(); for(var i = -2; i <= 2; i++) O(x + i * w * .3, y - w * (.55 - Math.abs(i) * .09), w * .06, w * .035, '#fbe6bb'); };
   var pizza = function(x, y, w){ O(x, y, w, w * .52, '#c98a45'); O(x, y - w * .03, w * .86, w * .42, '#f0bd45'); [[-.5, -.05], [-.1, -.22], [.35, -.12], [.1, .16], [-.3, .18], [.55, .1]].forEach(function(p, i){ O(x + p[0] * w, y + p[1] * w, w * .1, w * .06, i % 2 ? '#4f8f35' : '#c8321f'); }); };
+  if(/^#(love|evol)/.test(what)){   // I ♥ IIT ROPAR, in two halves: saffron, white and green faces in black metal; from behind only the metal
+    var back = what[1] === 'e', half = what.slice(-1) === '1', f = '900 ' + h * .98 + 'px "Arial Narrow",Arial,sans-serif'; if(back){ g.translate(512, 0); g.scale(-1, 1); }
+    var ink = function(s, x, w){ g.font = f; g.save(); g.translate(x, h * .53); g.scale(w / g.measureText(s).width, 1); g.lineWidth = h * .11; g.strokeStyle = '#17181b'; g.strokeText(s, 0, 0); if(!back){ var c = g.createLinearGradient(0, -h * .36, 0, h * .36); [['#cd6235', 0, .35], ['#f4f2ec', .35, .65], ['#1f463b', .65, 1]].forEach(function(b){ c.addColorStop(b[1], b[0]); c.addColorStop(b[2], b[0]); }); g.fillStyle = c; g.fillText(s, 0, 0); } else { g.fillStyle = '#17181b'; g.fillText(s, 0, 0); } g.restore(); };
+    if(!half) return void 'ROPAR'.split('').forEach(function(l, i){ ink(l, 58 + i * 99, 82); });
+    ink('I', 34, 34); ink('I', 330, 34); ink('I', 384, 34); ink('T', 452, 84);
+    g.beginPath(); g.moveTo(170, h * .94); g.bezierCurveTo(60, h * .55, 78, h * .06, 132, h * .06); g.quadraticCurveTo(162, h * .06, 170, h * .24); g.quadraticCurveTo(178, h * .06, 208, h * .06); g.bezierCurveTo(262, h * .06, 280, h * .55, 170, h * .94); g.closePath(); g.lineWidth = h * .07; g.strokeStyle = '#17181b'; g.stroke(); g.fillStyle = back ? '#17181b' : '#b3262b'; g.fill(); return;
+  }
+  if(what === '#juice'){   // Sohail's doors: two posters of tall glasses, fruit at the foot
+    [[0, '#c9432c', ['#f39a1f', '#f6c42d', '#d8452f']], [256, '#7a4a86', ['#e06aa0', '#8a5a3a', '#f0a04a']]].forEach(function(q){ g.fillStyle = q[1]; g.fillRect(q[0] + 8, 4, 240, h - 8); g.fillStyle = 'rgba(255,240,200,.25)'; g.fillRect(q[0] + 8, 4, 240, h * .3);
+      q[2].forEach(function(c, i){ var x = q[0] + 58 + i * 70, y = h * (.2 + i % 2 * .1); g.fillStyle = '#fff6e0'; g.fillRect(x - 27, y - 8, 54, h * .55 + 12); g.fillStyle = c; g.fillRect(x - 22, y, 44, h * .55); g.fillStyle = '#e8453a'; g.fillRect(x + 6, y - h * .13, 7, h * .13); });
+      ['#f08a24', '#7fb23e', '#d8352b', '#f6c42d', '#f08a24'].forEach(function(c, i){ O(q[0] + 32 + i * 48, h * .9, 25, 25, c); }); }); return;
+  }
+  if(what === '#kerala'){   // Kerala Canteen's doors: idli, uttapam and vada on one, dosas on the other
+    g.fillStyle = '#14130f'; g.fillRect(8, 4, 240, h - 8); g.fillRect(264, 4, 240, h - 8); g.strokeStyle = '#e8862a'; g.lineWidth = 5; g.strokeRect(272, 14, 224, h - 28);
+    O(90, h * .16, 62, h * .09, '#3f8f3a'); [[60, .16], [92, .13], [118, .17]].forEach(function(q){ O(q[0], h * q[1], 26, h * .045, '#f6f1e6'); }); T('IDLY', 192, h * .13, 34); O(168, h * .43, 68, h * .09, '#e8a44a'); [[140, .42], [175, .46], [195, .41], [160, .4]].forEach(function(q){ O(q[0], h * q[1], 9, h * .014, '#c8321f'); }); T('UTTAPAM', 70, h * .34, 24, '#ff9a5a');
+    [[56, .69], [98, .67], [78, .74]].forEach(function(q){ O(q[0], h * q[1], 28, h * .045, '#c9782a'); O(q[0], h * q[1], 8, h * .013, '#14130f'); }); T('VADA', 190, h * .68, 34, '#ff7a6a'); T('Good Food', 100, h * .87, 27, '#f4e6b8', 'italic 400 '); T('Good Mood', 130, h * .94, 27, '#f0a63a', 'italic 400 ');
+    T('Delicious', 384, h * .1, 30, '#f4e6b8', 'italic 400 '); T('DOSA', 384, h * .21, 72, '#ffc21f'); g.fillStyle = '#d98a3a'; g.beginPath(); g.moveTo(290, h * .32); g.lineTo(484, h * .5); g.lineTo(316, h * .54); g.fill(); g.fillStyle = '#f0b45a'; g.beginPath(); g.moveTo(290, h * .32); g.lineTo(484, h * .5); g.lineTo(330, h * .46); g.fill();
+    [.62, .73, .84].forEach(function(y){ O(340, h * y, 46, h * .04, '#d98a3a'); O(436, h * y, 34, h * .035, '#e8b25a'); }); T('GOOD FOOD  GOOD MOOD', 384, h * .92, 13, '#ffc21f'); return;
+  }
+  if(what === '#canteen'){ g.fillStyle = '#17180f'; g.fillRect(0, 0, 512, h); g.fillStyle = '#e7b93a'; g.fillRect(0, 0, 512, h * .1); g.fillStyle = '#3f7f35'; g.fillRect(0, h * .1, 120, h * .5); O(70, h * .72, 62, h * .2, '#e0913a'); O(150, h * .8, 34, h * .12, '#f6f1e6'); O(462, h * .7, 40, h * .2, '#4f8f35'); T('Kerala Canteen', 290, h * .42, h * .36, '#ffcf4a', 'italic 700 '); T('IIT Ropar', 310, h * .76, h * .22); return; }
+  if(what === '#menu'){ g.fillStyle = '#f3efe2'; g.fillRect(0, 0, 512, h); g.fillStyle = '#3f9a4a'; g.fillRect(0, h * .84, 512, h * .16); g.fillStyle = '#cf5a2a'; g.fillRect(0, 0, 512, h * .13); g.fillStyle = '#54504a'; for(var i = 0; i < 24; i++) g.fillRect(24 + i % 3 * 115, h * (.2 + (i / 3 | 0) * .075), 60 + i * 37 % 40, h * .03); O(410, h * .48, 60, h * .26, '#7fb23e'); O(440, h * .5, 36, h * .2, '#f6c42d'); return; }
+  if(what === '#nopark'){ g.fillStyle = '#ffd400'; g.fillRect(0, 0, 512, h); g.lineWidth = 26; g.strokeStyle = '#d8231f'; g.beginPath(); g.arc(256, h * .33, h * .22, 0, 7); g.stroke(); T('P', 256, h * .34, h * .3, '#16171a', '900 '); T('NO PARKING', 256, h * .76, 74, '#16171a'); return; }
   if(what === '#name'){ g.shadowColor = '#7fb4ff'; g.shadowBlur = 16; T('Burger House', 256, h * .58, h * .68); T('Burger House', 256, h * .58, h * .68); g.shadowBlur = 0; T('IIT ROPAR, PUNJAB', 416, h * .12, h * .14, '#dfe8ff'); return; }
   if(what === '#picture'){   // a framed print: a haloed figure seated on a pale ground
     g.fillStyle = '#f2e7a8'; g.fillRect(44, 44, 424, h - 88); g.strokeStyle = '#6d4a16'; g.lineWidth = 10; g.strokeRect(44, 44, 424, h - 88);
