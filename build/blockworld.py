@@ -43,9 +43,10 @@ outside = cover(polys=CORE) <= .5
 ground(LAWN, polys=[L('979,902 1257,902 1232,939 1242,972 1280,1014 1290,1027 1292,1082 1080,1090 1038,1041 981,1041'), R(1398, 262, 1700, 670), R(545, 905, 735, 1000), R(560, 1050, 745, 1120)])
 ground(PLAZA, polys=[R(1905, 870, 2085, 1100), L('1668,884 1920,884 1920,935 1668,935'), R(841, 634, 944, 800), R(1535, 1868, 1805, 1904), R(518, 1012, 572, 1074), R(1000, 843, 1064, 895), R(646, 1240, 750, 1337), R(1886, 1250, 1960, 1354), R(2114, 1064, 2168, 1172), R(1405, 1095, 1462, 1180), R(2248, 240, 2305, 342), R(2441, 1502, 2550, 1578)])
 ROWS = {'path': PATH, 'trail': PATH, 'lane': ROAD, 'road': ROAD, 'public': ROAD}
+DIRT = ('North-east track', 'Sports ground trail', 'South-east gate track', 'Scrub trail A', 'Scrub trail B', 'Old farm trail')   # bare earth, never paved: groundwork.BARE
 for kinds in (('trail', 'path'), ('lane',), ('road', 'public')):
     for n, k, w, p in geo.ROADS:
-        if k in kinds: ground(ROWS[k], .34, lines=[(p, max(w, 6.5 if k in ('path', 'trail') else 9))])
+        if k in kinds and n not in DIRT: ground(ROWS[k], .34, lines=[(p, max(w, 6.5 if k in ('path', 'trail') else 9))])
 # Round the Auditorium and the library, off the satellite: the paved square to the north-west, the paved garden with its planted diamonds along
 # the west wall, the car park beside the library filled in, the road behind the library and the path round the lawn south of it.
 ground(PATH, polys=[L('1464,892 1502,892 1506,984 1484,982'), L('1482,978 1512,978 1512,1108 1472,1108 1484,1088 1480,1066 1486,1050 1480,1030 1487,1010'), L('1422,1022 1432,1014 1458,1010 1458,1091 1432,1089 1422,1080'), L('1456,1182 1438,1222 1484,1222 1469,1182')])
@@ -498,25 +499,25 @@ for m in (1, -1):
         facet('sand', [P_(t0, -.9, h0), P_(t1, -.9, h1), P_(t1, .9, h1), P_(t0, .9, h0)], (0, 1, 0))
     for t, h, o in ((-.75, .24, -1), (L_ + .75, .65, 1)): facet('sand', [P_(t, -.9, 0), P_(t, .9, 0), P_(t, .9, h), P_(t, -.9, h)], (u[0] * o, 0, u[1] * o))
     c = (far + near_) / 2 + u * 1.2 + nn * 1.25; SIGNS.append([round((c[0] - X0) / C, 3), .37, round((c[1] - Y0) / C, 3), [round(float(v), 4) for v in nn], 2.7, .5, ['ਭਾਰਤੀ ਤਕਨਾਲੋਜੀ ਸੰਸਥਾਨ ਰੋਪੜ', 'भारतीय प्रौद्योगिकी संस्थान रोपड़', 'INDIAN INSTITUTE OF TECHNOLOGY ROPAR'], '', '#17171a', ''])
-# IIT ROPAR on the lawn before the Spiral, read from the north: real letters of white pebbles, 5 m tall, each edged with red brick, in a
-# low clipped bed with a brick kerb.
+# IIT ROPAR on the lawn behind the Main Gate, read by those who come in from the north: white letters, 2.7 m tall, on a pale bed that bends
+# with them, half way between the gate and the Spiral. Place, size and bend are from Google's picture of 2026.
 from PIL import ImageFont
-im = Image.new('L', (900, 120)); f_ = ImageFont.truetype('/System/Library/Fonts/Supplemental/Arial Bold.ttf', 40); g_ = ImageDraw.Draw(im); x = 6
-for ch in 'IIT ROPAR': g_.text((x, 6), ch, 255, f_); x += g_.textlength(ch, f_) + (5 if ch != ' ' else 3)
-pix = np.asarray(im) > 120; ys, xs = np.nonzero(pix); pix = np.pad(pix[ys.min():ys.max() + 1, xs.min():xs.max() + 1], 1); hh, ww = pix.shape; st_ = 10 / hh; edge_ = cv2.dilate(pix.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
-bx, by = 1549 + ww * st_ / 2, 459   # the first letter is at the reader's left, which is the east
-fine(1549 - ww * st_ / 2 - 4, by - 13, bx + 4, by + 3, 0, .125, 'kred'); fine(1549 - ww * st_ / 2 - 3.4, by - 12.4, bx + 3.4, by + 2.4, .125, .1875, 'hedge')
-for want, top_, k_ in ((edge_, .25, 'red'), (pix, .3125, 'lines')):
-    left = want.copy()
-    for j in range(hh):
-        i = 0
-        while i < ww:
-            if not left[j, i]: i += 1; continue
-            e = i
-            while e < ww and left[j, e]: e += 1
-            d_ = j + 1
-            while d_ < hh and left[d_, i:e].all(): d_ += 1
-            left[j:d_, i:e] = False; decks.append([(bx - e * st_ - X0) / C * 4, (by - (d_) * st_ - Y0) / C * 4, (bx - i * st_ - X0) / C * 4, (by - j * st_ - Y0) / C * 4, .1875 * 4, top_ * 4, kind(k_)]); decks[-1][:4] = [round(v * 8) / 8 for v in decks[-1][:4]]; i = e
+def lawn_letters(x0=1599, y0=326, q=.1875):   # the bed's north-west corner; q is the grain
+    W_, H_ = int(43 / q), int(20 / q); f_ = ImageFont.truetype('/System/Library/Fonts/Supplemental/Arial Bold.ttf', int(6.2 / q)); all_ = Image.new('L', (W_, H_))
+    for ch, x, y, deg in (('R', 4.6, 5, 0), ('A', 10.6, 4.9, -2), ('P', 16, 5.7, -7), ('O', 20.8, 6.9, -13), ('R', 25.8, 8.7, -18), ('T', 32.5, 11.4, -23), ('I', 35.4, 12.8, -25), ('I', 38, 14, -25)):
+        one = Image.new('L', (60, 60)); ImageDraw.Draw(one).text((30, 30), ch, 255, f_, anchor='mm'); one = one.rotate(180 + deg, Image.BICUBIC); all_.paste(255, (int(x / q) - 30, int(y / q) - 30), one)
+    pix = (np.asarray(all_) > 120).astype(np.uint8); bed = cv2.dilate(cv2.morphologyEx(np.pad(pix, 20), cv2.MORPH_CLOSE, np.ones((25, 25), np.uint8))[20:-20, 20:-20], cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)))
+    for want, lo, hi, k_ in ((bed, 0, .0625, 'strips'), (pix, .0625, .1875, 'lines')):
+        left = want.astype(bool).copy()
+        for j in range(H_):
+            i = 0
+            while i < W_:
+                if not left[j, i]: i += 1; continue
+                e, d = i, j + 1
+                while e < W_ and left[j, e]: e += 1
+                while d < H_ and left[d, i:e].all(): d += 1
+                left[j:d, i:e] = False; fine(x0 + i * q, y0 + j * q, x0 + e * q, y0 + d * q, lo, hi, k_); i = e
+lawn_letters()
 # The messes, traced from Google's 2026 imagery, their fronts from two campus tours. Both have a straight front on the north and two wings
 # running back at an angle. Shivalik: two storeys of wide blue glass in yellow frames, white fins hanging over the upper row, plain ends
 # with slits, and a round stair tower joined to each wing. Annapurna: one tall storey under the same fins, its way in set back between the halls.
@@ -787,7 +788,7 @@ for v in range(1728, 1872, 24):
 # pictures (1.6 m), which makes the steel 15 m tall, 6 m wide and 2.1 m thick; the satellite gives the path round it, 25 m a side.
 SPX, SPY, M = 1549, 481, 1 / .512
 fine(SPX - 4.3 * M, SPY - 4.3 * M, SPX + 4.3 * M, SPY + 4.3 * M, 0, .5, 'kdark'); fine(SPX - 4.5 * M, SPY - 4.5 * M, SPX + 4.5 * M, SPY + 4.5 * M, .4375, .53125, 'slate')
-for q in ((-12.3, -9.2, -11, 12.3), (11, -9.2, 12.3, 12.3), (-11, 11, 11, 12.3)): fine(SPX + q[0] * M, SPY + q[1] * M, SPX + q[2] * M, SPY + q[3] * M, 0, .03125, 'slab')
+for q in ((-12.3, -9.2, -11, 12.3), (11, -9.2, 12.3, 12.3), (-11, 11, 11, 12.3), (-11, -12.3, 11, -11)): fine(SPX + q[0] * M, SPY + q[1] * M, SPX + q[2] * M, SPY + q[3] * M, 0, .03125, 'slab')
 for n in range(28):   # clipped shrubs round the granite, some of them tall cones
     t = n / 28 * 8; side_, along = int(t) // 2, (t % 2 - 1) * 6.2; px_, py_ = [(along, -6.2), (6.2, along), (-along, 6.2), (-6.2, -along)][side_]; tall_ = n % 3 == 0; px_, py_ = SPX + px_ * M, SPY + py_ * M
     for r_, lo_, hi_ in ((1.1, 0, .28), (.85, .28, .5), (.5, .5, .68)) if tall_ else ((1.2, 0, .2), (.8, .2, .28)): fine(px_ - r_, py_ - r_, px_ + r_, py_ + r_, lo_, hi_, 'hedge')
@@ -1137,16 +1138,18 @@ for x0, x1, y, end, m in ((130, 188, 664, 698, 160), (346, 414, 666, 698, 393), 
         for q in range(0, n + 1, 2): v = t + (e - t - .8) * q / n; g = b - .8 if a < m - 8 else a; fine(g, v, g + .8, v + .8, 0, 1.26, 'steel')
 # Rose Garden benches, the Fest Ground stage, the Kids Play Area
 for x, y in ((1035, 938), (1105, 938), (1175, 938), (1220, 958), (1246, 1004), (1268, 1050), (1200, 1070), (1130, 1072), (1088, 1020), (1000, 1022)): (fine(x - 3.6, y - 1.6, x + 3.6, y + 3.4, 0, .0625, 'slab'), fine(x - 1.8, y, x + 1.8, y + .9, .12, .16, 'wood'), fine(x - 1.8, y - .2, x + 1.8, y, .12, .3, 'wood'), fine(x - 1.5, y, x - 1.2, y + .9, 0, .12, 'kdark'), fine(x + 1.2, y, x + 1.5, y + .9, 0, .12, 'kdark'))
-surface('pitch', circles=[(1155, 445, 74)])
-# The stage is a permanent concrete one on the east side, 38 by 11 m, facing west over the ground. Yatharth marked where on a screenshot; the
-# flags in it gave the spot. Its height is from videos of the November 2026 fest, the panels, steps and ramp are guesses. Lights and screens are hired.
-SH = .46875; fine(1193, 412, 1215, 486, 0, SH - .06, 'concrete'); fine(1192.4, 411.4, 1215.6, 486.6, SH - .06, SH, 'slab'); fine(1194.5, 413.5, 1213.5, 484.5, SH, SH + .012, 'dstone'); stand(1192.4, 411.4, 1215.6, 486.6, SH)
-for q in range(12): fine(1192.6, 413 + q * 6.05, 1193, 418.4 + q * 6.05, .06, SH - .11, 'dstone')   # sunk panels along the front
-for y, d in ((411.4, -1), (486.6, 1)):   # steps at both ends, with a rail
-    for q in range(5): a, b = sorted((y + d * q * .9, y + d * (q + 1) * .9)); z = SH * (5 - q) / 6; fine(1195, a, 1203, b, 0, z, 'slab'); stand(1195, a, 1203, b, z); fine(1203, a, 1203.3, b, z + .28, z + .32, 'steel'); fine(1203, a, 1203.3, a + .3, 0, z + .3, 'steel')
-for q in range(16): fine(1215.6 + q * .95, 442, 1216.55 + q * .95, 456, 0, SH * (1 - (q + .5) / 16), 'concrete')   # the loading ramp behind
+# The stage is a permanent concrete one on the east side of the ground, facing west. Place and size (17 by 10.5 m) are from Google's picture of
+# 2026, taken while it was being built: a ledge along its south, a low wall on the north, two little rooms' walls on the east, rubble about. Its
+# height is from videos of the November 2026 fest; the panels, steps and ramp are guesses. Lights, flags and screens are hired for the fest.
+SH = .46875; fine(1292.4, 390, 1312.6, 423.6, 0, SH - .06, 'concrete'); fine(1291.8, 389.4, 1313.2, 424.2, SH - .06, SH, 'slab'); fine(1293.6, 391.2, 1311.4, 422.4, SH, SH + .012, 'dstone'); stand(1291.8, 389.4, 1313.2, 424.2, SH)
+for q in range(5): fine(1292, 391.4 + q * 6.5, 1292.4, 396.6 + q * 6.5, .06, SH - .11, 'dstone')   # sunk panels along the front
+fine(1292, 387.6, 1312.8, 388.4, 0, .62, 'concrete'); fine(1291.8, 424.2, 1306, 426.8, 0, .16, 'slab')
+for y0, y1 in ((397, 401), (415, 423.6)): fine(1313.2, y0, 1316, y1, 0, .3, 'concrete')
+for q in range(4): z = SH * (4 - q) / 5; fine(1295, 424.2 + q * .9, 1302, 425.1 + q * .9, 0, z, 'slab'); stand(1295, 424.2 + q * .9, 1302, 425.1 + q * .9, z)
+for n in range(46):   # what the builders left
+    a_ = (n * 2.399) % 6.283; r_ = 17 + n % 9 * 1.9; x, y = 1300 + math.cos(a_) * r_ * .95, 404 + math.sin(a_) * r_ * 1.2; q = .25 + n % 4 * .16
+    if x < 1290 or y < 386 or y > 429: fine(x, y, x + q * 2, y + q * 1.6, 0, .03 + n % 3 * .035, ('slab', 'concrete', 'dstone')[n % 3])
 Z = 1
-for n in range(28): a = n * math.pi / 14; x, y = 1155 + 146 * math.cos(a), 445 + 78 * math.sin(a); fine(x, y, x + .3, y + .3, 0, 1.2, 'kdark'); fine(x + .3, y, x + 2.3, y + .2, .75, 1.15, ('kred', 'kyellow', 'kgreen', 'lines')[n % 4])
 Z = .35; surface('pitch', circles=[(2185, 606, 28), (2215, 606, 28)])
 for x in (2168, 2189): deck(x, 604, x + 1.5, 606, 0, 3, 'kdark')
 deck(2168, 604, 2190, 606, 3, 3.25, 'kred')

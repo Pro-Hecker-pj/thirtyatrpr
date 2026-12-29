@@ -647,7 +647,7 @@ function onFrame(){
   if(spot && places[spot]) pinTo($('pin'), places[spot][1], map3.roof(places[spot][1], places[spot][2]) + 2, places[spot][2], innerHeight < 700 && innerWidth < 760 ? 122 : 156); if(sign) pinTo($('sign'), sign.x, sign.y, sign.z); }
 function startMap(){
   if(PHONE.planning) return;   // opened by the app in the background, only to read the coming classes
-  var got = fetch('/home/campus.json?v=fa538e9ad4').then(function(r){ if(!r.ok) throw 0; return r.json(); }); try { WORLD.warm($('world')); } catch(e){}
+  var got = fetch('/home/campus.json?v=af3c11a5a8').then(function(r){ if(!r.ok) throw 0; return r.json(); }); try { WORLD.warm($('world')); } catch(e){}
   got.then(function(d){
     places = d.places; map3 = WORLD; if(PHONE.on) WORLD.lean();
     if(!WORLD.init($('world'), d, { calm: calm, onframe: onFrame })){ map3 = null; noCampus = true; faces(); return; }
@@ -819,7 +819,7 @@ function brick(it, own, st, t){
 }
 // Pictures of the buildings from the campus itself, each in the sun and weather of its own class's hour, and in high graphics where the campus is.
 // How far off, and from which side nothing hides them. They are drawn a few at a time, once the blocks have landed, and kept.
-var VIEWS = { admin: [56, 180, .3, 441.5, 153.3], util: [40, 200], med: [40, 200], sbi: [40, 200], kids: [34, 250, .34], badm: [16, 200, .5], hcourt: [30, 180, .34], bom: [30, 160, .3], lib: [40, 20, .3], gate: [38, 180, .22], spiral: [34, 180, .2], mandir: [10, 60, .35], director: [34, 200], football: [58, 20, .5], cricket: [66, 330, .42], hockey: [54, 330, .5], pav: [30, 20, .24], courts: [44, 330, .45], lhc: [37, 255, .32], sab: [80, 315], aud: [44, 315], tink: [42, 180], senate: [42, 315], cse: [46, 45], ee: [46, 225], me: [46, 135], chem: [46, 45], sac: [36, 45], lhc1: [5.5, 297, .36, 392.95, 187] }, seen = {}, viewing = 0;
+var VIEWS = { fest: [30, 300, .3], admin: [56, 180, .3, 441.5, 153.3], util: [40, 200], med: [40, 200], sbi: [40, 200], kids: [34, 250, .34], badm: [16, 200, .5], hcourt: [30, 180, .34], bom: [30, 160, .3], lib: [40, 20, .3], gate: [38, 180, .22], spiral: [34, 180, .2], mandir: [10, 60, .35], director: [34, 200], football: [58, 20, .5], cricket: [66, 330, .42], hockey: [54, 330, .5], pav: [30, 20, .24], courts: [44, 330, .45], lhc: [37, 255, .32], sab: [80, 315], aud: [44, 315], tink: [42, 180], senate: [42, 315], cse: [46, 45], ee: [46, 225], me: [46, 135], chem: [46, 45], sac: [36, 45], lhc1: [5.5, 297, .36, 392.95, 187] }, seen = {}, viewing = 0;
 function viewOf(venue){ var id = placeOf(venue); return id === 'lhc' && /(SRC|LHC)[- ]?1\d\d/i.test(venue) ? 'lhc1' : id; }   // a first floor lecture hall shows the open stairs that lead up to it
 function aimAt(id){ var h = HOSTEL_VIEW[id], p = places[id]; if(MESSES.indexOf(id) >= 0) return [50, facingDoor(p) * 180 / Math.PI, .34, p[1], p[2]]; if(SORT[id] === 'Eat') return [id === 'duc' ? 40 : 13, facingDoor(p) * 180 / Math.PI, .3, p[1], p[2]]; return h ? [h[2], h[3], h[4], (h[0] + 1100) / 6, (h[1] + 160) / 6] : VIEWS[id] || [50, 45]; }
 function restView(){ return { id: hostel() || 'sac', t: view.iso === E.todayISO() ? Math.floor(nowT() / 15) * 15 : 720 }; }   // a day off shows your own hostel, in the light it has now
@@ -1749,7 +1749,7 @@ function keepOffline(){
   if(!('serviceWorker' in navigator) || !window.caches || D.debug) return;
   navigator.serviceWorker.register('/sw.js').then(function(){ return navigator.serviceWorker.ready; }).then(function(){ return caches.keys(); }).then(function(k){
     k = k.filter(function(x){ return /^thirtyatrpr-v\d+$/.test(x); }).sort(function(a, b){ return a.slice(13) - b.slice(13); }).pop(); if(!k) return;
-    return caches.open(k).then(function(c){ return Promise.all([location.pathname, '/home/campus.json?v=fa538e9ad4', '/home/around.json?v=f40b044582'].concat([].map.call(document.querySelectorAll('script[src^="/home/"], link[href^="/home/"][rel=stylesheet]'), function(e){ return e.getAttribute('src') || e.getAttribute('href'); })).map(function(u){ return c.match(u).then(function(hit){ return hit || c.add(u); }); })); });
+    return caches.open(k).then(function(c){ return Promise.all([location.pathname, '/home/campus.json?v=af3c11a5a8', '/home/around.json?v=f40b044582'].concat([].map.call(document.querySelectorAll('script[src^="/home/"], link[href^="/home/"][rel=stylesheet]'), function(e){ return e.getAttribute('src') || e.getAttribute('href'); })).map(function(u){ return c.match(u).then(function(hit){ return hit || c.add(u); }); })); });
   }).catch(function(){});
 }
 function useOverlay(docs, how){ E.setOverlay(docs); S.fresh(); stale = true; live = how; if(started) renderAll(); }

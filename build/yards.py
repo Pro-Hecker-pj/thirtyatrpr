@@ -28,6 +28,10 @@ FLATS = lambda s: [(2202.7 + .576 * a, 138.9 + .576 * b, 2202.7 + .576 * c, 138.
 def over_the_ground(g):   # laid last, over what the older pictures showed
     R, mat, hgt, cover, kind = g['R'], g['mat'], g['hgt'], g['cover'], g['kind']; LAWN = g['LAWN']; yard = 16 + kind('yard'); np = g['np']
     on = lambda *q: (cover(polys=list(q)) > .5) & (hgt == 0)
+    g['ground'](g['SAND'], polys=[[(1201, 419), (1222, 418), (1231, 425), (1266, 429), (1266, 434), (1214, 435)]]); mat[on(R(1217, 350, 1247, 371))] = 16 + kind('strips')   # a sand heap spread out, and a bare slab, on the Fest Ground
+    m = (cover(lines=[([(1036, 1817), (1160, 1841), (1292, 1867)], 6)]) > .3) & (hgt == 0) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'])); mat[m] = yard
+    m = on(R(834.8, 423.6, 885, 519), R(781.5, 485.5, 803, 516)) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'])); mat[m] = 16 + kind('strips')   # the AC Plant's yards
+    m = on(R(1514, 267, 1580, 281), R(1698, 276, 1702.5, 537), R(1407, 452, 1411, 538)) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'])); mat[m] = yard   # behind the gate: a paved bay, and the footpaths beside the avenue
     m = on(*[R(*q) for q in FLATS('290,215,560,234 290,326,560,352 290,446,560,470 290,562,560,590 635,562,840,590')]) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'])); mat[m] = yard   # where the flats' cars stand
     m = on(R(2434, 1493, 2560, 1590)) & (mat == g['PLAZA']); mat[m] = yard
     m = on(R(644, 1228, 766, 1346), R(506, 1180, 614, 1199)); mat[m & (mat != g['ROAD'])] = yard
@@ -43,7 +47,8 @@ def trees():
     c = [(298.6 + .3226 * x, 885.1 + .3226 * y, r) for x, y, r in [(340, 455, 8), (300, 470, 7), (372, 438, 7), (460, 300, 10), (440, 350, 10), (470, 400, 9), (690, 400, 4), (688, 450, 4), (690, 500, 4), (690, 550, 4), (745, 590, 4), (715, 605, 4), (870, 590, 6), (910, 600, 6), (950, 610, 6)]]
     d = [(2202.7 + .576 * x, 138.9 + .576 * y, r) for x, y, r in [(x, y, 6) for y in (208, 322, 440, 556) for x in range(282, 575, 26)] + [(x, y, 7) for x in (268, 570) for y in (150, 185, 270, 300, 385, 415, 500, 540)] + [(628, y, 8) for y in range(95, 470, 24)] + [(x, 92, 8) for x in range(235, 600, 24)] + [(x, 438, 8) for x in range(640, 860, 24)]
          + [(872, y, 8) for y in range(480, 620, 24)] + [(668, y, 4) for y in range(110, 400, 20)] + [(x, 404, 4) for x in range(680, 780, 24)] + [(735, 210, 9), (850, 118, 8), (970, 95, 11), (1040, 112, 9), (1072, 180, 10), (915, 310, 8), (970, 600, 12), (1110, 600, 9), (1165, 185, 9), (755, 60, 10), (70, 420, 11)] + [(x, y, 11) for x in range(950, 1178, 38) for y in (20, 55)]]
-    return a + b + c + d
+    e = [(x, y + q, 10) for x in (808, 826) for y, q in ((442, 0), (455, 3), (468, -2), (481, 2), (495, 0), (508, 1))] + [(892, 461, 11), (911, 453, 13), (908, 475, 11), (893, 496, 9), (773, 494, 9), (774, 511, 10), (816, 430, 8)]
+    return a + b + c + d + e
 
 np_range = lambda n: [q * 1.4 for q in range(int(n / 1.4) + 1)]
 
@@ -60,6 +65,23 @@ def panels(g, x0, y0, x1, y1):   # rows of solar panels on short legs
         z = {int(hgt[int((v - Y0) // C), int((u - X0) // C)]) for v in (y, y + 2) for u in (x0, (x0 + x1) / 2, x1)}
         if len(z) == 1 and min(z) > 1: z = float(min(z)); fine(x0, y + 1, x1, y + 2, z + .2, z + .24, 'solar'); fine(x0, y, x1, y + 1, z + .13, z + .17, 'solar'); [fine(q, y + .8, q + .2, y + 1.1, z, z + .2, 'steel') for q in (x0 + .5, x1 - .7)]
         y += 3.1
+
+def ac_plant(g):   # Twelve big fans in three blocks on a steel frame along the west half of its roof, bare frames north of them, pipes between; beside it a yard and the transformers. From Google's 2026 picture; how high things stand is a guess.
+    fine = g['fine']; Z = 1.
+    fine(844.6, 438.5, 868.8, 508.3, Z, Z + .1, 'concrete')
+    for y in (459.3, 475.8, 491.9):
+        fine(848, y, 861.4, y + 13.2, Z + .3, Z + 1.05, 'lines'); fine(847.8, y + .6, 861.6, y + 12.6, Z + .42, Z + .8, 'steel')
+        for a in (0, 6.6):
+            for b in (0, 6.5): fine(848.9 + a, y + 1 + b, 853.9 + a, y + 5.9 + b, Z + 1.05, Z + 1.22, 'steel'); fine(849.5 + a, y + 1.6 + b, 853.3 + a, y + 5.3 + b, Z + 1.2, Z + 1.235, 'kdark'); fine(851.1 + a, y + 1.7 + b, 851.7 + a, y + 5.2 + b, Z + 1.235, Z + 1.25, 'steel'); fine(849.6 + a, y + 3.2 + b, 853.2 + a, y + 3.8 + b, Z + 1.235, Z + 1.25, 'steel')
+        for x in (848.2, 860.8):
+            for q in (.3, 12.4): fine(x, y + q, x + .5, y + q + .5, Z + .1, Z + .3, 'kdark')
+    for x in (845.2, 849.6, 854, 858.4, 862.8): fine(x, 439.4, x + .4, 457.4, Z + .66, Z + .74, 'steel'); [fine(x, y, x + .4, y + .4, Z + .1, Z + .7, 'steel') for y in (439.4, 448, 457)]
+    for y in (439.4, 443.8, 448.2, 452.6, 457): fine(845.2, y, 863.2, y + .4, Z + .6, Z + .66, 'steel')
+    for x, w in ((864.4, .9), (866, .7)): fine(x, 441, x + w, 506, Z + .34, Z + .34 + w * .16, 'kblue' if w > .8 else 'steel')
+    for y in range(462, 506, 6): fine(861.4, y, 866, y + .6, Z + .4, Z + .5, 'steel')
+    for q in (859.5, 866.5, 873.5): fine(q, 426, q + 5.2, 432, .06, .72, 'steel'); fine(q + .8, 427, q + 4.4, 431, .72, .75, 'kdark')
+    for y in (491.5, 501.5): fine(784.5, y, 797.5, y + 5, .06, .56, 'dstone'); fine(786, y + 1, 796, y + 4, .56, .7, 'steel'); [fine(787.5 + 3 * n, y + 2.2, 788.1 + 3 * n, y + 2.8, .7, .95, 'kdark') for n in range(3)]   # two transformers behind a fence
+    g['barrier']([(781.5, 485.5), (803, 485.5), (803, 516), (781.5, 516), (781.5, 485.5)], (.3, .6), (.33, .63), 'steel', .06, (7, 0, .68, 'steel'), ((792, 516, 5),))
 
 def cooler(g, x, y):   # one big cooling unit with its fan
     fine = g['fine']; fine(x, y, x + 4.2, y + 4.6, .12, .72, 'fan'); fine(x - .08, y + .4, x + 4.28, y + 4.2, .2, .5, 'kdark'); fine(x + .8, y + 1, x + 3.4, y + 3.6, .72, .77, 'kdark')
@@ -91,6 +113,7 @@ def on_the_grass(g):
     for q in ((1192, 1166, 1222, 1196), (1228, 1112, 1258, 1196), (1264, 1094, 1294, 1196)): hip(g, *q, 2.04, .62)
     for n in range(6):   # little round vents along the longest one
         for x in (1271.5, 1286): y = 1108 + n * 15; fine(x - .5, y - .5, x + .5, y + .5, 2.2, 2.62, 'steel')
+    ac_plant(g)
     for n in range(7): cooler(g, 1649.5, 1007 + n * 8.2 + (n > 3) * 4); cooler(g, 1655.5, 1007 + n * 8.2 + (n > 3) * 4)
     for x, y, k in ((398, 338, 'lines'), (410, 338, 'steel'), (425, 338, 'lines'), (448, 338, 'kred'), (330, 338, 'lines'), (322, 458, 'lines'), (470, 458, 'lines'), (482, 458, 'steel'), (520, 458, 'lines'), (395, 574, 'lines'), (418, 574, 'lines'), (431, 574, 'steel'), (505, 574, 'lines'), (655, 574, 'lines'), (740, 574, 'steel'), (780, 574, 'lines')): g['car'](2202.7 + .576 * x, 138.9 + .576 * y - 5, k)
     fine(2803, 1608, 2832, 1637, 0, .16, 'slab'); fine(2809, 1614, 2826, 1631, .16, .2, 'pitch'); g['hut'](2786, 1657, 2826, 1675, 1, 'cream', 'sheetgrey'); g['hut'](2855, 1651, 2875, 1670, 1, 'cream', 'sheetgrey')
