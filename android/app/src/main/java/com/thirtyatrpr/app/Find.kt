@@ -205,7 +205,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.card(act: MainActivit
                     Figure(fig, x.getString("shirt"), x.getString("cap"), Modifier.size(32.dp, 48.dp)); Spacer(Modifier.height(5.dp)); Plain(x.getString("name"), 14.sp, weight = 700, maxLines = 1); Plain(x.getString("branch"), 12.5.sp, look.soft, maxLines = 1) } } } }
         item(key = "yours") { Heading("Your name here"); Plain("An idea, a sketch, a corrected room or a line of code all count. Send it in the 30@RPR Team group.", color = look.soft); Spacer(Modifier.height(11.dp)); BlockButton("How to contribute", size = 18.sp) { act.visit("https://github.com/yatharth1011/thirtyatrpr/blob/main/CONTRIBUTING.md") } }
         val dr = d.optJSONObject("draft"); if (d.optBoolean("can") || dr != null) item(key = "for") { Heading("For the team")
-            if (dr != null) { Plain(dr.getString("team"), color = look.soft); Row(Modifier.padding(top = 11.dp), Arrangement.spacedBy(8.dp)) { BlockButton("Clashes in it", size = 18.sp, fill = Grass, ink = Deep) { act.js("open('team/draft')") }; BlockButton("Stop showing it", size = 18.sp) { act.js("tap({act:'teamoff'})") } } }
+            if (dr != null) { Plain(dr.getString("team"), color = look.soft); Row(Modifier.padding(top = 11.dp), Arrangement.spacedBy(8.dp)) { BlockButton("What to check", size = 18.sp, fill = Grass, ink = Deep) { act.js("open('team/draft')") }; BlockButton("Stop showing it", size = 18.sp) { act.js("tap({act:'teamoff'})") } } }
             else { Plain(d.getString("say").ifEmpty { "Some things here are only for the team." }, color = look.soft); Spacer(Modifier.height(11.dp)); BlockButton("Show them", size = 18.sp, fill = Grass, ink = Deep) { act.js("tap({act:'teamin'})") } } }
     }
 }
@@ -231,6 +231,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.clashes(d: JSONObject
     fun lines(title: String, l: List<Pair<String, String>>) { if (l.isEmpty()) return; item { Heading(title) }; items(l.size) { i -> Column(Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(rememberNotch(4.dp)).background(LocalLook.current.well2).padding(13.dp, 8.dp, 13.dp, 10.dp)) { Plain(l[i].first, weight = 700); if (l[i].second.isNotEmpty()) Plain(l[i].second, 13.sp, LocalLook.current.soft) } } }
     item { Plain(d.getString("lead") + " Found by checking every student and every room in it.", color = LocalLook.current.soft) }
     if (d.words("mine").isEmpty()) item { Heading("Yours"); Plain("Nothing of yours clashes.") } else lines("Yours", d.words("mine").map { it to "" })
+    if (d.list("all").isEmpty()) item { Heading("Two classes at once, 2026 batch"); Plain("None. Nobody has two classes at the same time.") }
     lines("Two classes at once, 2026 batch", d.list("all").map { it.getString("text") to it.getString("who") }); item { Heading("Left out of the CY101 labs"); Plain(d.getString("noLab")) }
     lines("One room, two classes: ours", d.words("ours").map { it to "" }); lines("Also unclear", d.words("notes").map { it to "" }); lines("One room, two classes: other batches", d.words("rest").map { it to "" })
 }

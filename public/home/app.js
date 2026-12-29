@@ -1008,7 +1008,7 @@ function teamBody(){
     '<h2>Everyone</h2><div class="chips">' + l.map(function(x, i){ return '<button class="chip" data-mate="' + i + '" aria-pressed="' + (x === p) + '">' + esc(x.name) + '</button>'; }).join('') + '</div>' +
     '<h2>Timetable data</h2><p>These students shared or checked their branch\'s schedule.</p><div class="peeps small">' + dataCrew().map(function(x){ return (x.e ? '<a href="#person/' + x.e + '">' : '<a>') + figure(x) + '<b>' + esc(x.name) + '</b><small>' + esc(x.branch) + '</small></a>'; }).join('') + '</div>' +
     '<h2>Your name here</h2><p>An idea, a sketch, a corrected room or a line of code all count. Send it in the 30@RPR Team group or read <a href="https://github.com/yatharth1011/thirtyatrpr/blob/main/CONTRIBUTING.md">how to contribute</a>.</p>' +
-    '<h2>For the team</h2>' + (D.draft ? '<p>' + esc(D.draft.team) + '</p><div class="acts"><a class="btn go" href="#team/draft">Clashes in it</a><button class="btn" data-act="teamoff">Stop showing it</button></div>' :
+    '<h2>For the team</h2>' + (D.draft ? '<p>' + esc(D.draft.team) + '</p><div class="acts"><a class="btn go" href="#team/draft">What to check</a><button class="btn" data-act="teamoff">Stop showing it</button></div>' :
       '<p>' + (teamSay || 'Some things here are only for the team. Sign in with your institute Google account to see them.') + '</p><div class="acts"><button class="btn go" data-act="teamin">Team sign-in</button></div>');
 }
 // Everyone drops in one after another the first time, and whoever is picked hops.
@@ -1026,10 +1026,10 @@ function draftHtml(){
   if(!D.draft) return '<p>' + NO_TT + '</p>'; var d = D.draft, li = function(l){ return '<ul class="bad-list">' + l.map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ul>'; }, mine_ = clashesOf(me), of = function(c){ return esc(c.text) + ' <small>' + esc(c.who.join(', ')) + '</small>'; }, ours = d.rooms.filter(function(r){ return r.ours; }), rest = d.rooms.filter(function(r){ return !r.ours; });
   return '<p>' + esc(d.lead) + ' Found by checking every student and every room in it.</p>' +
     (me ? '<h2>Yours</h2>' + (mine_.length || d.noLab.indexOf(me.entry) >= 0 ? li(mine_.map(of).concat(d.noLab.indexOf(me.entry) >= 0 ? ['No CY101 lab lists your entry number'] : [])) : '<p>Nothing of yours clashes.</p>') : '') +
-    '<h2>Two classes at once, 2026 batch</h2>' + li(d.clashes.map(of)) + '<h2>Left out of the CY101 labs</h2><p>' + d.noLab.map(function(e){ return person(e); }).join(', ') + '</p>' +
+    '<h2>Two classes at once, 2026 batch</h2>' + (d.clashes.length ? li(d.clashes.map(of)) : '<p>None. Nobody has two classes at the same time.</p>') + '<h2>Left out of the CY101 labs</h2><p>' + d.noLab.map(function(e){ return person(e); }).join(', ') + '</p>' +
     '<h2>One room, two classes: ours</h2>' + li(ours.map(function(r){ return esc(r.text); })) + '<h2>Also unclear</h2>' + li(d.notes.map(esc)) + '<details class="more"><summary>One room, two classes: other batches (' + rest.length + ')</summary>' + li(rest.map(function(r){ return esc(r.text); })) + '</details>';
 }
-function draftNote(s){ if(!D.draft) return ''; var n = clashesOf(s).length; return '<div class="notice"><b>' + esc(D.draft.title) + '</b><p>' + esc(D.draft.lead) + ' ' + (n ? (s === me ? 'You have ' : 'It has ') + n + (n === 1 ? ' clash' : ' clashes') + ' in it. ' : '') + '<a href="#team/draft">See all the clashes</a></p></div>'; }
+function draftNote(s){ if(!D.draft) return ''; var n = clashesOf(s).length; return '<div class="notice"><b>' + esc(D.draft.title) + '</b><p>' + esc(D.draft.lead) + ' ' + (n ? (s === me ? 'You have ' : 'It has ') + n + (n === 1 ? ' clash' : ' clashes') + ' in it. ' : '') + '<a href="#team/draft">What to check in it</a></p></div>'; }
 
 /* ================= squads ================= */
 var sq = { id: null, make: false };
