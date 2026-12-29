@@ -1294,7 +1294,7 @@ function timelineBar(blocks, opts){
 
 // Something was just saved that phones should hear about: wakes the sender (build/push.gs), which reads the database itself, so there is nothing
 // to say to it. Not reaching it is no harm: it also looks by itself every five minutes. Settles with what it sent, or null.
-var SENDER = '', nudging = null;
+var SENDER = 'https://script.google.com/macros/s/AKfycbwu44TnhFyC36NMRsyNLXi4WRba_jQzEXTH0Va00wVaYV578Ri6OXvcNeWMW15lquvDaA/exec', nudging = null;
 function nudge(){
   if(!SENDER || location.hostname !== 'thirtyatrpr.web.app') return Promise.resolve(null);
   return nudging = nudging || new Promise(function(r){ setTimeout(r, 1200); }).then(function(){ nudging = null; return fetch(SENDER, { method: 'POST', body: '' }); }).then(function(r){ return r.json(); }).catch(function(){ return null; });   // a few saves in a row are one call

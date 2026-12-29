@@ -62,6 +62,12 @@ function plan(news, changes, kept, now){
   if(!kept.begun){ want = {}; out.set.begun = '1'; }   // the first time, what is already there is only noted
   out.looks = want.all ? ['all'] : Object.keys(want).sort(); return out;
 }
+// Run by hand in the editor: asks Google whether a message like these would go out, without sending it. 200 is yes.
+function check(){
+  var r = UrlFetchApp.fetch('https://fcm.googleapis.com/v1/projects/' + P + '/messages:send', { method: 'post', contentType: 'application/json', headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'x-goog-user-project': P }, muteHttpExceptions: true,
+    payload: JSON.stringify({ validate_only: true, message: { topic: 't-check', data: { 'do': 'look' }, android: { priority: 'HIGH', ttl: '60s' } } }) });
+  Logger.log(r.getResponseCode() + ' ' + r.getContentText().slice(0, 300));
+}
 function send(auth, topic, data, ttl){
   var r = UrlFetchApp.fetch('https://fcm.googleapis.com/v1/projects/' + P + '/messages:send', { method: 'post', contentType: 'application/json', headers: auth, muteHttpExceptions: true,
     payload: JSON.stringify({ message: { topic: topic, data: data, android: { priority: 'HIGH', ttl: ttl } } }) });
