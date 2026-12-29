@@ -48,7 +48,7 @@ const [P, A, F] = await Promise.all([import(V + 'app.js'), import(V + 'auth.js')
 const app = P.initializeApp({ projectId: local ? 'demo-thirty' : 'thirtyatrpr', appId: '1:179913818545:web:5b9ac08846032badbafd90', apiKey: atob('QUl6YVN5QWhCVHNmdVV6X0htc1FJMGl5blVQRVhhbGdTbEJ0c1p3'), authDomain: 'thirtyatrpr.firebaseapp.com', messagingSenderId: '179913818545' });
 const auth = A.getAuth(app), db = F.getFirestore(app); if (local) { A.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); F.connectFirestoreEmulator(db, '127.0.0.1', 8080); }
 const doc = (c, id) => F.doc(db, c, id); let all = {}, now = null, open = false, stops = [], hush = 0;
-const say = (t) => { clearTimeout(hush); $('say').replaceChildren(...(t ? [el('p', t)] : [])); if (t) hush = setTimeout(() => say(''), 7000); };
+const say = (t, keep) => { clearTimeout(hush); $('say').replaceChildren(...(t ? [el('p', t)] : [])); if (t && !keep) hush = setTimeout(() => say(''), 7000); };
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 const fail = (e) => say(/permission/.test(e.code) ? 'The database refused that.' : /exhausted/.test(e.code) ? 'The free limit for today is used up. It resets at 1:30 PM.' : 'That didn\'t go through: ' + (e.code || e.message));
 $('in').disabled = false;
@@ -58,7 +58,7 @@ A.onAuthStateChanged(auth, (u) => {
   stops.forEach((s) => s()); stops = []; all = {}; const ok = !!u && u.email.toUpperCase() === CREATOR + '@IITRPR.AC.IN'; $('gate').hidden = ok; $('in-side').hidden = !ok;
   if (!ok) { $('gateSay').textContent = u ? 'This page is only for the person who runs THIRTY@RPR.' : 'Use your IIT Ropar Google account.'; return; }
   stops = [F.onSnapshot(F.collection(db, 'appAccess'), (s) => { all = {}; s.forEach((d) => { all[d.id] = d.data(); }); draw(); }, fail),
-    F.onSnapshot(doc('appFiles', 'now'), (d) => { now = d.exists() ? d.data() : null; const t = now && now.t && now.t.toDate(); $('fileSay').textContent = now ? 'Version ' + now.name + ' is up' + (t ? ', since ' + t.toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '') + '.' : 'Nothing is up yet, so nobody can download.'; }, fail),
+    F.onSnapshot(doc('appFiles', 'now'), { includeMetadataChanges: true }, (d) => { if (d.metadata.hasPendingWrites) return; now = d.exists() ? d.data() : null; const t = now && now.t && now.t.toDate(); $('fileSay').textContent = now ? 'Version ' + now.name + ' is up' + (t ? ', since ' + t.toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '') + '.' : 'Nothing is up yet, so nobody can download.'; }, fail),
     F.onSnapshot(doc('appFiles', 'open'), (d) => { open = d.exists() && d.data().on; $('open').disabled = false; $('openSay').textContent = open ? 'Everyone who signs in with an IIT Ropar account.' : 'Only the team, below.'; $('open').textContent = open ? 'Back to only the team' : 'Open to everyone at IIT Ropar'; }, fail)];
 });
 const person = (e) => PEOPLE[e] || ['Not in our list', '']; const nice = (n) => n.toLowerCase();
@@ -79,14 +79,14 @@ $('q').oninput = find;
 $('open').onclick = async () => { if (!open && !confirm('Let everyone with an IIT Ropar account download the app?')) return; $('open').disabled = true; try { await F.setDoc(doc('appFiles', 'open'), { on: !open }); } catch (e) { fail(e); } $('open').disabled = false; };
 // The file must be exactly the one android/release.sh made and the site announces, so a test copy can't go out by mistake.
 $('file').onchange = async () => {
-  const f = $('file').files[0]; $('file').value = ''; if (!f) return; say('Putting it up…');
+  const f = $('file').files[0]; $('file').value = ''; if (!f) return; say('Putting it up. Keep this page open…', 1); const stay = (e) => e.preventDefault(); addEventListener('beforeunload', stay);
   try {
     const r = await fetch('/app/latest.json', { cache: 'no-store' }); if (!r.ok) return say('The site doesn\'t announce a version yet.'); const l = await r.json(), buf = await f.arrayBuffer();
     const sha = [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))].map((x) => x.toString(16).padStart(2, '0')).join(''); if (sha !== l.sha) return say('That isn\'t version ' + l.name + '. Pick THIRTY-at-RPR-' + l.name + '.apk.');
     const b = F.writeBatch(db), parts = []; for (let i = 0; i * 9e5 < buf.byteLength; i++) { const id = sha.slice(0, 12) + '-' + i; parts.push(id); b.set(doc('appFiles', id), { b: F.Bytes.fromUint8Array(new Uint8Array(buf.slice(i * 9e5, (i + 1) * 9e5))) }); }
     (now ? now.parts : []).filter((p) => !parts.includes(p)).forEach((p) => b.delete(doc('appFiles', p))); b.set(doc('appFiles', 'now'), { code: l.code, name: l.name, size: buf.byteLength, sha, parts, t: F.serverTimestamp() });
     await b.commit(); say('Version ' + l.name + ' is up. The team can download it.');
-  } catch (e) { fail(e); }
+  } catch (e) { fail(e); } finally { removeEventListener('beforeunload', stay); }
 };
 document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--sky1').trim();
 </script>
