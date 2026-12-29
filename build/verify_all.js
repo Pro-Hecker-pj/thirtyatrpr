@@ -1790,8 +1790,12 @@ allPass &= (function(){
     assert(!L(pic((x, y) => Math.hypot(x - 24, y - 26) < 13 ? [196, 140, 110] : [0, 121, 107]), n), 'a face on a plain wall was taken for a letter');
     assert(!L(pic(() => [30, 90, 160]), n), 'a plain colour was taken for a letter'); assert(!L(pic(() => [255, 255, 255]), n), 'white was taken for a letter');
     const src = fs.readFileSync(path.join(BASE, 'home.js'), 'utf8'), sits = vm.runInNewContext('(' + src.slice(src.indexOf('var SITS = ') + 11, src.indexOf(', FACE_OK')) + ')');
-    assert(sits.length === 5 && sits.every((l) => l.length > 1 && l.length <= 36), 'every choice has to fit one letter');
+    assert(sits.length === 5 && !sits[4].some((l) => typeof l[1] === 'number') && sits.every((l) => l.length > 1 && l.length <= 36), 'every choice has to fit one letter');
     const arms = src && fs.readFileSync(path.join(BASE, 'world.js'), 'utf8'); for (const w of sits[1]) assert(new RegExp('\\b' + w[1] + ':').test(arms), 'the campus has no pose called ' + w[1]);
+    const C = sandbox.__home.onComputer, ua = (u, p, t) => ({ userAgent: u, platform: p, maxTouchPoints: t || 0 });
+    assert(C(ua('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'MacIntel')) && C(ua('Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'Win32', 10)), 'a computer has to be told about the app');
+    assert(!C(ua('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', 'iPhone', 5)) && !C(ua('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'MacIntel', 5)) && !C(ua('Mozilla/5.0 (Linux; Android 16)', 'Linux armv8l', 5)), 'never on an iPhone, an iPad or a phone');
+    assert(sandbox.__home.six('02301') === '02301g' && sandbox.__home.six('00020') === '00020g' && sandbox.__home.six('00003') === '00001w' && sandbox.__home.six('00005') === '00003g' && sandbox.__home.six('') === '00000g', 'photos chosen with the first five letters stay as they were');
     console.log('PASS: ' + name);
     return true;
   } catch (e) { console.log('FAIL: ' + name + '\n  ' + e.message); return false; }

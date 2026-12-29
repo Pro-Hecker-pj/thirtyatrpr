@@ -26,6 +26,15 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -71,7 +80,8 @@ import kotlin.math.roundToInt
             Choice(tabs.mapIndexed { i, t -> i.toString() to t }, tab.toString(), Modifier.fillMaxWidth()) { say("tab", it.toInt()) }
             val shot = o.optString("photo").isNotEmpty(); if (shot) Box(Modifier.fillMaxWidth().padding(top = 12.dp), Alignment.Center) { Shot(act, o.getString("photo")) }
             key(tab) { Column(Modifier.padding(top = if (shot) 6.dp else 0.dp).height(if (shot) 190.dp else 232.dp).verticalScroll(rememberScrollState())) { o.list("parts").forEach { p -> val at = p.getInt("at"); val cur = p.getInt("cur"); val name = p.getString("name")
-                Plain(name, 15.sp, weight = 700, modifier = Modifier.padding(top = 13.dp, bottom = 7.dp))
+                val day = p.optJSONObject("slide"); if (day == null) Plain(name, 15.sp, weight = 700, modifier = Modifier.padding(top = 13.dp, bottom = 7.dp))
+                if (day != null) DayLine(name, cur, day.getInt("n"), day.words("sky")) { say("part", at, it) } else
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     p.words("words").forEachIndexed { i, w -> Pick(w, i == cur) { say("part", at, i) } }
                     p.words("colours").forEachIndexed { i, c -> val on = i == cur
@@ -84,6 +94,16 @@ import kotlin.math.roundToInt
         Box(Modifier.align(Alignment.CenterHorizontally).press(sink = 1.dp, label = a.skip) { end("skip") }.padding(16.dp, 10.dp, 16.dp, 2.dp)) { Plain(a.skip, 14.5.sp, look.soft, 700) }
     }
 }
+/** The whole day as one strip of sky. Slide to the hour the photo is taken. */
+@Composable private fun DayLine(name: String, cur: Int, n: Int, sky: List<String>, pick: (Int) -> Unit) {
+    var at by remember { mutableIntStateOf(cur) }; var held by remember { mutableStateOf(false) }; LaunchedEffect(cur) { if (!held) at = cur }; val set by rememberUpdatedState(pick); val brush = remember(sky) { androidx.compose.ui.graphics.Brush.horizontalGradient(sky.map { shade(it) }) }
+    val said = at.times(1440 / n).let { m -> "${(m / 60 + 11) % 12 + 1}:${"%02d".format(m % 60)} ${if (m < 720) "AM" else "PM"}" }; Plain("$name, $said", 15.sp, weight = 700, modifier = Modifier.padding(top = 13.dp, bottom = 7.dp))
+    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(40.dp).semantics { contentDescription = name; stateDescription = said; progressBarRangeInfo = ProgressBarRangeInfo(at.toFloat(), 0f..(n - 1).toFloat(), n - 2); setProgress { v -> val k = v.roundToInt().coerceIn(0, n - 1); at = k; set(k); true } }
+        .pointerInput(n) { fun go(x: Float) { val k = (x / size.width * n).toInt().coerceIn(0, n - 1); if (k != at) { at = k; set(k) } }
+            awaitEachGesture { val d = awaitFirstDown(); val s = awaitHorizontalTouchSlopOrCancellation(d.id) { c, _ -> c.consume() }; if (s == null) { if (currentEvent.changes.all { !it.pressed && !it.isConsumed }) go(d.position.x) } else { held = true; go(s.position.x); horizontalDrag(s.id) { go(it.position.x); it.consume() }; held = false } } }.clip(rememberNotch(4.dp))) {
+        drawRect(brush); val w = 20.dp.toPx(); val b = 4.dp.toPx(); val x = (size.width - w) * at / (n - 1); drawRect(Deep, Offset(x, 0f), Size(w, size.height)); drawRect(Color.White, Offset(x + b, b), Size(w - 2 * b, size.height - 2 * b)) }
+}
+private fun shade(c: String): Color = Regex("[0-9.]+").findAll(c).map { it.value.toFloat() }.toList().let { if (c.startsWith("#")) hex(c) else Color(it[0] / 255, it[1] / 255, it[2] / 255) }
 /** Your photo as others will see it. The last one stays until the new one is drawn. */
 @Composable private fun Shot(act: MainActivity, key: String) { var last by remember { mutableStateOf(key) }; if (act.pictures.containsKey(key)) last = key; Face(act, last, 116) }
 @Composable private fun Pick(name: String, on: Boolean, size: Int = 14, click: () -> Unit) { val look = LocalLook.current

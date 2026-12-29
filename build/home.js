@@ -43,7 +43,7 @@ function attendance(sessions, marks, iso, min){
     return c;
   });
 }
-if(typeof window !== 'undefined') window.__home = { ENGINE: E, DATA: D, sessionsOf: sessionsOf, attendance: attendance, sit: sit, cutouts: cutouts, isLetter: isLetter };
+if(typeof window !== 'undefined') window.__home = { onComputer: onComputer, six: six, ENGINE: E, DATA: D, sessionsOf: sessionsOf, attendance: attendance, sit: sit, cutouts: cutouts, isLetter: isLetter };
 if(typeof document === 'undefined' || !document.getElementById) return;
 
 /* ================= state ================= */
@@ -227,24 +227,27 @@ function question(){
   if(id === 'skin'){
     var tab = PARTS[setup.tab], shot = setup.tab === PARTS.length - 1; Object.assign(o, { title: shot ? 'Your photo' : 'Make your skin', text: '', go: last ? 'Done' : 'That\'s me', skip: mySkin() ? 'Cancel' : 'Not now', tabs: PARTS.map(function(t){ return t.name; }), tab: setup.tab, 
       photo: shot && map3 ? sit([{ look: Object.assign({ home: hex6(dressed(me.entry).shirt) }, wear(setup.k, me.entry, dressed(me.entry))), f: setup.f }])[0] : '',
-      parts: (shot && (myFace() || {}).p ? [{ at: 20, name: 'What people see', words: SITS[0] }] : []).concat(tab.parts).map(function(p){ var cur = parseInt(p.at < 20 ? setup.k[p.at] : setup.f[p.at - 20], 36); return { at: p.at, name: p.name, cur: cur, words: p.words || [], colours: p.colours ? p.colours.map(function(c){ return c === 'branch' ? hex6(dressed(me.entry).shirt) : c === 'group' ? hex6(dressed(me.entry).cap) : c; }) : [] }; }) });
+      parts: (shot && (myFace() || {}).p ? [{ at: 20, name: 'What people see', words: SITS[0] }] : []).concat(tab.parts).filter(function(p){ return !p.slide || !PHONE.on || PHONE.slides; }).map(function(p){ var cur = parseInt(p.at < 20 ? setup.k[p.at] : setup.f[p.at - 20], 36); return { at: p.at, name: p.name, cur: cur, slide: p.slide ? { n: p.slide, say: T(cur * 40), sky: SKIES() } : null, words: p.words || [], colours: p.colours ? p.colours.map(function(c){ return c === 'branch' ? hex6(dressed(me.entry).shirt) : c === 'group' ? hex6(dressed(me.entry).cap) : c; }) : [] }; }) });
   } else { var l = id === 'hostel' ? HOSTELS : MESSES;
     Object.assign(o, { title: id === 'hostel' ? 'Which hostel do you live in?' : 'Which mess do you eat in?', text: '', go: (id === 'hostel' ? 'I live in ' : 'I eat in ') + places[setup.at][6].replace(' Mess', ''), skip: id === 'hostel' ? (live_ ? 'Cancel' : 'I live somewhere else') : 'I\'m not sure yet', all: l.map(function(k){ return { id: k, name: places[k][6].replace(' Mess', '') }; }), cur: setup.at }); }
   return o;
 }
+var skies; function SKIES(){ if(!skies){ skies = []; for(var i = 0; i < 36; i++) skies.push(lightAt(i * 40)[0].sky[1]); } return skies; }   // the sky low down through the day, for the slider
 function setupHtml(o){
   var dots = o.of > 1 ? '<span class="dots" aria-label="Step ' + (o.step + 1) + ' of ' + o.of + '">' + setup.q.map(function(x, i){ return '<i' + (i <= o.step ? ' class="on"' : '') + '></i>'; }).join('') + '</span>' : '';
   return '<div class="say">' + dots + '<h1 tabindex="-1">' + esc(o.title) + '</h1>' + (o.text ? '<p>' + esc(o.text) + '</p>' : '') + '</div><section class="box"><div class="in">' +
     (o.kind === 'skin' ? '<div class="tabs2" role="group" aria-label="What to change">' + o.tabs.map(function(t, i){ return '<button data-set="tab" data-a="' + i + '" aria-pressed="' + (i === o.tab) + '">' + t + '</button>'; }).join('') + '</div>' + (o.photo ? '<img class="pfp shot" alt="Your photo" src="' + o.photo + '">' : '') + '<div class="parts">' +
-        o.parts.map(function(p){ return '<h2>' + p.name + '</h2><div class="opts" role="group" aria-label="' + p.name + '">' + p.words.map(function(w, i){ return '<button class="chip" data-set="part" data-a="' + p.at + '" data-b="' + i + '" aria-pressed="' + (i === p.cur) + '">' + w + '</button>'; }).join('') +
+        o.parts.map(function(p){ if(p.slide) return '<h2>' + p.name + ' <small id="sitTime">' + p.slide.say + '</small></h2><input type="range" class="dayline" data-slide="' + p.at + '" min="0" max="' + (p.slide.n - 1) + '" value="' + p.cur + '" aria-label="' + p.name + '" aria-valuetext="' + p.slide.say + '" style="background-image:linear-gradient(90deg,' + p.slide.sky.join(',') + ')">'; return '<h2>' + p.name + '</h2><div class="opts" role="group" aria-label="' + p.name + '">' + p.words.map(function(w, i){ return '<button class="chip" data-set="part" data-a="' + p.at + '" data-b="' + i + '" aria-pressed="' + (i === p.cur) + '">' + w + '</button>'; }).join('') +
           p.colours.map(function(c, i){ return '<button class="dye" data-set="part" data-a="' + p.at + '" data-b="' + i + '" aria-pressed="' + (i === p.cur) + '" aria-label="' + p.name + ' ' + (i + 1) + (c ? '' : ', none') + '" style="--c:' + (c || 'transparent') + '">' + (c ? '' : '\u2715') + '</button>'; }).join('') + '</div>'; }).join('') + '</div>'
       : '<div class="opts halls">' + o.all.map(function(x){ return '<button class="chip" data-set="see" data-a="' + x.id + '" aria-pressed="' + (x.id === o.cur) + '">' + esc(x.name) + '</button>'; }).join('') + '</div>') +
     '<div class="acts"><button class="btn go" data-set="go">' + esc(o.go) + '</button>' + (o.kind === 'skin' ? '<button class="btn" data-set="dice">Surprise me</button>' : '') + '<button class="link" data-set="skip">' + esc(o.skip) + '</button></div>' + '</div></section>';
 }
+var slid = 0;
 function setSetup(what, a, b){
   if(what === 'in') return comeIn();
-  if(!setup || setup.hello) return; var id = setup.q[setup.i], put = function(at, v){ setup.n++; if(at >= 20){ at -= 20; setup.f = setup.f.slice(0, at) + (+v).toString(36) + setup.f.slice(+at + 1); return; } setup.k = setup.k.slice(0, at) + (+v).toString(36) + setup.k.slice(+at + 1); };
-  if(what === 'tab') setup.tab = +a; else if(what === 'part') put(+a, b); else if(what === 'dice') PARTS.forEach(function(t){ t.parts.forEach(function(p){ if(p.at) put(p.at, Math.floor(Math.random() * (p.words || p.colours).length)); }); }); else if(what === 'face') setup.tab = PARTS.length - 1;   // never the colour of your skin
+  if(!setup || setup.hello) return; var id = setup.q[setup.i], put = function(at, v){ setup.n++; if(at >= 20){ at -= 20; if(+at === 5 && what === 'part') setup.f = setup.f.slice(0, 4) + '1' + setup.f.slice(5); setup.f = setup.f.slice(0, at) + (+v).toString(36) + setup.f.slice(+at + 1); return; } setup.k = setup.k.slice(0, at) + (+v).toString(36) + setup.k.slice(+at + 1); };
+  if(what === 'part' && +a === 25 && PHONE.on){ put(25, b); clearTimeout(slid); slid = setTimeout(function(){ if(setup) PHONE.push(); }, 60); return; }   // under a finger only the hour it rests on is drawn
+  if(what === 'tab') setup.tab = +a; else if(what === 'part') put(+a, b); else if(what === 'dice') PARTS.forEach(function(t){ t.parts.forEach(function(p){ if(p.at) put(p.at, Math.floor(Math.random() * (p.slide || (p.words || p.colours).length))); }); }); else if(what === 'face') setup.tab = PARTS.length - 1;   // never the colour of your skin
   else if(what === 'see' && places[a]){ setup.at = a; lookAt(null, 1300); }
   else if(what === 'go' || what === 'skip'){
     if(id === 'skin'){ if(what === 'go') saveSkin(setup.k, setup.f); else if(!mySkin()) noSkin(); }
@@ -252,6 +255,7 @@ function setSetup(what, a, b){
     else { liveAt(live_ ? live_.h : 'away', what === 'go' ? setup.at : live_ && live_.m || 'near'); }
     if(++setup.i < setup.q.length) return ask(); return settled();
   }
+  if(what === 'slide'){ put(25, a); var o_ = question(), im = $('setup').querySelector('.shot'), sl = $('setup').querySelector('.dayline'); setup.f = setup.f.slice(0, 4) + '1' + setup.f.slice(5); o_ = question(); im.src = o_.photo; $('sitTime').textContent = T(a * 40); sl.setAttribute('aria-valuetext', T(a * 40)); $('setup').querySelectorAll('[data-a="24"]').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.b === '1'); }); return; }
   var list = $('setup').querySelector('.parts'), top = list && list.scrollTop, f = document.activeElement, sel = f && f.dataset && f.dataset.set && '[data-set="' + f.dataset.set + '"]' + (f.dataset.a != null ? '[data-a="' + f.dataset.a + '"]' : '') + (f.dataset.b != null ? '[data-b="' + f.dataset.b + '"]' : '');
   drawSetup(); list = $('setup').querySelector('.parts'); if(list && what !== 'tab') list.scrollTop = top; f = sel && $('setup').querySelector(sel); if(f) f.focus({ preventScroll: true });
   dressStage(); PHONE.push();
@@ -274,7 +278,8 @@ function gate(){
   setup = { hello: true, gate: true, q: [], i: 0 }; document.documentElement.classList.add('setup', 'gate'); $('home').inert = true; $('names').hidden = $('pin').hidden = true; drawGate(); $('setup').classList.add('in');
   NATIVE.who().then(function(e){ if(e) entered(e); }, function(){});
 }
-function drawGate(){ var el = $('setup'); el.hidden = false; el.innerHTML = '<div class="say"><h1 tabindex="-1">Welcome to campus</h1><p>Use your institute account, the one that ends in @iitrpr.ac.in</p></div><section class="box"><div class="in"><button class="btn go wide" data-set="in"' + (gateBusy ? ' disabled' : '') + '>' + (gateBusy ? 'Connecting\u2026' : 'Continue with Google') + '</button><p class="err" role="alert">' + esc(gateSay) + '</p></div></section>'; }
+function onComputer(n){ n = n || navigator; return !/iPhone|iPad|iPod|Android|Mobile/i.test(n.userAgent || '') && !(/Mac/i.test(n.platform || n.userAgent || '') && n.maxTouchPoints > 1); }   // an iPad calls itself a Mac
+function drawGate(){ var el = $('setup'); el.hidden = false; el.innerHTML = '<div class="say"><h1 tabindex="-1">Welcome to campus</h1><p>Use your institute account, the one that ends in @iitrpr.ac.in</p></div><section class="box"><div class="in"><button class="btn go wide goog" data-set="in"' + (gateBusy ? ' disabled' : '') + '>' + (gateBusy ? 'Connecting\u2026' : 'Continue with Google') + '</button><p class="err" role="alert">' + esc(gateSay) + '</p></div></section>'; }
 function comeIn(){
   if(gateBusy) return; gateBusy = true; gateSay = ''; drawGate();
   NATIVE.comeIn().then(entered, function(x){ console.warn('google', x.code || x); gateBusy = false; gateSay = x.code === 'auth/not-institute' ? 'That isn\'t your institute account. Choose the one that ends in @iitrpr.ac.in.' : /popup-closed|cancelled/.test(x.code) ? '' : x.code === 'auth/popup-blocked' ? 'Your browser blocked Google\'s window. Press the button again.' : 'Google sign-in didn\'t work. Check your connection and try again.'; if(setup && setup.gate) drawGate(); });
@@ -387,11 +392,11 @@ function startMap(){
   var got = fetch('/home/campus.json').then(function(r){ if(!r.ok) throw 0; return r.json(); }); try { WORLD.warm($('world')); } catch(e){}
   got.then(function(d){
     places = d.places; map3 = WORLD; if(PHONE.on) WORLD.lean();
-    if(!WORLD.init($('world'), d, { calm: calm, onframe: onFrame })){ map3 = null; return; }
+    if(!WORLD.init($('world'), d, { calm: calm, onframe: onFrame })){ map3 = null; noCampus = true; faces(); return; }
     WORLD.graphics(load(GFX, 'auto'), function(){ var n = $('gfxNote'); if(n) n.textContent = gfxNote(); }); starNames(); WORLD.stars(starSet); WORLD.size(innerWidth, innerHeight); moveTime(); if(PHONE.on){ $('world').style.transition = 'none'; setTimeout(function(){ $('world').style.transition = ''; }, 900); } $('world').classList.add('in'); goTo(true);   // the app fades its own picture out over it
-     if(setup){ shown = ''; dressStage(); lookAt(null, 0); } else { showNames(); if(openId) lookAt(openPlace(), 0); } wearMine(); setTimeout(syncSkin, 4000); setTimeout(syncHome, 5000); setTimeout(firstAsk, 900);
+     if(setup){ shown = ''; dressStage(); lookAt(null, 0); } else { showNames(); if(openId) lookAt(openPlace(), 0); } wearMine(); faces(); setTimeout(syncSkin, 4000); setTimeout(syncHome, 5000); setTimeout(firstAsk, 900);
     setTimeout(function(){ fetch('/home/around.json').then(function(r){ return r.ok ? r.json() : null; }).then(function(l){ if(l) WORLD.land(l); }).catch(function(){}); }, PHONE.on ? 1100 : 0);   // in the app, after the opening has cleared
-  }).catch(function(e){ map3 = null; if(e) console.warn(e); });
+  }).catch(function(e){ map3 = null; noCampus = true; if(e) console.warn(e); faces(); });
   // Fingers work as in Google Maps: one moves the map; two pinch, twist to turn it, and slide up or down together to tilt it. A finger that
   // starts in the sky looks around instead. A mouse turns the campus and slides it with Shift or the right button. Tap a building for its name.
   var cv = $('world'), from = null, moved = 0, two = null, pts = {}, sky = false, how = '', was = null, spun = 0;
@@ -808,7 +813,7 @@ function personBody(){
     '<p class="numb">' + (n ? '<b>' + esc(NATIVE.phoneOut(n)) + '</b> Typed by them, not verified' : n === '' ? who + ' hasn\'t added a phone number yet' : say === 'fail' ? 'Couldn\'t load it. Check your connection' : '') + '</p>' +
     (c.days.length ? '<h2>' + (c.self ? 'Your day' : 'You and ' + esc(who)) + '</h2>' : c.same.length ? '<h2>You and ' + esc(who) + '</h2>' : '') + (c.same.length ? '<p class="tags same">' + c.same.map(function(t){ return '<b>\u2713 ' + esc(t) + '</b>'; }).join('') + '</p>' : '') +
     (c.days.length ? '<div class="twodays">' + c.days.map(function(d){ return '<span>' + esc(d.name) + '</span><i>' + d.b.map(function(q){ return '<u style="left:' + x(q.s) + '%;width:' + (x(q.e) - x(q.s)) + '%;background:' + esc(q.c) + '" title="' + esc(q.title) + '"></u>'; }).join('') + (c.now >= 480 && c.now <= 1260 ? '<s style="left:' + x(c.now) + '%"></s>' : '') + '</i>'; }).join('') + '<span></span><em>' + [8, 11, 14, 17, 20].map(function(h){ return '<small style="left:' + x(h * 60) + '%">' + T(h * 60).replace(':00', '') + '</small>'; }).join('') + '</em></div>' + (c.free ? '<p>' + esc(c.free) + '</p>' : '') : '') +
-    (c.peeps.length ? '<h2>' + (c.self ? 'Your people' : 'Who looks after them') + '</h2><div class="peeps">' + c.peeps.map(function(p){ return '<a href="#person/' + p.e + '">' + figure(p) + '<b>' + esc(p.name) + '</b><small>' + p.role + '</small></a>'; }).join('') + '</div>' : '') +
+    (c.peeps.length ? '<h2>' + (c.self ? 'Your people' : 'Who looks after them') + '</h2><div class="peeps">' + c.peeps.map(function(p){ return '<a href="#person/' + p.e + '">' + faceImg(p.e) + '<b>' + esc(p.name) + '</b><small>' + p.role + '</small></a>'; }).join('') + '</div>' : '') +
     (c.squads.length ? '<h2>Your squads</h2><div class="chips">' + c.squads.map(function(q){ return '<button class="chip" aria-pressed="' + q.on + '" data-join="' + esc(q.id) + '" data-e="' + e + '">' + esc(q.name) + (q.on ? ' \u2713' : ' +') + '</button>'; }).join('') + '</div>' : '') +
     '';
 }
@@ -825,7 +830,7 @@ function teamBody(){
   return '<h2 class="who">' + esc(p.name) + '</h2>' + (p.tag.length ? '<p class="tags"><b style="background:' + p.shirt + ';color:#fff">' + esc(p.tag[0]) + '</b><b style="background:' + p.cap + ';color:' + p.capInk + '">' + esc(p.tag[1]) + '</b></p>' : '') + p.did.map(function(d){ return '<p>' + esc(d) + '</p>'; }).join('') +
     (p.links.length || p.e ? '<div class="acts">' + p.links.map(function(x){ return '<a class="btn" href="' + esc(x.url) + '">' + esc(x.name) + '</a>'; }).join('') + (p.e ? '<a class="btn" href="#person/' + p.e + '">Their profile</a>' : '') + '</div>' : '') +
     '<h2>Everyone</h2><div class="chips">' + l.map(function(x, i){ return '<button class="chip" data-mate="' + i + '" aria-pressed="' + (x === p) + '">' + esc(x.name) + '</button>'; }).join('') + '</div>' +
-    '<h2>Timetable data</h2><p>These students shared or checked their branch\'s schedule.</p><div class="peeps small">' + dataCrew().map(function(x){ return (x.e ? '<a href="#person/' + x.e + '">' : '<a>') + figure(x) + '<b>' + esc(x.name) + '</b><small>' + esc(x.branch) + '</small></a>'; }).join('') + '</div>' +
+    '<h2>Timetable data</h2><p>These students shared or checked their branch\'s schedule.</p><div class="peeps small">' + dataCrew().map(function(x){ return (x.e ? '<a href="#person/' + x.e + '">' : '<a>') + (x.e ? faceImg(x.e) : figure(x)) + '<b>' + esc(x.name) + '</b><small>' + esc(x.branch) + '</small></a>'; }).join('') + '</div>' +
     '<h2>Your name here</h2><p>An idea, a sketch, a corrected room or a line of code all count. Send it in the 30@RPR Team group or read <a href="https://github.com/yatharth1011/thirtyatrpr/blob/main/CONTRIBUTING.md">how to contribute</a>.</p>' +
     '<h2>For the team</h2>' + (D.draft ? '<p>' + esc(D.draft.team) + '</p><div class="acts"><a class="btn go" href="#team/draft">What to check</a><button class="btn" data-act="teamoff">Stop showing it</button></div>' :
       '<p>' + (teamSay || 'Some things here are only for the team. Sign in with your institute Google account to see them.') + '</p><div class="acts"><button class="btn go" data-act="teamin">Team sign-in</button></div>');
@@ -842,18 +847,19 @@ var PARTS = [
   { name: 'Top', parts: [{ at: 5, name: 'Top', words: ['Hoodie', 'T-shirt', 'Stripes', 'Shirt', 'Jacket', 'Kurta'] }, { at: 6, name: 'Colour', colours: ['branch'].concat(CLOTH) }, { at: 7, name: 'Second colour', colours: ['group'].concat(CLOTH) }] },
   { name: 'Bottom', parts: [{ at: 8, name: 'Bottom', words: ['Trousers', 'Shorts', 'Skirt'] }, { at: 9, name: 'Colour', colours: LEGS }, { at: 10, name: 'Shoes', colours: SHOES }] },
   { name: 'Bag', parts: [{ at: 11, name: 'Bag', colours: BAGS }] },
-  { name: 'Photo', parts: [{ at: 21, name: 'Pose' }, { at: 22, name: 'Looking' }, { at: 23, name: 'Expression' }, { at: 24, name: 'Behind you' }] }];
-// How you sit for your photo is five more letters: whether it is used even with a Google photo, then one for each part above. In the maker they are parts 20 to 24.
+  { name: 'Photo', parts: [{ at: 25, name: 'Time of day', slide: 36 }, { at: 21, name: 'Pose' }, { at: 22, name: 'Looking' }, { at: 23, name: 'Expression' }, { at: 24, name: 'Behind you' }] }];
+// How you sit for your photo is six more letters: whether it is used even with a Google photo, then one for each part above; the last is the time of day in steps of 40 minutes. In the maker they are parts 20 to 25.
 var SITS = [['Google photo', 'My character'],
   [['Relaxed', 'calm'], ['Wave', 'wave'], ['Arms crossed', 'cross'], ['Thinking', 'think'], ['Thumbs up', 'thumb'], ['Peace', 'peace'], ['Hands on hips', 'hips'], ['On the phone', 'phone'], ['Shrug', 'shrug']],
   [['A little left', -.22, -.24, 0], ['Straight', 0, 0, 0], ['A little right', .22, .24, 0], ['Left', -.42, -.44, 0], ['Right', .42, .44, 0], ['Up', .22, .3, -.32], ['Over the shoulder', 1.15, -.7, 0]],
   [['Smile', ''], ['Calm', 'calm'], ['Wink', 'wink'], ['Surprised', 'wow'], ['Eyes shut', 'sleep']],
-  [['Your colour', ''], ['Campus', 640], ['Sunset', 1066], ['Night', 1290], ['Blue', '#6cc4ff'], ['Yellow', '#ffd21f'], ['Pink', '#ff9cc7'], ['Green', '#8fd66a']]], FACE_OK = /^[0-9a-z]{5}$/;
-PARTS[5].parts.forEach(function(p){ p.words = SITS[p.at - 20].map(function(x){ return x[0]; }); });
+  [['Your colour', ''], ['Campus', 'campus'], ['Blue', '#6cc4ff'], ['Yellow', '#ffd21f'], ['Pink', '#ff9cc7'], ['Green', '#8fd66a']]], FACE_OK = /^[0-9a-z]{6}$/;
+PARTS[5].parts.forEach(function(p){ if(!p.slide) p.words = SITS[p.at - 20].map(function(x){ return x[0]; }); });
 var SKIN_OK = /^[0-9a-z]{12}$/, SKINS = 'thirtyatrpr_skins', MY_SKIN = 'thirtyatrpr_skin', skins = load(SKINS, {});   // skins: what others wear, asked for at most once a day. { entry: [letters or '', when] }
 function skinKept(e){ var m = load(MY_SKIN, null); return m && m.e === e ? m : null; }
 function mySkin(){ var m = me && skinKept(me.entry); return m ? m.k : ''; }
-function mySit(){ var m = me && skinKept(me.entry); return m && FACE_OK.test(m.f) ? m.f : '00000'; }
+function mySit(){ var m = me && skinKept(me.entry); return six(m && m.f); }
+function six(f){ if(/^[0-9a-z]{5}$/.test(f)){ var b = parseInt(f[4], 36); f = f.slice(0, 4) + (b > 3 ? b - 2 : b ? 1 : 0) + (b === 2 ? 'r' : b === 3 ? 'w' : 'g'); } return /^[0-9a-z]{6}$/.test(f) ? f : '00000g'; }   // the first ones had five, with only three times of day
 function keepSkin(e, k, up, f){ store(MY_SKIN, { e: e, k: k, up: !!up, f: f || '' }); wearMine(); }
 function noSkin(){ keepSkin(me.entry, '', true); }
 function saveSkin(k, f){ keepSkin(me.entry, k, false, f); syncSkin(); faces(); }
@@ -887,14 +893,17 @@ function isLetter(d, n){
   return flat > n * n * .5 && white > n * n * .01 && off < n * n * .02;
 }
 // Somebody's face for a page: their Google photo if they have one, or else a portrait of their character.
-function sitOf(e){ var f = me && e === me.entry ? mySit() : skins[e] && skins[e][3]; return FACE_OK.test(f) ? f : '00000'; }
+function sitOf(e){ var f = me && e === me.entry ? mySit() : skins[e] && skins[e][3]; return six(f); }
 function photoOf(e){ if(sitOf(e)[0] === '1') return ''; var p = me && e === me.entry ? (myFace() || {}).p : skins[e] && skins[e][2]; return p ? p.replace(/=s\d+(-c)?$/, '=s192-c') : ''; }
 // The portrait: their character from the chest up, sitting as they chose. Drawn by the campus itself a few at a time; the flat block face stands in until then, and wherever there is no campus.
 var drawn = {}, posed = {}, sitting = {}, sitLater = 0, behind = {};
-function sitFor(look, f){ var v = f.split('').map(function(x){ return parseInt(x, 36); }), of = function(i){ return SITS[i][v[i]] || SITS[i][0]; }, l = of(2); return { look: look, arms: of(1)[1], turn: l[1], head: [l[2], l[3], 0], mood: of(3)[1], h: 2.2, tall: 2.5, back: of(4)[1] }; }
+function sitFor(look, f){ var v = f.split('').map(function(x){ return parseInt(x, 36); }), of = function(i){ return SITS[i][v[i]] || SITS[i][0]; }, l = of(2); return { look: look, arms: of(1)[1], turn: l[1], head: [l[2], l[3], 0], mood: of(3)[1], h: 2.2, tall: 2.5, back: of(4)[1] === 'campus' ? v[5] * 40 : of(4)[1], light: of(4)[1] === 'campus' ? lightAt(v[5] * 40)[0] : null }; }
+var DAY_LIGHT = {}; function lightAt(t){ return DAY_LIGHT[t] = DAY_LIGHT[t] || [SKY.light('2026-10-07', t, FAIR), FAIR]; }   // a fair day in October, at any minute of it
+var FAIR = { name: 'clear', cloud: .2, rain: 0, fog: 0, wind: [0, 0], gust: 0, storm: false };
+var YAW_ = 5.24;
 function backdrop(g, n, b, look){
-  if(typeof b === 'number'){ var k = b, iso = '2026-10-07', t = k, sky = { name: 'clear', cloud: .2, rain: 0, fog: 0, wind: [0, 0], gust: 0, storm: false };
-    if(!behind[k]){ var l = SKY.light(iso, t, sky); behind[k] = [map3.shots([{ x: 449, z: 224, d: 34, yaw: k === 1066 ? 1.57 : 5.24, pitch: .1, light: l, sky: sky }], l, 160, 160, false, sky)[0], l.sky]; }
+  if(typeof b === 'number'){ var k = b;
+    if(!behind[k]){ var l = lightAt(k)[0]; behind[k] = [map3.shots([{ x: 449, z: 224, d: 34, yaw: YAW_, pitch: .1, light: l, sky: FAIR }], l, 160, 160, false, FAIR)[0], l.sky]; }
     var B = behind[k], G = g.createLinearGradient(0, 0, 0, n); G.addColorStop(0, B[1][0]); G.addColorStop(1, B[1][1]); g.fillStyle = G; g.fillRect(0, 0, n, n); g.filter = 'blur(' + n / 64 + 'px)'; g.drawImage(B[0], -n * .06, -n * .06, n * 1.12, n * 1.12); g.filter = 'none'; return; }
   var c = b || mix(look.home || look.top, '#ffffff', .5), D_ = g.createLinearGradient(0, 0, n, n); D_.addColorStop(0, mix(c, '#ffffff', .32)); D_.addColorStop(1, c); g.fillStyle = D_; g.fillRect(0, 0, n, n);
 }
@@ -907,10 +916,14 @@ function sit(list){   // [{ look, f }] to pictures
 var CUTOUTS = { wave: '', think: 'calm', cheer: '', cross: '', thumb: 'wink', shrug: '', sleep: 'sleep' };
 function cutouts(look){ var ks = Object.keys(CUTOUTS), l = map3.portraits(ks.map(function(k){ return { look: look, arms: k === 'sleep' ? 'cross' : k, mood: CUTOUTS[k], turn: -.25, head: [-.2, k === 'sleep' ? .22 : 0, k === 'sleep' ? .16 : 0], h: 1.95, tall: 3.5 }; }), 150, 180), o = {}; l.forEach(function(c, i){ o[ks[i]] = c.toDataURL('image/webp', .92); }); return o; }
 function portrait(e){
-  if(!map3) return blockFace(e); var q = { look: Object.assign({ home: hex6(dressed(e).shirt) }, lookOf(e, dressed(e))), f: sitOf(e) }, k = JSON.stringify(q); if(posed[k]) return posed[k]; sitting[k] = q;
-  if(!sitLater) sitLater = setTimeout(function more(){ sitLater = 0; if(GAME.on()) return void (sitLater = setTimeout(more, 3000)); var ks = Object.keys(sitting).slice(0, 12), got; try { got = sit(ks.map(function(k){ return sitting[k]; })); } catch(x){ console.warn('portrait', x); got = []; } ks.forEach(function(k, i){ delete sitting[k]; if(got[i]) posed[k] = got[i]; }); if(Object.keys(sitting).length) sitLater = setTimeout(more, 60); if(got.length) faces(); }, 40);
-  return blockFace(e);
+  if(!map3) return noCampus ? blockFace(e) : soon(e); var q = { look: Object.assign({ home: hex6(dressed(e).shirt) }, lookOf(e, dressed(e))), f: sitOf(e) }, k = JSON.stringify(q); if(posed[k]) return posed[k]; sitting[k] = q;
+  if(!sitLater) sitLater = setTimeout(function more(){ sitLater = 0; if(GAME.on()) return void (sitLater = setTimeout(more, 3000)); var ks = Object.keys(sitting).slice(0, 12), got, q_ = Object.assign({}, sitting); try { got = sit(ks.map(function(k){ return sitting[k]; })); } catch(x){ console.warn('portrait', x); got = []; } ks.forEach(function(k, i){ delete sitting[k]; if(got[i]) posed[k] = got[i]; else if(tries[k] = (tries[k] || 0) + 1, tries[k] < 20) sitting[k] = q_[k]; }); if(Object.keys(sitting).length) sitLater = setTimeout(more, got.length ? 60 : 500); if(got.length) faces(); }, 40);
+  return soon(e);
 }
+// Until it is drawn, only the colour that will be behind them.
+var tries = {}, noCampus = false;
+function soon(e){ return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><path fill="' + mix(hex6(dressed(e).shirt), '#ffffff', .58) + '" d="M0 0h1v1H0z"/></svg>'); }
+function drawn_(src){ return src.slice(0, 15) !== 'data:image/svg+'; }
 function blockFace(e){
   var c = lookOf(e, dressed(e)), key = JSON.stringify(c); if(drawn[key]) return drawn[key]; var o = document.createElement('canvas'), g = o.getContext('2d'), u = 8, b = function(col, x, y, w, h){ g.fillStyle = col; g.fillRect(x * u, y * u, w * u, h * u); }, own = c.cut !== 'none', cloth = /cap|turban|scarf/.test(c.cut), top = cloth ? c.trim : c.hair;
   o.width = o.height = 16 * u; b(c.top, 0, 0, 16, 16); b(c.skin, 2, 3, 12, 12); if(own) b(top, 2, 1, 12, 4); if(/long|wolf|scarf/.test(c.cut)){ b(top, 1, 3, 2, 12); b(top, 13, 3, 2, 12); } if(/side|wolf/.test(c.cut)) b(top, 3, 5, 5, 1); if(c.cut === 'wolf') b(top, 10, 5, 3, 1); if(/curly|spike/.test(c.cut)) [2, 5, 8, 11].forEach(function(x){ b(top, x, 0, 2, 1); }); if(c.cut === 'cap') b(top, 1, 5, 14, 1); if(c.cut === 'turban') b(top, 1, 1, 14, 4); if(c.cut === 'bun') b(top, 6, 0, 4, 1);
@@ -1356,6 +1369,8 @@ function login(v){
   return true;
 }
 function init(){
+  // On a computer only: the app does more. Closed, it stays away until the site is opened again.
+  if(onComputer() && !PHONE.on){ try { $('getApp').hidden = sessionStorage.getItem('thirtyatrpr_app_note') === 'closed'; } catch(e){ $('getApp').hidden = false; } $('getAppX').addEventListener('click', function(){ $('getApp').hidden = true; try { sessionStorage.setItem('thirtyatrpr_app_note', 'closed'); } catch(e){} }); }
   $('scrub').min = FROM; $('scrub').max = TO;
   document.addEventListener('click', function(e){
     var b = e.target.closest('button'); if(!b) return;
@@ -1392,6 +1407,7 @@ function init(){
     else { this.close(); if(b.hasAttribute('data-pick')) toDay(b.getAttribute('data-pick')); }
   });
   $('setup').addEventListener('click', function(e){ var b = e.target.closest('[data-set]'); if(b) setSetup(b.dataset.set, b.dataset.a, b.dataset.b); });
+  $('setup').addEventListener('input', function(e){ if(e.target.dataset.slide) setSetup('slide', +e.target.value); });
   addEventListener('keydown', function(e){ if(e.key === 'Escape' && setup && !setup.hello && !document.querySelector('dialog[open]')) setSetup('skip'); });
   $('appBody').addEventListener('input', function(e){
     var el = e.target; if(el.hasAttribute('data-note')) saveNote('c', el.getAttribute('data-note'), el.value);

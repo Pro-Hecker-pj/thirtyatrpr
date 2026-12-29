@@ -234,7 +234,7 @@ fun Modifier.clickableTile(touch: MutableInteractionSource, onClick: () -> Unit)
 @Composable fun Gate(act: MainActivity, day: Day) {
     val out = { act.moveTaskToBack(true); Unit }
     if (day.google.isEmpty()) Front(act, "Welcome to campus", "Use your institute account, the one that ends in @iitrpr.ac.in", 0, 2, out) {
-        BlockButton(if (act.signing) "Connecting\u2026" else "Continue with Google", Modifier.fillMaxWidth(), Grass, Deep) { act.google() }
+        BlockButton(if (act.signing) "Connecting\u2026" else "Continue with Google", Modifier.fillMaxWidth(), Grass, Deep, icon = R.drawable.google) { act.google() }
     } else Front(act, "Your phone number", "So others can reach you", 1, 2, out) { PhoneForm(act, "", false) {} }
 }
 

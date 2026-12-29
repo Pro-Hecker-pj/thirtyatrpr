@@ -2,7 +2,7 @@
 
 ## 29 December 2026
 
-Still the team's draft. App version 3.5.
+Still the team's draft. App version 3.6.
 
 ### Coming in
 - Both the app and the website open with your institute Google account. Your entry number comes from it, so nobody types one.
@@ -28,6 +28,8 @@ Still the team's draft. App version 3.5.
 - With automatic attendance on, a quiet thank-you after a class you were seen in, and a quiet Yes or No question when the phone couldn't tell.
 - Notifications are drawn in the campus's own blocks (3.5): the building, your character in front of it, and the course's colour. They are on from the start, and Android's settings turn them off.
 - Anyone whose Google photo is only a letter gets a portrait of their character instead (3.5). Change your photo picks the pose, where it looks, its expression and what is behind it.
+- The photo can be taken on campus at any time of day (3.6): slide through the sky, and the light on you follows. The flat block faces are gone everywhere.
+- Sign-in buttons carry Google's logo. On a computer, a note at the top points to the Android app, and the download page has a code to scan with your phone.
 
 ## 28 December 2026
 

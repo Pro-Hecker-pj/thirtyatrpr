@@ -45,7 +45,7 @@ window.__overlayFast = (function(){
 <meta name="description" content="A draft of the new THIRTY@RPR home page: the campus as a block world, your next class on it, and every feature as its own app.">
 <meta name="theme-color" content="#2f86e0">
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="/home/look.css?v=4fe863b368">
+<link rel="stylesheet" href="/home/look.css?v=49ed52d097">
 </head>
 <body>
 <div id="sky" aria-hidden="true"></div>
@@ -61,6 +61,7 @@ window.__overlayFast = (function(){
 
 <header class="top">
   <a class="mark" href="#" id="mark">THIRTY<i>@</i>RPR</a><span class="draft">draft</span>
+  <div class="getapp" id="getApp" role="note" hidden><span><b>More on your phone.</b> <span class="long">The Android app adds class reminders and automatic attendance.</span></span><a class="btn go" href="/download-draft-1">Get the app</a><button id="getAppX" aria-label="Hide until next time" title="Hide until next time">&times;</button></div>
   <button class="btn names" id="namesBtn" aria-pressed="false">Names</button>
   <button class="btn names" id="skyBtn" hidden>Back to campus</button>
   <button class="btn names" id="roomBtn" hidden>Look inside</button>
@@ -148,8 +149,8 @@ var ROLES = {
 </script>
 <script src="/home/shared.js?v=9ac92a99cf"></script>
 <script src="/home/embed.js?v=cf123ff326"></script>
-<script src="/home/world.js?v=26463ba152"></script>
-<script src="/home/app.js?v=69576c8b75"></script>
+<script src="/home/world.js?v=f008fb4238"></script>
+<script src="/home/app.js?v=a35118145c"></script>
 <script type="module">
 // Shared, READ-ONLY Firestore bridge for the student-facing pages (main app + spectate). Loaded as
 // its own <script type="module"> — never shares scope with app3.js/spectate.js (both plain classic

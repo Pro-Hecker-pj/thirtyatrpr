@@ -1146,10 +1146,12 @@ var API = {
     if(!ready || !light) return []; var was = { cam: Object.assign({}, cam), off: Object.assign({}, off), light: light, wx: wx, W: W, H: H, dpr: dpr }, inn = room, foot = play, st = stage, out;
     room = play = stage = null; hi.still = true; W = w; H = h; dpr = 2; cv.width = w * 2; cv.height = h * 2; off.x = off.y = 0;
     light = Object.assign({}, light, { night: 0, amb: [.76, .75, .8], sun: [.4, .36, .29], dir: [Math.sin(-.6) * .78, .55, Math.cos(-.6) * .78] }); wx = { cloud: 0, rain: 0, fog: 0, wind: [0, 0], gust: 0, storm: false };
+    // In the light of an hour of the day: its colours, but never so dark or so harsh that the face is lost.
+    var studio = light, relight = function(l){ light = studio; if(l){ var m = function(v){ return (v[0] + v[1] + v[2]) / 3; }, s = m(l.amb) + m(l.sun) * .6, k = Math.max(.8, Math.min(1.08, s)) / Math.max(.05, s), even = function(v){ var g = m(v); return v.map(function(x){ return (x * .68 + g * .32) * k; }); }; light = Object.assign({}, studio, { amb: even(l.amb), sun: even(l.sun) }); } gl.uniform3fv(U.uAmb, light.amb); gl.uniform3fv(U.uSunC, light.sun); };
     try { out = list.map(function(o){ var c = o.look, pic = document.createElement('canvas'); pic.width = w * 2; pic.height = h * 2; cam.x = 449; cam.z = 224; cam.yaw = 0; cam.pitch = o.pitch || .04; cam.h = 60 + o.h * .19; cam.d = o.tall * .19 * F * Math.min(1, W / H / .8) / 2;
       matrices(); VP = lens(.06, 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
       gl.useProgram(prog); gl.bindVertexArray(vao); shared(prog, U); gl.uniform3fv(U.uEye, eye); gl.uniform1f(U.uD, 260); gl.uniformMatrix4fv(U.uVP, false, VP); gl.uniform1i(U.uGlow, -1); gl.uniform3fv(U.uSun, light.dir); gl.uniform1f(U.uRoom, 1); gl.uniform2f(U.uWind, 0, 0); gl.uniform2f(U.uBlow, 0, 0);
-      dress(place(449, 60, 224, cam.yaw + (o.turn || 0), .19), c, { t: 1, on: true, arms: o.arms || 'calm', mood: o.mood, head: o.head || [0, 0, 0] }); gl.uniform1f(U.uRoom, 0); pic.getContext('2d').drawImage(cv, 0, 0); return pic; });
+      relight(o.light); dress(place(449, 60, 224, cam.yaw + (o.turn || 0), .19), c, { t: 1, on: true, arms: o.arms || 'calm', mood: o.mood, head: o.head || [0, 0, 0] }); gl.uniform1f(U.uRoom, 0); pic.getContext('2d').drawImage(cv, 0, 0); return pic; });
     } finally { Object.assign(cam, was.cam); Object.assign(off, was.off); light = was.light; wx = was.wx; W = was.W; H = was.H; dpr = was.dpr; room = inn; play = foot; stage = st; hi.still = false; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); draw(true); }
     return out;
   },
