@@ -46,6 +46,8 @@ h1, h2, h3{ font-family:var(--pix); font-weight:400; margin:0; line-height:1; }
 .box h2{ background:var(--head); color:var(--head-ink); font-size:28px; padding:13px 18px 16px; } ol{ list-style:none; margin:0; padding:16px 18px 20px; display:grid; gap:15px; counter-reset:s; }
 ol li{ counter-increment:s; display:grid; grid-template-columns:38px 1fr; gap:13px; align-items:start; } ol li::before{ content:counter(s); font:400 25px/34px var(--pix); height:38px; text-align:center; color:#fff; background:linear-gradient(#0000 calc(100% - 4px), #0004 0), #1f62b8; --n:4px; clip-path:var(--notch); }
 ol h3{ font-size:23px; padding-top:1px; } ol p{ margin:4px 0 0; color:var(--soft); }
+/* the phone's own words, and what to do about each */
+.warn{ margin-top:22px; } .why, .stop{ margin:0; padding:16px 18px 0; } .stop{ margin-top:18px; padding:13px 18px 18px; background:var(--well); } dl{ margin:0; padding:16px 18px 0; display:grid; gap:16px; } dt{ font:400 23px/1.05 var(--pix); } dd{ margin:4px 0 0; color:var(--soft); } dd b{ color:var(--ink); font-weight:700; }
 /* always within reach */
 .bar{ position:fixed; left:0; right:0; bottom:0; z-index:2; padding:13px 16px calc(12px + env(safe-area-inset-bottom)); background:var(--bar); text-align:center; color:#fff; } .bar::before{ content:''; position:absolute; left:0; right:0; top:-5px; height:5px; background:linear-gradient(90deg, var(--bar) 50%, #0000 0) 0 0/20px 5px; }
 .get{ display:flex; width:100%; max-width:560px; margin:0 auto; align-items:center; justify-content:center; gap:12px; border:0; cursor:pointer; text-decoration:none; font:400 30px/1 var(--pix); color:var(--deep); background:linear-gradient(#0000 calc(100% - 6px), #0003 0), #ffd21f; padding:13px 18px 19px; clip-path:var(--notch); } .get:hover{ filter:brightness(1.07); } .get:active{ transform:translateY(3px); } .get svg{ width:24px; height:24px; flex:none; } .get:focus-visible{ outline-offset:-6px; outline-color:var(--deep); }
@@ -74,10 +76,20 @@ ol h3{ font-size:23px; padding-top:1px; } ol p{ margin:4px 0 0; color:var(--soft
 <div class="earth">
   <div class="what" id="what" aria-live="polite"><h2>Your day</h2><p>Where to be now, and where next.</p></div>
   <section class="box"><div><h2>How to install</h2><ol>
-    <li><div><h3>Tap Download</h3><p>If the browser warns you about the file, keep it.</p></div></li>
-    <li><div><h3>Open the file</h3><p>The first time, Android asks you to allow installs from your browser. It may also offer to scan the app.</p></div></li>
+    <li><div><h3>Tap Download</h3><p>Your browser may ask if you're sure.</p></div></li>
+    <li><div><h3>Open the file</h3><p>The first time, Android asks you to allow installs from your browser.</p></div></li>
     <li><div><h3>Tap Install</h3><p>Then open it and add your entry number.</p></div></li>
   </ol></div></section>
+  <section class="box warn"><div><h2>If your phone warns you</h2>
+    <p class="why">Android warns about most apps from outside the Play Store. Ours isn't on the Play Store or registered with Google.</p>
+    <dl>
+      <div><dt>File might be harmful</dt><dd>Browsers say this about app files. Tap <b>Download anyway</b>.</dd></div>
+      <div><dt>Not allowed to install unknown apps</dt><dd>Tap <b>Settings</b>, turn on <b>Allow from this source</b>, then go back. If nothing happens, open the file again. You can turn it off once the app is installed.</dd></div>
+      <div><dt>App scan recommended</dt><dd>Google hasn't seen the app before. Tap <b>Scan app</b> and wait for the result.</dd></div>
+      <div><dt>Built for an older version of Android</dt><dd>You may see this on the newest phones. Tap <b>OK</b>.</dd></div>
+    </dl>
+    <p class="stop"><b>Any other warning?</b> Don't install it. Tell us what it says first. And only get the app from thirtyatrpr.web.app.</p>
+  </div></section>
 </div>
 </main>
 <div class="bar"><a class="get" id="get" role="button" __HREF__><svg viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M3 0h2v3h2v1H6v1H5v1H3V5H2V4H1V3h2zM0 7h8v1H0z"/></svg>Download</a><p id="info" role="status">__INFO__</p></div>
