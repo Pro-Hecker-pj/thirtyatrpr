@@ -464,6 +464,26 @@ function exams(){
 function menuFor(iso){ return (D.mess.menus || []).filter(function(m){ return iso >= m.validFrom && iso <= m.validTo; })[0]; }
 function monthName(iso){ return E.isoToDate(iso).toLocaleDateString('en-GB', { month: 'long' }); }
 function squads(){ var g = load('thirtyatrpr_groups', []); return Array.isArray(g) ? g : []; }
+/* ---- the road through the exams: a castle for an end-sem, a tower for a mid-sem and a flag for a quiz. The flag on one that is over is green. You stand before the next one. ---- */
+var MARKS_ = {
+  castle: ['.......pff.....', '.......pfff....', '.......pff.....', '.......p.......', '....w.www.w....', '....wwwwwww....', '....wwkwkww....', 'w.w.wwwwwww.w.w', 'wwwwwwwwwwwwwww', 'wkwwwwWWWwwwwkw', 'wwwwwWkkkWwwwww', 'wwWwwWkkkWwwWww', 'wwwwwWkkkWwwwww', 'wwwwwWkkkWwwwww'],
+  tower: ['.....pff...', '.....pfff..', '.....pff...', '.....p.....', '.ww.www.ww.', '.wwwwwwwww.', '..wwwwwww..', '..wwkwkww..', '..wwwwwww..', '..wWwwwWw..', '..wwwkwww..', '..wwkkkww..', '..wWkkkWw..', '..wwkkkww..'],
+  flag: ['....y......', '....pfffff.', '....pffff..', '....pfffff.', '....pffff..', '....p......', '....p......', '....p......', '....p......', '....p......', '....p......', '....p......', '...bbb.....', '..bbbbb....'] };
+function mark(k, done){ return squares(MARKS_[k], { p: '#c9d0e4', f: done ? '#35b44a' : '#ea3f2e', w: '#c4b9a5', W: '#94876f', k: '#1c1b3a', y: '#ffd21f', b: '#8a5a2b' }); }
+// Everything on the road in order, and how many of them are behind you.
+function road(){
+  var today = E.todayISO(), all = exams().map(function(x){ var c = (x.it.category || '') + ' ' + x.it.title; return { iso: x.iso, kind: /end.?sem/i.test(c) ? 'castle' : /mid.?sem/i.test(c) ? 'tower' : 'flag', name: String(x.it.title).replace(/ \u2014 /, ': '), done: x.iso < today }; }).sort(function(a, b){ return a.iso < b.iso ? -1 : 1; });
+  if(!all.some(function(x){ return !x.done; })) all = all.concat((D.dates || []).filter(function(d){ return d.exam && (d.to || d.from) >= today; }).map(function(d){ return { iso: d.from, kind: /end/i.test(d.text) ? 'castle' : 'tower', name: d.text, done: false }; }));
+  var n = all.filter(function(x){ return x.done; }).length, next = all[n], d = next ? daysTo(next.iso) : 0;
+  all.forEach(function(x){ x.day = shortDay(x.iso).replace(/^\w+,? /, ''); });
+  return { all: all, at: n, say: !all.length ? '' : !next ? 'All ' + n + ' done!' : d > 1 ? d + ' days to go' : d === 1 ? 'Tomorrow!' : d ? 'On now' : 'Today!' };
+}
+function roadHtml(){
+  var r = road(), you = '<span class="you"><b>' + esc(r.say) + '</b>' + (me ? figure(dressed(me.entry)) : '') + '</span>'; if(!r.all.length) return '';
+  return '<div class="scene road"><span class="bg" data-view="aud|' + Math.floor(nowT() / 15) * 15 + '"></span><div class="run" tabindex="0" role="group" aria-label="Your exams in order"><div>' + r.all.map(function(x, i){ return (i === r.at ? you : '') + '<span class="stop ' + x.kind + (x.done ? ' done' : '') + '" title="' + esc(x.name) + '">' + mark(x.kind, x.done) + '<small>' + esc(x.day) + '</small></span>'; }).join('') + (r.at === r.all.length ? you : '') + '</div></div></div>';
+}
+function roadIn(){ fillViews(); var u = $('appBody').querySelector('.road .you'), b = u && u.closest('.run'); if(!u || landed === 'exams') return; landed = 'exams'; b.scrollLeft = u.offsetLeft - b.clientWidth * .3;
+  if(!calm) u.lastChild.animate([{ transform: 'translateX(-150px)' }, { transform: 'translate(-100px, -26px)' }, { transform: 'translateX(-75px)' }, { transform: 'translate(-38px, -26px)' }, { transform: 'none' }], { duration: 760, easing: 'linear' }); }
 function datesHtml(examsOnly){
   var today = E.todayISO(), soon = false;
   return '<div class="dates">' + D.dates.filter(function(d){ return !examsOnly || d.exam; }).map(function(d){
@@ -506,7 +526,7 @@ function fillViews(){
     var x = e.getAttribute('data-view').split('|'), v = viewKey(x[0], +x[1]), k = v.k; if(!places[x[0]] && !VIEWS[x[0]]) return;
     if(k in seen){ e.style.backgroundImage = seen[k]; e.classList.add('in'); } else if(need.length < 2 && !need.some(function(n){ return n.k === k; })) need.push({ k: k, id: x[0], t: +x[1], sky: v.sky });
   });
-  clearTimeout(viewing); if(need.length) viewing = setTimeout(function(){ if(openId !== 'timetable' && openId !== 'person' && openId !== 'team') return; shootViews(need, high); fillViews(); }, dropping ? 450 : 40);
+  clearTimeout(viewing); if(need.length) viewing = setTimeout(function(){ if(openId !== 'timetable' && openId !== 'person' && openId !== 'team' && openId !== 'exams' && openId !== 'squads') return; shootViews(need, high); fillViews(); }, dropping ? 450 : 40);
 }
 function shootViews(need, high){
   if(Object.keys(seen).length > 60) seen = {};
@@ -547,7 +567,7 @@ var APPS = [
     body: function(){
       var all = exams(), today = E.todayISO(), up = all.filter(function(x){ return x.iso >= today; }), past = all.filter(function(x){ return x.iso < today; }).reverse();
       var row = function(x){ return '<div class="row2"><time>' + shortDay(x.iso).replace(/^\w+,? /, '') + '</time><b>' + esc(x.it.title) + '</b><span class="where">' + (x.it.sMin != null ? T(x.it.sMin) + (x.it.eMin != null ? ' to ' + T(x.it.eMin) : '') : '') + (x.it.venue ? (x.it.sMin != null ? ', ' : '') + ven(x.it.venue) : '') + (/^Venue TBC/.test(x.it.venue || '') && x.iso >= today ? '<small>' + NO_HALL + '</small>' : '') + '</span></div>'; };
-      return '<h2>Coming up</h2>' + (up.map(row).join('') || (D.dates ? datesHtml(true) + '<p class="quiet">The datesheet and seating aren\'t out yet.</p>' : '<p>Nothing scheduled yet.</p>')) + (past.length ? '<h2>Done</h2>' + past.map(row).join('') : ''); } },
+      return roadHtml() + '<h2>Coming up</h2>' + (up.map(row).join('') || (D.dates ? datesHtml(true) + '<p class="quiet">The datesheet and seating aren\'t out yet.</p>' : '<p>Nothing scheduled yet.</p>')) + (past.length ? '<h2>Done</h2>' + past.map(row).join('') : ''); } },
   { id: 'squads', c: '#f0559b', badge: function(){ var g = squads(); if(!TT || !g.length || needsLive(view.iso)) return ''; return squadNow(g[0]).filter(function(x){ return !x.on; }).length + ' free'; }, hint: 'When your friends are free', name: 'Squads', me: true, words: 'squad friends group free together',
     body: squadBody },
   { id: 'rooms', c: '#12a5a0', name: 'Free rooms', tab: 'rooms', badge: function(){ var n = hallsOpen(); return n ? n + ' open' : ''; }, words: 'room empty classroom self study hall spectate venue src free' },
@@ -689,8 +709,11 @@ function dressed(e){ var s = D.roster[e], b = s ? s.branch : Object.keys(D.branc
 function shade(c, k){ return '#' + [1, 3, 5].map(function(i){ return ('0' + Math.round(parseInt(c.slice(i, i + 2), 16) * k).toString(16)).slice(-2); }).join(''); }
 function figure(c){
   var col = { c: c.cap, C: shade(c.cap, .7), s: '#f2bd7c', S: '#c98a4c', e: '#1c1b3a', t: c.shirt, T: shade(c.shirt, .78), b: '#f4f1ff', p: '#34406e', k: '#1c1b3a' }, d = {};
-  FIG.forEach(function(r, y){ r.split('').forEach(function(q, x){ if(q !== '.') d[q] = (d[q] || '') + 'M' + x + ' ' + y + 'h1v1h-1z'; }); });
-  return '<svg viewBox="0 0 12 18" shape-rendering="crispEdges" aria-hidden="true">' + Object.keys(d).map(function(q){ return '<path fill="' + col[q] + '" d="' + d[q] + '"/>'; }).join('') + '</svg>';
+  return squares(FIG, col, d);
+}
+function squares(rows, col, d){
+  d = d || {}; rows.forEach(function(r, y){ r.split('').forEach(function(q, x){ if(q !== '.') d[q] = (d[q] || '') + 'M' + x + ' ' + y + 'h1v1h-1z'; }); });
+  return '<svg viewBox="0 0 ' + rows[0].length + ' ' + rows.length + '" shape-rendering="crispEdges" aria-hidden="true">' + Object.keys(d).map(function(q){ return '<path fill="' + col[q] + '" d="' + d[q] + '"/>'; }).join('') + '</svg>';
 }
 // What to call someone: the first of their names that is more than an initial.
 function callName(n){ var w = E.titleCase(String(n)).split(' '); return w.filter(function(x){ return x.replace(/\W/g, '').length > 2; })[0] || w[0]; }
@@ -770,6 +793,7 @@ function teamBody(){
 // Everyone drops in one after another the first time, and whoever is picked hops.
 function crewIn(){ fillViews(); if(calm || openArg) return; var g = $('appBody').querySelectorAll('.crew .guy'), first = landed !== 'team'; landed = 'team';
   if(first) g.forEach(function(x, i){ x.animate([{ transform: 'translateY(-260px)' }, { transform: 'none', offset: .6 }, { transform: 'translateY(-12px)', offset: .78 }, { transform: 'none' }], { duration: 560, delay: (i * 7 % g.length) * 55, easing: 'ease-in', fill: 'backwards' }); }); }
+function squadIn(){ fillViews(); var k = 'squad' + (squad() || { id: '' }).id; if(calm || landed === k) return; landed = k; $('appBody').querySelectorAll('.mates .guy').forEach(function(x, i){ x.animate([{ transform: 'translateY(-260px)' }, { transform: 'none', offset: .6 }, { transform: 'translateY(-12px)', offset: .78 }, { transform: 'none' }], { duration: 560, delay: i * 70, easing: 'ease-in', fill: 'backwards' }); }); }
 function hop(){ var g = $('appBody').querySelector('.crew [aria-pressed="true"]'); if(g && !calm) g.animate([{ transform: 'none' }, { transform: 'translateY(-26px)', offset: .4 }, { transform: 'none', offset: .8 }, { transform: 'translateY(-5px)', offset: .9 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }); }
 function teamIn(){
   teamSay = 'Signing in\u2026'; renderAll();
@@ -790,10 +814,19 @@ function draftNote(s){ if(!D.draft) return ''; var n = clashesOf(s).length; retu
 var sq = { id: null, make: false };
 function squad(){ var g = S.loadGroups(); return g.filter(function(x){ return x.id === sq.id; })[0] || g[0] || null; }
 function editSquad(id, fn){ var g = S.loadGroups(); g.forEach(function(x){ if(x.id === id) fn(x); }); S.saveGroups(g); }
+// The squad on the grass: whoever is free in front, whoever is in class behind with the class over them.
+function codeOf(i){ return String(i.code || i.subject || i.title).split(/-| \u2014 /)[0]; }
+function squadScene(g, names){
+  var one = function(x){ return '<a class="guy" href="#person/' + x.s.entry + '" aria-label="' + esc(names[x.s.entry]) + (x.on ? ', in class' : ', free') + '">' + figure(dressed(x.s.entry)) + '<b>' + esc(names[x.s.entry]) + (x.on ? '<i>' + esc(codeOf(x.on)) + '</i>' : '') + '</b></a>'; }, l = squadNow(g), row = function(c, q){ return '<div class="row ' + c + '">' + q.map(one).join('') + '</div>'; };
+  var free = l.filter(function(x){ return !x.on; }), busy = l.filter(function(x){ return x.on; }), half = free.length > 7 && !busy.length ? Math.floor(free.length / 2) : 0;
+  return '<div class="scene crew mates"><span class="bg" data-view="sac|' + Math.floor(nowT() / 15) * 15 + '"></span>' + row('back', half ? free.slice(-half) : busy) + row('', half ? free.slice(0, -half) : free) + '</div>';
+}
+var GHOST = { shirt: '#8d89b8', cap: '#8d89b8' };
+function ghosts(){ return '<div class="scene crew mates"><span class="bg" data-view="sac|' + Math.floor(nowT() / 15) * 15 + '"></span><div class="row">' + [1, 0, 2, 3].map(function(i){ return i || !me ? '<span class="guy ghost">' + figure(GHOST) + '</span>' : '<span class="guy">' + figure(dressed(me.entry)) + '<b>You</b></span>'; }).join('') + '</div></div>'; }
 function squadBody(){
   var all = S.loadGroups(), g = sq.make ? null : squad(), h = '<div class="chips">' + all.map(function(x){ return '<button class="chip" data-sq="' + esc(x.id) + '" aria-pressed="' + (g === x || !!(g && g.id === x.id)) + '">' + esc(x.name) + ' <small>' + x.members.length + '</small></button>'; }).join('') + '<button class="chip" data-act="newsquad" aria-pressed="' + sq.make + '">+ New squad</button></div>';
-  if(sq.make || !g) return h + (all.length ? '' : '<p>A squad is a group of friends whose timetables you see together. Squads stay on this device.</p>') + '<form class="login" id="squadForm"><input class="input" id="squadName" maxlength="30" autocomplete="off" placeholder="Squad name" aria-label="Squad name"><button class="btn">Create</button></form>';
-  var names = S.groupShortNames(g.members), t = nowT();
+  if(sq.make || !g) return (all.length ? '' : ghosts()) + h + (all.length ? '' : '<p>A squad is a group of friends whose timetables you see together. Squads stay on this device.</p>') + '<form class="login" id="squadForm"><input class="input" id="squadName" maxlength="30" autocomplete="off" placeholder="Squad name" aria-label="Squad name"><button class="btn">Create</button></form>';
+  var names = S.groupShortNames(g.members), t = nowT(); if(g.members.length) h += squadScene(g, names);
   h += '<div class="chips">' + g.members.map(function(e){ return '<span class="member">' + person(e, names[e]) + '<button data-kick="' + e + '" aria-label="Remove ' + esc(names[e]) + '">&times;</button></span>'; }).join('') + '</div>' +
     '<input class="input" id="sqAdd" type="search" autocomplete="off" placeholder="Add someone by name or entry number" aria-label="Add someone by name or entry number"><div id="sqRes"></div><div style="height:16px"></div>' + dayBar();
   if(!TT) return h + '<p>' + NO_TT + ' The squad\'s day shows here once it is.</p>' + delSquad();
@@ -1057,7 +1090,7 @@ function renderApp(){
   if(a.tab || a.id === 'br') return showBox(a, el);
   setHtml(el, a.me && !me && !(a.id === 'timetable' && seeing) ? loginHtml() : a.body());
   if(a.id === 'timetable'){ dropIn(); fillViews(); }
-  if(a.id === 'person') landIn(); if(a.id === 'team') crewIn();
+  if(a.id === 'person') landIn(); if(a.id === 'team') crewIn(); if(a.id === 'exams') roadIn(); if(a.id === 'squads') squadIn();
 }
 // Spectate's tabs and BR Tools are the real pages in a box; each is made once and kept.
 function showBox(a, el){

@@ -8,6 +8,13 @@ import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -164,7 +171,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.card(act: MainActivit
     if (self) item(key = "why$e") { Plain("Your shirt is the colour of your branch, and your cap is your group's.", 13.sp, LocalLook.current.soft, modifier = Modifier.padding(top = 14.dp)) }
 }
 /** The block person, 12 by 18. */
-@Composable private fun Figure(rows: List<String>, shirt: String, cap: String, modifier: Modifier) { val s = hex(shirt); val h = hex(cap)
+@Composable fun Figure(rows: List<String>, shirt: String, cap: String, modifier: Modifier) { val s = hex(shirt); val h = hex(cap)
     val col = remember(shirt, cap) { mapOf('c' to h, 'C' to deepen(h, .7f), 's' to Color(0xFFF2BD7C), 'S' to Color(0xFFC98A4C), 'e' to Deep, 't' to s, 'T' to deepen(s, .78f), 'b' to Color(0xFFF4F1FF), 'p' to Color(0xFF34406E), 'k' to Deep) }
     Canvas(modifier) { val u = size.height / 18f; rows.forEachIndexed { y, r -> r.forEachIndexed { x, q -> col[q]?.let { val l = (x * u).roundToInt().toFloat(); val t = (y * u).roundToInt().toFloat(); drawRect(it, Offset(l, t), Size(((x + 1) * u).roundToInt() - l, ((y + 1) * u).roundToInt() - t)) } } } } }
 /** Two days, one above the other, from 8 AM to 9 PM. */
@@ -177,21 +184,55 @@ private fun androidx.compose.foundation.lazy.LazyListScope.card(act: MainActivit
 @Composable private fun People(l: List<JSONObject>, open: (JSONObject) -> Unit) = FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(7.dp), Arrangement.spacedBy(7.dp)) { l.forEach { x -> Box(Modifier.press { open(x) }.clip(rememberNotch(4.dp)).background(LocalLook.current.well).lit(Color.Transparent, Color(0x22000000), 0.dp, 4.dp).padding(11.dp, 6.dp, 11.dp, 10.dp)) { Plain(x.getString("name"), 14.5.sp, weight = 700, maxLines = 1) } } }
 
 /* ================= team ================= */
-private val SHIRTS = listOf(0xFFC43FA8, 0xFF2F86E0, 0xFF35B44A, 0xFFEA3F2E, 0xFF12A5A0, 0xFF8A54D6, 0xFFE0701A).map { Color(it) }
+/** Everyone on the grass in front of the Super Academic Block. Tap someone to read what they did. */
 @Composable fun Team(act: MainActivity, link: NestedScrollConnection, box: ColumnScope) = with(box) {
-    val d = act.panes["team"]?.d; val look = LocalLook.current
-    SheetList(act, link) {
+    val d = act.panes["team"]?.d; val look = LocalLook.current; var pick by rememberSaveable { mutableIntStateOf(0) }; val list = rememberLazyListState(); val at = d?.optString("at").orEmpty(); LaunchedEffect(at) { list.scrollToItem(0) }
+    SheetList(act, link, list) {
         if (d == null) return@SheetList
-        itemsIndexed(d.list("people")) { i, p -> val c = SHIRTS[i % SHIRTS.size]
-            Column(Modifier.fillMaxWidth().padding(bottom = 11.dp).clip(rememberNotch(5.dp)).background(look.well2)) {
-                Box(Modifier.fillMaxWidth().background(deepen(c, .8f)).lit(Color(0x44FFFFFF), Color(0x33000000), 3.dp, 4.dp).padding(14.dp, 8.dp, 14.dp, 12.dp)) { Pixel(p.getString("name"), 25.sp, Color.White) }
-                Column(Modifier.padding(14.dp, 10.dp, 14.dp, 14.dp), Arrangement.spacedBy(6.dp)) { p.words("did").forEach { Plain(it, 14.5.sp) }
-                    val l = p.list("links"); if (l.isNotEmpty()) FlowRow(Modifier.padding(top = 5.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) { l.forEach { x -> BlockButton(x.getString("name"), size = 17.sp, fill = look.trayFrame) { act.visit(x.getString("url")) } } } }
-            } }
-        item { Heading("Timetable data"); Plain("These students shared or checked their branch's schedule.", color = look.soft, modifier = Modifier.padding(bottom = 10.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) { d.list("data").forEach { x -> Column(Modifier.clip(rememberNotch(4.dp)).background(look.well2).padding(11.dp, 6.dp, 11.dp, 8.dp)) { Plain(x.getString("name"), 14.sp, weight = 700); Plain(x.getString("branch"), 12.5.sp, look.soft) } } } }
-        item { Heading("Your name here"); Plain("An idea, a sketch, a corrected room or a line of code all count. Send it in the 30@RPR Team group.", color = look.soft); Spacer(Modifier.height(11.dp)); BlockButton("How to contribute", size = 18.sp) { act.visit("https://github.com/yatharth1011/thirtyatrpr/blob/main/CONTRIBUTING.md") } }
+        if (at == "draft") { d.optJSONObject("draft")?.let { clashes(it) }; return@SheetList }
+        val all = d.list("people"); val fig = d.words("fig"); val p = all.getOrNull(pick) ?: all.first()
+        item(key = "crew") { Crew(act.pictures[d.optString("pic")], all, fig, pick) { pick = it } }
+        item(key = "one") { Pixel(p.getString("name"), 33.sp, modifier = Modifier.padding(top = 12.dp)); val tag = p.words("tag")
+            if (tag.size == 2) Row(Modifier.padding(top = 7.dp), Arrangement.spacedBy(6.dp)) { Tag(tag[0], hex(p.getString("shirt")), Color.White); Tag(tag[1], hex(p.getString("cap")), if (p.getString("capInk") == "#fff") Color.White else Deep) }
+            Column(Modifier.padding(top = 9.dp), Arrangement.spacedBy(6.dp)) { p.words("did").forEach { Plain(it) } }
+            FlowRow(Modifier.padding(top = 11.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) { p.list("links").forEach { x -> BlockButton(x.getString("name"), size = 17.sp) { act.visit(x.getString("url")) } }
+                if (p.getString("e").isNotEmpty()) BlockButton("Their page", size = 17.sp) { act.js("open('person/${p.getString("e")}')") } } }
+        item(key = "names") { Heading("Everyone"); FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) { all.forEachIndexed { i, x -> val on = i == pick
+            Box(Modifier.semantics { selected = on }.press { pick = i }.clip(rememberNotch(4.dp)).background(if (on) Gold else look.well).padding(11.dp, 7.dp, 11.dp, 9.dp)) { Plain(x.getString("name"), 14.sp, if (on) Deep else look.ink, 700, maxLines = 1) } } } }
+        item(key = "data") { Heading("Timetable data"); Plain("These students shared or checked their branch's schedule.", color = look.soft, modifier = Modifier.padding(bottom = 10.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { d.list("data").forEach { x -> val e = x.getString("e")
+                Column(Modifier.then(if (e.isEmpty()) Modifier else Modifier.press(label = x.getString("name")) { act.js("open('person/$e')") }).clip(rememberNotch(4.dp)).background(look.well2).widthIn(min = 94.dp).padding(11.dp, 10.dp, 11.dp, 11.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Figure(fig, x.getString("shirt"), x.getString("cap"), Modifier.size(32.dp, 48.dp)); Spacer(Modifier.height(5.dp)); Plain(x.getString("name"), 14.sp, weight = 700, maxLines = 1); Plain(x.getString("branch"), 12.5.sp, look.soft, maxLines = 1) } } } }
+        item(key = "yours") { Heading("Your name here"); Plain("An idea, a sketch, a corrected room or a line of code all count. Send it in the 30@RPR Team group.", color = look.soft); Spacer(Modifier.height(11.dp)); BlockButton("How to contribute", size = 18.sp) { act.visit("https://github.com/yatharth1011/thirtyatrpr/blob/main/CONTRIBUTING.md") } }
+        val dr = d.optJSONObject("draft"); if (d.optBoolean("can") || dr != null) item(key = "for") { Heading("For the team")
+            if (dr != null) { Plain(dr.getString("team"), color = look.soft); Row(Modifier.padding(top = 11.dp), Arrangement.spacedBy(8.dp)) { BlockButton("Clashes in it", size = 18.sp, fill = Grass, ink = Deep) { act.js("open('team/draft')") }; BlockButton("Stop showing it", size = 18.sp) { act.js("tap({act:'teamoff'})") } } }
+            else { Plain(d.getString("say").ifEmpty { "Some things here are only for the team." }, color = look.soft); Spacer(Modifier.height(11.dp)); BlockButton("Show them", size = 18.sp, fill = Grass, ink = Deep) { act.js("tap({act:'teamin'})") } } }
     }
+}
+@Composable private fun Crew(pic: ImageBitmap?, all: List<JSONObject>, fig: List<String>, pick: Int, choose: (Int) -> Unit) { val look = LocalLook.current; val back = all.size / 2; val front = all.size - back
+    val drop = remember { Animatable(0f) }; val hop = remember { Animatable(0f) }; val hap = androidx.compose.ui.platform.LocalHapticFeedback.current; var had by remember { mutableIntStateOf(pick) }
+    LaunchedEffect(Unit) { delay(240); drop.animateTo(1f, tween(1050, easing = LinearEasing)) }
+    LaunchedEffect(pick) { if (pick == had) return@LaunchedEffect; had = pick; hap.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); hop.snapTo(0f); hop.animateTo(-24f, tween(140, easing = FastOutSlowInEasing)); hop.animateTo(0f, spring(.42f, 420f)) }
+    val bob by rememberInfiniteTransition(label = "bob").animateFloat(0f, 1f, infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Reverse), label = "bob")
+    Box(Modifier.fillMaxWidth().height(290.dp).clip(rememberNotch(6.dp)).background(if (look.dark) Color(0xFF3A3A7A) else Color(0xFF9FD0F2))) {
+        pic?.let { p -> Fade { a -> Image(p, null, Modifier.fillMaxSize().padding(bottom = 82.dp).graphicsLayer { alpha = a }, contentScale = ContentScale.Crop) } }
+        Canvas(Modifier.fillMaxWidth().height(90.dp).align(Alignment.BottomCenter)) { val u = 6.dp.toPx(); drawRect(Color(0xFF8A5A2B)); drawRect(Grass, size = Size(size.width, size.height - u * 1.6f)); var x = 0f; var i = 0
+            while (x < size.width) { val k = listOf(2, 0, 1, 3, 0, 2, 1)[i % 7]; drawRect(Color(0xFF58A035), Offset(x, size.height - u * 1.6f), Size(u * 1.7f, u * .4f * (k % 3))); if (k == 3) drawRect(Color(0xFF7FCF52), Offset(x, u * 8f), Size(u * 1.7f, u * .8f)); if (k == 2) drawRect(Color(0xFF58A035), Offset(x, u * 4.4f), Size(u * 1.7f, u * .8f)); x += u * 1.7f; i++ } }
+        listOf(front until all.size, 0 until front).forEachIndexed { r, who -> Row(Modifier.fillMaxWidth().align(Alignment.BottomCenter).padding(if (r == 0) 26.dp else 4.dp, 0.dp, if (r == 0) 26.dp else 4.dp, if (r == 0) 62.dp else 18.dp), Arrangement.SpaceEvenly) {
+            who.forEach { i -> val p = all[i]; val on = i == pick; val h = if (r == 0) 78.dp else 87.dp
+                Box(Modifier.size(h * 12 / 18, h).semantics { selected = on; contentDescription = p.getString("name") }.clickable(remember { MutableInteractionSource() }, null) { choose(i) }.graphicsLayer { val t = ((drop.value * 1050 - (i * 7 % all.size) * 62) / 330f).coerceIn(0f, 1f); translationY = (-300f * (1 - t * t) + if (on) hop.value else 0f).dp.toPx(); alpha = if (t == 0f) 0f else 1f }) {
+                    Figure(fig, p.getString("shirt"), p.getString("cap"), Modifier.fillMaxSize())
+                    if (on) Canvas(Modifier.align(Alignment.TopCenter).size(20.dp, 16.dp).graphicsLayer { translationY = -(21f + (bob * 3).roundToInt() * 2).dp.toPx() }) { val u = size.width / 5; drawRect(Gold, size = Size(size.width, u)); drawRect(Gold, Offset(u, u), Size(u * 3, u)); drawRect(Gold, Offset(u * 2, u * 2), Size(u, u * 2)) }
+                } } } }
+    }
+}
+/** What clashes in the team's copy. Every word comes with it. */
+private fun androidx.compose.foundation.lazy.LazyListScope.clashes(d: JSONObject) {
+    fun lines(title: String, l: List<Pair<String, String>>) { if (l.isEmpty()) return; item { Heading(title) }; items(l.size) { i -> Column(Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(rememberNotch(4.dp)).background(LocalLook.current.well2).padding(13.dp, 8.dp, 13.dp, 10.dp)) { Plain(l[i].first, weight = 700); if (l[i].second.isNotEmpty()) Plain(l[i].second, 13.sp, LocalLook.current.soft) } } }
+    item { Plain(d.getString("lead") + " Found by checking every student and every room in it.", color = LocalLook.current.soft) }
+    if (d.words("mine").isEmpty()) item { Heading("Yours"); Plain("Nothing of yours clashes.") } else lines("Yours", d.words("mine").map { it to "" })
+    lines("Two classes at once, 2026 batch", d.list("all").map { it.getString("text") to it.getString("who") }); item { Heading("Left out of the CY101 labs"); Plain(d.getString("noLab")) }
+    lines("One room, two classes: ours", d.words("ours").map { it to "" }); lines("Also unclear", d.words("notes").map { it to "" }); lines("One room, two classes: other batches", d.words("rest").map { it to "" })
 }
 
 /* ================= resources ================= */

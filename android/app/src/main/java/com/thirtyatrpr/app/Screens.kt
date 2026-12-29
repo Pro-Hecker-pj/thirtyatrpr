@@ -129,6 +129,7 @@ private val MEAL = mapOf("Breakfast" to Color(0xFFE07A1F), "Lunch" to Color(0xFF
     val d = act.panes["exams"]?.d; val look = LocalLook.current
     SheetList(act, link) {
         if (d == null) return@SheetList
+        d.optJSONObject("road")?.let { r -> if (r.list("all").isNotEmpty()) item(key = "road") { Road(act, r); Spacer(Modifier.height(16.dp)) } }
         val up = d.list("up"); val past = d.list("past"); val dates = d.list("dates").map { it.leaf() }
         if (up.isNotEmpty()) itemsIndexed(up) { i, x -> Drop(i) { Exam(act, x, i == 0) } }
         else {

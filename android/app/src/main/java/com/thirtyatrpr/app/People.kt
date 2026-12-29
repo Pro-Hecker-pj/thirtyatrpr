@@ -91,6 +91,7 @@ import org.json.JSONObject
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.focus.onFocusChanged
 
+private fun told_(d: JSONObject) = d.getString("text").isEmpty()
 /* ================= squads ================= */
 @Composable fun Squads(act: MainActivity, day: Day, link: NestedScrollConnection, box: ColumnScope, calendar: () -> Unit) = with(box) {
     val d = act.panes["squads"]?.d; val look = LocalLook.current; var make by remember { mutableStateOf(false) }; var drop by remember { mutableStateOf(false) }; val cur = d?.optString("cur").orEmpty(); var edit by remember(cur) { mutableStateOf(false) }
@@ -99,7 +100,7 @@ import androidx.compose.ui.focus.onFocusChanged
     fun lift() { go.launch { delay(320); list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "add" }?.let { list.animateScrollToItem(it.index) } } }
     SheetList(act, link, list) {
         if (d == null) return@SheetList
-        if (cur.isEmpty()) { item { Column(Modifier.fillMaxWidth().clip(rememberNotch(5.dp)).background(look.well2).padding(16.dp)) { Pixel("Make a squad", 27.sp); Plain("A squad is a group of friends whose timetables you see together. Squads stay on this device.", color = look.soft, modifier = Modifier.padding(top = 4.dp)); Spacer(Modifier.height(12.dp)); BlockButton("New squad") { make = true } } }; return@SheetList }
+        if (cur.isEmpty()) { item { if (d.has("fig")) { Waiting(act, d); Spacer(Modifier.height(12.dp)) }; Column(Modifier.fillMaxWidth().clip(rememberNotch(5.dp)).background(look.well2).padding(16.dp)) { Pixel("Make a squad", 27.sp); Plain("A squad is a group of friends whose timetables you see together. Squads stay on this device.", color = look.soft, modifier = Modifier.padding(top = 4.dp)); Spacer(Modifier.height(12.dp)); BlockButton("New squad") { make = true } } }; return@SheetList }
         item(key = "squads") {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(7.dp)) {
                 d.list("list").forEach { x -> val on = x.getString("id") == cur; Box(Modifier.press { act.js("tap({sq:${JSONObject.quote(x.getString("id"))}})") }.clip(rememberNotch(4.dp)).background(if (on) Color(0xFFF0559B) else look.well).lit(Color(0x44FFFFFF), Color(0x33000000), 3.dp, 4.dp).padding(13.dp, 8.dp, 13.dp, 12.dp)) { Pixel(x.getString("name") + "  " + x.getInt("n"), 20.sp, if (on) Deep else look.ink, maxLines = 1) } }
@@ -107,6 +108,7 @@ import androidx.compose.ui.focus.onFocusChanged
             }
             Spacer(Modifier.height(14.dp))
         }
+        if (people.isNotEmpty() && d.has("fig")) item(key = "scene") { Mates(act, d, told_(d)); Spacer(Modifier.height(14.dp)) }
         item(key = "days") { DayBar(act, day, 1, calendar); Spacer(Modifier.height(14.dp)) }
         val told = d.getString("text")
         if (told.isNotEmpty()) item { Plain(told, color = look.soft, modifier = Modifier.padding(bottom = 12.dp)) }
