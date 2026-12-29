@@ -156,20 +156,20 @@ fun Modifier.clickableTile(touch: MutableInteractionSource, onClick: () -> Unit)
     Box(Modifier.weight(1f).dots())
 }
 
-@Composable private fun Brick(act: MainActivity, day: Day, x: Lesson) {
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class) @Composable private fun Brick(act: MainActivity, day: Day, x: Lesson) {
     val look = LocalLook.current; var open by rememberSaveableKey(x.key); val past = x.state == "past"; val on = x.state == "on"
     val face = if (past) faded(x.color) else vivid(x.color); val pic = if (past) null else act.pictures[x.picture]; val (h, ap) = clock(x.start)
     Column(Modifier.padding(bottom = 9.dp)) {
-        Row(Modifier.height(IntrinsicSize.Min)) {
+        Row {   // as tall as its card: measured ahead, a line that wraps would be cut off
             Column(Modifier.width(52.dp).padding(top = 8.dp)) { Pixel(h, 23.sp, if (on) look.rose else if (past) look.soft else look.ink); Plain(ap, 12.sp, look.soft) }
             Spacer(Modifier.width(6.dp))
-            Box(Modifier.weight(1f).fillMaxHeight().press(label = "Open ${x.title}") { open = !open }.clip(rememberNotch(5.dp)).background(face).heightIn(min = if (past) 0.dp else ((x.end - x.start) * 1.3f).coerceIn(78f, 168f).dp)) {
-                if (pic != null) Fade { a -> Box(Modifier.matchParentSize(), Alignment.CenterEnd) { Image(pic, null, Modifier.fillMaxHeight().fillMaxWidth(.46f).padding(top = 9.dp, end = 5.dp, bottom = if (on) 18.dp else 10.dp).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen; alpha = a }.drawWithContent { drawContent(); drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), 0f, size.width * .58f), blendMode = BlendMode.DstIn) }, alignment = androidx.compose.ui.BiasAlignment(.2f, .1f), contentScale = ContentScale.Crop) } }
-                Column(Modifier.fillMaxWidth(if (past) 1f else .74f).padding(13.dp, if (past) 7.dp else 10.dp, 10.dp, if (past) 11.dp else if (on) 26.dp else 15.dp)) {
+            Box(Modifier.weight(1f).press(label = "Open ${x.title}") { open = !open }.clip(rememberNotch(5.dp)).background(face).heightIn(min = if (past) 0.dp else ((x.end - x.start) * 1.3f).coerceIn(78f, 168f).dp)) {
+                if (pic != null) Fade { a -> Box(Modifier.matchParentSize(), Alignment.CenterEnd) { Image(pic, null, Modifier.fillMaxHeight().fillMaxWidth(.42f).padding(top = 9.dp, end = 5.dp, bottom = if (on) 18.dp else 10.dp).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen; alpha = a }.drawWithContent { drawContent(); drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), 0f, size.width * .58f), blendMode = BlendMode.DstIn) }, alignment = androidx.compose.ui.BiasAlignment(.2f, .1f), contentScale = ContentScale.Crop) } }
+                Column(Modifier.fillMaxWidth(if (past || x.picture.isEmpty()) 1f else .61f).padding(13.dp, if (past) 7.dp else 10.dp, 10.dp, if (past) 11.dp else if (on) 26.dp else 15.dp)) {
                     Pixel(x.title, if (past) 20.sp else 22.sp, Color.White)
                     if (!past && x.who.isNotEmpty()) Plain(x.who, 13.sp, Color.White)
                     if (past) Plain(listOf(x.where, "till " + time(x.end)).filter { it.isNotEmpty() }.joinToString("  "), 13.sp, Color.White)
-                    else { Spacer(Modifier.height(7.dp)); if (x.where.isNotEmpty()) Box(Modifier.padding(bottom = 4.dp).clip(rememberNotch(3.dp)).background(Color(0xCC14132E)).padding(9.dp, 3.dp, 9.dp, 4.dp)) { Plain(x.where, 13.sp, Color.White, 700) }; Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) { Plain("till " + time(x.end), 13.sp, Color.White); if (on) Box(Modifier.clip(rememberNotch(3.dp)).background(Gold).padding(8.dp, 2.dp, 8.dp, 4.dp)) { Pixel(long(x.end - day.t) + " left", 17.sp, Deep, maxLines = 1) } } }
+                    else { Spacer(Modifier.height(7.dp)); if (x.where.isNotEmpty()) Box(Modifier.padding(bottom = 4.dp).clip(rememberNotch(3.dp)).background(Color(0xCC14132E)).padding(9.dp, 3.dp, 9.dp, 4.dp)) { Plain(x.where, 13.sp, Color.White, 700) }; FlowRow(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) { Plain("till " + time(x.end), 13.sp, Color.White); if (on) Box(Modifier.clip(rememberNotch(3.dp)).background(Gold).padding(8.dp, 2.dp, 8.dp, 4.dp)) { Pixel(long(x.end - day.t) + " left", 17.sp, Deep, maxLines = 1) } } }
                     if (x.moved.isNotEmpty()) Plain("Moved from " + x.moved, 13.sp, Color.White, 700)
                     if (x.note.isNotEmpty() && !open) Box(Modifier.padding(top = 8.dp).background(look.note).padding(10.dp, 6.dp)) { Plain(x.note, 13.sp, look.noteInk) }
                 }

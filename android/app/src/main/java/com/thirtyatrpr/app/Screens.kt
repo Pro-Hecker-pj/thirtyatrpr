@@ -151,13 +151,13 @@ private val SHORT = DateTimeFormatter.ofPattern("d MMM", Locale.UK)
 
 @Composable private fun Exam(act: MainActivity, x: JSONObject, first: Boolean) {
     val look = LocalLook.current; val date = LocalDate.parse(x.getString("iso")); val away = x.getInt("in"); val on = first && away <= 14
-    Row(Modifier.fillMaxWidth().padding(bottom = 11.dp).height(IntrinsicSize.Min), Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.fillMaxWidth().padding(bottom = 11.dp), Arrangement.spacedBy(10.dp)) {
         Column(Modifier.width(52.dp).clip(rememberNotch(4.dp)).background(look.well).lit(Color.Transparent, Color(0x22000000), 0.dp, 4.dp).padding(bottom = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.fillMaxWidth().background(Color(0xFFBE2E20)).padding(2.dp), Alignment.Center) { Plain(date.format(DateTimeFormatter.ofPattern("MMM", Locale.UK)), 11.5.sp, Color.White, 700) }; Pixel(date.dayOfMonth.toString(), 26.sp); Plain(date.format(DateTimeFormatter.ofPattern("EEE", Locale.UK)), 12.sp, look.soft)
         }
         Box(Modifier.weight(1f).clip(rememberNotch(5.dp)).background(vivid(hex(x.getString("c")))).heightIn(min = 96.dp)) {
-            Side(act.pictures[x.getString("pic")], .46f)
-            Column(Modifier.fillMaxWidth(.76f).padding(13.dp, 11.dp, 8.dp, 15.dp)) {
+            Side(act.pictures[x.getString("pic")], .42f)
+            Column(Modifier.fillMaxWidth(if (x.getString("pic").isEmpty()) 1f else .61f).padding(13.dp, 11.dp, 8.dp, 15.dp)) {
                 Pixel(x.getString("title"), 22.sp, Color.White); if (hours(x).isNotEmpty()) Plain(hours(x), 13.sp, Color.White, 600)
                 Spacer(Modifier.height(7.dp)); FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (x.getString("where").isNotEmpty()) Box(Modifier.clip(rememberNotch(3.dp)).background(Color(0xCC14132E)).padding(9.dp, 3.dp, 9.dp, 4.dp)) { Plain(x.getString("where"), 13.sp, Color.White, 700) }

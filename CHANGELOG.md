@@ -21,6 +21,7 @@ Still the team's draft. App version 3.2.
 - Mess is now Food, with the places to eat around campus below the mess.
 - People who have signed in show their Google photo on their profile, in squads and in Settings.
 - Class and meal cards show their real colours. Finished ones stay pale and slim.
+- Long course names stay clear of the picture on their card, and tags on exam cards are no longer cut off (3.2.1).
 
 ## 28 December 2026
 
