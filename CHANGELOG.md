@@ -1,5 +1,19 @@
 # Changelog
 
+## 30 December 2026
+
+Still the team's draft.
+
+- BR Tools is now one tap away: branch reps get a button at the top of the home page, and every class they open can be changed right there.
+- BR Tools is redrawn. Pick a day, tap a class, then choose: change the room, change the time, or cancel it. It offers rooms that are free and times when everyone is free, and says in one sentence what will happen before you save.
+- Moving a class to another day is one step, and one Undo takes it back.
+- What is live now sits beside the day, in plain sentences, each with a "Take back" button.
+- Spectate starts with one question, "Whose day?", and big blocks for G1 to G12. The rarer ways to choose are folded away.
+- A day in Spectate is drawn as blocks with the free time between them, and a button for the rooms free then.
+- Find a time shows the best times first. Tap one to see the rooms free then.
+- Announcements reach phones at once.
+- Name boards and shop signs on the campus no longer turn black on phones.
+
 ## 29 December 2026
 
 Still the team's draft. App version 3.7.

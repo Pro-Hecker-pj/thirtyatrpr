@@ -261,8 +261,9 @@ function poster(g, what, h){
 }
 function signs(){
   var S = D.signs || [], c = document.createElement('canvas'), g = c.getContext('2d'), y = 0, at = [], P = [], I = [];
-  S.forEach(function(s, i){ var h = Math.round(512 * s[5] / s[4]); at.push([i % 2 * 516, y, h]); if(i % 2) y += Math.max(h, at[i - 1][2]) + 4; else if(i === S.length - 1) y += h + 4; });
-  c.width = 1028; c.height = y || 1; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  // Four columns, each board under the shortest: a picture taller than the graphics card's limit (8192 on many phones, 4096 on some) leaves every board black
+  var tall = [0, 0, 0, 0]; S.forEach(function(s){ var h = Math.round(512 * s[5] / s[4]), q = tall.indexOf(Math.min.apply(null, tall)); at.push([q * 516, tall[q], h]); tall[q] += h + 4; }); y = Math.max.apply(null, tall);
+  var fit = Math.min(1, gl.getParameter(gl.MAX_TEXTURE_SIZE) / Math.max(y, 2060)); c.width = 2060 * fit | 0; c.height = y * fit | 0 || 1; if(fit < 1) g.scale(c.width / 2060, c.height / y); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   S.forEach(function(s, i){
     var x = at[i][0], t = at[i][1], h = at[i][2], n = s[6].length, big = h / (n + .35); if(s[7]){ g.fillStyle = s[7]; g.fillRect(x, t, 512, h); }
     s[6].forEach(function(l, k){
@@ -278,7 +279,7 @@ function signs(){
     // left and up along the board, as its reader sees them
     var a = { n: [1, 0, 0, 0, 1, 0, 0, 0, -1], s: [-1, 0, 0, 0, 1, 0, 0, 0, 1], w: [0, 0, -1, 0, 1, 0, -1, 0, 0], e: [0, 0, 1, 0, 1, 0, 1, 0, 0], u: [1, 0, 0, 0, 0, 1, 0, 1, 0] }[s[3]] || [-s[3][1], 0, s[3][0], 0, 1, 0, s[3][0], 0, s[3][1]], o = P.length / 8;
     var shine = s[8] === 'light' ? 3 : s[8] === 'silver' ? 2 : 1;   // a long normal marks metal letters, a longer one lamps, for the shader
-    [[1, 1], [1, -1], [-1, -1], [-1, 1]].forEach(function(q){ for(var k = 0; k < 3; k++) P.push([s[0], s[1], s[2]][k] + a[k] * q[0] * s[4] / 2 + a[3 + k] * q[1] * s[5] / 2 + a[6 + k] * .11); P.push((x + (q[0] > 0 ? 1 : 511)) / c.width, (t + (q[1] > 0 ? 1 : h - 1)) / c.height, a[6] * shine, a[7] * shine, a[8] * shine); });
+    [[1, 1], [1, -1], [-1, -1], [-1, 1]].forEach(function(q){ for(var k = 0; k < 3; k++) P.push([s[0], s[1], s[2]][k] + a[k] * q[0] * s[4] / 2 + a[3 + k] * q[1] * s[5] / 2 + a[6 + k] * .11); P.push((x + (q[0] > 0 ? 1 : 511)) / 2060, (t + (q[1] > 0 ? 1 : h - 1)) / (y || 1), a[6] * shine, a[7] * shine, a[8] * shine); });
     I.push(o, o + 1, o + 2, o, o + 2, o + 3);
   });
   var va = gl.createVertexArray(); gl.bindVertexArray(va); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(P), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(I), gl.STATIC_DRAW);

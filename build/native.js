@@ -123,7 +123,7 @@ function box(kind, at, moved){
     addEventListener: function(n, f, o){ if(n === 'DOMContentLoaded') ready.push(f); else (/^thirty:/.test(n) ? document : root).addEventListener(n, f, o); }
   };
   var win = {
-    get __liveOverlay(){ return window.__liveOverlay; },
+    get __liveOverlay(){ return window.__liveOverlay; }, get __brGo(){ return window.__brGo; }, set __brGo(v){ window.__brGo = v; },
     // "phone" means a narrow box here, not a narrow screen
     matchMedia: function(q){ var m = /^\(max-width:\s*(\d+)px\)$/.exec(q); return m ? { matches: host.clientWidth <= +m[1] } : matchMedia(q); }
   };

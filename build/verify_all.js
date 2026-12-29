@@ -724,7 +724,7 @@ function runSpectateScenario(name, testFn){
   try {
     // spectate.js now runs on the shared engine (build/engine.js) + picker (build/picker.js),
     // spliced in ahead of it on the real page — load them in the same order here.
-    const spectateJs = ['engine.js', 'picker.js', 'monthpick.js', 'spectate.js'].map((f) => fs.readFileSync(path.join(BASE, f), 'utf8')).join('\n');
+    const spectateJs = ['engine.js', 'dayblocks.js', 'picker.js', 'monthpick.js', 'spectate.js'].map((f) => fs.readFileSync(path.join(BASE, f), 'utf8')).join('\n');
     const sandbox = { console, Uint8Array, WeakMap };
     sandbox.window = sandbox;
     sandbox.document = { addEventListener(){} }; // init() only runs on DOMContentLoaded, never fired here
@@ -2028,6 +2028,30 @@ allPass &= (function(){
     const page = homePage(); assert(!page.includes('/*__WHERE__*/') && page.includes(JSON.stringify(W.lhc.at)), 'the page has no outlines');
     console.log('PASS', name); return true;
   } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 800)); return false; }
+})();
+
+// BR Tools and Spectate inside the home page: every script the page loads must at least be readable, a rep reaches BR Tools in one tap, and nobody else sees it.
+(function(){ const name = 'home page scripts parse and reps get a BR Tools button';
+  try {
+    const fs = require('fs'), path = require('path'), vm = require('vm'), dir = path.join(__dirname, '..', 'public'), html = fs.readFileSync(path.join(dir, 'home-draft-1.html'), 'utf8');
+    const files = [...html.matchAll(/src="\/home\/([\w.]+\.js)/g)].map(m => m[1]); assert(files.includes('embed.js') && files.includes('app.js'), 'the page loads other files now: ' + files);
+    files.forEach(f => { try { new vm.Script(fs.readFileSync(path.join(dir, 'home', f), 'utf8')); } catch (e) { throw new Error(f + ' does not parse: ' + e.message); } });
+    assert(/id="brBtn" href="#br" hidden/.test(html), 'the BR Tools button has to start hidden');
+    const app = fs.readFileSync(path.join(dir, 'home', 'app.js'), 'utf8'); assert(/\$\('brBtn'\)\.hidden = !TT \|\| !isRep\(\)/.test(app), 'only reps may see it');
+    const embed = fs.readFileSync(path.join(dir, 'home', 'embed.js'), 'utf8'); ['screen-tt', 'weekStrip', 'studentView', 'changes', 'historyBtns', 'announceBtn', 'dayView', 'contacts'].forEach(id => assert(embed.includes('id=\\"' + id + '\\"'), 'no #' + id)); assert(!embed.includes('__DAY_CSS__') && !embed.includes('__DAYBLOCKS_JS__'), 'a mark was left in');
+    console.log('PASS', name);
+  } catch (e) { allPass = false; console.log('FAIL', name, '-', e.message.slice(0, 400)); }
+})();
+
+// Every name board on the campus shares one picture. Taller than a phone's graphics limit, it is refused and all of them turn black (30 Dec 2026).
+(function(){ const name = 'the boards\' shared picture fits the smallest graphics limit';
+  try {
+    const fs = require('fs'), path = require('path'), at = f => path.join(__dirname, '..', f), S = JSON.parse(fs.readFileSync(at('public/home/campus.json'), 'utf8')).signs, tall = [0, 0, 0, 0];
+    S.forEach(s => { const q = tall.indexOf(Math.min(...tall)); tall[q] += Math.round(512 * s[5] / s[4]) + 4; });
+    assert(S.length > 20 && Math.max(...tall) <= 4096, 'the picture is ' + Math.max(...tall) + ' tall; add a column in signs()');
+    assert(/var tall = \[0, 0, 0, 0\]/.test(fs.readFileSync(at('public/home/world.js'), 'utf8')), 'signs() packs the boards some other way now');
+    console.log('PASS', name);
+  } catch (e) { allPass = false; console.log('FAIL', name, '-', e.message.slice(0, 400)); }
 })();
 
 // The timetable sheet check has its own tests (build/test_sheet.js).

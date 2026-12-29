@@ -41,6 +41,8 @@ if LAUNCH:
     for _e, _s in _all['roster'].items(): _s.pop('hs113Group', None); _s['hsElective'] = _el.get(_e)
     data_js = 'var THIRTY_DATA = ' + _json.dumps(_all, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/') + ';\n'
 picker_js = open(BASE + '/build/picker.js', 'r', encoding='utf-8').read()
+dayblocks_js = open(BASE + '/build/dayblocks.js', 'r', encoding='utf-8').read()   # the day as blocks, for /spectate and /br
+day_css = open(BASE + '/build/dayblocks.css', 'r', encoding='utf-8').read()
 monthpick_js = open(BASE + '/build/monthpick.js', 'r', encoding='utf-8').read()
 monthpick_css = open(BASE + '/build/monthpick.css', 'r', encoding='utf-8').read()
 sub_theme_css = open(BASE + '/build/sub_theme.css', 'r', encoding='utf-8').read()
@@ -224,7 +226,7 @@ BR_LABEL = '  <div class="bl-sub"><span><b>&#128736;&#65039;</b> BR Tools</span>
 
 
 def inject_shared(html, label):
-    for ph, val in [('/*__SUB_THEME_CSS__*/', sub_theme_css), ('/*__ENGINE_JS__*/', engine_js), ('/*__PICKER_JS__*/', picker_js), ('/*__MONTHPICK_JS__*/', monthpick_js)]:
+    for ph, val in [('/*__SUB_THEME_CSS__*/', sub_theme_css), ('/*__ENGINE_JS__*/', engine_js), ('/*__DAY_CSS__*/', day_css), ('/*__DAYBLOCKS_JS__*/', dayblocks_js), ('/*__PICKER_JS__*/', picker_js), ('/*__MONTHPICK_JS__*/', monthpick_js)]:
         if ph not in html:
             raise SystemExit('splice.py: ' + label + ' is missing ' + ph + ' — aborting')
         html = html.replace(ph, val)

@@ -123,7 +123,7 @@ function box(kind, at, moved){
     addEventListener: function(n, f, o){ if(n === 'DOMContentLoaded') ready.push(f); else (/^thirty:/.test(n) ? document : root).addEventListener(n, f, o); }
   };
   var win = {
-    get __liveOverlay(){ return window.__liveOverlay; },
+    get __liveOverlay(){ return window.__liveOverlay; }, get __brGo(){ return window.__brGo; }, set __brGo(v){ window.__brGo = v; },
     // "phone" means a narrow box here, not a narrow screen
     matchMedia: function(q){ var m = /^\(max-width:\s*(\d+)px\)$/.exec(q); return m ? { matches: host.clientWidth <= +m[1] } : matchMedia(q); }
   };
@@ -629,6 +629,7 @@ function drawNames(){
   });
 }
 function nameAt(x, y){ var n = !$('names').hidden && nameEls && nameEls.filter(function(n){ return n.at && Math.abs(n.at.x - x) < n.w && y > n.at.y - 30 && y < n.at.y + 6; })[0]; return n ? { id: n.id, name: places[n.id][0], x: n.x, h: n.y - 1.5, z: n.z } : null; }
+function repBtn(){ $('brBtn').hidden = !TT || !isRep(); }
 function showNames(){ $('namesBtn').hidden = !map3 || !!indoors; var on = !!map3 && !indoors && (namesOn && !shown && !setup || openId === 'map'); $('names').hidden = !on; $('namesBtn').setAttribute('aria-pressed', namesOn); if(on) map3.redraw(); }
 // The student is easy to lose once the map has been moved: a small face waits at the edge nearest to them, and a tap brings them back.
 function finder(){
@@ -814,7 +815,7 @@ function brick(it, own, st, t){
   if(!own) return '<div class="' + cls + '"' + look + '><div class="row3">' + face + '</div>' + (linkOf(it) ? '<div class="edit">' + linkOf(it) + '</div>' : '') + '</div>';
   return '<details class="' + cls + '"' + look + ' data-k="' + esc(k) + '"' + (openNote === k ? ' open' : '') + '><summary class="row3">' + face + '</summary><div class="edit">' + (desc ? '<small>' + esc(it.venue + ': ' + desc) + '</small>' : '') +
     '<label>Note for this class<textarea class="input" rows="2" maxlength="600" data-note="' + esc(k) + '" placeholder="What was taught, or what to bring">' + esc(n.c[k] || '') + '</textarea></label>' +
-    linkOf(it) + '<small>Only you can see your note. It stays on this device.</small></div></details>';
+    linkOf(it) + '<small>Only you can see your note. It stays on this device.</small>' + (own && isRep() && it.subject && it.sMin != null ? '<div class="acts"><a class="btn" href="#br/' + encodeURIComponent(view.iso + '|' + it.sMin + '|' + it.subject) + '">Change this class for everyone</a></div>' : '') + '</div></details>';
 }
 // Pictures of the buildings from the campus itself, each in the sun and weather of its own class's hour, and in high graphics where the campus is.
 // How far off, and from which side nothing hides them. They are drawn a few at a time, once the blocks have landed, and kept.
@@ -993,7 +994,7 @@ function ttBody(){
   if(own && !altOn) h += strayHtml(core);
   if(!TT) h += '<h2>Semester 2 dates</h2>' + datesHtml() + '<p class="quiet">From the Academic Section\'s calendar of 19 November 2026. It names no other holidays yet.</p>';
   h += core.filter(function(i){ return i.sMin == null; }).map(function(i){ return '<div class="row2"><time>No time</time><b>' + esc(i.title) + '</b><span class="where">' + esc(i.rawTime || i.venue || '') + '</span></div>'; }).join('');
-  if(own && isRep()) h += '<div class="acts"><a class="btn" href="#br">Change a class (BR Tools)</a></div>';
+  if(own && isRep()) h += '<div class="acts"><a class="btn" href="#br">Open BR Tools</a></div>';
   if(own && day) h += sleepLine(day, core.concat(show ? extras : []));
   // who to thank, and who to ask
   var shared = {}; if(day) day.items.forEach(function(i){ if(i.contributedBy) shared[i.contributedBy] = 1; });
@@ -1619,14 +1620,15 @@ function showBox(a, el){
   if(b.host.parentNode !== el){ el.__h = null; el.innerHTML = '<div id="halls"></div>'; el.appendChild(b.host); }
   halls();
   var t = a.tab && b.root.querySelector('.tab[data-tab="' + a.tab + '"]'); if(t && !t.classList.contains('active')) t.click();
+  if(a.id === 'br' && openArg){ var g = openArg.split('|'); window.__brGo = { iso: g[0], s: +g[1], subject: g[2] }; openArg = ''; document.dispatchEvent(new CustomEvent('thirty:brgo')); }
   if(openArg && (a.tab === 'rooms' || a.tab === 'courses')){
     var all = b.root.querySelector('#' + (a.tab === 'rooms' ? 'roomFilter' : 'courseFilter') + ' [data-f="all"]'), i = b.root.getElementById(a.tab === 'rooms' ? 'roomSearch' : 'courseSearch');
     all.click(); i.value = openArg; i.dispatchEvent(new Event('input', { bubbles: true })); openArg = '';
   }
 }
-function halls(){ if($('halls')) setHtml($('halls'), openId === 'rooms' ? hallsHtml() : openId === 'br' ? '<div class="acts"><a class="btn go" href="#news">Announce something</a></div>' : ''); }
+function halls(){ if($('halls')) setHtml($('halls'), openId === 'rooms' ? hallsHtml() : ''); }
 function heading(a){ $('app').style.setProperty('--c', a.c); $('appIcon').innerHTML = ICONS(a.id === 'person' ? 'squads' : a.id); $('appTitle').textContent = a.name; document.title = a.name + ' — THIRTY@RPR'; $('app').classList.toggle('roomy', !!a.tab || a.id === 'br'); }
-function renderAll(){ hello(); newsBar(); drawDay(); renderTiles(); if(openId) renderApp(); dressStage(); PHONE.push(); }
+function renderAll(){ repBtn(); hello(); newsBar(); drawDay(); renderTiles(); if(openId) renderApp(); dressStage(); PHONE.push(); }
 // Opening an app turns the campus to the place it is about.
 function openPlace(){
   var b = busySpot(), x;

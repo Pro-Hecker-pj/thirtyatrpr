@@ -45,7 +45,7 @@ window.__overlayFast = (function(){
 <meta name="description" content="A draft of the new THIRTY@RPR home page: the campus as a block world, your next class on it, and every feature as its own app.">
 <meta name="theme-color" content="#2f86e0">
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="/home/look.css?v=397050e111">
+<link rel="stylesheet" href="/home/look.css?v=951325f028">
 </head>
 <body>
 <div id="sky" aria-hidden="true"></div>
@@ -62,6 +62,7 @@ window.__overlayFast = (function(){
 <header class="top">
   <a class="mark" href="#" id="mark">THIRTY<i>@</i>RPR</a><span class="draft">draft</span>
   <div class="getapp" id="getApp" role="note" hidden><span><b>More on your phone.</b> <span class="long">The Android app adds class reminders and automatic attendance.</span></span><a class="btn go" href="/download-draft-1">Get the app</a><button id="getAppX" aria-label="Hide until next time" title="Hide until next time">&times;</button></div>
+  <a class="btn names" id="brBtn" href="#br" hidden>BR Tools</a>
   <button class="btn names" id="namesBtn" aria-pressed="false">Names</button>
   <button class="btn names" id="skyBtn" hidden>Back to campus</button>
   <button class="btn names" id="roomBtn" hidden>Look inside</button>
@@ -123,7 +124,7 @@ window.__overlayFast = (function(){
     d = d.data; ['timetable', 'instituteTimetable', 'instituteCalendar', 'courseCatalog', 'electives'].forEach(function(k){ D[k] = d[k]; }); Object.assign(D.courseNames, d.courseNames); D.draft = { badge: d.badge, title: d.title, lead: d.lead, team: d.team, clashes: d.clashes, rooms: d.rooms, noLab: d.noLab, notes: d.notes };
   } catch(e){ console.warn(e); }
 })();</script>
-<script src="/home/engine.js?v=9534115802"></script>
+<script src="/home/engine.js?v=89c536f734"></script>
 <script>var TEAM = {"people": [{"name": "Yatharth Shrivastava", "github": "yatharth1011", "did": ["Made THIRTY@RPR and runs it.", "Suggested a home page where each feature opens like its own small app, and led Map 1.", "Chose the colourful block-game look of the home page draft."], "link": {"label": "Open Map 1", "href": "/map-draft-1"}, "e": "2026AIB1099"}, {"name": "Arinjay Garg", "github": "arinjaygarg12", "did": ["Designed the first new home page, the Cockpit. The time slider, the “Back to now” button and the card for your current class on the home page draft come from it.", "Found the file name that stopped the repo from cloning on Windows.", "Suggested live open or closed status for food outlets, and drew a logo idea."], "link": {"label": "Open the Cockpit", "href": "https://arinjaygarg12.github.io/thirtyatrpr/public/cockpit-preview.html"}, "e": "2026MCB1513"}, {"name": "Piyush Tiwari", "github": "i-am-programmer-9", "did": ["Had the idea of a campus map, made the first prototype, and built Map 2.", "Also imagined the map in 3D. The block campus on the home page draft follows that.", "Sent the project's first pull request.", "Asked for a light interface with fewer options on screen, and shared an attendance app worth learning from."], "link": {"label": "Open Map 2", "href": "/map-draft-2"}, "e": "2026ESB1487"}, {"name": "Yatharth Garg", "github": "2026esb1501", "did": ["Suggested the attendance calculator: mark classes attended or missed, and see how many more you can miss.", "Spotted missing roads on the map."], "e": "2026ESB1501"}, {"name": "Prathmesh Jamdade", "did": ["Suggested private notes on each class, and links to course material such as lecture slides on Drive. Both are in the Timetable app on the home page draft."], "e": "2026MCB1555"}, {"name": "Arshdeep Singh", "did": ["Suggested marking attendance on a calendar, by tapping the day.", "Suggested working from satellite imagery for the map."], "e": "2026CHB1105"}, {"name": "Dikshant Kansal", "did": ["Suggested separate starting points for students and guests.", "Suggested redrawing the map so it stays sharp, making it work on phones first, and showing the way from where you are.", "Drew logo ideas."], "e": "2026EEB1345"}, {"name": "Abhishek", "did": ["Ran the poll on how the interface should look, and pointed out parts of the new home page to take off for now.", "Shared the Iota campus map with the team.", "Spotted that the round porch of the Lecture Halls was missing its roof."]}, {"name": "Varad", "did": ["Helped shape the food outlet idea: show whether a place is open right now, not only its timings."]}, {"name": "Rohit", "did": ["Suggested a winter look for the site. The home page draft now shows the season through Ropar's real weather."]}, {"name": "Parv Singla", "did": ["Our senior. Made the Iota campus map that the team used as a reference."]}], "data": [["Aditya Somanath Garad", "ICDT"], ["Avishi Sood", "EE"], ["Bhaswat Das", "IKS"], ["Kshitiz Kumar", "EE"], ["Manroj Singh", "MnC"], ["Prabhnoor Singh", "AIDE"], ["Pranjal Srivastava", "MME"], ["Ronit Hiteshkumar Mohnani", "CH"], ["Saavi", "MECH"], ["Sara Bansal", "CE"], ["Sara Sethi", "CSE"], ["Sarthak Shekhar", "MECH"], ["Shreya Umavane", "HS113"], ["Sourik Ghosh", "EP"], ["Sunidhi Bhakuni", "DA"], ["Viraj Amit Bapat", "ES"]]};
 var ROLES = {
   // The one person who built THIRTY@RPR — not a "contributor", already credited in the footer.
@@ -149,9 +150,9 @@ var ROLES = {
 };
 </script>
 <script src="/home/shared.js?v=9ac92a99cf"></script>
-<script src="/home/embed.js?v=e5b4ee5409"></script>
-<script src="/home/world.js?v=1ce2ca9a60"></script>
-<script src="/home/app.js?v=fb96ff9e1d"></script>
+<script src="/home/embed.js?v=bd28de2104"></script>
+<script src="/home/world.js?v=6f1ee4588a"></script>
+<script src="/home/app.js?v=3d9f7d69bc"></script>
 <script type="module">
 // Shared, READ-ONLY Firestore bridge for the student-facing pages (main app + spectate). Loaded as
 // its own <script type="module"> — never shares scope with app3.js/spectate.js (both plain classic
