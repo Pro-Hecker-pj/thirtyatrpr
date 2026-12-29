@@ -51,13 +51,13 @@ def tell(text):
     subprocess.run(['osascript', '-e', 'on run a', '-e', 'display notification (item 1 of a) with title "Timetable sheet"', '-e', 'end run', text[:220]], capture_output=True)
 
 
-def fetch(link):
+def fetch(link, remote='gdrive'):
     """The sheet as an .xlsx, through rclone's read-only sign-in."""
     if os.environ.get('SHEET_FILE'): return os.environ['SHEET_FILE']
     m = re.search(r'/d/([\w-]{20,})', link) or re.fullmatch(r'\s*([\w-]{20,})\s*', link)
     if not m: raise RuntimeError('there is no sheet link')
     out = DIR / 'latest.xlsx'; tmp = DIR / 'coming.xlsx'; tmp.unlink(missing_ok=True)
-    r = subprocess.run(['rclone', 'backend', 'copyid', 'gdrive:', m.group(1), str(tmp)], capture_output=True, text=True, timeout=120)
+    r = subprocess.run(['rclone', 'backend', 'copyid', remote + ':', m.group(1), str(tmp)], capture_output=True, text=True, timeout=120)
     if r.returncode or not tmp.exists(): raise RuntimeError('rclone could not open the sheet: ' + (r.stderr.strip().splitlines() or ['no reason given'])[-1][-160:])
     tmp.replace(out); return str(out)
 
@@ -122,7 +122,7 @@ def held(items):
 
 def check(mode='auto'):
     conf = load('config.json', {}); st = load('state.json', {})
-    now = read(fetch(conf.get('link', '')), conf.get('term', 2), conf.get('tab')); st['checked'] = datetime.datetime.now().isoformat(timespec='minutes')
+    now = read(fetch(conf.get('link', ''), conf.get('remote', 'gdrive')), conf.get('term', 2), conf.get('tab')); st['checked'] = datetime.datetime.now().isoformat(timespec='minutes')
     st.pop('trouble', None); st.pop('fails', None)
     if not now['tab']:
         # Before the timetable is there: say what is new in the sheet, and when it seems to have come.
@@ -153,7 +153,7 @@ def check(mode='auto'):
 
 def base_now():
     """The sheet as it is now is what our site shows: changes are counted from here."""
-    conf = load('config.json', {}); st = load('state.json', {}); now = read(fetch(conf.get('link', '')), conf.get('term', 2), conf.get('tab'))
+    conf = load('config.json', {}); st = load('state.json', {}); now = read(fetch(conf.get('link', ''), conf.get('remote', 'gdrive')), conf.get('term', 2), conf.get('tab'))
     if not now['tab']: raise RuntimeError('there is no timetable for this semester in the sheet')
     save('base.json', now); st.update(base_tab=now['tab']); [st.pop(k, None) for k in ('last', 'told', 'first', 'gone')]; save('state.json', st); held([]); log('following tab "%s", %d classes' % (now['tab'], len(now['cells'])))
 
