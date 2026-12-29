@@ -24,12 +24,23 @@ def on_the_ground(g):
     mat[soft & (cover(polys=[R(1935, 590, 2100, 618), R(2166, 800, 2293, 818)]) > .5)] = 16 + kind('yard')
     mat[soft & (cover(polys=[R(2483, 755, 2510, 764)]) > .5)] = 16 + kind('pitch')
 
+def over_the_ground(g):   # laid last, over what the older pictures showed
+    R, mat, hgt, cover, kind = g['R'], g['mat'], g['hgt'], g['cover'], g['kind']; LAWN = g['LAWN']; yard = 16 + kind('yard'); np = g['np']
+    on = lambda *q: (cover(polys=list(q)) > .5) & (hgt == 0)
+    m = on(R(644, 1228, 766, 1346), R(506, 1180, 614, 1199)); mat[m & (mat != g['ROAD'])] = yard
+    # East of the Super Academic Block: plain paving with a few green islands, bicycle stands by the car park
+    m = on(R(1920, 880, 1958, 1100)) & np.isin(mat, (g['PLAZA'], g['PATH'])); mat[m] = yard
+    mat[on([(1926, 893), (1957, 893), (1958, 938), (1948, 936), (1930, 922)], [(1938, 960), (1958, 958), (1959, 984), (1946, 990), (1937, 984)])] = LAWN
+    for q in (R(1975, 917, 1998, 946), R(1975, 1043, 1998, 1073)): mat[on(q)] = yard
+
 # Trees the 2026 view shows and the older map missed: x, y, how wide. Those that would stand on a road or a wall are left out.
 def trees():
     a = [(671.4 + .3226 * x, 450.3 + .3226 * y, r) for x, y, r in [(1022, 235, 10), (1066, 205, 11), (1105, 250, 10), (1062, 280, 9), (560, 555, 9), (605, 540, 10), (650, 560, 9), (690, 540, 8), (640, 600, 8), (130, 480, 8), (165, 510, 8), (235, 500, 7), (275, 505, 7), (375, 295, 5), (440, 280, 8), (490, 270, 8), (530, 285, 5), (575, 290, 5), (640, 275, 7), (675, 270, 7)] + [(x, 395, 8) for x in range(105, 390, 26)] + [(x, 388, 8) for x in range(560, 700, 26)] + [(x, 392, 5) for x in range(715, 1170, 34)]]
     b = [(2162.7 + .3226 * x, 689.4 + .3226 * y, r) for x, y, r in [(455, 180, 9), (500, 150, 7), (570, 160, 8), (632, 130, 8), (632, 170, 8), (430, 235, 8), (510, 235, 7), (580, 210, 8), (640, 270, 10), (660, 310, 10), (625, 325, 9), (460, 345, 8), (535, 345, 8), (582, 345, 7), (130, 370, 7), (300, 335, 6), (350, 370, 7), (750, 325, 9), (770, 400, 9), (830, 410, 9), (735, 95, 9), (760, 170, 9), (790, 250, 9), (690, 620, 9), (700, 680, 9), (400, 720, 9), (480, 720, 9), (220, 735, 8)] + [(832, y, 4) for y in (20, 55, 92, 128, 165, 200, 260, 318)]]
     c = [(298.6 + .3226 * x, 885.1 + .3226 * y, r) for x, y, r in [(340, 455, 8), (300, 470, 7), (372, 438, 7), (460, 300, 10), (440, 350, 10), (470, 400, 9), (690, 400, 4), (688, 450, 4), (690, 500, 4), (690, 550, 4), (745, 590, 4), (715, 605, 4), (870, 590, 6), (910, 600, 6), (950, 610, 6)]]
     return a + b + c
+
+np_range = lambda n: [q * 1.4 for q in range(int(n / 1.4) + 1)]
 
 def hip(g, x0, y0, x1, y1, z, rise, over=1.2, k='sheetgrey'):   # a sheet roof that falls to all four sides
     X0, Y0, C, facet = g['X0'], g['Y0'], g['C'], g['facet']; P = lambda x, y, h: ((x - X0) / C, h, (y - Y0) / C)
@@ -80,6 +91,10 @@ def on_the_grass(g):
     for n in range(4): fine(564, 955 + n * 7.4, 586, 959.4 + n * 7.4, 0, .66, 'sheetgrey'); fine(565, 954.7 + n * 7.4, 585, 955 + n * 7.4, .12, .5, 'kdark')
     for n in range(3): fine(782, 484 + n * 10.5, 800, 489.5 + n * 10.5, 0, .7, 'sheetgrey'); fine(783, 489.5 + n * 10.5, 799, 489.8 + n * 10.5, .12, .5, 'kdark')
     for x, k in ((2177, 'lines'), (2188, 'steel'), (2221, 'lines'), (2230, 'lines'), (2239, 'kred'), (2248, 'lines'), (2256, 'steel'), (2287, 'lines')): g['car'](x, 804, k)
+    for x, y in ((1977, 919), (1977, 936), (1977, 1045), (1977, 1062)):   # stands with bicycles' wheels between low bars
+        fine(x, y, x + 17, y + .3, .22, .26, 'steel'); [fine(x + q, y - .6, x + q + .12, y + .9, 0, .24, 'steel') for q in np_range(17)]
+    b = g['barrier']; b([(1321, 1903), (1441, 1903), (1441, 2055), (1321, 2055), (1321, 1903)], (.3, .75, 1.2), (.33, .78, 1.23), 'kdark', .06, (10, 0, 1.25, 'steel'), ((1387, 1903, 7), (1441, 1976, 7), (1321, 1940, 6)))
+    g['hut'](1489, 1908, 1507, 1919, .9, 'cream', 'lines')
     fine(2071.5, 1106, 2078, 1150, 0, .12, 'slab')   # three big air-cooling units on a plinth east of the hall
     for y in (1108, 1118.8, 1129.4):
         fine(2072, y, 2076.8, y + 5.4, .16, .8, 'lines'); fine(2071.9, y + .5, 2076.9, y + 4.9, .26, .56, 'kdark')

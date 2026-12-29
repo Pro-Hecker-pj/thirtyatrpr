@@ -163,7 +163,7 @@ function load(done){
 }
 return { light: light, stars: stars, place: place, days: days, at: at, load: load, bodies: bodies, next: function(){ tried = (tried + 1) % TRY.length; }, live: function(){ tried = 0; } };
 })();
-/* The block world on /home-draft-1: the campus as cubes, drawn with plain WebGL2. The data is public/home/campus.json?v=bf52aaa41b,
+/* The block world on /home-draft-1: the campus as cubes, drawn with plain WebGL2. The data is public/home/campus.json?v=a048468719,
    made by build/blockworld.py from the team's campus map. At rest it draws the weather at about 25 frames a second,
    and not at all when the page is hidden or the visitor asks for less motion. */
 var WORLD = (function(){
@@ -550,6 +550,24 @@ function unrle(a, n){ var o = new Uint8Array(n), k = 0; for(var i = 0; i < a.len
 // stands. t is kind * 3 + size. 0 broad: a core with lumps of foliage round it, wider than tall, like a neem. 1 tall and narrow: ragged
 // tufts climbing a stem, like a eucalyptus. 2 bush: no stem. 3 young: a thin stem and a small head. 4 broad, in flower.
 // Each block is [x0, y0, z0, x1, y1, z1, the side that only faces its own tree, whether its underside shows].
+// The thicket on the wild land: reeds and low bushes shoulder to shoulder, in uneven rows, higher and greener in clumps, thinning at its edge.
+function brush(put, face){
+  if(!D.scrub) return; var on = unrle(D.scrub, D.nx * D.ny), nx = D.nx, ny = D.ny, S = .75, X = Math.floor(nx / S), Z = Math.floor(ny / S), i, j, k;
+  var hash = function(a, b){ var v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }, soft = function(x, z){ var a = Math.floor(x), b = Math.floor(z), u = x - a, v = z - b; u *= u * (3 - 2 * u); v *= v * (3 - 2 * v); return (hash(a, b) * (1 - u) + hash(a + 1, b) * u) * (1 - v) + (hash(a, b + 1) * (1 - u) + hash(a + 1, b + 1) * u) * v; };
+  var H = new Uint8Array(X * Z), M = new Uint8Array(X * Z), gx = [], gz = []; for(i = 0; i <= X; i++) gx.push(i * S + (hash(i, 3) - .5) * .36); for(j = 0; j <= Z; j++) gz.push(j * S + (hash(j, 9) - .5) * .36);
+  for(j = 0; j < Z; j++) for(i = 0; i < X; i++){
+    var x = (i + .5) * S, z = (j + .5) * S; if(!on[(z | 0) * nx + (x | 0)]) continue;
+    var rim = 0; for(k = 0; k < 4; k++) rim += on[Math.min(ny - 1, Math.max(0, z + [1.5, -1.5, 0, 0][k] | 0)) * nx + Math.min(nx - 1, Math.max(0, x + [0, 0, 1.5, -1.5][k] | 0))];
+    var big = soft(x * .16, z * .16), mid = soft(x * .55 + 40, z * .55), r = hash(i, j), green = big * .7 + mid * .3; if(rim < 4 && r < .3) continue;
+    H[j * X + i] = Math.max(2, Math.round((.3 + mid * .5 + Math.max(0, green - .5) * 1.5 + (r - .5) * .4) * (rim < 4 ? .6 : 1) * 8)); M[j * X + i] = green > .58 ? (r < .5 ? 10 : 8) : green > .5 && r < .5 ? 8 : 12;
+  }
+  for(j = 1; j < Z - 1; j++) for(i = 1; i < X - 1; i++){
+    var n = j * X + i, h = H[n] / 8, m = M[n], a = gx[i], b = gx[i + 1], c = gz[j], d = gz[j + 1], l; if(!h) continue; put(a - .11, c - .11, b + .11, d + .11, h, 0, m);
+    var t = hash(i + 7, j + 31); if(t < .3){ var tx = a + .12 + t, tz = c + .12 + (t * 37 % 1) * .3, tw = .26 + t * .6, th = h + .16 + t * .9; put(tx, tz, tx + tw, tz + tw, th, h - .05, m, true); }
+    if((l = H[n + 1] / 8) < h) face(1, m, [b,l,c, b,h,c, b,h,d, b,l,d]); if((l = H[n - 1] / 8) < h) face(2, m, [a,l,d, a,h,d, a,h,c, a,l,c]);
+    if((l = H[n + X] / 8) < h) face(3, m, [b,l,d, b,h,d, a,h,d, a,l,d]); if((l = H[n - X] / 8) < h) face(4, m, [a,l,c, a,h,c, b,h,c, b,l,c]);
+  }
+}
 function crown(x, z, t){
   var n = 0, r = function(){ var v = Math.sin((x * 12.9898 + z * 78.233 + ++n * 37.719)) * 43758.5453; return v - Math.floor(v); }, out = [], s = t % 3, k = t / 3 | 0, i, a, q;
   var lump = function(cx, cz, w, y0, y1, d, low, hide){ out.push([cx - w, y0, cz - d, cx + w, y1, cz + d, hide || 0, low]); };
@@ -638,6 +656,7 @@ function mesh(){
     if(C.stem){ box(tx - C.stem, 0, tz - C.stem, tx + C.stem, C.base + .5, tz + C.stem, 14); if(!tk && D.trees[k + 2] % 3){ box(tx - C.wide * .4, C.base - .02, tz - C.stem * .5, tx + C.wide * .34, C.base + .12, tz + C.stem * .5, 14); } }
     C.c.forEach(function(q){ box(q[0], q[1], q[2], q[3], q[4], q[5], lm, q[6]); if(q[7]) under(q[0], q[1], q[2], q[3], q[5], lm); tall(q[0], q[2], q[3], q[5], q[4]); });
   }
+  brush(function(x0, z0, x1, z1, h, l, m, tuft){ if(tuft) return box(x0, l, z0, x1, h, z1, m); face(0, m, [x0,h,z0, x0,h,z1, x1,h,z1, x1,h,z0]); tall(x0, z0, x1, z1, h); }, face);
   // Things that hang in the air: bridges, the SAB canopy, the frames on the gate.
   for(k = 0; k < D.decks.length; k += 7){ var d = D.decks.slice(k, k + 7).map(function(v, q){ return q < 6 ? v / 4 : v; }); box(d[0], d[4], d[1], d[2], d[5], d[3], 16 + d[6]); if(d[4] >= .15) under(d[0], d[4], d[1], d[2], d[3], 16 + d[6]); if(d[5] > .3 && !/lattice|slats/.test(D.kinds[d[6]][0])) tall(d[0], d[1], d[2], d[3], d[5]); if(d[5] > .6 && !/lattice|slats/.test(D.kinds[d[6]][0])) roof(d[0], d[1], d[2], d[3], d[4] > .6 ? d[4] : d[5]); }
   for(k = 0; k < (D.skew || []).length; k += 13){ var sk = D.skew.slice(k + 1, k + 13); face(D.skew[k] > 999 ? 7 : 6, D.skew[k] > 1999 ? D.skew[k] - 2000 : 16 + D.skew[k] % 1000, sk); patches(sk, .4, function(b){ tall(b[0], b[1], b[2], b[3], b[5]); roof(b[0], b[1], b[2], b[3], b[5]); }); }   // flat faces at any slant
@@ -736,6 +755,7 @@ function solidGrid(){   // every wall, rail, step and trunk, listed under the bl
   for(k = 0; k < (D.skew || []).length; k += 13){ var s = D.skew.slice(k + 1, k + 13); if(Math.min(s[1], s[4], s[7], s[10]) < 3) patches(s, .15, function(b){ add.apply(null, b); }); }   // nobody gets up to the higher ones
   slants().forEach(function(s){ if(s.wall[1] < 1) patches(s.wall, .15, function(b){ add.apply(null, b); }); });
   for(k = 0; k < (D.ring || []).length; k += 4){ var q = D.ring; patches([q[k], 0, q[k + 1], q[k], 3, q[k + 1], q[k + 2], 3, q[k + 3], q[k + 2], 0, q[k + 3]], .12, function(b){ add.apply(null, b); }); }   // the campus wall can't be climbed: people come in by the Main Gate
+  if(D.scrub){ var on = unrle(D.scrub, D.nx * D.ny); for(k = 0; k < on.length; k++) if(on[k]){ var bx = k % D.nx, bz = k / D.nx | 0; for(; on[k + 1] && (k + 1) % D.nx; ) k++; add(bx + .1, bz + .1, k % D.nx + .9, bz + .9, 0, 1.2); } }   // too thick to walk through
   var g = D.clear || []; for(k = 0; k < g.length; k += 6) add(g[k], g[k + 1], g[k + 2], g[k + 3], g[k + 4], g[k + 5]);
   return solids;
 }
