@@ -69,10 +69,10 @@ LOOKS = {k: [k] + v for k, v in dict(
   slate=['', '#4b4d52', '#5f6166', 1, '#fff', '#fff'], door=['', '#9cc3d6', '#2f74c8', 20, '#2f74c8', '#fff'], lgate=['Lecture Hall Complex', '#f4f2ec', '#fbfaf5', 36, '#fff', '#fff'], lgatew=['Lecture Hall Complex', '#f3e8c8', '#f3e8c8', 36, '#fff', '#fff'], gdoor=['', '#9cc3d6', '#2f74c8', 20, '#2f9a44', '#fff'], sign=['', '#23262c', '#23262c', 1, '#fff', '#fff'], tank=['', '#8fc79a', '#a9d8b0', 1, '#fff', '#fff'], yellow=['', '#f0c12c', '#f0c12c', 1, '#fff', '#fff'],
   slant=['Lecture Hall Complex', '#f4f2ec', '#fbfaf5', 35, '#3f8f52', '#5d7f96'],   # walls that run at a slant: see SLANT
   balg=['', '#2f9e48', '#2f9e48', 1, '#fff', '#fff'], baly=['', '#d9dc4a', '#d9dc4a', 1, '#fff', '#fff'],
-  sab=['Super Academic Block', '#efede6', '#87959b', 18, '#4f7186', '#c23b34'], sabw=['Super Academic Block', '#ebe9e2', '#d4d0c6', 29, '#4f7186', '#c23b34'], sabx=['Super Academic Block', '#f1efe8', '#dcd8cd', 9, '#4a5a66', '#4a5a66'], sabin=['Super Academic Block', '#ece3d2', '#cdbfa6', 5, '#33424e', '#c23b34'], tent=['Super Academic Block', '#fdf9ef', '#fdf9ef', 1, '#4c5148', '#b5382f'], red=['Super Academic Block', '#b8433a', '#b8433a', 1, '#fff', '#fff'],
+  sab=['Super Academic Block', '#efede6', '#b1a698', 18, '#4f7186', '#c23b34'], sabw=['Super Academic Block', '#ebe9e2', '#d4d0c6', 29, '#4f7186', '#c23b34'], sabx=['Super Academic Block', '#f1efe8', '#dcd8cd', 9, '#4a5a66', '#4a5a66'], sabin=['Super Academic Block', '#ece3d2', '#cdbfa6', 5, '#33424e', '#c23b34'], tent=['Super Academic Block', '#fdf9ef', '#fdf9ef', 1, '#4c5148', '#b5382f'], red=['Super Academic Block', '#b8433a', '#b8433a', 1, '#fff', '#fff'],
   tin=['Brahmaputra Hostel', '#b4c0bd', '#a6b4af', 12, '#fff', '#fff'],
   drum=['', '#c6beaf', '#dcd8cd', 5, '#33424e', '#33424e'],
-  crown=['Super Academic Block', '#c9302b', '#c9302b', 1, '#fff', '#fff'], crowntop=['Super Academic Block', '#87959b', '#87959b', 1, '#fff', '#fff'],
+  crown=['Super Academic Block', '#c9302b', '#c9302b', 1, '#fff', '#fff'], crowntop=['Super Academic Block', '#878e90', '#878e90', 1, '#fff', '#fff'],
   crf=['Central Research Facility', '#e9e5dc', '#b4aa9c', 9, '#44525e', '#44525e'], crfh=['Central Research Facility', '#e4e2dc', '#8d989d', 9, '#44525e', '#44525e'], courtd=['', '#8b8178', '#8b8178', 1, '#fff', '#fff'], yard=['', '#aaa196', '#aaa196', 1, '#fff', '#fff'], util=['Utility Block', '#f0ede4', '#b9b3a7', 19, '#f0c12c', '#4a6678'], misc2=['', '#f4f2ec', '#fbfaf5', 1, '#fff', '#fff'],
   work=['Workshops', '#f1eee6', '#e4dfd3', 0, '#7f9cb0', '#7f9cb0'], blue=['Workshops', '#f1eee6', '#97a2b4', 0, '#7f9cb0', '#7f9cb0'],
   t4=['Faculty Residences', '#a9685a', '#d9d4c9', 7, '#8d4d42', '#dcd7cc'], t5=['Faculty Residences', '#f0e6c4', '#ddd8cc', 7, '#e2cf96', '#ffffff'], t6=['Faculty Residences', '#f3efe6', '#ddd8cc', 7, '#cf4a30', '#ecd56b'],
@@ -588,9 +588,12 @@ def rim(o, i, inset, lo, hi, k):   # a square ring, pulled in from both edges by
     a = [round((v - w) / C * 4) for v, w in ((o[0], X0), (o[1], Y0), (o[2], X0), (o[3], Y0))]; b = [round((v - w) / C * 4) for v, w in ((i[0], X0), (i[1], Y0), (i[2], X0), (i[3], Y0))]
     a = [a[0] + inset, a[1] + inset, a[2] - inset, a[3] - inset]; b = [b[0] - inset, b[1] - inset, b[2] + inset, b[3] + inset]; k = kind(k, 'sab')
     for x0, y0, x1, y1 in ((a[0], a[1], a[2], b[1]), (a[0], b[3], a[2], a[3]), (a[0], b[1], b[0], b[3]), (b[2], b[1], a[2], b[3])): decks.append([x0, y0, x1, y1, lo, hi, k])
-OUT, IN = (1661, 926, 1927, 1168), (1711, 974, 1878, 1120)
+OUT, IN = (1664, 928, 1924, 1163), (1700.4, 961.5, 1890, 1127)   # the ring of metal roof is 15 m wide in Google's 2026 picture; its eaves hang out a little
 rim(OUT, IN, 0, 41, 42, 'crowntop')
-for t in range(9): rim(OUT, IN, round(1 + 12 * (t / 8) ** 2), 40 - t, 41 - t, 'crown')
+for t in range(9): rim(OUT, IN, round(1 + 8 * (t / 8) ** 2), 40 - t, 41 - t, 'crown')
+for q in ((1768.4, OUT[1], 1769, IN[1]), (1849.4, OUT[1], 1850, IN[1]), (1785.2, IN[3], 1785.8, OUT[3]), (1867.4, IN[3], 1868, OUT[3]), (OUT[0], 1030.6, IN[0], 1031.2), (IN[2], 1032.8, OUT[2], 1033.4)): fine(*q, 10.5, 10.53, 'lines')   # its joints
+for (a, b), (c, d) in zip([(OUT[i], OUT[j]) for i, j in ((0, 1), (2, 1), (2, 3), (0, 3))], [(IN[i], IN[j]) for i, j in ((0, 1), (2, 1), (2, 3), (0, 3))]):   # and the folds at its corners
+    n_ = np.array([-(d - b), c - a]) / math.hypot(c - a, d - b) * .22; q = [((x - X0) / C, 10.515, (y - Y0) / C) for x, y in ((a + n_[0], b + n_[1]), (c + n_[0], d + n_[1]), (c - n_[0], d - n_[1]), (a - n_[0], b - n_[1]))]; facet('dstone', q, (0, 1, 0))
 # The canopy, as Google's 2026 satellite view shows it: a web of separate white cloths in rings round a wheel, laced together at their corners, so
 # the sides, pulled tight, leave a leaf of air between each two. Sixteen lines of knots run out from the wheel, an open red metal ring with a plus
 # across it (Yatharth). The knots below are read off that view by eye, in its own pixels.
@@ -776,6 +779,7 @@ for x, y in ((1690, 1132), (1698, 1140)): deck(x, y, x + 3, y + 3, 0, 8, 'misc2'
 ground(LAWN, circles=[(1649, 1181, 9)])
 for q in range(24): t = q * math.pi / 12; deck(1648.2 + 9 * math.cos(t), 1180.2 + 9 * math.sin(t), 1649.7 + 9 * math.cos(t), 1181.7 + 9 * math.sin(t), 0, .25, 'hedge')
 for x in (1724, 1870): deck(x, 982, x + 3, 1106, 9, 9.5, 'red')
+for q in ((1707, 969, 1708.4, 1124.6), (1883.2, 969, 1884.6, 1124.6), (1708.4, 969, 1883.2, 970.4), (1708.4, 1123.2, 1883.2, 1124.6)): fine(*q, 9.06, 9.44, 'red')   # the frame's outer edge
 for y in (982, 1104): deck(1724, y, 1873, y + 3, 9, 9.5, 'red')
 for v in range(984, 1106, 24):
     for a, b, q in ((1708, 1726, 1712), (1871, 1884, 1878)): deck(a, v, b, v + 2, 9, 9.5, 'red'); deck(q, v, q + 2, v + 2, 7, 9, 'kdark')
