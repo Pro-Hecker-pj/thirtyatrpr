@@ -89,6 +89,7 @@ function ismpMatches(item, student){
   return item.groups.indexOf(student.ismpGroup) !== -1;
 }
 function classDuration(e){
+  if(e.mins) return e.mins;   // the timetable itself says how long
   if(/^PH101-LABEXAM/.test(e.subject) || e.subject === 'PH101-LABPROJECT') return 180;
   if(e.subject === 'PH101-EXTRA' || e.subject === 'PH101-REVIEW') return 60;
   // AI101's compulsory online class (D1/D2), Sun 25 Oct 2026 (11:00 AM-1:00 PM, Google Meet) is a 2-hour block.

@@ -97,6 +97,12 @@ window.__noKaizenUsers = true;   // only the classic dashboard shows who uses Ka
 /*__THIRTY_DATA__*/
 </script>
 <script>if(/[?&]data=sem1\b/.test(location.search)) document.write('<script src="/home/sem1.js"><\/script>');   // the old semester, for debugging</script>
+<script>(function(){   // what the team has loaded for itself (NATIVE.team), until the real timetable is here
+  try { var d = !/[?&]data=/.test(location.search) && JSON.parse(localStorage.getItem('thirtyatrpr_team') || 'null'), D = THIRTY_DATA; if(!d) return;
+    if(Object.keys(D.timetable).some(function(k){ return D.timetable[k].length; })) return localStorage.removeItem('thirtyatrpr_team');
+    d = d.data; ['timetable', 'instituteTimetable', 'instituteCalendar', 'courseCatalog', 'electives'].forEach(function(k){ D[k] = d[k]; }); Object.assign(D.courseNames, d.courseNames); D.draft = { badge: d.badge, title: d.title, lead: d.lead, team: d.team, clashes: d.clashes, rooms: d.rooms, noLab: d.noLab, notes: d.notes };
+  } catch(e){ console.warn(e); }
+})();</script>
 <script>
 /*__ENGINE_JS__*/
 </script>

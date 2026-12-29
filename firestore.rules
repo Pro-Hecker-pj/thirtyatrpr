@@ -285,6 +285,11 @@ service cloud.firestore {
       allow get: if appAdmin() || (docId != 'open' && viaGoogle() && (onAppTeam() || appIsOpen()));
       allow write: if appAdmin();
     }
+    // What only the team may see on /home-draft-1. Written with the Firebase tool, never from a page.
+    // Being allowed the app, by an answer or by appFiles/open, does not open this: only the list above does.
+    match /team/{docId} {
+      allow get: if appAdmin() || (viaGoogle() && myEntry() in appTeam() && onAppTeam());
+    }
     match /appAccess/{entry} {
       allow get: if viaGoogle() && (isCreator() || myEntry() == entry);
       allow list, delete: if appAdmin();

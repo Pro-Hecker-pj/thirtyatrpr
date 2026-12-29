@@ -364,6 +364,7 @@ function examInfoFor(iso){
 // department's own PH101 lab schedule (230-min blocks, 9:00-12:50 / 2:00-5:50; the AI101 lab,
 // tagged with venue "LAB" rather than a "-LAB" subject suffix, is 2 hours).
 function classDuration(e){
+  if(e.mins) return e.mins;   // the timetable itself says how long
   // PH101 Lab Exam rounds (3x20-student exams + Project Submission & Viva) run a genuine 3-hour
   // block (2:00-5:00pm or 9:00am-12:00pm) — checked before the generic PH101-LAB rule below since
   // '-LAB' would otherwise never match these ('LABEXAM'/'LABPROJECT' don't contain a bare '-LAB').

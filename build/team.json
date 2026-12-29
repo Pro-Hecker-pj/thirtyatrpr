@@ -12,7 +12,8 @@
       "link": {
         "label": "Open Map 1",
         "href": "/map-draft-1"
-      }
+      },
+      "e": "2026AIB1099"
     },
     {
       "name": "Arinjay Garg",
@@ -25,7 +26,8 @@
       "link": {
         "label": "Open the Cockpit",
         "href": "https://arinjaygarg12.github.io/thirtyatrpr/public/cockpit-preview.html"
-      }
+      },
+      "e": "2026MCB1513"
     },
     {
       "name": "Piyush Tiwari",
@@ -39,7 +41,8 @@
       "link": {
         "label": "Open Map 2",
         "href": "/map-draft-2"
-      }
+      },
+      "e": "2026ESB1487"
     },
     {
       "name": "Yatharth Garg",
@@ -47,20 +50,23 @@
       "did": [
         "Suggested the attendance calculator: mark classes attended or missed, and see how many more you can miss.",
         "Spotted missing roads on the map."
-      ]
+      ],
+      "e": "2026ESB1501"
     },
     {
       "name": "Prathmesh Jamdade",
       "did": [
         "Suggested private notes on each class, and links to course material such as lecture slides on Drive. Both are in the Timetable app on the home page draft."
-      ]
+      ],
+      "e": "2026MCB1555"
     },
     {
       "name": "Arshdeep Singh",
       "did": [
         "Suggested marking attendance on a calendar, by tapping the day.",
         "Suggested working from satellite imagery for the map."
-      ]
+      ],
+      "e": "2026CHB1105"
     },
     {
       "name": "Dikshant Kansal",
@@ -68,13 +74,15 @@
         "Suggested separate starting points for students and guests.",
         "Suggested redrawing the map so it stays sharp, making it work on phones first, and showing the way from where you are.",
         "Drew logo ideas."
-      ]
+      ],
+      "e": "2026EEB1345"
     },
     {
       "name": "Abhishek",
       "did": [
         "Ran the poll on how the interface should look, and pointed out parts of the new home page to take off for now.",
-        "Shared the Iota campus map with the team.", "Spotted that the round porch of the Lecture Halls was missing its roof."
+        "Shared the Iota campus map with the team.",
+        "Spotted that the round porch of the Lecture Halls was missing its roof."
       ]
     },
     {

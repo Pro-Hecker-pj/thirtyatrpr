@@ -56,7 +56,23 @@ function setPhone(v){
   return Promise.race([base().then(function(b){ if(!b.who) throw { code: 'sign-in' }; return b.F.setDoc(b.F.doc(b.db, 'phones', b.who), { n: n, t: b.F.serverTimestamp() }).then(function(){ nums[b.who] = n; mine(b.who, n); return n; }); }), new Promise(function(y, no){ setTimeout(function(){ no({ code: 'slow' }); }, 15000); })]);
 }
 // Logging out has to work without a connection too, so it is written down first.
-function leave(){ if(!APP || !APP.google || !kept()) return Promise.resolve(); kept('out'); APP.googleOut(); return Promise.race([firebase().then(function(){ return own.A.signOut(own.auth); }).then(function(){ kept(''); }), new Promise(function(r){ setTimeout(r, 2500); })]).catch(function(){}); }
+function leave(){ teamOff(); if(!APP || !APP.google || !kept()) return Promise.resolve(); kept('out'); APP.googleOut(); return Promise.race([firebase().then(function(){ return own.A.signOut(own.auth); }).then(function(){ kept(''); }), new Promise(function(r){ setTimeout(r, 2500); })]).catch(function(){}); }
+
+/* ---- what only the team may see ----
+   /team/draft = { v, data: JSON }: firestore.rules lets in the people on the app's team list. It is kept on this device and looked for again once a day, and goes when they may no longer see it. */
+var TEAMS = 'thirtyatrpr_team', teamHas = (function(){ try { return JSON.parse(localStorage.getItem(TEAMS) || 'null'); } catch(e){ return null; } })();
+function teamOff(){ teamHas = null; try { localStorage.removeItem(TEAMS); } catch(e){} }
+// Settles with true when something new was kept, so the page has to be opened again.
+function team(ask){
+  if(!ask && !(teamHas && Date.now() - teamHas.at > 864e5)) return Promise.resolve(false);
+  return base().then(function(b){ return b.who || !ask ? b : enter().then(base); }).then(function(b){
+    if(!b.who){ if(ask) throw { code: 'not-institute' }; teamOff(); return true; }
+    return b.F.getDoc(b.F.doc(b.db, 'team', 'draft')).then(function(d){
+      if(!d.exists()){ if(ask) throw { code: 'nothing' }; teamOff(); return true; }
+      var x = d.data(), was = teamHas && teamHas.v; teamHas = { v: x.v, at: Date.now(), data: JSON.parse(x.data) }; localStorage.setItem(TEAMS, JSON.stringify(teamHas)); return was !== x.v;
+    }, function(e){ if(e.code === 'permission-denied'){ var had = !!teamHas; teamOff(); if(!ask) return had; } throw e; });
+  });
+}
 
 /* ---- a whole page in a box ---- */
 var boxes = {};
@@ -118,7 +134,7 @@ function live(){
   });
 }
 return {
-  live: live, google: google, leave: leave, account: function(){ var k = kept(); return k === 'out' ? '' : k; }, phoneOf: phoneOf, enter: enter, setPhone: setPhone, phoneOut: phoneOut, phone: function(){ return mine(); }, numberOf: function(e){ return nums[e]; }, box: box, res: res, open: open, link: function(u){ u = String(u || '').trim(); return GOOD_LINK.test(u) ? u : ''; },
+  team: team, teamOff: teamOff, live: live, google: google, leave: leave, account: function(){ var k = kept(); return k === 'out' ? '' : k; }, phoneOf: phoneOf, enter: enter, setPhone: setPhone, phoneOut: phoneOut, phone: function(){ return mine(); }, numberOf: function(e){ return nums[e]; }, box: box, res: res, open: open, link: function(u){ u = String(u || '').trim(); return GOOD_LINK.test(u) ? u : ''; },
   signIn: function(){ var a = need(), p = new a.A.GoogleAuthProvider(); p.setCustomParameters({ hd: 'iitrpr.ac.in', prompt: 'select_account' }); return a.A.signInWithPopup(a.auth, p); },
   signOut: function(){ var a = need(); return a.A.signOut(a.auth); },
   add: function(d){ var a = need(), s = ENGINE.DATA.roster[res.user]; return a.F.addDoc(a.F.collection(a.db, 'resources'), { title: d.title.trim(), url: d.url.trim(), course: d.course || '', note: (d.note || '').trim(), createdBy: res.user, createdByName: s ? ENGINE.titleCase(s.name) : res.user, createdAt: a.F.serverTimestamp() }); },
@@ -273,7 +289,7 @@ function myElective(code){
   E.setOverlay(D.liveOverlay); S.fresh(); stale = true; sessCache = null;   // days worked out before the pick are wrong now
 }
 function electiveHtml(){
-  return !me || me.hsElective || !D.electives.length ? '' : '<div class="notice"><b>Which elective is yours?</b><p>The college\'s list doesn\'t have yours, so it\'s missing from your days. Pick it here. You can change it in Settings.</p><div class="picks">' +
+  return !me || me.hsElective || !D.electives.length || D.draft ? '' : '<div class="notice"><b>Which elective is yours?</b><p>The college\'s list doesn\'t have yours, so it\'s missing from your days. Pick it here. You can change it in Settings.</p><div class="picks">' +
     D.electives.map(function(x){ return '<button class="hit" data-elective="' + esc(x.code) + '"><span><b>' + esc(x.code) + '</b> ' + esc(x.title) + (x.instructor ? '<small>' + esc(x.instructor) + '</small>' : '') + '</span></button>'; }).join('') + '</div></div>';
 }
 function daysOf(s){
@@ -711,7 +727,7 @@ function fillViews(){
     var x = e.getAttribute('data-view').split('|'), v = viewKey(x[0], +x[1]), k = v.k; if(!places[x[0]] && !VIEWS[x[0]]) return;
     if(k in seen){ e.style.backgroundImage = seen[k]; e.classList.add('in'); } else if(need.length < 2 && !need.some(function(n){ return n.k === k; })) need.push({ k: k, id: x[0], t: +x[1], sky: v.sky });
   });
-  clearTimeout(viewing); if(need.length) viewing = setTimeout(function(){ if(openId !== 'timetable' && openId !== 'person') return; shootViews(need, high); fillViews(); }, dropping ? 450 : 40);
+  clearTimeout(viewing); if(need.length) viewing = setTimeout(function(){ if(openId !== 'timetable' && openId !== 'person' && openId !== 'team') return; shootViews(need, high); fillViews(); }, dropping ? 450 : 40);
 }
 function shootViews(need, high){
   if(Object.keys(seen).length > 60) seen = {};
@@ -761,11 +777,7 @@ var APPS = [
   { id: 'resources', c: '#46558f', name: 'Resources', words: 'resources material notes drive link pdf slides books share upload', body: resBody },
   { id: 'br', c: '#46558f', name: 'BR Tools', off: true, rep: true, words: 'br branch rep representative cancel move change class' },
   { id: 'team', c: '#c43fa8', name: 'Team', words: 'team credits people contributors who made about',
-    body: function(){
-      return TEAM.people.map(function(p){ return '<section class="person"><h2>' + esc(p.name) + '</h2>' + p.did.map(function(d){ return '<p>' + esc(d) + '</p>'; }).join('') +
-          (p.github ? '<a href="https://github.com/' + p.github + '">GitHub</a>' : '') + (p.link ? (p.github ? ' &nbsp; ' : '') + '<a href="' + esc(p.link.href) + '">' + esc(p.link.label) + '</a>' : '') + '</section>'; }).join('') +
-        '<h2>Timetable data</h2><p>These students shared or checked their branch\'s schedule.</p><ul class="data-people">' + TEAM.data.map(function(p){ return '<li>' + esc(p[0]) + ' <small>' + esc(p[1]) + '</small></li>'; }).join('') + '</ul>' +
-        '<h2>Your name here</h2><p>An idea, a sketch, a corrected room or a line of code all count. Send it in the 30@RPR Team group or read <a href="https://github.com/yatharth1011/thirtyatrpr/blob/main/CONTRIBUTING.md">how to contribute</a>.</p>'; } },
+    body: teamBody },
   { id: 'courses', c: '#2f86e0', name: 'Courses', off: true, tab: 'courses', words: 'course instructor teacher professor syllabus who takes' },
   { id: 'person', c: '#f0559b', name: 'Person', off: true, words: '', body: personBody },
   { id: 'settings', c: '#c9d0e4', name: 'Settings', off: true, words: 'settings hostel mess room live log out switch account name sleep rhythm meals classic old dashboard disclaimer sources', body: setBody },
@@ -852,7 +864,7 @@ function dropIn(){   // the day's blocks fall into place when the day changes, n
   var el = $('appBody'); el.classList.remove('fresh'); void el.offsetWidth; el.classList.add('fresh'); dropping = true; setTimeout(function(){ if(shown === k){ el.classList.remove('fresh'); dropping = false; } }, 900);
 }
 function ttBody(){
-  var s = who(), own = s === me, head = (seeing ? '<div class="notice see"><b>' + esc(nameOf(s)) + '\'s timetable</b>' + (me ? '<button class="btn" data-act="mine">Back to mine</button>' : '') + '</div>' : noticesHtml() + electiveHtml()) + weekBar(s);
+  var s = who(), own = s === me, head = draftNote(s) + (seeing ? '<div class="notice see"><b>' + esc(nameOf(s)) + '\'s timetable</b>' + (me ? '<button class="btn" data-act="mine">Back to mine</button>' : '') + '</div>' : noticesHtml() + electiveHtml()) + weekBar(s);
   if(needsLive(view.iso)) return head + waiting();
   var d = E.studentDay(s, view.iso), day = dayOf(s, view.iso), t = nowT(), today = view.iso === E.todayISO() || !!(D.debug && view.t != null), alt = day && day.altSchedule, h = '';
   var core0 = !TT || d.items.some(function(i){ return i.sMin != null; }) || (day && day.examInfo);
@@ -956,6 +968,44 @@ function personBody(){
     (c.squads.length ? '<h2>Your squads</h2><div class="chips">' + c.squads.map(function(q){ return '<button class="chip" aria-pressed="' + q.on + '" data-join="' + esc(q.id) + '" data-e="' + e + '">' + esc(q.name) + (q.on ? ' \u2713' : ' +') + '</button>'; }).join('') + '</div>' : '') +
     (c.self ? '<p class="numb">Your shirt is the colour of your branch, and your cap is your group\'s.</p>' : '');
 }
+
+/* ================= team =================
+   Everyone standing on the grass in front of the Super Academic Block, in the light it has now. Tap someone to hear what they did. */
+var mate = 0, teamSay = '';
+function crew(){ return TEAM.people.map(function(p){ return Object.assign(p.e ? dressed(p.e) : { shirt: '#5a6478', cap: '#4a4a66', capInk: '#fff' }, { name: p.name, first: callName(p.name), e: p.e || '', did: p.did, tag: p.e && D.roster[p.e] ? [D.roster[p.e].branch, D.roster[p.e].academicGroup] : [], links: (p.github ? [{ name: 'GitHub', url: 'https://github.com/' + p.github }] : []).concat(p.link ? [{ name: p.link.label, url: new URL(p.link.href, location.origin).href }] : []) }); }); }
+function dataCrew(){ var by = {}; Object.keys(D.roster).forEach(function(e){ by[E.titleCase(D.roster[e].name).toLowerCase() + '|' + D.roster[e].branch] = e; });
+  return TEAM.data.map(function(p){ var b = Object.keys(D.branchNames).filter(function(k){ return k === p[1] || D.branchNames[k] === p[1]; })[0] || String(p[1]).split(/[ ,]/)[0], e = by[p[0].toLowerCase() + '|' + b] || ''; return Object.assign(e ? dressed(e) : { shirt: SHIRT[b] || '#5a6478', cap: '#4a4a66' }, { e: e, name: p[0], branch: p[1] }); }); }
+function teamBody(){
+  if(openArg === 'draft') return draftHtml();
+  var l = crew(), p = l[mate] || l[0], back = Math.floor(l.length / 2), one = function(x, i){ return '<button class="guy" data-mate="' + i + '" aria-pressed="' + (x === p) + '" aria-label="' + esc(x.name) + '">' + (x === p ? '<i></i>' : '') + figure(x) + '</button>'; };
+  var front = l.length - back;   // the first people stand in front
+  return '<div class="scene crew"><span class="bg" data-view="sab|' + Math.floor(nowT() / 15) * 15 + '"></span><div class="row back">' + l.slice(front).map(function(x, i){ return one(x, front + i); }).join('') + '</div><div class="row">' + l.slice(0, front).map(one).join('') + '</div></div>' +
+    '<h2 class="who">' + esc(p.name) + '</h2>' + (p.tag.length ? '<p class="tags"><b style="background:' + p.shirt + ';color:#fff">' + esc(p.tag[0]) + '</b><b style="background:' + p.cap + ';color:' + p.capInk + '">' + esc(p.tag[1]) + '</b></p>' : '') + p.did.map(function(d){ return '<p>' + esc(d) + '</p>'; }).join('') +
+    (p.links.length || p.e ? '<div class="acts">' + p.links.map(function(x){ return '<a class="btn" href="' + esc(x.url) + '">' + esc(x.name) + '</a>'; }).join('') + (p.e ? '<a class="btn" href="#person/' + p.e + '">Their page</a>' : '') + '</div>' : '') +
+    '<h2>Everyone</h2><div class="chips">' + l.map(function(x, i){ return '<button class="chip" data-mate="' + i + '" aria-pressed="' + (x === p) + '">' + esc(x.name) + '</button>'; }).join('') + '</div>' +
+    '<h2>Timetable data</h2><p>These students shared or checked their branch\'s schedule.</p><div class="peeps small">' + dataCrew().map(function(x){ return (x.e ? '<a href="#person/' + x.e + '">' : '<a>') + figure(x) + '<b>' + esc(x.name) + '</b><small>' + esc(x.branch) + '</small></a>'; }).join('') + '</div>' +
+    '<h2>Your name here</h2><p>An idea, a sketch, a corrected room or a line of code all count. Send it in the 30@RPR Team group or read <a href="https://github.com/yatharth1011/thirtyatrpr/blob/main/CONTRIBUTING.md">how to contribute</a>.</p>' +
+    '<h2>For the team</h2>' + (D.draft ? '<p>' + esc(D.draft.team) + '</p><div class="acts"><a class="btn go" href="#team/draft">Clashes in it</a><button class="btn" data-act="teamoff">Stop showing it</button></div>' :
+      '<p>' + (teamSay || 'Some things here are only for the team. Sign in with your institute Google account to see them.') + '</p><div class="acts"><button class="btn go" data-act="teamin">Team sign-in</button></div>');
+}
+// Everyone drops in one after another the first time, and whoever is picked hops.
+function crewIn(){ fillViews(); if(calm || openArg) return; var g = $('appBody').querySelectorAll('.crew .guy'), first = landed !== 'team'; landed = 'team';
+  if(first) g.forEach(function(x, i){ x.animate([{ transform: 'translateY(-260px)' }, { transform: 'none', offset: .6 }, { transform: 'translateY(-12px)', offset: .78 }, { transform: 'none' }], { duration: 560, delay: (i * 7 % g.length) * 55, easing: 'ease-in', fill: 'backwards' }); }); }
+function hop(){ var g = $('appBody').querySelector('.crew [aria-pressed="true"]'); if(g && !calm) g.animate([{ transform: 'none' }, { transform: 'translateY(-26px)', offset: .4 }, { transform: 'none', offset: .8 }, { transform: 'translateY(-5px)', offset: .9 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }); }
+function teamIn(){
+  teamSay = 'Signing in\u2026'; renderAll();
+  NATIVE.team(true).then(function(){ location.hash = 'timetable'; location.reload(); }, function(e){ console.warn('team', e.code || e); teamSay = e.code === 'permission-denied' ? 'This account isn\'t on the team list. If you are on the team, ask Yatharth to add you.' : e.code === 'nothing' ? 'There is nothing here for the team right now.' : e.code === 'not-institute' ? 'That isn\'t an institute account.' : /popup|cancelled/.test(e.code) ? '' : 'Couldn\'t load it. Check your connection and try again.'; renderAll(); });
+}
+// The draft's clashes: the ones that touch you first.
+function clashesOf(s){ var k = s ? s.academicGroup + ' ' + s.branch : ''; return D.draft ? D.draft.clashes.filter(function(c){ return c.who.indexOf(k) >= 0; }) : []; }
+function draftHtml(){
+  if(!D.draft) return '<p>' + NO_TT + '</p>'; var d = D.draft, li = function(l){ return '<ul class="bad-list">' + l.map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ul>'; }, mine_ = clashesOf(me), of = function(c){ return esc(c.text) + ' <small>' + esc(c.who.join(', ')) + '</small>'; }, ours = d.rooms.filter(function(r){ return r.ours; }), rest = d.rooms.filter(function(r){ return !r.ours; });
+  return '<p>' + esc(d.lead) + ' Found by checking every student and every room in it.</p>' +
+    (me ? '<h2>Yours</h2>' + (mine_.length || d.noLab.indexOf(me.entry) >= 0 ? li(mine_.map(of).concat(d.noLab.indexOf(me.entry) >= 0 ? ['No CY101 lab lists your entry number'] : [])) : '<p>Nothing of yours clashes.</p>') : '') +
+    '<h2>Two classes at once, 2026 batch</h2>' + li(d.clashes.map(of)) + '<h2>Left out of the CY101 labs</h2><p>' + d.noLab.map(function(e){ return person(e); }).join(', ') + '</p>' +
+    '<h2>One room, two classes: ours</h2>' + li(ours.map(function(r){ return esc(r.text); })) + '<h2>Also unclear</h2>' + li(d.notes.map(esc)) + '<details class="more"><summary>One room, two classes: other batches (' + rest.length + ')</summary>' + li(rest.map(function(r){ return esc(r.text); })) + '</details>';
+}
+function draftNote(s){ if(!D.draft) return ''; var n = clashesOf(s).length; return '<div class="notice"><b>' + esc(D.draft.title) + '</b><p>' + esc(D.draft.lead) + ' ' + (n ? (s === me ? 'You have ' : 'It has ') + n + (n === 1 ? ' clash' : ' clashes') + ' in it. ' : '') + '<a href="#team/draft">See all the clashes</a></p></div>'; }
 
 /* ================= squads ================= */
 var sq = { id: null, make: false };
@@ -1102,6 +1152,8 @@ function walkHtml(){
 function appClick(b, act){
   var v = function(n){ return b.getAttribute('data-' + n); }, has = function(n){ return b.hasAttribute('data-' + n); }, g;
   if(act === 'hostel') askHostel();
+  else if(has('mate')){ mate = +v('mate'); renderAll(); hop(); }
+  else if(act === 'teamin') teamIn(); else if(act === 'teamoff'){ NATIVE.teamOff(); location.reload(); }
   else if(has('elective')){ myElective(v('elective')); renderAll(); $('appTitle').focus({ preventScroll: true }); }
   else if(has('pick')) toDay(v('pick'));
   else if(act === 'cal'){ calOpen = !calOpen; calMonth = view.iso.slice(0, 7); renderApp(); }
@@ -1226,7 +1278,7 @@ function renderApp(){
   if(a.tab || a.id === 'br') return showBox(a, el);
   setHtml(el, a.me && !me && !(a.id === 'timetable' && seeing) ? loginHtml() : a.body());
   if(a.id === 'timetable'){ dropIn(); fillViews(); }
-  if(a.id === 'person') landIn();
+  if(a.id === 'person') landIn(); if(a.id === 'team') crewIn();
 }
 // Spectate's tabs and BR Tools are the real pages in a box; each is made once and kept.
 function showBox(a, el){
@@ -1348,7 +1400,7 @@ function init(){
   $('appBody').addEventListener('change', function(e){ appChange(e.target); });
   $('sizeBtn').addEventListener('click', function(){ var on = $('app').classList.toggle('wide'); store('thirtyatrpr_home_wide', on); sizeName(); });
   $('app').classList.toggle('wide', load('thirtyatrpr_home_wide', false)); sizeName();
-  $('gear').innerHTML = ICONS('settings'); swipes(); if(D.debug) document.querySelector('.draft').textContent = 'Sem 1 data';
+  $('gear').innerHTML = ICONS('settings'); swipes(); if(D.debug) document.querySelector('.draft').textContent = 'Sem 1 data'; if(D.draft) document.querySelector('.draft').textContent = D.draft.badge; NATIVE.team().then(function(x){ if(x) location.reload(); }, function(){});
   started = true; document.body.classList.add('ready');
   myElective(); if(me){ daysOf(me); }
   setInterval(function(){ if(!document.hidden && openId === 'rooms') halls(); }, 60000);
@@ -1631,7 +1683,7 @@ var PHONE = (function(){
       title: h ? h.textContent : '', lines: Array.prototype.map.call($('nowText').querySelectorAll('p:not(:has(a))'), lines), acts: buttons().map(function(b){ return b.textContent; }),
       whose: other ? nameOf(other) : '', deep: !!openId && trail.length > 0,
       items: l.map(function(i){ var r = row(i, t, today); if(other) r.note = ''; return r; }), week: w, wait: (me || other) && needsLive(view.iso) ? (live === 'fail' ? 'Can\'t check for live changes right now, so the timetable stays hidden. Check your connection.' : 'Checking for live changes\u2026') : '', saved: live === 'saved' ? savedLine() : '',
-      rest: me && !other && !l.length ? viewKey(restView().id, restView().t).k : '', note: [ctx.note ? ctx.note.replace(/ \u2014 no class.*$/, '') : '', live === 'saved' && l.length ? savedLine() : ''].filter(Boolean).join('. '), empty: !TT ? NO_TT : x ? 'Next is ' + x.items[0].title + ', ' + longDay(x.iso) + ' at ' + T(x.items[0].sMin) + '.' : '', next: x ? x.iso : '', free: TT || !D.dates ? [] : D.dates.map(leaf), pane: openId && PANES[openId] && own(openId) ? { id: openId, d: PANES[openId]() } : null, ask: asking(),
+      rest: me && !other && !l.length ? viewKey(restView().id, restView().t).k : '', note: [D.draft && openId === 'timetable' ? D.draft.badge + ', only for the team' : '', ctx.note ? ctx.note.replace(/ \u2014 no class.*$/, '') : '', live === 'saved' && l.length ? savedLine() : ''].filter(Boolean).join('. '), empty: !TT ? NO_TT : x ? 'Next is ' + x.items[0].title + ', ' + longDay(x.iso) + ' at ' + T(x.items[0].sMin) + '.' : '', next: x ? x.iso : '', free: TT || !D.dates ? [] : D.dates.map(leaf), pane: openId && PANES[openId] && own(openId) ? { id: openId, d: PANES[openId]() } : null, ask: asking(),
       tiles: APPS.filter(function(a){ return !a.off; }).map(function(a){ return { id: a.id, name: a.name, c: a.c, badge: a.badge && (me || !a.me) ? a.badge() : '' }; }), names: namesOn, room: $('roomBtn').hidden ? '' : $('roomBtn').textContent };
   }
   // Pictures of buildings the screens ask for, two at a time and never in the way of something moving.
@@ -1760,7 +1812,9 @@ var PHONE = (function(){
     var c = personCard(e); c.pic = pic(c.view, c.t); c.days.forEach(function(d){ d.b.forEach(function(b){ b.c = hex(b.c); }); }); c.tel = NATIVE.account() ? NATIVE.numberOf(e) || '' : ''; c.telOut = c.tel && NATIVE.phoneOut(c.tel); c.telSay = !NATIVE.account() || c.tel ? '' : (o.facts.filter(function(f){ return /^Phone/.test(f.k); })[0] || {}).v || ''; c.first = callName(s.name); c.fig = FIG;
     o.card = c; o.fig = FIG; o.squads = S.loadGroups().map(function(q){ return { id: q.id, name: q.name, on: q.members.indexOf(e) >= 0 }; }); return o;
   };
-  PANES.team = function(){ return { people: TEAM.people.map(function(p){ return { name: p.name, did: p.did, links: (p.github ? [{ name: 'GitHub', url: 'https://github.com/' + p.github }] : []).concat(p.link ? [{ name: p.link.label, url: new URL(p.link.href, location.origin).href }] : []) }; }), data: TEAM.data.map(function(p){ return { name: p[0], branch: p[1] }; }) }; };
+  PANES.team = function(){ var p = crew(), f = function(x){ return { e: x.e, name: x.name, shirt: x.shirt, cap: x.cap }; };
+    return { at: openArg, people: p.map(function(x){ return Object.assign(f(x), { first: x.first, did: x.did, links: x.links, tag: x.tag, capInk: x.capInk }); }), data: dataCrew().map(function(x){ return Object.assign(f(x), { branch: x.branch }); }), fig: FIG, pic: pic('sab', Math.floor(nowT() / 15) * 15), has: !!D.draft, can: !!A.google, say: teamSay,
+      draft: D.draft ? { lead: D.draft.lead, team: D.draft.team, title: D.draft.title, mine: clashesOf(me).map(function(c){ return c.text; }).concat(me && D.draft.noLab.indexOf(me.entry) >= 0 ? ['No CY101 lab lists your entry number'] : []), all: D.draft.clashes.map(function(c){ return { text: c.text, who: c.who.join(', ') }; }), ours: D.draft.rooms.filter(function(r){ return r.ours; }).map(function(r){ return r.text; }), rest: D.draft.rooms.filter(function(r){ return !r.ours; }).map(function(r){ return r.text; }), noLab: D.draft.noLab.map(function(e){ return D.roster[e] ? nameOf(D.roster[e]) : e; }).join(', '), notes: D.draft.notes } : null }; };
   PANES.resources = function(){
     var r = NATIVE.res, n = {}, codes = courseList().map(function(c){ return c.code; }), c_ = function(c){ return c ? hex(E.subjectColor(c)) : '#c9d0e4'; }; if(!r.list) return { text: r.fail ? 'Couldn\'t load the links. Check your connection and open this again.' : 'Loading the shared links\u2026', at: openArg };
     r.list.forEach(function(x){ var c = x.course || ''; n[c] = (n[c] || 0) + 1; if(c && codes.indexOf(c) < 0) codes.push(c); }); codes.sort(function(a, b){ return !n[a] - !n[b] || (a < b ? -1 : 1); }); codes.push('');
