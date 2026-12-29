@@ -15,6 +15,10 @@ is('one that moved to another branch tells both', plan({}, { x: ch({ type: 'bran
 const u = plan({}, {}, k, now); is('an undone change tells the ones it was for', [u.looks, u.gone], [['c-MCB-G2'], ['c_x']]);
 is('a list inside one branch tells the branch', plan({}, { y: ch({ type: 'entries', entries: ['q'], branch: 'ME' }) }, { begun: '1' }, now).looks, ['b-ME']);
 is('a list across branches tells everyone, and only once', plan({}, { y: ch({ type: 'entries', entries: ['q'], branch: null }), z: ch(G2) }, { begun: '1' }, now).looks, ['all']);
+const got = (c) => ({ getResponseCode: () => c, getContentText: () => '{}' }), stops = (c, kept) => { try { box.docsOf(got(c), box.neverHad(kept)); return false; } catch (e) { return true; } };
+is('no change yet this semester is not a fault', stops(404, { begun: '1', n_a: '5' }), false);
+is('changes that vanish are', stops(404, k), true);
+is('nor is a refusal ever taken for empty', stops(403, {}), true);
 const D = JSON.parse(fs.readFileSync(__dirname + '/thirty_data.json', 'utf8')), rules = fs.readFileSync(__dirname + '/../firestore.rules', 'utf8');
 is('every branch rep may announce to their own group', D.batchReps.flatMap((r) => r.reps.filter((e) => !rules.includes(`'${e}': '${r.group}'`))), []);
 is('and is in it', D.batchReps.flatMap((r) => r.reps.filter((e) => D.roster[e].academicGroup !== r.group)), []);

@@ -22,12 +22,14 @@ function work(){
 function look(kept){
   var auth = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'x-goog-user-project': P };
   var got = UrlFetchApp.fetchAll(['news/now', 'scheduleNow/now'].map(function(d){ return { url: DB + d, headers: auth, muteHttpExceptions: true }; }));
-  var out = plan(docsOf(got[0], true), docsOf(got[1], false), kept.getProperties(), Date.now()), done = { news: 0, looks: 0 };
+  var had = kept.getProperties(), out = plan(docsOf(got[0], true), docsOf(got[1], neverHad(had)), had, Date.now()), done = { news: 0, looks: 0 };
   out.news.forEach(function(n){ if(send(auth, n.topic, n.data, '172800s')){ kept.setProperty(n.mark, String(Date.now())); done.news++; } });
   var fine = out.looks.every(function(t){ var ok = send(auth, t, { 'do': 'look' }, '86400s'); if(ok) done.looks++; return ok; });
   if(fine){ if(Object.keys(out.set).length) kept.setProperties(out.set); out.gone.forEach(function(k){ kept.deleteProperty(k); }); }   // otherwise the same again next time
   return done;
 }
+// No change made yet this semester: the document isn't there, and that is fine. Once there was one, it going missing is a fault, not "everything undone".
+function neverHad(kept){ return !Object.keys(kept).some(function(k){ return k.slice(0, 2) === 'c_'; }); }
 // The document's list, as plain values. Anything but a clear answer stops here: "I couldn't read it" must never look like "it is empty".
 function docsOf(r, mayBeMissing){
   if(r.getResponseCode() === 404 && mayBeMissing) return {}; if(r.getResponseCode() !== 200) throw Error('Reading failed: ' + r.getResponseCode());
