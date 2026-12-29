@@ -84,6 +84,7 @@ LOOKS = {k: [k] + v for k, v in dict(
   pzig=['', '#b9b2a6', '#b9b2a6', 25, '#b0604f', '#fff'], pband=['', '#d8d0bf', '#d8d0bf', 26, '#b0604f', '#fff'], pcross=['', '#c3beb4', '#c3beb4', 27, '#b0604f', '#fff'], pcream=['', '#eadfc8', '#eadfc8', 25, '#c06a50', '#fff'], strips=['', '#cdbca5', '#cdbca5', 28, '#b3a08a', '#fff'],
   clay=['', '#c0805a', '#c0805a', 1, '#fff', '#fff'], hard=['', '#5aaee6', '#5aaee6', 1, '#fff', '#fff'], teal=['', '#1f5f59', '#1f5f59', 1, '#fff', '#fff'], hardg=['', '#7fbd8c', '#7fbd8c', 1, '#fff', '#fff'], slab=['', '#b9b3a6', '#b9b3a6', 1, '#fff', '#fff'],
   kred=['', '#d8322c', '#d8322c', 1, '#fff', '#fff'], kyellow=['', '#f2bd1d', '#f2bd1d', 1, '#fff', '#fff'], kdark=['', '#3a3d44', '#3a3d44', 1, '#fff', '#fff'], hedge=['', '#4f8a3a', '#4f8a3a', 1, '#fff', '#fff'], kgreen=['', '#2f8f57', '#2f8f57', 1, '#fff', '#fff'], kblue=['', '#3b7fc4', '#3b7fc4', 1, '#fff', '#fff'], wood=['', '#a8754a', '#a8754a', 1, '#fff', '#fff'], stone=['', '#ddd8ca', '#e6e2d6', 1, '#fff', '#fff'], shed=['', '#a39c90', '#7d7a74', 0, '#6a7076', '#6a7076'],
+  cocoa1=['Chai Sutta Bar', '#4a2c1c', '#4a2c1c', 1, '#fff', '#fff'], korange=['', '#ee6a3c', '#ee6a3c', 1, '#fff', '#fff'], leaf=['', '#6f9f3a', '#7fae44', 1, '#fff', '#fff'], plaster=['Super Academic Block', '#ece3d2', '#d9cfbc', 1, '#fff', '#fff'],
   dirt=['', '#a88a64', '#a88a64', 1, '#fff', '#fff'], glassy=['', '#1d2a33', '#1d2a33', 1, '#fff', '#fff'],
   sand=['', '#dcc7a8', '#d3bfa2', 1, '#fff', '#fff'],
   lattice=['', '#a98f86', '#b59c92', 1, '#fff', '#fff'], slats=['', '#c6beb1', '#d3cbbe', 1, '#fff', '#fff'], eeslats=['', '#5b3a2a', '#472c1f', 1, '#fff', '#fff'],
@@ -585,6 +586,72 @@ for t in range(9): rim(OUT, IN, round(1 + 12 * (t / 8) ** 2), 40 - t, 41 - t, 'c
 for j, i in zip(*np.nonzero(cover(polys=[geo.SAB[2]]) > .45)):
     r = math.hypot(X0 + (i + .5) * C - 1802, Y0 + (j + .5) * C - 1040); h = round((6 + 3.9 * min(1, r / 78) ** 1.3) * 4)
     decks.append([int(i) * 4, int(j) * 4, int(i) * 4 + 4, int(j) * 4 + 4, h - 3, h, kind('tent')])
+# Round the courtyard (the user's photo): on every floor an open gallery that curves, a pale slab with a white railing, on round columns;
+# plain plaster and glass set back behind it. Some columns wear a red band where a cable of the canopy is tied. In one corner a stair tower
+# stands forward, open and round in front, and broad steps lead from a low stage down to the water. Which corner is a guess: the north-east.
+def B_(p, y): return ((p[0] - X0) / C, y, (p[1] - Y0) / C)
+def flat_(k, q, lo, hi, out): facet(k, [B_(q[0], lo), B_(q[1], lo), B_(q[1], hi), B_(q[0], hi)], out)   # an upright face between two points
+def post_(x, y, lo, hi, k, w=.95): fine(x - w, y - w * .45, x + w, y + w * .45, lo, hi, k); fine(x - w * .45, y - w, x + w * .45, y + w, lo, hi, k); fine(x - w * .75, y - w * .75, x + w * .75, y + w * .75, lo, hi, k)
+def rail_(a, b, out, h, n):
+    for k_, lo, hi in (('kdark', .33, .36), ('lines', .05, .07)):
+        for o in (out, tuple(-v for v in out)): flat_(k_, (a, b), h + lo, h + hi, o)
+    for q in range(n): t = (q + .5) / n; x, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t; fine(x - .07, y - .07, x + .07, y + .07, h, h + .34, 'lines')
+def gallery(p0, pm_, p1, n, cols, ground_=0):
+    p0, pm_, p1 = [np.array(p, float) for p in (p0, pm_, p1)]; c1 = 2 * pm_ - (p0 + p1) / 2; mid = np.array((1802., 1040.))
+    F = [(1 - t) ** 2 * p0 + 2 * t * (1 - t) * c1 + t * t * p1 for t in np.arange(n + 1) / n]; N_ = []
+    for i in range(n + 1): d_ = F[min(n, i + 1)] - F[max(0, i - 1)]; d_ = np.array([d_[1], -d_[0]]) / np.linalg.norm(d_); N_.append(d_ if np.dot(d_, F[i] - mid) > 0 else -d_)   # away from the middle
+    W = [f + v * 8 for f, v in zip(F, N_)]; G = [f + v * 11 for f, v in zip(F, N_)]
+    hole([[tuple(p) for p in [f - v * 13 for f, v in zip(F, N_)] + G[::-1]]], PLAZA)
+    for i in range(n):
+        o = -(N_[i] + N_[i + 1]) / 2; out = (o[0], 0, o[1]); f0, f1, w0, w1 = F[i], F[i + 1], W[i], W[i + 1]
+        flat_('plaster' if i % 5 > 2 else 'sabin', (w0, w1), 0, 7, out)
+        for h in (2, 4, 6):
+            flat_('plaster', (f0, f1), h - .22, h + .06, out)
+            facet('plaster', [B_(f0, h + .06), B_(f1, h + .06), B_(w1, h + .06), B_(w0, h + .06)], (0, 1, 0)); facet('plaster', [B_(f0, h - .22), B_(f1, h - .22), B_(w1, h - .22), B_(w0, h - .22)], (0, -1, 0))
+            rail_(f0 + N_[i] * .4, f1 + N_[i + 1] * .4, out, h + .06, max(1, round(np.linalg.norm(f1 - f0) / 1.1)))
+        if ground_: turned([f0, f1, w1, w0], 0, ground_, 'slab', .75)
+    for i, e in ((0, F[1] - F[0]), (n, F[n - 1] - F[n])):   # the two ends, plaster on both faces
+        e = e / np.linalg.norm(e)
+        for sg in (1, -1): flat_('plaster', (F[i] + N_[i] * 5, G[i]), 0, 7, (e[0] * sg, 0, e[1] * sg))
+    for q in range(cols):
+        t = (q + .5) / cols * n; i = int(t); f = F[i] + (F[i + 1] - F[i]) * (t - i) + N_[i] * 1.5; post_(f[0], f[1], 0, 6, 'plaster')
+        if q % 2 == 1:
+            post_(f[0], f[1], 3.2, 3.72, 'red', 1.05); u = f - N_[i] * 7; rr = math.hypot(u[0] - 1802, u[1] - 1040); top = 6 + 3.9 * min(1, rr / 78) ** 1.3 - .7
+            v = np.array([N_[i][1], -N_[i][0]]) * .16
+            for sg in (1, -1): facet('kdark', [B_(f - N_[i] * 1.1 - v, 3.72), B_(f - N_[i] * 1.1 + v, 3.72), B_(u + v, top), B_(u - v, top)], (-N_[i][0] * sg, 0, -N_[i][1] * sg))
+STAGE = .3
+gallery((1746, 986), (1734, 1036), (1742, 1085), 14, 8); gallery((1761, 1095), (1813, 1102), (1865, 1096), 14, 8)
+gallery((1810, 996), (1832, 988), (1851, 990), 8, 4, STAGE); gallery((1864, 1093), (1868, 1075), (1865, 1055), 6, 3); gallery((1865, 1003), (1866, 1008.5), (1865, 1014), 2, 1)
+# The tower: 8 m across, round toward the water, floors with rails, two flights between each, a round lid on top.
+tc, tr = np.array((1857., 998.)), 8; ta = math.atan2(1040 - tc[1], 1802 - tc[0])
+def tp(a, r_=tr): return tc + r_ * np.array([math.cos(ta + a), math.sin(ta + a)])
+hole([[tuple(tp(q * math.pi / 8, 10)) for q in range(16)]], PLAZA)
+TA = [(-1 + q / 7) * 1.75 for q in range(15)]; back = [tp(1.75) - 9 * np.array([math.cos(ta), math.sin(ta)]), tp(-1.75) - 9 * np.array([math.cos(ta), math.sin(ta)])]
+ring_ = [tp(a) for a in TA]; body = ring_ + back
+for h, lo, hi in ((0, 0, STAGE), (2, 1.76, 2.08), (4, 3.76, 4.08), (6, 5.76, 6.08), (8, 7.55, 8.2)):
+    turned([tuple(p) for p in body], lo, hi, 'slab' if h == 0 else 'plaster', .75)
+    if 1:
+        for a, b in zip(ring_, ring_[1:]):
+            m_ = (a + b) / 2 - tc; flat_('plaster' if h else 'slab', (a + m_ * .03, b + m_ * .03), lo, hi, (m_[0], 0, m_[1]))
+            if 0 < h < 8: rail_(a, b, (m_[0], 0, m_[1]), h + .08, 3)
+dv, sv = np.array([math.cos(ta), math.sin(ta)]), np.array([-math.sin(ta), math.cos(ta)])
+for a in (-1.45, 1.45): p_ = tp(a, tr - 1); post_(p_[0], p_[1], 0, 7.6, 'plaster', 1.15)
+p_ = tc - dv * 5; post_(p_[0], p_[1], 0, 7.6, 'plaster', 1.3)
+for sg in (1, -1): q0, q1 = tc + sv * sg * 7.6 - dv * 2, tc + sv * sg * 7.6 - dv * 10; [flat_('plaster', (q0, q1), 0, 7.6, tuple(np.array([sv[0], 0, sv[1]]) * z)) for z in (1, -1)]
+flat_('plaster', (tc + sv * 7.6 - dv * 9.6, tc - sv * 7.6 - dv * 9.6), 0, 7.6, (dv[0], 0, dv[1]))
+for h in (0, 2, 4):
+    for d0, s0, s1, lo in ((-1.2, -5, 4.2, h), (-5.2, 4.2, -5, h + 1)):   # up to the right in front, then up to the left behind
+        a, b, w = tc + dv * d0 + sv * s0, tc + dv * d0 + sv * s1, dv * 3
+        for up, z in ((1, .1), (-1, 0)): facet('slab' if up > 0 else 'plaster', [B_(a, lo + z), B_(b, lo + 1 + z), B_(b - w, lo + 1 + z), B_(a - w, lo + z)], (0, up, 0))
+        for e in (a, a - w):
+            for z in (1, -1): facet('lines', [B_(e, lo - .04), B_(e + (b - a), lo + .96), B_(e + (b - a), lo + 1.32), B_(e, lo + .32)], (dv[0] * z, 0, dv[1] * z))
+    m_ = tc - dv * 3.2 + sv * 5.6; turned([tuple(m_ + dv * x + sv * y) for x, y in ((-3.8, -1.4), (3.8, -1.4), (3.8, 1.6), (-3.8, 1.6))], h + .92, h + 1.1, 'plaster', .75)
+# The stage before that gallery, and four broad dark steps with pale edges down toward the water.
+fine(1808, 992, 1851, 1001, 0, STAGE, 'slab'); stand(1808, 992, 1851, 1001, STAGE)
+for q in range(4): y = 1001 + q * 1.6; z = STAGE * (4 - q) / 5; fine(1812, y, 1848, y + 1.6, 0, z, 'kdark'); fine(1812, y + 1.35, 1848, y + 1.6, z, z + .008, 'lines'); stand(1812, y, 1848, y + 1.6, z)
+for x in (1816, 1836): fine(x - .2, 993.8, x + .2, 994.2, STAGE, 1.42, 'lines'); fine(x - .7, 993.3, x + .7, 994.7, 1.42, 1.5, 'bulb')
+for q in range(36):
+    a, b = [math.pi * 2 * v / 36 for v in (q, q + 1)]; f = lambda t, r_: B_((1802 + r_ * math.cos(t), 1040 + r_ * math.sin(t)), .03); facet('cream', [f(a, 23.2), f(b, 23.2), f(b, 29), f(a, 29)], (0, 1, 0))
 # Its south-west corner is the way in: the front stops short on both sides, a plain white wall curves inwards from each end, and the bare
 # floors between them show through under the crown. The coloured blocks cover the front beside it, five blocks wide on each side.
 hole([[(1650, 1141), (1670, 1141), (1697, 1120), (1713, 1138), (1692, 1163), (1692, 1175), (1650, 1175)]], PLAZA)
@@ -834,15 +901,48 @@ n0, m0 = len(decks), len(SIGNS); deck(1108.5, 847, 1144.5, 865, 0, 1.5, 'bakery'
 for q in range(14): fine(1106.5, 845 + q * .75, 1147, 867 - q * .75, 1.5 + q * .07, 1.57 + q * .07, 'cream')   # both slopes of the roof, up to a ridge along the middle
 sign(1147.5, 856, 1.62, 'e', 2.1, .3, ['BAKE-O-MOCHA'], '#23262c', '#ff9a3c')
 lifted(n0, m0, .1875); base(1107.3, 845.8, 1148.4, 866.2, .1875); stairs(1148.4, 851.5, 860.5, .1875, 2)
+# Before its door: an arch whose two sides are black ladders, a string of light wound round every post, a climber with small orange flowers all
+# over it, low bushes and spiky little palms at the foot (the user's photo).
+for y, o in ((850.6, -1), (861.4, 1)):
+    for x in (1157, 1159.6):
+        fine(x, y - .12, x + .24, y + .12, 0, 1.05, 'kdark')
+        for q in range(13): a = q * 1.9; fine(x + .12 + .22 * math.cos(a) - .09, y + .22 * math.sin(a) - .09, x + .12 + .22 * math.cos(a) + .09, y + .22 * math.sin(a) + .09, .1 + q * .075, .13 + q * .075, 'bulb')
+    for q in range(5): fine(1157, y - .06, 1159.8, y + .06, .16 + q * .2, .19 + q * .2, 'kdark')
+    for q in range(26):
+        a = q * 2.4; x = 1158.4 + 1.9 * math.cos(a) * (.4 + q * 7 % 10 / 16); z = .08 + (q * 11 % 26) / 26 * 1.02; w = .28 + q % 3 * .12; fine(x - w, y - .32 - q % 2 * .2, x + w, y + .32 + q % 3 * .12, z, z + .07 + q % 2 * .03, 'leaf' if q % 3 else 'hedge')
+        if q % 4 == 0: [fine(x + e - .13, y + o_ - .13, x + e + .13, y + o_ + .13, z + .06, z + .11, 'korange') for e, o_ in ((-.3, -.6), (.3, .6))]
+    for q in range(5): u = 1155.6 + q * 1.3; fine(u, y + o * 1.2 - .7, u + 1.2, y + o * 1.2 + .7, 0, .16 + q * 3 % 5 * .03, 'leaf' if q % 2 else 'hedge')
+    for x, yy in ((1155, y + o * .4), (1162, y + o * .6)):
+        fine(x - .12, yy - .12, x + .12, yy + .12, 0, .12, 'wood')
+        for q in range(7): a = q * .9; [fine(x + math.cos(a) * t - .12, yy + math.sin(a) * t - .12, x + math.cos(a) * t + .12, yy + math.sin(a) * t + .12, h, h + .03, 'leaf') for t, h in ((.3, .15), (.6, .21), (.9, .22), (1.2, .18))]
+for q in range(12):   # the round top
+    a, b = math.pi * q / 12, math.pi * (q + 1) / 12; ya, yb = sorted((856 - 5.4 * math.cos(a), 856 - 5.4 * math.cos(b))); z = 1.03 + .42 * math.sin((a + b) / 2)
+    for x in (1157, 1159.6): fine(x, ya, x + .24, yb, z, z + .05, 'kdark'); fine(x + .02, (ya + yb) / 2 - .1, x + .22, (ya + yb) / 2 + .1, z - .05, z, 'bulb')
+    fine(1156.7 + q % 2 * .5, ya - .2, 1159.2 + q % 3 * .4, yb + .1, z + .05, z + .12 + q % 2 * .04, 'leaf' if q % 3 else 'hedge')
+    if q % 3 == 1: fine(1157.8, ya, 1158.3, ya + .4, z + .1, z + .19, 'korange')
 # Chai Sutta Bar, from the user's night photo: brown walls of upright slats without windows, a low-pitched red tin roof with a red edge, on a
 # concrete base wider than the hut. Open to the south, strung with lights. East of it, tables on paving under the trees.
-fine(1911.5, 822.5, 1929, 843.5, 0, .07, 'slab'); fine(1915, 826, 1927.5, 840, .07, .98, 'slat')
-for q in range(16): fine(1915 + q * .8, 825.8, 1915.4 + q * .8, 826, .07, .98, 'wood')
-for q in range(18): fine(1914.8, 826 + q * .8, 1915, 826.4 + q * .8, .07, .98, 'wood'); fine(1927.5, 826 + q * .8, 1927.7, 826.4 + q * .8, .07, .98, 'wood')
-fine(1917, 840, 1925.5, 840.3, .44, .86, 'bulb'); fine(1916.5, 840, 1926, 841.4, .07, .4, 'wood'); fine(1916.3, 840, 1926.2, 841.8, .4, .44, 'slat')
-fine(1913.2, 824.2, 1929.3, 842.6, .92, 1.02, 'kred')
-for q in range(8): fine(1913.4 + q, 824.4, 1929.1 - q, 842.4, 1.02 + q * .05, 1.07 + q * .05, 'red')
-for q in range(7): fine(1914.6 + q, 842.4, 1927.9 - q, 842.5, 1.02 + q * .05, 1.07 + q * .05, 'slat'); fine(1914.6 + q, 824.3, 1927.9 - q, 824.4, 1.02 + q * .05, 1.07 + q * .05, 'slat')
+# From its south-east corner (the user's photo, looking north): the long side faces south under a straight eave with a strip of white lace and
+# light along it, CSB in glowing letters on the slats, and at the corner a hatch open on both sides, its white flap propped up over the east one.
+fine(1911.5, 822.5, 1929, 843.5, 0, .07, 'slab'); fine(1915, 826, 1921.4, 840, .07, .98, 'slat'); fine(1921.4, 826, 1927.5, 833, .07, .98, 'slat')
+fine(1921.4, 833, 1927.5, 840, .07, .42, 'slat'); fine(1921.4, 833, 1927.5, 840, .8, .98, 'slat')
+fine(1921.4, 833, 1921.6, 839.8, .42, .8, 'lines'); fine(1921.6, 833, 1927.3, 833.2, .42, .8, 'lines'); fine(1921.6, 833.2, 1927.3, 839.7, .78, .8, 'bulb')
+fine(1921.4, 832.8, 1927.8, 840.3, .42, .44, 'steel'); fine(1927.3, 839.8, 1927.6, 840.1, .44, .8, 'steel'); fine(1921.4, 839.9, 1921.6, 840.1, .44, .8, 'steel'); fine(1921.4, 839.9, 1927.6, 840.1, .79, .81, 'kdark')
+fine(1921.8, 834, 1923.4, 837, .44, .6, 'steel'); [fine(1924 + q * .8, 838.6, 1924.5 + q * .8, 839.1, .44, .53 + q % 2 * .03, 'steel') for q in range(4)]
+for q in range(7): fine(1921.5 + q * .14, 840.1, 1921.7 + q * .14, 840.25, .44 + q * .05, .5 + q * .05, 'korange')   # the prop at the left of the hatch
+for q in range(8): fine(1927.6 + q * .5, 832.8, 1928.1 + q * .5, 840.1, .8 - q * .012, .815 - q * .012, 'lines'); fine(1927.6 + q * .45, 839.7, 1928.05 + q * .45, 839.9, .42 + q * .035, .46 + q * .035, 'steel')
+for q in range(16):
+    x = 1915 + q * .8; fine(x, 825.8, x + .4, 826, .07, .98, 'wood'); fine(x, 840, x + .4, 840.15, .07, .98 if x < 1921 else .42, 'wood')
+for q in range(18): fine(1914.8, 826 + q * .8, 1915, 826.4 + q * .8, .07, .98, 'wood'); fine(1927.5, 826 + q * .8, 1927.7, 826.4 + q * .8, .07, .98 if q < 9 else .42, 'wood')
+fine(1915, 840, 1927.5, 840.2, .83, .9, 'wood'); fine(1915, 840.2, 1927.5, 840.35, .9, .92, 'bulb')
+fine(1916, 840.15, 1920.1, 840.35, .53, .81, 'cocoa1'); fine(1918.85, 840.35, 1920.1, 840.4, .53, .81, 'kred')
+for x, l in ((1917, 'C'), (1918.2, 'S'), (1919.45, 'B')): sign(x, 840.55, .67, 's', .3, .4, [l], '', 'light', to=32)
+fine(1913.2, 824.2, 1929.3, 842.6, .92, 1.02, 'maroon')
+for q in range(27): fine(1913.2 + q * .6, 842.6, 1913.5 + q * .6, 842.75, .86, .92, 'cream')
+for q in range(14): fine(1913.6 + q * 1.15, 842.4, 1913.8 + q * 1.15, 842.7, 1.02, 1.05, 'bulb')
+for q in range(8): fine(1913.4, 824.4 + q * 1.1, 1929.1, 842.4 - q * 1.1, 1.02 + q * .05, 1.07 + q * .05, 'red')
+for q in range(7):
+    for x in (1913.3, 1929.1): fine(x, 825.6 + q * 1.1, x + .1, 841.2 - q * 1.1, 1.02 + q * .05, 1.07 + q * .05, 'slat')
 # How far it spreads: Google's 2026 satellite view. Striped paving runs from the hut to a wide court and up to the main path.
 for k, q in surface_later: surface(k, polys=q)
 # East of SAB (the user's photo from its C wing, and the satellite view for the plan): a wide concrete road, then a car park of yellow bays
