@@ -163,7 +163,7 @@ function load(done){
 }
 return { light: light, stars: stars, place: place, days: days, at: at, load: load, bodies: bodies, next: function(){ tried = (tried + 1) % TRY.length; }, live: function(){ tried = 0; } };
 })();
-/* The block world on /home-draft-1: the campus as cubes, drawn with plain WebGL2. The data is public/home/campus.json?v=fe5a09b0de,
+/* The block world on /home-draft-1: the campus as cubes, drawn with plain WebGL2. The data is public/home/campus.json?v=bf52aaa41b,
    made by build/blockworld.py from the team's campus map. At rest it draws the weather at about 25 frames a second,
    and not at all when the page is hidden or the visitor asks for less motion. */
 var WORLD = (function(){
@@ -270,8 +270,8 @@ NAT + PAVE + 'const vec3 SL=vec3(.29,.3,.32);int ST=0;float carved(vec2 g){float
 '   if(st==25){t=step(.5,fract(g.y*1.9+abs(fract(g.x*1.25)-.5)*1.4));av=.5;}else if(st==26){float b=max(step(fract(g.x*.25),.12),step(fract(g.y*.25),.12));t=b;av=.23;col*=1.-.1*sm*max(step(fract(g.x),.06),step(fract(g.y),.06));}' +
 '   else if(st==27){vec2 e=abs(fract(g*.8)-.5);t=step(e.x+e.y,.14);av=.05;col*=1.-.09*sm*max(step(fract(g.x*1.6),.08),step(fract(g.y*1.6),.08));}else if(st>=33){vec2 e=st==33?g.yx:g;float b=fract(e.x/.85);t=step(b,.14);av=.14;col*=1.-.13*sm*(1.-t)*max(step(fract(e.y*1.1+.5*step(.57,b)),.045),step(abs(b-.57),.022));t*=1.-.55*step(fract(e.y*5.),.14)-.4*step(abs(b-.07),.012);}else{t=step(.5,fract(g.y*1.));av=.5;}' +
 '   col=mix(col,A,mix(av,t,sm)*(st==25?.85:1.));}if(st==8){vec2 d=w.xz-uTent;float rr=length(d),an=atan(d.y,d.x)*2.546+.5;float rib=abs(fract(an)-.5)*rr*.785/2.;float ring=abs(fract(rr/3.6)-.5);col=mix(col,A,step(rib,.07)*.85);col=mix(col,A,step(ring,.045)*step(3.,rr)*.7);}' +
-'  else if(st==4&&!air){vec2 g=fract(q.xz*vec2(.5,1.));if(g.x<.08||g.y<.14)col=vec3(.62,.67,.72);}else if(st==12){col*=.84+.2*step(.5,fract(q.x*2.));}else if(st==11){col*=.92+.1*step(.5,fract(q.z*.5));}else if(st!=1&&st<40&&rb>.965)col=mix(col,vec3(.8,.84,.88),.7);' +
-'  if(!air&&st!=1){vec2 f=fract(q.xz*2.);float tp=top/ys-.1;if((f.x<.25&&ht(c-ivec2(1,0))<tp)||(f.x>.75&&ht(c+ivec2(1,0))<tp)||(f.y<.25&&ht(c-ivec2(0,1))<tp)||(f.y>.75&&ht(c+ivec2(0,1))<tp))col=mix(K.rgb,vec3(1),.35);}col*=1.+r*.09;if(!air&&uRoom<.5){float s1=ns(w.xz*.42+3.),s2=ns(w.xz*1.6+9.);float lm=dot(col,vec3(.33)),gy=1.-smoothstep(.06,.2,max(max(col.r,col.g),col.b)-min(min(col.r,col.g),col.b));gy*=smoothstep(.55,.7,lm)*(st==5||st==1&&far<0.?0.:1.);col=mix(col,vec3(.735,.7,.64)*(.55+.55*lm),.62*gy);col*=.95+.06*s1+.06*s2;float gr=smoothstep(.42,.8,ns(w.xz*vec2(3.1,.7)+31.)*.35+s2*.25+ns(w.xz*.55+60.)*.4);col=mix(col,col*vec3(.7,.67,.62),gr*mix(.4,.85,gy));}}' +
+'  else if(st==4&&!air){vec2 g=vec2(q.x*1.6,q.z*1.35),f=fract(g);float fw=max(length(fwidth(g)),.001),nr=clamp(1.5-fw*2.,0.,1.),on=step(.27,f.y)*step(.06,fract(q.x*.16+.1))*step(.16,h1(vec3(floor(q.x*.32),floor(q.z*.45),5.)));vec3 pv=vec3(.2,.225,.3)*(.9+.2*h1(vec3(floor(g),2.)));pv=mix(pv,vec3(.55,.58,.63),step(f.x,.05)*nr);col=mix(col,mix(vec3(.4,.4,.42),mix(col,pv,on),nr),1.);}else if(st==12){col*=.84+.2*step(.5,fract(q.x*2.));}else if(st==11){col*=.92+.1*step(.5,fract(q.z*.5));}' +
+'  if(!air&&st!=1){vec2 f=fract(q.xz*2.);float tp=top/ys-.1;if((f.x<.25&&ht(c-ivec2(1,0))<tp)||(f.x>.75&&ht(c+ivec2(1,0))<tp)||(f.y<.25&&ht(c-ivec2(0,1))<tp)||(f.y>.75&&ht(c+ivec2(0,1))<tp))col=mix(K.rgb,vec3(1),.35);}col*=1.+r*.09;if(!air&&uRoom<.5){float s1=ns(w.xz*.42+3.),s2=ns(w.xz*1.6+9.);float lm=dot(col,vec3(.33)),gy=1.-smoothstep(.06,.2,max(max(col.r,col.g),col.b)-min(min(col.r,col.g),col.b));gy*=smoothstep(.55,.7,lm)*(st==5||st==1&&far<0.?0.:1.);col=mix(col,vec3(.735,.7,.64)*(.55+.55*lm),.62*gy);col*=.95+.06*s1+.06*s2;float gr=smoothstep(.42,.8,ns(w.xz*vec2(3.1,.7)+31.)*.35+s2*.25+ns(w.xz*.55+60.)*.4);col=mix(col,col*vec3(.7,.67,.62),gr*mix(.35,.6,gy));}}' +
 '\n#if PART==3\n' +
 ' else if(n.y>-.5){float u=abs(n.x)>.5?q.z:q.x,y=q.y*ys,iu=floor(u),fu=u-iu,s=floor(y/2.),fs=y/2.-s,sd=n.x*3.+n.z*5.;vec3 gl=vec3(.24,.34,.44);bool win=false;float pane=iu;' +
 '  if(st==0){win=fu>.28&&fu<.74&&fs>.38&&fs<.8;gl=A;}' +
@@ -331,7 +331,7 @@ NAT + PAVE + 'const vec3 SL=vec3(.29,.3,.32);int ST=0;float carved(vec2 g){float
 'else if(m==7)col=mix(vec3(.7,.6,.38),vec3(.55,.66,.33),step(.55,h1(vec3(floor(w.xz/5.),4.))*.6+rb*.4))*(1.+r*.24);' +
 '\n#if PART==2\n' +
 'else if(m<14){float lv=far>.02?mix(h1(floor(q*7.)+3.),h1(floor(q*14.)+3.),.55):.5,cl2=h1(floor(q*1.9)+11.),tr=ns(w.xz*.21+13.),t2=m==12?ns(w.xz*.67+40.):0.;if(!dyn&&length(fwidth(w))<.45){float hl=h1(floor(q*7.)+vec3(17.,5.,29.));vec3 X=dFdx(w),Y=dFdy(w);vec2 fa=dFdx(fq),fb=dFdy(fq);float D=fa.x*fb.y-fa.y*fb.x;if(abs(D)>1e-12){vec3 U=(X*fb.y-Y*fa.y)/D,Vv=(Y*fa.x-X*fb.x)/D;vec2 sz=vec2(length(U),length(Vv)),e=(.5-abs(fq-.5))*sz;float mn=min(sz.x,sz.y),r0=min(.3*mn,.3),h9=h1(floor(q*11.)+vec3(3.,8.,1.));vec2 k=max(r0-e,0.);if(length(k)>r0*(.86+.3*hl)||min(e.x,e.y)<min(.09,.12*mn)*(h9*2.2-.8)*far)discard;nn=normalize(n+(U/max(sz.x,.001)*(fq.x-.5)+Vv/max(sz.y,.001)*(fq.y-.5))*1.5);}if(hl>1.-.06*far)discard;}' +   // gaps between the leaves, seen close up
-' vec3 a=m==8?vec3(.29,.42,.17):m==9?vec3(.38,.49,.19):m==10?vec3(.22,.35,.16):m==11?vec3(.38,.46,.26):m==12?vec3(.42,.43,.22):vec3(.4,.47,.2);a=mix(a,a*vec3(1.42,1.16,.86),smoothstep(.5,.78,tr)*.8);a=mix(a,a*vec3(.78,.9,.95),smoothstep(.55,.25,tr)*.7);if(m==12)a=mix(a,vec3(.53,.44,.26),smoothstep(.5,.72,t2)*.75);' +
+' vec3 a=m==8?vec3(.262,.37,.165):m==9?vec3(.315,.41,.18):m==10?vec3(.205,.315,.155):m==11?vec3(.36,.43,.26):m==12?vec3(.42,.43,.22):vec3(.4,.47,.2);a=mix(a,a*vec3(1.24,1.08,.9),smoothstep(.5,.78,tr)*.75);a=mix(a,a*vec3(.78,.9,.95),smoothstep(.55,.25,tr)*.7);if(m==12)a=mix(a,vec3(.53,.44,.26),smoothstep(.5,.72,t2)*.75);' +
 ' col=a*(.78+.36*cl2)*mix(1.,.74+.52*lv,.35+.65*far);col=mix(col,vec3(.55,.53,.2),step(.955,lv)*.5*far);if(m==13&&h1(floor(q*5.)+7.)>.56)col=mix(vec3(.83,.34,.55),vec3(.93,.55,.7),lv);col*=mix(.72,1.12,clamp((w.y-.5)/2.8,0.,1.));if(m==12)col*=1.18;if(n.y>.5)col*=1.13;}' +
 '\n#else\nelse if(m<14)col=vec3(.3,.42,.17)*(1.+r*.3);\n#endif\n' +
 'else if(m==14)col=mix(vec3(.4,.32,.25),vec3(.53,.46,.38),ns(vec2((q.x+q.z)*9.,q.y*1.3)))*(1.+r*.3);else col=vec3(.62,.41,.25)*(1.+r*.3);' +
@@ -1300,6 +1300,18 @@ function drawRoom(){
   gl.drawElements(gl.TRIANGLES, inner[room][play ? 2 : 0], gl.UNSIGNED_INT, inner[room][1]); person(D.rooms[room].me); gl.uniform1f(U.uRoom, 0);
 }
 function ease(t){ return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+// While the campus moves, a device that falls behind draws a little less sharply, a step at a time, until the motion is smooth. If fewer
+// pixels do not help (battery saver holds every page to 30 frames a second), the sharpness comes back and stays.
+var crisp = 2, late = { n: 0, sum: 0, was: 0, done: false };
+function keepUp(real){
+  if(late.done || real > .15) return;
+  if(real < .024){ late.n = Math.max(0, late.n - .5); if(!late.n) late.sum = 0; return; }
+  late.n++; late.sum += real; if(late.n < 24) return;
+  var mean = late.sum / late.n; late.n = late.sum = 0;
+  if(late.was && mean > late.was * .92){ crisp = late.from; late.done = true; } else { late.was = mean; late.from = late.from || dpr; if(dpr <= 1.05){ late.done = true; return; } crisp = Math.max(1, dpr * .7); }
+  resize();
+}
+function resize(){ dpr = Math.min(window.devicePixelRatio || 1, crisp, soft && matchMedia('(pointer:coarse)').matches ? 1 : lean ? 1.6 : 2); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); touch(); }
 function frame(now){
   raf = 0; if(held) return; if(!play && now - (frame.at || 0) < 12) return void kick(); frame.at = now;   // 60 a second is enough for the campus, also on a 120 Hz screen: the rest is for the page over it
   var dt = Math.max(0, Math.min(50, now - last)); last = now;
@@ -1329,6 +1341,7 @@ function frame(now){
     for(var a2 = 0; a2 < 2; a2++){ blow[a2] = wx.wind[a2] * k; blown[a2] += blow[a2] / 3.07 * real; drift[a2] += wx.wind[a2] * 2 / 167 * real; }
     if(wx.storm){ if(now > nextFlash){ if(nextFlash) flash = 1; nextFlash = now + 7000 + Math.random() * 9000; } flash = Math.max(0, flash - real * 2.2); } else flash = nextFlash = 0;   // one soft flash, seconds apart, never a flicker
     if(wx.rain && fast && !resting && !busy){ if(real > .03) frame.late = (frame.late || 0) + 1; else frame.late = Math.max(0, (frame.late || 0) - 1); if(frame.late > 25) fast = false; }   // rain runs at full speed only where the device keeps up
+    if(busy && !hi.on && !document.hidden) keepUp(real);
     if(!busy){ slow = real * 1000 > pace + 70 ? slow + 1 : Math.max(0, slow - 1); if(slow > 14){ if(hi.on && hi.want !== 'on'){ hi.ok = false; hiStore({ ok: false, at: Date.now() - 23 * 864e5 }); hiSwitch(); } else pace = 220; slow = 0; } }   // a phone that can't keep up gets a slower sky
   }
   draw(!moved); if(fly || run || play || act) kick(); else if(!calm){ clearTimeout(timer); timer = setTimeout(kick, (wx.rain || Math.hypot(blow[0], blow[1]) > 6) && fast && !resting && !lean && pace < 100 ? 0 : pace > 100 ? pace : resting ? 90 : lean ? 46 : pace - 8); }
@@ -1392,7 +1405,7 @@ var API = {
     cv.addEventListener('webglcontextrestored', function(){ rings = []; setup(); ready = true; setLand(around); if(light) shade(light.dir); hiSwitch(); kick(); });
     return true;
   },
-  size: function(w, h){ W = w; H = h; dpr = Math.min(window.devicePixelRatio || 1, soft && matchMedia('(pointer:coarse)').matches ? 1 : lean ? 1.6 : 2); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); touch(); },
+  size: function(w, h){ W = w; H = h; resize(); },
   light: function(l, w, bit){ light = l; wx = w; hi.slide = !!bit; if(soft !== !!bit && ready && !play){ soft = !!bit; if(window.devicePixelRatio > 1.25 && matchMedia('(pointer:coarse)').matches) this.size(W, H); } if(ready) shade(l.dir, bit); touch(); },
   land: addLand,
   stars: function(s){ starList = s; if(ready){ night.pts = points(s.pts, 5); night.lines = points(s.lines, 5); touch(); } },

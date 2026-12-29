@@ -63,23 +63,23 @@ ground(LAWN, polys=[L('1493,1014 1499,1024 1493,1034 1487,1024'), L('1493,1042 1
 LOOKS = {k: [k] + v for k, v in dict(
   boys=['', '#f3f1ea', '#d5d0c4', 2, '#38b13c', '#d3e02c'], girls=['', '#f4efe6', '#d8d3c8', 17, '#f0a63a', '#e9c94a'],
   brahma=['Brahmaputra Hostel', '#efece4', '#e6e2d8', 16, '#978673', '#7d6d5d'], chint=['Chintpurni Hostel', '#f4f1ea', '#d8d3c8', 24, '#5d86a5', '#5d86a5'],
-  admin=['Admin Block', '#dedcd3', '#2f3c56', 4, '#b9b4a4', '#3a4a5a'], mess1=['Annapurna Mess', '#ece7db', '#b9b4a8', 31, '#ff0000', '#7fa3bd'], mess2=['Shivalik Mess', '#ece7db', '#c4beb0', 31, '#000000', '#5f8fc0'],
-  lhc=['Lecture Hall Complex', '#f0ead9', '#92a3c0', 32, '#3f8f52', '#47555c'], aud=['Auditorium', '#cdc6b8', '#d6cbb2', 14, '#2f74c8', '#3c6f92'], audp=['Auditorium', '#cdc6b8', '#d6cbb2', 13, '#2f74c8', '#3c6f92'], dome=['Auditorium', '#d6d1c6', '#2383e8', 13, '#2f74c8', '#3c6f92'], hallroof=['Auditorium', '#2383e8', '#2383e8', 1, '#fff', '#fff'], rim=['Auditorium', '#d6d1c6', '#e4e0d6', 30, '#2f74c8', '#3c6f92'], lib=['Nalanda Library', '#cdc6b8', '#c4bca9', 15, '#2f74c8', '#3c6f92'], libroof=['Nalanda Library', '#cdc6b8', '#3f8fd0', 1, '#2f74c8', '#3c6f92'],
+  admin=['Admin Block', '#dedcd3', '#b7afa3', 4, '#b9b4a4', '#3a4a5a'], mess1=['Annapurna Mess', '#ece7db', '#b9b4a8', 31, '#ff0000', '#7fa3bd'], mess2=['Shivalik Mess', '#ece7db', '#c4beb0', 31, '#000000', '#5f8fc0'],
+  lhc=['Lecture Hall Complex', '#f0ead9', '#92a3c0', 32, '#3f8f52', '#47555c'], aud=['Auditorium', '#cdc6b8', '#d6cbb2', 14, '#2f74c8', '#3c6f92'], audp=['Auditorium', '#cdc6b8', '#d6cbb2', 13, '#2f74c8', '#3c6f92'], dome=['Auditorium', '#d6d1c6', '#7689b2', 13, '#2f74c8', '#3c6f92'], hallroof=['Auditorium', '#7689b2', '#7689b2', 1, '#fff', '#fff'], rim=['Auditorium', '#d6d1c6', '#e4e0d6', 30, '#2f74c8', '#3c6f92'], lib=['Nalanda Library', '#cdc6b8', '#c4bca9', 15, '#2f74c8', '#3c6f92'], libroof=['Nalanda Library', '#cdc6b8', '#8396b8', 1, '#2f74c8', '#3c6f92'],
   slate=['', '#4b4d52', '#5f6166', 1, '#fff', '#fff'], door=['', '#9cc3d6', '#2f74c8', 20, '#2f74c8', '#fff'], lgate=['Lecture Hall Complex', '#f4f2ec', '#fbfaf5', 36, '#fff', '#fff'], lgatew=['Lecture Hall Complex', '#f3e8c8', '#f3e8c8', 36, '#fff', '#fff'], gdoor=['', '#9cc3d6', '#2f74c8', 20, '#2f9a44', '#fff'], sign=['', '#23262c', '#23262c', 1, '#fff', '#fff'], tank=['', '#8fc79a', '#a9d8b0', 1, '#fff', '#fff'], yellow=['', '#f0c12c', '#f0c12c', 1, '#fff', '#fff'],
   slant=['Lecture Hall Complex', '#f4f2ec', '#fbfaf5', 35, '#3f8f52', '#5d7f96'],   # walls that run at a slant: see SLANT
   balg=['', '#2f9e48', '#2f9e48', 1, '#fff', '#fff'], baly=['', '#d9dc4a', '#d9dc4a', 1, '#fff', '#fff'],
-  sab=['Super Academic Block', '#efede6', '#648a93', 18, '#4f7186', '#c23b34'], sabw=['Super Academic Block', '#ebe9e2', '#d4d0c6', 29, '#4f7186', '#c23b34'], sabx=['Super Academic Block', '#f1efe8', '#dcd8cd', 9, '#4a5a66', '#4a5a66'], sabin=['Super Academic Block', '#ece3d2', '#cdbfa6', 5, '#33424e', '#c23b34'], tent=['Super Academic Block', '#fdf9ef', '#fdf9ef', 1, '#4c5148', '#b5382f'], red=['Super Academic Block', '#b8433a', '#b8433a', 1, '#fff', '#fff'],
+  sab=['Super Academic Block', '#efede6', '#87959b', 18, '#4f7186', '#c23b34'], sabw=['Super Academic Block', '#ebe9e2', '#d4d0c6', 29, '#4f7186', '#c23b34'], sabx=['Super Academic Block', '#f1efe8', '#dcd8cd', 9, '#4a5a66', '#4a5a66'], sabin=['Super Academic Block', '#ece3d2', '#cdbfa6', 5, '#33424e', '#c23b34'], tent=['Super Academic Block', '#fdf9ef', '#fdf9ef', 1, '#4c5148', '#b5382f'], red=['Super Academic Block', '#b8433a', '#b8433a', 1, '#fff', '#fff'],
   tin=['Brahmaputra Hostel', '#b4c0bd', '#a6b4af', 12, '#fff', '#fff'],
   drum=['', '#c6beaf', '#dcd8cd', 5, '#33424e', '#33424e'],
-  crown=['Super Academic Block', '#c9302b', '#c9302b', 1, '#fff', '#fff'], crowntop=['Super Academic Block', '#c9302b', '#648a93', 1, '#fff', '#fff'],
-  crf=['Central Research Facility', '#e9e5dc', '#6f9593', 9, '#44525e', '#44525e'], util=['Utility Block', '#f0ede4', '#b9b3a7', 19, '#f0c12c', '#4a6678'], misc2=['', '#f4f2ec', '#fbfaf5', 1, '#fff', '#fff'],
-  work=['Workshops', '#f1eee6', '#e4dfd3', 0, '#7f9cb0', '#7f9cb0'], blue=['Workshops', '#f1eee6', '#62acd8', 0, '#7f9cb0', '#7f9cb0'],
+  crown=['Super Academic Block', '#c9302b', '#c9302b', 1, '#fff', '#fff'], crowntop=['Super Academic Block', '#87959b', '#87959b', 1, '#fff', '#fff'],
+  crf=['Central Research Facility', '#e9e5dc', '#b4aa9c', 9, '#44525e', '#44525e'], crfh=['Central Research Facility', '#e4e2dc', '#8d989d', 9, '#44525e', '#44525e'], courtd=['', '#8b8178', '#8b8178', 1, '#fff', '#fff'], yard=['', '#aaa196', '#aaa196', 1, '#fff', '#fff'], util=['Utility Block', '#f0ede4', '#b9b3a7', 19, '#f0c12c', '#4a6678'], misc2=['', '#f4f2ec', '#fbfaf5', 1, '#fff', '#fff'],
+  work=['Workshops', '#f1eee6', '#e4dfd3', 0, '#7f9cb0', '#7f9cb0'], blue=['Workshops', '#f1eee6', '#97a2b4', 0, '#7f9cb0', '#7f9cb0'],
   t4=['Faculty Residences', '#a9685a', '#d9d4c9', 7, '#8d4d42', '#dcd7cc'], t5=['Faculty Residences', '#f0e6c4', '#ddd8cc', 7, '#e2cf96', '#ffffff'], t6=['Faculty Residences', '#f3efe6', '#ddd8cc', 7, '#cf4a30', '#ecd56b'],
   visitor=['Guest House', '#e0b594', '#d2bd9f', 0, '#8a6a58', '#8a6a58'], director=["Director's Residence", '#cfa566', '#d9c49a', 0, '#6d5a44', '#6d5a44'], shop=['Shops', '#e9e4d9', '#d0554a', 0, '#7f9cb0', '#7f9cb0'], misc=['', '#eae6da', '#d6cfc0', 0, '#8aa0ad', '#8aa0ad'],
-  gate=['Main Gate', '#dfc6aa', '#dcc4a9', 10, '#a48d62', '#fff'], cubic=['Main Gate', '#b9bfc6', '#d3d8dd', 40, '#fff', '#fff'], gstone=['', '#80868d', '#858b92', 1, '#fff', '#fff'], cobble=['Cafe Backyard', '#9c978f', '#a6a199', 41, '#fff', '#fff'], cafeb=['Cafe Backyard', '#cdb497', '#cdb497', 1, '#fff', '#fff'], pavroof=['Sports Pavilion', '#93a0b4', '#9aa7ba', 1, '#fff', '#fff'], sheetg=['Cafe Backyard', '#77797f', '#7d8086', 1, '#fff', '#fff'], pmix=['', '#aba59f', '#aba59f', 42, '#a87a70', '#fff'], steel=['', '#aeb6bf', '#c9d0d8', 1, '#fff', '#fff'], bronze=['', '#8c7a66', '#b7a58c', 1, '#fff', '#fff'], slat=['Chai Sutta Bar', '#6e4526', '#6e4526', 1, '#fff', '#fff'], mandir=['Shiv Mandir', '#e9e6e4', '#e9e6e4', 1, '#fff', '#fff'], tinroof=['Shiv Mandir', '#8d9298', '#a9aeb4', 1, '#fff', '#fff'], pink=['', '#e4568f', '#ee6ba0', 1, '#fff', '#fff'], lilac=['', '#8f72c4', '#8f72c4', 1, '#fff', '#fff'],
+  gate=['Main Gate', '#dfc6aa', '#dcc4a9', 10, '#a48d62', '#fff'], cubic=['Main Gate', '#b9bfc6', '#d3d8dd', 40, '#fff', '#fff'], gstone=['', '#80868d', '#858b92', 1, '#fff', '#fff'], cobble=['Cafe Backyard', '#9c978f', '#a6a199', 41, '#fff', '#fff'], cafeb=['Cafe Backyard', '#cdb497', '#cdb497', 1, '#fff', '#fff'], solar=['', '#363d50', '#363d50', 1, '#fff', '#fff'], sheetgrey=['', '#97a2b4', '#97a2b4', 1, '#fff', '#fff'], fan=['', '#dfe6df', '#dfe6df', 1, '#fff', '#fff'], pavroof=['Sports Pavilion', '#93a0b4', '#9aa7ba', 1, '#fff', '#fff'], sheetg=['Cafe Backyard', '#77797f', '#7d8086', 1, '#fff', '#fff'], pmix=['', '#aba59f', '#aba59f', 42, '#a87a70', '#fff'], steel=['', '#aeb6bf', '#c9d0d8', 1, '#fff', '#fff'], bronze=['', '#8c7a66', '#b7a58c', 1, '#fff', '#fff'], slat=['Chai Sutta Bar', '#6e4526', '#6e4526', 1, '#fff', '#fff'], mandir=['Shiv Mandir', '#e9e6e4', '#e9e6e4', 1, '#fff', '#fff'], tinroof=['Shiv Mandir', '#8d9298', '#a9aeb4', 1, '#fff', '#fff'], pink=['', '#e4568f', '#ee6ba0', 1, '#fff', '#fff'], lilac=['', '#8f72c4', '#8f72c4', 1, '#fff', '#fff'],
   deck=['Admin Block', '#f2f1ec', '#d6d3ca', 1, '#fff', '#fff'], glass=['Admin Block', '#7fa9c0', '#7fa9c0', 1, '#fff', '#fff'], walk=['', '#7fa9a0', '#7fa9a0', 1, '#fff', '#fff'], brick=['', '#c06a50', '#c06a50', 1, '#fff', '#fff'], lines=['', '#fbf8ea', '#fbf8ea', 1, '#fff', '#fff'], turfg=['', '#3f6b46', '#476f4b', 1, '#fff', '#fff'], turf=['', '#6fa84a', '#6fa84a', 1, '#fff', '#fff'], turf2=['', '#639a43', '#639a43', 1, '#fff', '#fff'], track=['', '#96a066', '#96a066', 1, '#fff', '#fff'], pitch=['', '#c8b083', '#c8b083', 1, '#fff', '#fff'],
   cocoa=['Nescafe / Maggi Point', '#6b4632', '#4a3024', 22, '#e8502a', '#2c3138'], canteen=['Cafeteria', '#ece6d8', '#7f93ab', 22, '#f0c12c', '#3a4a58'], cabin=['Chai Sutta Bar', '#c98848', '#c9433a', 22, '#8a5428', '#f7dfae'], bakery=['Bake-o-Mocha', '#a9adb0', '#efe8d6', 22, '#23262c', '#d9b27a'],
-  roofblue=['', '#a3aec4', '#aeb8cc', 1, '#fff', '#fff'], dstone=['', '#7d7973', '#8b8780', 1, '#fff', '#fff'], bay=['', '#f0d57c', '#f0d57c', 1, '#fff', '#fff'], concrete=['', '#c9bfad', '#c9bfad', 1, '#fff', '#fff'], eave=['', '#2f7fe0', '#4a93ea', 1, '#fff', '#fff'], maroon=['', '#8c2f2c', '#8c2f2c', 1, '#fff', '#fff'], tiles=['Super Academic Block', '#efeeea', '#e4e1d9', 21, '#cfc6b6', '#cf3b31'], glow=['', '#fff4dc', '#fff4dc', 23, '#fff', '#fff'], bulb=['', '#ffd98a', '#ffd98a', 23, '#fff', '#fff'], cream=['', '#efe3c6', '#efe3c6', 1, '#fff', '#fff'],
+  roofblue=['', '#8f9ab2', '#99a4ba', 1, '#fff', '#fff'], dstone=['', '#7d7973', '#8b8780', 1, '#fff', '#fff'], bay=['', '#f0d57c', '#f0d57c', 1, '#fff', '#fff'], concrete=['', '#c9bfad', '#c9bfad', 1, '#fff', '#fff'], eave=['', '#2f7fe0', '#4a93ea', 1, '#fff', '#fff'], maroon=['', '#8c2f2c', '#8c2f2c', 1, '#fff', '#fff'], tiles=['Super Academic Block', '#efeeea', '#e4e1d9', 21, '#cfc6b6', '#cf3b31'], glow=['', '#fff4dc', '#fff4dc', 23, '#fff', '#fff'], bulb=['', '#ffd98a', '#ffd98a', 23, '#fff', '#fff'], cream=['', '#efe3c6', '#efe3c6', 1, '#fff', '#fff'],
   pstone=['', '#a49d96', '#a49d96', 33, '#c6beb1', '#fff'], pstoneh=['', '#a49d96', '#a49d96', 34, '#c6beb1', '#fff'],
   pzig=['', '#b9b2a6', '#b9b2a6', 25, '#b0604f', '#fff'], pband=['', '#d8d0bf', '#d8d0bf', 26, '#b0604f', '#fff'], pcross=['', '#c3beb4', '#c3beb4', 27, '#b0604f', '#fff'], pcream=['', '#eadfc8', '#eadfc8', 25, '#c06a50', '#fff'], strips=['', '#cdbca5', '#cdbca5', 28, '#b3a08a', '#fff'],
   clay=['', '#b9775a', '#b9775a', 1, '#fff', '#fff'], hard=['', '#6c7fb2', '#6c7fb2', 1, '#fff', '#fff'], teal=['', '#1f5f59', '#1f5f59', 1, '#fff', '#fff'], hardg=['', '#6f9377', '#6f9377', 1, '#fff', '#fff'], slab=['', '#b9b3a6', '#b9b3a6', 1, '#fff', '#fff'],
@@ -142,7 +142,7 @@ for cls, h, p in geo.B:
     elif cls == 'util' and 290 < cx < 360 and 1095 < cy < 1130: porch = p
     elif cls == 'old': build('shed', 1, [p])
     elif cls in ('blue', 'work'): build(cls, 2, [p], pid='work')
-    elif cls == 'grey': build('crf', 4, [p])
+    elif cls == 'grey': pass   # yards.py draws it
     elif cls == 'shop': build('shop', 1, [p], .35)
     elif 880 < cx < 990 and 1110 < cy < 1130: build('girls', 3, [p], pid='raavi', name='Raavi Hostel')   # the links between Raavi's wings
     elif Y0 < cy < Y1 and X0 < cx < X1: build('misc', 1, [p])
@@ -200,7 +200,7 @@ for k in DEPT:
         decks.append([a - .125, b - .125, a + 1.125, b + 1.125, low, 22.5, kind(look)]); decks.append([a - .5, b - .5, a + 1.5, b + 1.5, low, low + .5, kind('plinth' if 'plinth' in LOOKS else 'misc2')])
 # Admin (the M. Visvesvaraya Block): two wings, a railed bridge between them at the third floor, a slatted pergola high above it on
 # slim columns, and on the north a glass porch with the block's name over the cars. The green walk passes underneath.
-ground(16 + kind('walk'), polys=[R(1540, 688, 1558, 832)]); ground(16 + kind('brick'), polys=[R(1510, 722, 1538, 738), R(1560, 722, 1588, 738)])
+ground(16 + kind('walk'), polys=[R(1540, 688, 1558, 782)]); ground(16 + kind('strips'), polys=[R(1540, 782, 1558, 832)]); ground(16 + kind('brick'), polys=[R(1510, 722, 1538, 738), R(1560, 722, 1588, 738)])
 Z = .75
 deck(1505, 752, 1592, 768, 4, 4.25, 'deck')
 for y in (750.5, 768):
@@ -859,7 +859,7 @@ def ring(x, y, r):
     n = int(r * 6.2832 / 1.1)
     for q in range(n):
         a, b = q / n * 2 * math.pi, (q + 1) / n * 2 * math.pi; u, v = (x + r * math.cos(a), y + r * math.sin(a)), (x + r * math.cos(b), y + r * math.sin(b)); fine(min(u[0], v[0]) - .1, min(u[1], v[1]) - .1, max(u[0], v[0]) + .1, max(u[1], v[1]) + .1, 0, .03125, 'lines')
-import sports; sports.on_the_ground(globals())   # the football, cricket and practice grounds
+import sports, yards; yards.on_the_ground(globals()); sports.on_the_ground(globals())   # the football, cricket and practice grounds
 # courts
 def court(k, x0, y0, x1, y1, net=True, vert=False, hoops=False):
     surface(k, polys=[R(x0, y0, x1, y1)]); rect(x0 + 4, y0 + 4, x1 - 4, y1 - 4); m = (y0 + y1) / 2
@@ -870,7 +870,7 @@ def court(k, x0, y0, x1, y1, net=True, vert=False, hoops=False):
         for y in (y0 + 5, y1 - 7): x = (x0 + x1) / 2; fine(x, y, x + .5, y + .5, 0, 1, 'kdark'); fine(x - 1.5, y + .5, x + 2, y + .8, .92, 1.28, 'lines'); fine(x - .2, y + .8, x + .7, y + 1.7, .96, 1, 'kred')
 surface('hardg', polys=[R(1387, 1902, 1437, 1977), R(1350, 1976, 1437, 2052)])   # green surrounds, blue courts
 court('clay', 1325, 1908, 1384, 1974); court('hard', 1390, 1908, 1431, 1974, False, hoops=True); court('hard', 1355, 1979, 1390, 2046); court('hard', 1395, 1979, 1430, 2046)
-court('pitch', 750, 915, 790, 979); court('clay', 750, 981, 790, 1022); court('slab', 646, 778, 676, 846, False, hoops=True); court('slab', 678, 778, 708, 846, False, hoops=True); court('clay', *geo.FCOURT)
+court('pitch', 750, 915, 790, 979); court('pitch', 750, 981, 790, 1022); court('courtd', 646, 778, 676, 846, False, hoops=True); court('courtd', 678, 778, 708, 846, False, hoops=True); court('pitch', 661, 741, 703, 772); court('clay', *geo.FCOURT)
 surface('slab', polys=[geo.BSLAB]); 
 # Brahmaputra's badminton court, tilted like the yard's wall (its place and tilt from the satellite view). world.js paints the slab and the
 # lines to real size; here are only the posts and the net, 1.55 m high.
@@ -1261,7 +1261,7 @@ for n, k, w, p in geo.ROADS:
 print('lamps', len(lamps))
 entrance.on_the_ground(globals())
 if FINE: np.savez_compressed(FINE, mat=mat, hgt=hgt, names=np.array(names, object)); sys.exit()
-entrance.before_the_gate(globals()); sports.on_the_grass(globals()); entrance.cafe(globals())
+entrance.before_the_gate(globals()); sports.on_the_grass(globals()); yards.on_the_grass(globals()); entrance.cafe(globals())
 # The lawns inside the four department blocks are closed off: a plastered wall across each gap between the wings, 1.5 m high under a coping,
 # with one open gateway where the satellite view shows paving going in. The wall itself is a best guess from Yatharth's word.
 def lawn_wall(x0, y0, x1, y1, gate=None):
@@ -1317,7 +1317,7 @@ def plant(x, y, s, k, gap, side):
         if mat[j, i] not in soft or block[j, i] and k != 2 or hgt[j - 1:j + 2, i - 1:i + 2].max(): continue
         if any(math.hypot(px - a, py - b) < min(gap, g) for q in range(-2, 3) for r in range(-2, 3) for a, b, g in stood.get((i + q, j + r), ())): continue
         stood.setdefault((i, j), []).append((px, py, gap)); trees.append((round((px - X0) / C * 2), round((py - Y0) / C * 2), k * 3 + s)); return
-for x, y, r in garden + walk_trees: plant(x, y, 0 if r < 6 else 1 if r < 9 else 2, 3 if r < 6 else 0, 8, None)
+for x, y, r in garden + walk_trees + yards.trees(): plant(x, y, 0 if r < 6 else 1 if r < 9 else 2, 3 if r < 6 else 0, 8, None)
 for x, y, a, b in entrance.TREES: stood.setdefault((int((x - X0) // C), int((y - Y0) // C)), []).append((x, y, 7)); trees.append((round((x - X0) / C * 2), round((y - Y0) / C * 2), b * 3 + a))
 for t in list(planted.every()) + [(x, y, 0 if r < 6 else 1, 0, 9, None) for x, y, r in stand] + old: plant(*t)
 def rle(a):
@@ -1394,6 +1394,7 @@ def parapet(ids, k, rail=False):
     print('parapet', k, 'pieces', n_)
 parapet(lambda q: q[0] in ('satluj', 'beas', 'chenab', 'chem', 'me', 'ee', 'cse', 'admin') and q[7] != 1, 'lines'); parapet(lambda q: q[1] == 'Faculty Residences' and q[2] == '#a9685a', 'cream')
 parapet(lambda q: q[0] == 'brahma', 'steel', True)
+yards.on_the_roofs(globals())
 # Balconies on Chenab, Beas and Satluj: small separate ones on the three upper floors, green or yellow in turn, as the same tour shows. Each
 # covers the pair of windows that world.js paints there, so the two follow the same count along the wall.
 def balconies(ids, d=.3):

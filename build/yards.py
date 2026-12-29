@@ -1,0 +1,88 @@
+# Places drawn again from Google Maps' view of 2026, one by one. Heights come from how long the shadows are, so they are close, not measured.
+def on_the_ground(g):
+    ground, R, build, kind = g['ground'], g['R'], g['build'], g['kind']; LAWN, ROAD, PATH = g['LAWN'], g['ROAD'], g['PATH']
+    # The Central Research Facility: a tall pale block, a big metal-roofed hall beside it, lower concrete roofs in front, all in a paved yard.
+    ground(LAWN, polys=[R(1980, 1086, 2086, 1203)]); ground(LAWN, polys=[R(1944, 1092, 1963, 1190)]); ground(ROAD, polys=[R(1964, 1086, 1980, 1204), R(2086, 1086, 2101, 1204)])
+    ground(16 + kind('yard'), polys=[[(1986, 1092), (2078, 1092), (2078, 1188), (2085, 1200), (2074, 1200), (2069, 1191), (2011, 1191), (2014, 1202), (1986, 1202)]])
+    ground(LAWN, polys=[R(1997, 1154, 2001, 1186)])
+    for k, h, q in (('crfh', 3, R(2020, 1139, 2070, 1154)), ('crfh', 3, R(2040, 1105, 2070, 1154)), ('crf', 3, R(2002, 1153, 2052, 1178)), ('crf', 2, R(2050, 1158, 2059, 1178)), ('crf', 1, R(1994, 1134, 2009, 1153)), ('crf', 2, R(2008, 1139, 2021, 1153)), ('crf', 5, R(2008, 1109, 2040, 1140))): build(k, h, [q], pid='crf')
+
+    # Round the Lecture Hall everything inside the loop road is paved, and the car parks west of it are striped concrete.
+    np, mat, cover, hgt = g['np'], g['mat'], g['cover'], g['hgt']; soft = np.isin(mat, (g['GRASS'], LAWN, g['DRY'])) & (hgt == 0)
+    mat[soft & (cover(polys=[[(1264, 873), (1299, 873), (1354, 917), (1386, 946), (1409, 962), (1421, 975), (1392, 1017), (1366, 1026), (1296, 1026), (1244, 972), (1238, 942), (1250, 917), (1257, 894)]]) > .5)] = 16 + kind('yard')
+    mat[soft & (cover(polys=[R(1097, 880, 1212, 899), R(1044, 829, 1070, 873)]) > .5)] = 16 + kind('strips')
+
+    # The Dining Complex stands in paving, with small green islands and a long lawn in front.
+    D = lambda s: [R(1024.2 + .4609 * a, 1193.5 + .4609 * b, 1024.2 + .4609 * c, 1193.5 + .4609 * d) for a, b, c, d in (map(float, q.split(',')) for q in s.split())]
+    mat[(mat != ROAD) & (hgt == 0) & (cover(polys=D('147,98,648,388 215,330,600,415')) > .5)] = 16 + kind('yard')
+    m = (cover(polys=D('163,122,218,178 240,123,295,153 158,184,208,265 168,285,210,330 190,335,230,415 226,285,272,345 240,362,562,412 497,112,552,158 575,120,628,172 577,184,632,258 592,280,630,325 512,256,572,330 585,334,610,375')) > .5) & (hgt == 0); mat[m] = LAWN
+    # Paving by the food court, the Workshops' front, and the strip west of the Super Academic Block where its cooling units stand.
+    mat[soft & (cover(polys=[R(805, 946, 855, 969), R(855, 960, 864, 1027)]) > .5)] = 16 + kind('strips'); mat[soft & (cover(polys=[R(1094, 1193, 1312, 1206), R(1640, 990, 1672, 1108)]) > .5)] = 16 + kind('yard')
+
+    # The car park in front of the hostels' mess: one wide sheet of concrete with dark seams. The Chemistry Block's, and the faculty flats'.
+    for q in (R(523, 1007, 583, 1072), R(545, 1072, 573, 1086)): ground(16 + kind('yard'), polys=[q])
+    mat[soft & (cover(polys=[R(1935, 590, 2100, 618), R(2166, 800, 2293, 818)]) > .5)] = 16 + kind('yard')
+    mat[soft & (cover(polys=[R(2483, 755, 2510, 764)]) > .5)] = 16 + kind('pitch')
+
+# Trees the 2026 view shows and the older map missed: x, y, how wide. Those that would stand on a road or a wall are left out.
+def trees():
+    a = [(671.4 + .3226 * x, 450.3 + .3226 * y, r) for x, y, r in [(1022, 235, 10), (1066, 205, 11), (1105, 250, 10), (1062, 280, 9), (560, 555, 9), (605, 540, 10), (650, 560, 9), (690, 540, 8), (640, 600, 8), (130, 480, 8), (165, 510, 8), (235, 500, 7), (275, 505, 7), (375, 295, 5), (440, 280, 8), (490, 270, 8), (530, 285, 5), (575, 290, 5), (640, 275, 7), (675, 270, 7)] + [(x, 395, 8) for x in range(105, 390, 26)] + [(x, 388, 8) for x in range(560, 700, 26)] + [(x, 392, 5) for x in range(715, 1170, 34)]]
+    b = [(2162.7 + .3226 * x, 689.4 + .3226 * y, r) for x, y, r in [(455, 180, 9), (500, 150, 7), (570, 160, 8), (632, 130, 8), (632, 170, 8), (430, 235, 8), (510, 235, 7), (580, 210, 8), (640, 270, 10), (660, 310, 10), (625, 325, 9), (460, 345, 8), (535, 345, 8), (582, 345, 7), (130, 370, 7), (300, 335, 6), (350, 370, 7), (750, 325, 9), (770, 400, 9), (830, 410, 9), (735, 95, 9), (760, 170, 9), (790, 250, 9), (690, 620, 9), (700, 680, 9), (400, 720, 9), (480, 720, 9), (220, 735, 8)] + [(832, y, 4) for y in (20, 55, 92, 128, 165, 200, 260, 318)]]
+    c = [(298.6 + .3226 * x, 885.1 + .3226 * y, r) for x, y, r in [(340, 455, 8), (300, 470, 7), (372, 438, 7), (460, 300, 10), (440, 350, 10), (470, 400, 9), (690, 400, 4), (688, 450, 4), (690, 500, 4), (690, 550, 4), (745, 590, 4), (715, 605, 4), (870, 590, 6), (910, 600, 6), (950, 610, 6)]]
+    return a + b + c
+
+def hip(g, x0, y0, x1, y1, z, rise, over=1.2, k='sheetgrey'):   # a sheet roof that falls to all four sides
+    X0, Y0, C, facet = g['X0'], g['Y0'], g['C'], g['facet']; P = lambda x, y, h: ((x - X0) / C, h, (y - Y0) / C)
+    x0 -= over; y0 -= over; x1 += over; y1 += over; h = min(x1 - x0, y1 - y0) / 2; cx, cy = (x0 + x1) / 2, (y0 + y1) / 2; t = z + rise
+    a, b = (P(cx, y0 + h, t), P(cx, y1 - h, t)) if y1 - y0 >= x1 - x0 else (P(x0 + h, cy, t), P(x1 - h, cy, t)); nw, ne, se, sw = P(x0, y0, z), P(x1, y0, z), P(x1, y1, z), P(x0, y1, z)
+    for q in ((nw, sw, b, a), (ne, se, b, a), (nw, ne, a, a), (sw, se, b, b)) if y1 - y0 >= x1 - x0 else ((nw, ne, b, a), (sw, se, b, a), (nw, sw, a, a), (ne, se, b, b)): facet(k, list(q), (0, 1, 0))
+    for u, v, o in ((nw, ne, (0, 0, -1)), (sw, se, (0, 0, 1)), (nw, sw, (-1, 0, 0)), (ne, se, (1, 0, 0))): facet('steel', [(u[0], z - .1, u[2]), (v[0], z - .1, v[2]), v, u], o)
+
+def panels(g, x0, y0, x1, y1):   # rows of solar panels on short legs
+    fine, hgt, X0, Y0, C = g['fine'], g['hgt'], g['X0'], g['Y0'], g['C']; y = y0
+    while y + 2 < y1:
+        z = {int(hgt[int((v - Y0) // C), int((u - X0) // C)]) for v in (y, y + 2) for u in (x0, (x0 + x1) / 2, x1)}
+        if len(z) == 1 and min(z) > 1: z = float(min(z)); fine(x0, y + 1, x1, y + 2, z + .2, z + .24, 'solar'); fine(x0, y, x1, y + 1, z + .13, z + .17, 'solar'); [fine(q, y + .8, q + .2, y + 1.1, z, z + .2, 'steel') for q in (x0 + .5, x1 - .7)]
+        y += 3.1
+
+def cooler(g, x, y):   # one big cooling unit with its fan
+    fine = g['fine']; fine(x, y, x + 4.2, y + 4.6, .12, .72, 'fan'); fine(x - .08, y + .4, x + 4.28, y + 4.2, .2, .5, 'kdark'); fine(x + .8, y + 1, x + 3.4, y + 3.6, .72, .77, 'kdark')
+
+def on_the_roofs(g):   # what stands on flat concrete roofs: stair rooms, water tanks, rows of air conditioners, pipes. Where each one is, is made up.
+    import random
+    np, hgt, mat, fine, X0, Y0, C, names = g['np'], g['hgt'], g['mat'], g['fine'], g['X0'], g['Y0'], g['C'], g['names']; rnd = random.Random(7); n = 0
+    flat = [16 + i for i, k in enumerate(names) if k[0] in ('cse', 'ee', 'me', 'chem', 'crf', 'satluj', 'beas', 'chenab', 'brahma', 'chint', 'raavi', 'mess1', 'mess2', 'home', 'visitor', 'util', 'lib') and k[3] not in ('#8d989d',)]
+    free = np.isin(mat, flat) & (hgt >= 2); low = hgt * 4.
+    for q in ((609, 790, 623, 843), (736, 787, 752, 842), (467, 809, 481, 846)): panels(g, *q)
+    for d in g['decks']:
+        a, b, c, e = int(d[0] // 4), int(d[1] // 4), int(np.ceil(d[2] / 4)), int(np.ceil(d[3] / 4)); w = low[max(b, 0):e, max(a, 0):c]
+        if w.size and d[5] > w.min() + .5: free[max(b, 0):e, max(a, 0):c] = False
+    for j, i in rnd.sample([(j, i) for j, i in zip(*np.nonzero(free))], int(free.sum())):
+        if not free[j - 1:j + 2, i - 1:i + 2].all() or np.ptp(hgt[j - 1:j + 2, i - 1:i + 2]): continue
+        if rnd.random() > .8: free[j, i] = False; continue
+        free[j - 2:j + 3, i - 2:i + 3] = False; x, y, z, q = X0 + i * C, Y0 + j * C, float(hgt[j, i]), rnd.random(); n += 1
+        if q < .22: fine(x - 1, y, x + 7, y + 6, z, z + .85, 'cream'); fine(x - 1.4, y - .4, x + 7.4, y + 6.4, z + .85, z + .92, 'concrete'); fine(x + 2, y + 5.95, x + 4, y + 6.1, z, z + .68, 'kdark')
+        elif q < .5:
+            for r in range(rnd.choice((1, 2, 2, 3))): u = x + r * 3.4 - 2; fine(u, y + 1, u + 2.6, y + 3.6, z + .16, z + .68, 'kdark' if q < .3 else 'lines'); fine(u + .7, y + 1.7, u + 1.9, y + 2.9, z + .68, z + .74, 'kdark'); fine(u + .1, y + 1.1, u + 2.5, y + 3.5, z, z + .16, 'concrete')
+        elif q < .8:
+            for r in range(rnd.choice((3, 4, 5))): v = y + r * 1.9 - 3; fine(x + 1, v, x + 1.7, v + 1.5, z + .08, z + .34, 'lines'); fine(x + 1.7, v + .25, x + 1.75, v + 1.2, z + .11, z + .31, 'kdark')
+            fine(x + .5, y - 4, x + .65, y + 7, z + .04, z + .08, 'steel')
+        else: fine(x - 5, y + 2, x + 9, y + 2.2, z + .06, z + .12, 'steel'); fine(x + 2, y - 4, x + 2.2, y + 8, z + .06, z + .12, 'steel')
+    print('roof things', n)
+
+def on_the_grass(g):
+    fine, deck = g['fine'], g['deck']
+    for q in ((1192, 1166, 1222, 1196), (1228, 1112, 1258, 1196), (1264, 1094, 1294, 1196)): hip(g, *q, 2.04, .62)
+    for n in range(6):   # little round vents along the longest one
+        for x in (1271.5, 1286): y = 1108 + n * 15; fine(x - .5, y - .5, x + .5, y + .5, 2.2, 2.62, 'steel')
+    for n in range(7): cooler(g, 1649.5, 1007 + n * 8.2 + (n > 3) * 4); cooler(g, 1655.5, 1007 + n * 8.2 + (n > 3) * 4)
+    for q in range(1, 7): fine(523 + q * 8.6 - .3, 1008, 523 + q * 8.6 + .3, 1071.6, 0, .03125, 'kdark')
+    for n in range(4): fine(564, 955 + n * 7.4, 586, 959.4 + n * 7.4, 0, .66, 'sheetgrey'); fine(565, 954.7 + n * 7.4, 585, 955 + n * 7.4, .12, .5, 'kdark')
+    for n in range(3): fine(782, 484 + n * 10.5, 800, 489.5 + n * 10.5, 0, .7, 'sheetgrey'); fine(783, 489.5 + n * 10.5, 799, 489.8 + n * 10.5, .12, .5, 'kdark')
+    for x, k in ((2177, 'lines'), (2188, 'steel'), (2221, 'lines'), (2230, 'lines'), (2239, 'kred'), (2248, 'lines'), (2256, 'steel'), (2287, 'lines')): g['car'](x, 804, k)
+    fine(2071.5, 1106, 2078, 1150, 0, .12, 'slab')   # three big air-cooling units on a plinth east of the hall
+    for y in (1108, 1118.8, 1129.4):
+        fine(2072, y, 2076.8, y + 5.4, .16, .8, 'lines'); fine(2071.9, y + .5, 2076.9, y + 4.9, .26, .56, 'kdark')
+        for q in (.6, 3): fine(2073.2, y + q, 2075.6, y + q + 1.8, .8, .84, 'kdark')
+    fine(1993.6, 1141.5, 1999.6, 1151, 0, .95, 'lines'); fine(1995, 1142.6, 1998.4, 1149.8, .95, .99, 'kdark')
+    for x0, y0, x1, y1, z in ((2002, 1155, 2006, 1158, 3), (2012, 1156, 2014, 1161, 3), (2046, 1168, 2049, 1171, 3), (2030, 1134, 2033, 1137, 5), (2018, 1130, 2024, 1133, 5)): fine(x0, y0, x1, y1, z, z + .3, 'lines')
