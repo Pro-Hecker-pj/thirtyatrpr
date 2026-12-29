@@ -76,13 +76,13 @@ LOOKS = {k: [k] + v for k, v in dict(
   work=['Workshops', '#f1eee6', '#e4dfd3', 0, '#7f9cb0', '#7f9cb0'], blue=['Workshops', '#f1eee6', '#62acd8', 0, '#7f9cb0', '#7f9cb0'],
   t4=['Faculty Residences', '#a9685a', '#d9d4c9', 7, '#8d4d42', '#dcd7cc'], t5=['Faculty Residences', '#f0e6c4', '#ddd8cc', 7, '#e2cf96', '#ffffff'], t6=['Faculty Residences', '#f3efe6', '#ddd8cc', 7, '#cf4a30', '#ecd56b'],
   visitor=['Guest House', '#e0b594', '#d2bd9f', 0, '#8a6a58', '#8a6a58'], director=["Director's Residence", '#cfa566', '#d9c49a', 0, '#6d5a44', '#6d5a44'], shop=['Shops', '#e9e4d9', '#d0554a', 0, '#7f9cb0', '#7f9cb0'], misc=['', '#eae6da', '#d6cfc0', 0, '#8aa0ad', '#8aa0ad'],
-  gate=['Main Gate', '#dfc6aa', '#dcc4a9', 10, '#a48d62', '#fff'], cubic=['Main Gate', '#b9bfc6', '#d3d8dd', 40, '#fff', '#fff'], gstone=['', '#80868d', '#858b92', 1, '#fff', '#fff'], cobble=['Cafe Backyard', '#9c978f', '#a6a199', 41, '#fff', '#fff'], cafeb=['Cafe Backyard', '#cdb497', '#cdb497', 1, '#fff', '#fff'], sheetg=['Cafe Backyard', '#77797f', '#7d8086', 1, '#fff', '#fff'], pmix=['', '#aba59f', '#aba59f', 42, '#a87a70', '#fff'], steel=['', '#aeb6bf', '#c9d0d8', 1, '#fff', '#fff'], bronze=['', '#8c7a66', '#b7a58c', 1, '#fff', '#fff'], slat=['Chai Sutta Bar', '#6e4526', '#6e4526', 1, '#fff', '#fff'], mandir=['Shiv Mandir', '#e9e6e4', '#e9e6e4', 1, '#fff', '#fff'], tinroof=['Shiv Mandir', '#8d9298', '#a9aeb4', 1, '#fff', '#fff'], pink=['', '#e4568f', '#ee6ba0', 1, '#fff', '#fff'], lilac=['', '#8f72c4', '#8f72c4', 1, '#fff', '#fff'],
-  deck=['Admin Block', '#f2f1ec', '#d6d3ca', 1, '#fff', '#fff'], glass=['Admin Block', '#7fa9c0', '#7fa9c0', 1, '#fff', '#fff'], walk=['', '#7fa9a0', '#7fa9a0', 1, '#fff', '#fff'], brick=['', '#c06a50', '#c06a50', 1, '#fff', '#fff'], lines=['', '#fbf8ea', '#fbf8ea', 1, '#fff', '#fff'], turf=['', '#6fa84a', '#6fa84a', 1, '#fff', '#fff'], turf2=['', '#639a43', '#639a43', 1, '#fff', '#fff'], track=['', '#96a066', '#96a066', 1, '#fff', '#fff'], pitch=['', '#c8b083', '#c8b083', 1, '#fff', '#fff'],
+  gate=['Main Gate', '#dfc6aa', '#dcc4a9', 10, '#a48d62', '#fff'], cubic=['Main Gate', '#b9bfc6', '#d3d8dd', 40, '#fff', '#fff'], gstone=['', '#80868d', '#858b92', 1, '#fff', '#fff'], cobble=['Cafe Backyard', '#9c978f', '#a6a199', 41, '#fff', '#fff'], cafeb=['Cafe Backyard', '#cdb497', '#cdb497', 1, '#fff', '#fff'], pavroof=['Sports Pavilion', '#93a0b4', '#9aa7ba', 1, '#fff', '#fff'], sheetg=['Cafe Backyard', '#77797f', '#7d8086', 1, '#fff', '#fff'], pmix=['', '#aba59f', '#aba59f', 42, '#a87a70', '#fff'], steel=['', '#aeb6bf', '#c9d0d8', 1, '#fff', '#fff'], bronze=['', '#8c7a66', '#b7a58c', 1, '#fff', '#fff'], slat=['Chai Sutta Bar', '#6e4526', '#6e4526', 1, '#fff', '#fff'], mandir=['Shiv Mandir', '#e9e6e4', '#e9e6e4', 1, '#fff', '#fff'], tinroof=['Shiv Mandir', '#8d9298', '#a9aeb4', 1, '#fff', '#fff'], pink=['', '#e4568f', '#ee6ba0', 1, '#fff', '#fff'], lilac=['', '#8f72c4', '#8f72c4', 1, '#fff', '#fff'],
+  deck=['Admin Block', '#f2f1ec', '#d6d3ca', 1, '#fff', '#fff'], glass=['Admin Block', '#7fa9c0', '#7fa9c0', 1, '#fff', '#fff'], walk=['', '#7fa9a0', '#7fa9a0', 1, '#fff', '#fff'], brick=['', '#c06a50', '#c06a50', 1, '#fff', '#fff'], lines=['', '#fbf8ea', '#fbf8ea', 1, '#fff', '#fff'], turfg=['', '#3f6b46', '#476f4b', 1, '#fff', '#fff'], turf=['', '#6fa84a', '#6fa84a', 1, '#fff', '#fff'], turf2=['', '#639a43', '#639a43', 1, '#fff', '#fff'], track=['', '#96a066', '#96a066', 1, '#fff', '#fff'], pitch=['', '#c8b083', '#c8b083', 1, '#fff', '#fff'],
   cocoa=['Nescafe / Maggi Point', '#6b4632', '#4a3024', 22, '#e8502a', '#2c3138'], canteen=['Cafeteria', '#ece6d8', '#7f93ab', 22, '#f0c12c', '#3a4a58'], cabin=['Chai Sutta Bar', '#c98848', '#c9433a', 22, '#8a5428', '#f7dfae'], bakery=['Bake-o-Mocha', '#a9adb0', '#efe8d6', 22, '#23262c', '#d9b27a'],
   roofblue=['', '#a3aec4', '#aeb8cc', 1, '#fff', '#fff'], dstone=['', '#7d7973', '#8b8780', 1, '#fff', '#fff'], bay=['', '#f0d57c', '#f0d57c', 1, '#fff', '#fff'], concrete=['', '#c9bfad', '#c9bfad', 1, '#fff', '#fff'], eave=['', '#2f7fe0', '#4a93ea', 1, '#fff', '#fff'], maroon=['', '#8c2f2c', '#8c2f2c', 1, '#fff', '#fff'], tiles=['Super Academic Block', '#efeeea', '#e4e1d9', 21, '#cfc6b6', '#cf3b31'], glow=['', '#fff4dc', '#fff4dc', 23, '#fff', '#fff'], bulb=['', '#ffd98a', '#ffd98a', 23, '#fff', '#fff'], cream=['', '#efe3c6', '#efe3c6', 1, '#fff', '#fff'],
   pstone=['', '#a49d96', '#a49d96', 33, '#c6beb1', '#fff'], pstoneh=['', '#a49d96', '#a49d96', 34, '#c6beb1', '#fff'],
   pzig=['', '#b9b2a6', '#b9b2a6', 25, '#b0604f', '#fff'], pband=['', '#d8d0bf', '#d8d0bf', 26, '#b0604f', '#fff'], pcross=['', '#c3beb4', '#c3beb4', 27, '#b0604f', '#fff'], pcream=['', '#eadfc8', '#eadfc8', 25, '#c06a50', '#fff'], strips=['', '#cdbca5', '#cdbca5', 28, '#b3a08a', '#fff'],
-  clay=['', '#c0805a', '#c0805a', 1, '#fff', '#fff'], hard=['', '#5aaee6', '#5aaee6', 1, '#fff', '#fff'], teal=['', '#1f5f59', '#1f5f59', 1, '#fff', '#fff'], hardg=['', '#7fbd8c', '#7fbd8c', 1, '#fff', '#fff'], slab=['', '#b9b3a6', '#b9b3a6', 1, '#fff', '#fff'],
+  clay=['', '#b9775a', '#b9775a', 1, '#fff', '#fff'], hard=['', '#6c7fb2', '#6c7fb2', 1, '#fff', '#fff'], teal=['', '#1f5f59', '#1f5f59', 1, '#fff', '#fff'], hardg=['', '#6f9377', '#6f9377', 1, '#fff', '#fff'], slab=['', '#b9b3a6', '#b9b3a6', 1, '#fff', '#fff'],
   kred=['', '#d8322c', '#d8322c', 1, '#fff', '#fff'], kyellow=['', '#f2bd1d', '#f2bd1d', 1, '#fff', '#fff'], kdark=['', '#3a3d44', '#3a3d44', 1, '#fff', '#fff'], hedge=['', '#4f8a3a', '#4f8a3a', 1, '#fff', '#fff'], kgreen=['', '#2f8f57', '#2f8f57', 1, '#fff', '#fff'], kblue=['', '#3b7fc4', '#3b7fc4', 1, '#fff', '#fff'], wood=['', '#a8754a', '#a8754a', 1, '#fff', '#fff'], stone=['', '#ddd8ca', '#e6e2d6', 1, '#fff', '#fff'], shed=['', '#a39c90', '#7d7a74', 0, '#6a7076', '#6a7076'],
   cocoa1=['Chai Sutta Bar', '#4a2c1c', '#4a2c1c', 1, '#fff', '#fff'], korange=['', '#ee6a3c', '#ee6a3c', 1, '#fff', '#fff'], leaf=['', '#6f9f3a', '#7fae44', 1, '#fff', '#fff'], plaster=['Super Academic Block', '#ece3d2', '#d9cfbc', 1, '#fff', '#fff'],
   dirt=['', '#a88a64', '#a88a64', 1, '#fff', '#fff'], glassy=['', '#1d2a33', '#1d2a33', 1, '#fff', '#fff'],
@@ -108,6 +108,7 @@ plain = outside & np.isin(mat, (GRASS, DRY))
 for k, m in (('crop0', (land == 0) & (shade3 == 0)), ('crop1', (land == 0) & (shade3 == 1)), ('crop2', (land == 0) & (shade3 == 2)), ('earth', land == 1), ('river', land == 3), ('wild', land == 4)): mat[plain & m] = 16 + kind(k)
 mat[plain & (land == 2)] = DRY
 for k, t, p in groundwork.FIELDS: mat[plain & (cover(polys=[p]) > .5)] = 16 + kind(k)   # the farmland, field by field
+mat[plain & (cover(polys=[[p for run in entrance.RING for p in run]]) > .5) & np.isin(mat, [16 + kind(k) for k in ('crop0', 'crop1', 'crop2', 'earth')])] = DRY   # nothing is farmed inside the campus wall
 def hole(polys, g=LAWN):
     m = (cover(polys=polys) > .5) & (hgt > 0); hgt[m] = 0; mat[m] = g
 Z = 1   # storeys are drawn at their real height: sections first measured with taller ones are pressed down by this much
@@ -136,7 +137,7 @@ for cls, h, p in geo.B:
     elif cls == 'guest': build('visitor', 4, [p], .4)
     elif cls == 'home' and 2140 < cx < 2185 and 420 < cy < 470: build('director', 2, [p], .4, pid='home')
     elif cls == 'home': t = 't5' if cy < 600 else 't4' if cy < 1100 else 't6'; build(t, 3 if t != 't6' or cy > 1500 else 2, [p], .4, pid='home')
-    elif cls == 'blue' and cy > 2200: build('blue', 2, [p], pid='pav', name='Sports Pavilion')
+    elif cls == 'blue' and cy > 2200: build('cream', 1, [[(1899, 2291), (1915, 2286), (1940, 2282), (1949, 2305), (1905, 2318)]], pid='pav', name='Sports Pavilion')
     elif cls == 'util' and cx > 1650 and 890 < cy < 1080 and cx < 1920: build('sabw', 7, [p], pid='sab')   # the tall curved walls that stand off SAB's north and west sides
     elif cls == 'util' and 290 < cx < 360 and 1095 < cy < 1130: porch = p
     elif cls == 'old': build('shed', 1, [p])
@@ -852,25 +853,13 @@ fine = fine_
 
 # ---- everything else on Map 1: sports grounds, courts, the bus stand, food stalls, gardens, car parks ----
 def surface(k, **a): ground(16 + kind(k), **a)
-def rect(x0, y0, x1, y1): t = 1.5; deck(x0, y0, x1, y0 + t, 0, .25, 'lines'); deck(x0, y1 - t, x1, y1, 0, .25, 'lines'); deck(x0, y0, x0 + t, y1, 0, .25, 'lines'); deck(x1 - t, y0, x1, y1, 0, .25, 'lines')
+def rect(x0, y0, x1, y1):   # painted lines, a hand wide
+    for q in ((x0, y0, x1, y0 + .38), (x0, y1 - .38, x1, y1), (x0, y0, x0 + .38, y1), (x1 - .38, y0, x1, y1)): fine(*q, 0, .03125, 'lines')
 def ring(x, y, r):
-    seen = set()
-    for a in range(int(r * 6)):
-        q = (round((x + r * math.cos(a / r)) / 1.5), round((y + r * math.sin(a / r)) / 1.5))
-        if q not in seen: seen.add(q); deck(q[0] * 1.5, q[1] * 1.5, q[0] * 1.5 + 1.5, q[1] * 1.5 + 1.5, 0, .25, 'lines')
-# football, inside its track
-surface('track', polys=[R(1880, 1950, 2070, 2130)], circles=[(1975, 1955, 92), (1975, 2125, 92)])
-surface('turf', polys=[R(1899, 1950, 2051, 2130)], circles=[(1975, 1955, 74), (1975, 2125, 74)])
-for n, y in enumerate(range(1941, 2138, 24)):
-    if n % 2: surface('turf2', polys=[R(1912, y, 2030, min(y + 24, 2138))])
-rect(1912, 1941, 2030, 2138); deck(1912, 2039, 2030, 2040.5, 0, .25, 'lines'); ring(1971, 2040, 18); rect(1939, 1941, 2003, 1973); rect(1939, 2106, 2003, 2138)
-for y in (1938, 2138): fine(1963.8, y, 1964.2, y + .4, 0, .8, 'lines'); fine(1978, y, 1978.4, y + .4, 0, .8, 'lines'); fine(1963.8, y, 1978.4, y + .4, .8, .86, 'lines')
-# cricket
-surface('turf', circles=[(1973, 2456, 131)]); surface('turf2', circles=[(1973, 2456, 70)]); surface('pitch', polys=[R(1964, 2425, 1982, 2486)]); ring(1973, 2456, 131)
-for y in (2430, 2480): [fine(1972.4 + q * .4, y, 1972.6 + q * .4, y + .2, 0, .23, 'wood') for q in range(3)]
-surface('pitch', polys=[R(1779, 2491, 1815, 2537)])
-# hockey
-surface('turf2', polys=[R(1603, 2252, 1743, 2465)]); rect(1603, 2252, 1743, 2465); deck(1603, 2357, 1743, 2358.5, 0, .25, 'lines')
+    n = int(r * 6.2832 / 1.1)
+    for q in range(n):
+        a, b = q / n * 2 * math.pi, (q + 1) / n * 2 * math.pi; u, v = (x + r * math.cos(a), y + r * math.sin(a)), (x + r * math.cos(b), y + r * math.sin(b)); fine(min(u[0], v[0]) - .1, min(u[1], v[1]) - .1, max(u[0], v[0]) + .1, max(u[1], v[1]) + .1, 0, .03125, 'lines')
+import sports; sports.on_the_ground(globals())   # the football, cricket and practice grounds
 # courts
 def court(k, x0, y0, x1, y1, net=True, vert=False, hoops=False):
     surface(k, polys=[R(x0, y0, x1, y1)]); rect(x0 + 4, y0 + 4, x1 - 4, y1 - 4); m = (y0 + y1) / 2
@@ -1272,7 +1261,7 @@ for n, k, w, p in geo.ROADS:
 print('lamps', len(lamps))
 entrance.on_the_ground(globals())
 if FINE: np.savez_compressed(FINE, mat=mat, hgt=hgt, names=np.array(names, object)); sys.exit()
-entrance.before_the_gate(globals()); entrance.cafe(globals())
+entrance.before_the_gate(globals()); sports.on_the_grass(globals()); entrance.cafe(globals())
 # The lawns inside the four department blocks are closed off: a plastered wall across each gap between the wings, 1.5 m high under a coping,
 # with one open gateway where the satellite view shows paving going in. The wall itself is a best guess from Yatharth's word.
 def lawn_wall(x0, y0, x1, y1, gate=None):
@@ -1433,7 +1422,7 @@ for r_ in inside.values():
 base_ = np.full((NY, NX), .3)
 for k, t in ((LAWN, .27), (DRY, .54), (16 + kind('crop0'), .16), (16 + kind('crop1'), .27), (16 + kind('crop2'), .42), (16 + kind('earth'), .74), (16 + kind('river'), 1), (16 + kind('wild'), .3)): base_[mat == k] = t
 base_ = cv2.GaussianBlur(base_, (0, 0), 1.6); photo_ = np.clip((cv2.GaussianBlur(redder, (0, 0), 2) + 4) / 40, 0, 1); base_ = base_ * .8 + photo_ * .2
-for t, p in groundwork.ZONES: m = cv2.GaussianBlur(cover(polys=[p]), (0, 0), 1.1); base_ = base_ * (1 - m) + (t * .85 + photo_ * .15) * m
+for t, p in groundwork.ZONES + [(t, sports.shapes(q)) for t, q in sports.WEAR]: m = cv2.GaussianBlur(cover(**p) if isinstance(p, dict) else cover(polys=[p]), (0, 0), 1.1); base_ = base_ * (1 - m) + (t * .85 + photo_ * .15) * m
 for k, t, p in groundwork.FIELDS: m = cover(polys=[p]) * outside; base_ = base_ * (1 - m) + t * m
 for p, w, t in groundwork.BARE: m = np.clip(cover(lines=[(p, max(w, 6))]) * 1.3, 0, 1); base_ = base_ * (1 - m) + t * m
 rough = cv2.GaussianBlur(np.clip(cover(polys=groundwork.SCRUB) + (mat == 16 + kind('wild')) * .8, 0, 1), (0, 0), 1.5)

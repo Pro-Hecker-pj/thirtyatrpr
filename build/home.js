@@ -562,7 +562,7 @@ function brick(it, own, st, t){
 }
 // Pictures of the buildings from the campus itself, each in the sun and weather of its own class's hour, and in high graphics where the campus is.
 // How far off, and from which side nothing hides them. They are drawn a few at a time, once the blocks have landed, and kept.
-var VIEWS = { lhc: [37, 255, .32], sab: [80, 315], aud: [44, 315], tink: [42, 180], senate: [42, 315], cse: [46, 45], ee: [46, 225], me: [46, 135], chem: [46, 45], sac: [36, 45], lhc1: [5.5, 297, .36, 392.95, 187] }, seen = {}, viewing = 0;
+var VIEWS = { admin: [56, 180, .3, 441.5, 153.3], util: [40, 200], med: [40, 200], sbi: [40, 200], kids: [34, 250, .34], badm: [16, 200, .5], hcourt: [30, 180, .34], bom: [30, 160, .3], lib: [40, 20, .3], gate: [38, 180, .22], spiral: [34, 180, .2], mandir: [10, 60, .35], director: [34, 200], football: [58, 20, .5], cricket: [66, 330, .42], hockey: [54, 330, .5], pav: [30, 20, .24], courts: [44, 330, .45], lhc: [37, 255, .32], sab: [80, 315], aud: [44, 315], tink: [42, 180], senate: [42, 315], cse: [46, 45], ee: [46, 225], me: [46, 135], chem: [46, 45], sac: [36, 45], lhc1: [5.5, 297, .36, 392.95, 187] }, seen = {}, viewing = 0;
 function viewOf(venue){ var id = placeOf(venue); return id === 'lhc' && /(SRC|LHC)[- ]?1\d\d/i.test(venue) ? 'lhc1' : id; }   // a first floor lecture hall shows the open stairs that lead up to it
 function aimAt(id){ var h = HOSTEL_VIEW[id], p = places[id]; if(MESSES.indexOf(id) >= 0) return [50, facingDoor(p) * 180 / Math.PI, .34, p[1], p[2]]; if(SORT[id] === 'Eat') return [id === 'duc' ? 40 : 13, facingDoor(p) * 180 / Math.PI, .3, p[1], p[2]]; return h ? [h[2], h[3], h[4], (h[0] + 1100) / 6, (h[1] + 160) / 6] : VIEWS[id] || [50, 45]; }
 function restView(){ return { id: hostel() || 'sac', t: view.iso === E.todayISO() ? Math.floor(nowT() / 15) * 15 : 720 }; }   // a day off shows your own hostel, in the light it has now
@@ -951,7 +951,7 @@ function needSkins(l){   // everyone about to stand on the grass: their own skin
 }
 function hex6(c){ return /^#[0-9a-f]{6}$/i.test(c) ? c : '#5a6478'; }
 // x, z: the middle of the spot, yaw: the side it is seen from.
-var SPOTS = { team: { x: 449, z: 224, yaw: 5.24 }, squads: { x: 449, z: 224, yaw: .62 }, exams: { x: 455, z: 225.4, yaw: .62 }, one: { x: 449, z: 224, yaw: 5.24 } }, shown = '', lastN = 0;
+var SPOTS = { team: { x: 441.5, z: 96, yaw: 3.14 }, squads: { x: 436.3, z: 111.2, yaw: 5.5 }, exams: { x: 425, z: 94, yaw: .3 }, one: { x: 436.3, z: 111.2, yaw: 5.5 } }, shown = '', lastN = 0;
 function aimSetup(ms){
   if(setup.hello || setup.q[setup.i] === 'skin'){ var s = setting(); if(s) aimStage(s, ms); return; }
   var id = setup.at, v = HOSTEL_VIEW[id], p = places[id], f = freeSpace(), o = v ? { x: (v[0] + 1100) / 6, z: (v[1] + 160) / 6, yaw: v[3] * Math.PI / 180, pitch: v[4] } : { x: p[1], z: p[2], yaw: facingDoor(p), pitch: .42 }, yaw = map3.cam.yaw;
@@ -972,7 +972,7 @@ function setting(){   // what stands on the grass for the open screen, or null
     if(!q.length){ if(!me) return null; put(me.entry, lookOf(me.entry, dressed(me.entry)), 0, .2, { pose: 'wave' }, { text: 'You', on: true, e: me.entry }); out.wide = 2.6; }
     else { row(free, both ? .5 : .35, false); row(busy, both ? -.95 : 0, true); if(both){ out.tall = 1.75; out.pitch = .24; } needSkins(g.members); }
   } else {
-    var R = road(); if(!R.all.length) return null; var STEP = 2.15, X = function(i){ return o.x + 3 + i * STEP; }, i0 = Math.max(0, R.at - 4), i1 = Math.min(R.all.length, R.at + 6); out.keeps = []; out.path = [];
+    var R = road(); if(!R.all.length) return null; var STEP = 2.15, i0 = Math.max(0, R.at - 4), X = function(i){ return o.x + 3 + (i - i0) * STEP; }, i1 = Math.min(R.all.length, R.at + 6); out.keeps = []; out.path = [];
     for(var i = i0; i < i1; i++){ var k = R.all[i]; out.keeps.push({ kind: k.kind, x: X(i) + (i >= R.at ? 1.25 : 0), z: o.z - .75, a: .28, done: k.done, id: 'x' + i, tag: { text: k.day, sub: k.name, done: k.done } }); }
     var hx = X(R.at) - .55, end = R.at === R.all.length; for(var x = X(i0) - 1.2; x < X(i1) + 1.4; x += .52) out.path.push([x, o.z + .1, .4, .34]);
     if(me) out.people.push({ id: me.entry, look: lookOf(me.entry, dressed(me.entry)), x: hx, z: o.z + .1, a: .75, from: calm ? null : [hx - 2.6, o.z + .1], ms: 2300, pose: end ? 'wave' : 'stand', pick: end }); out.tags[me ? me.entry : ''] = { text: R.say, on: true };
