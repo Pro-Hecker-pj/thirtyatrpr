@@ -33,7 +33,7 @@ def smooth_tower(g, x, y):
     for u in range(3):
         for q in range(4):
             v = np.zeros(3); v[(u + 1) % 3], v[(u + 2) % 3] = q & 1, q >> 1; p0 = at(v); v[u] = 1; p1 = at(v); d = (p1 - p0) / np.linalg.norm(p1 - p0); e = np.cross(d, [0, 1, 0]); e /= np.linalg.norm(e); f = np.cross(d, e); w = .06
-            for s, o in ((e, f), (-e, f), (f, e), (-f, e)): facet('cubic', [p0 + s * w - o * w, p1 + s * w - o * w, p1 + s * w + o * w, p0 + s * w + o * w], s)
+            for s, o in ((e, f), (-e, f), (f, e), (-f, e)): facet('cubic', [p0 + s * w - o * w, p1 + s * w - o * w, p1 + s * w + o * w, p0 + s * w + o * w], s, True)
     for q in range(8):
         p = at(np.array([q & 1, q >> 1 & 1, q >> 2])); w = .13; decks.append([round((v) * 32) / 8 for v in (p[0] - w, p[2] - w, p[0] + w, p[2] + w)] + [round(max(h, p[1] - w) * 32) / 8, round((p[1] + w) * 32) / 8, kind('cubic')])
 

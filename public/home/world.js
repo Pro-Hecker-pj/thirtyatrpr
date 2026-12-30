@@ -163,7 +163,7 @@ function load(done){
 }
 return { light: light, stars: stars, place: place, days: days, at: at, load: load, bodies: bodies, next: function(){ tried = (tried + 1) % TRY.length; }, live: function(){ tried = 0; } };
 })();
-/* The block world on /home-draft-1: the campus as cubes, drawn with plain WebGL2. The data is public/home/campus.json?v=69af81a20d,
+/* The block world on /home-draft-1: the campus as cubes, drawn with plain WebGL2. The data is public/home/campus.json?v=9ae6234f10,
    made by build/blockworld.py from the team's campus map. At rest it draws the weather at about 25 frames a second,
    and not at all when the page is hidden or the visitor asks for less motion. */
 var WORLD = (function(){
@@ -397,10 +397,10 @@ NAT + PAVE + 'const vec3 SL=vec3(.29,.3,.32);int ST=0;float carved(vec2 g){float
 '\n#endif\n' +
 // After dark the road lamps light the ground, walls and trees near them, and lit windows spill a little onto the grass outside.
 'if(uKey.w>0.)L=max(L,vec3(1.,.93,.84)*uKey.w*(.52+.5*max(dot(nn,uKey.xyz),0.)+(n.y>.5?.12:0.)));' +   // a soft lamp for people standing on the grass after dark
-'if(uRoom<.5&&uNight>0.){vec3 g=texture(uLm,(w.xz+n.xz*.4)*2./vec2(textureSize(uH,0))).rgb;L+=uNight*(vec3(1.,.87,.66)*g.b*1.15*clamp((2.5-w.y)*1.6,0.,1.)*(n.y>.5?1.:.55)+vec3(.95,.8,.6)*g.r*.3*clamp(1.25-w.y*.3,0.,1.)*side+vec3(1.,.76,.48)*g.g*.4*(n.y>.5?step(w.y,.4):.3*exp(-w.y*.6)));for(int i=0;i<6;i++){vec3 q=w-uWm[i].xyz;L+=uNight*uWm[i].w*(i==3?vec3(1.,.5,.4):vec3(1.,.84,.5))*exp(-dot(q,q)*1.1);}}' +   // and strings of light and lit signs warm what is close to them
+'if(uRoom<.5&&uNight>0.){vec3 g=texture(uLm,(w.xz+n.xz*.4)*2./vec2(textureSize(uH,0))).rgb;L+=uNight*(vec3(1.,.87,.66)*g.b*1.1*max(0.,1.-g.r*.12-g.g*.5)*clamp((2.5-w.y)*1.6,0.,1.)*(n.y>.5?1.:.55)+vec3(.95,.8,.6)*g.r*.3*clamp(1.25-w.y*.3,0.,1.)*side+vec3(1.,.76,.48)*g.g*.4*(n.y>.5?step(w.y,.4):.3*exp(-w.y*.6)));for(int i=0;i<6;i++){vec3 q=w-uWm[i].xyz;L+=uNight*uWm[i].w*(i==3?vec3(1.,.5,.4):vec3(1.,.84,.5))*exp(-dot(q,q)*1.1);}}' +   // and strings of light and lit signs warm what is close to them
 // Four floodlights on the grass shine up the Spiral, as in the photos of it at night: pale warm light rippling over the polished steel, brightest low down.
 'if(uNight>0.&&uRoom<.5&&abs(w.x-441.5)<3.&&abs(w.z-106.83)<3.&&w.y<7.){float s0=0.;vec2 rp=vec2(w.x+w.z,w.y)*vec2(2.6,3.4)+nn.xy*4.;bool st9=w.y>.54&&length(w.xz-vec2(441.5,106.83))<1.55;for(int i=0;i<4;i++){vec3 e=vec3(441.5+(i<2?-1.75:1.75),.1,106.83+(i%2==0?-1.75:1.75))-w;float d2=dot(e,e);s0+=max(dot(nn,e/sqrt(d2))+(st9?.1:.12),0.)/(.55+d2*(st9?.2:.42));}L+=uNight*(st9?(vec3(1.,.7,.27)*(.65+.7*ns(rp*.8))+vec3(1.,.8,.45)*1.9*smoothstep(.55,.95,ns(rp*.7+3.))*pow(1.-abs(2.*ns(rp*1.3+ns(rp*.9)*1.5)-1.),5.))*s0*(n.y>.5?.6:3.3):vec3(1.,.68,.24)*s0*.6);}' +
-'\n#if PART==3\n'+'if(uNight>0.&&ST==10){float up=max(0.,w.y);L+=uNight*vec3(1.,.7,.27)*(.3+.42*exp(-up*.5)+1.25*exp(-pow(length(vec2(fract((abs(n.x)>.5?w.z:w.x)*.42+.37)-.5,up*.3-.12))*3.1,2.)))*(n.y>.5?.3:1.);gw0=.12*exp(-up*.6);}if(ST==40)L+=uNight*vec3(1.,.86,.62)*.95;'+'\n#endif\n'+'vec3 V=w-uEye;vec3 hz=base(normalize(vec3(V.x,0.,V.z)));vec3 c3=mix(mix(col*L,col,em),uS1*.5+uS2*.5,wet);float gw=max(em,gw0)*uNight;' +
+'\n#if PART==3\n'+'if(uNight>0.&&ST==10){float up=max(0.,w.y);L+=uNight*vec3(1.,.7,.27)*(.3+.42*exp(-up*.5)+1.25*exp(-pow(length(vec2(fract((abs(n.x)>.5?w.z:w.x)*.42+.37)-.5,up*.3-.12))*3.1,2.)))*(n.y>.5?.3:1.);gw0=.12*exp(-up*.6);}if(ST==40)L+=uNight*vec3(1.,.8,.46)*(4.5*max(-n.y,0.)+1.3*(1.-abs(n.y)))*exp(-max(w.y-4.5,0.)*.45)*(max(abs(n.x),max(abs(n.y),abs(n.z)))>.99?.9:1.9);'+'\n#endif\n'+'vec3 V=w-uEye;vec3 hz=base(normalize(vec3(V.x,0.,V.z)));vec3 c3=mix(mix(col*L,col,em),uS1*.5+uS2*.5,wet);float gw=max(em,gw0)*uNight;' +
 '\n#ifdef HI\n' +
 // Wet ground mirrors what stands on it: the same campus drawn upside down, shaken a little by the rain.
 'if(uMir==0&&uRain>0.&&!dyn&&!dry&&n.y>.5&&w.y<.3&&uRoom<.5){float wt=max(wet,uRain*((m>1&&m<7)||m>=16?.85:.1)*(.45+.55*smoothstep(.3,.7,ns(w.xz*.9))));vec2 sc=gl_FragCoord.xy*uPx+(vec2(ns(w.xz*7.+uTime*2.),ns(w.xz*7.-uTime*2.+9.))-.5)*.012;vec4 M=texture(uMi,sc);float fr=.5+.5*pow(1.-abs(normalize(V).y),2.);vec3 sk=base(reflect(normalize(V),vec3(0,1,0)));c3=mix(mix(col*L,col,em),mix(sk,M.rgb,M.a),clamp(wt*fr*1.15,0.,.85));}' +
@@ -438,7 +438,7 @@ function lampMap(){
   }
   for(i = 0; i < nx * ny; i++) b[i] = H0[i] > 1 ? 1 : 0;
   [1, nx, 1, nx].forEach(function(s){ for(i = 2 * nx; i < nx * (ny - 2); i++){ var v = 0; for(k = -2; k <= 2; k++) v += b[i + k * s] * K[k + 2]; t[i] = v / 9; } b.set(t); });
-  for(i = 0; i < nx * ny; i++){ out[i * 3] = 255 * (1 - Math.exp(-a[i] * .45)); out[i * 3 + 1] = Math.min(255, b[i] * 400); out[i * 3 + 2] = Math.min(255, pool[i] * 250); }
+  for(i = 0; i < nx * ny; i++){ out[i * 3] = 255 * (1 - Math.exp(-a[i] * .45)); out[i * 3 + 1] = Math.min(255, b[i] * 400); out[i * 3 + 2] = 255 * (1 - Math.exp(-pool[i] * 1.6)); }
   gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, nx, ny, 0, gl.RGB, gl.UNSIGNED_BYTE, out);
   [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(function(f){ gl.texParameteri(gl.TEXTURE_2D, f, gl.LINEAR); }); [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(function(f){ gl.texParameteri(gl.TEXTURE_2D, f, gl.CLAMP_TO_EDGE); });
 }
