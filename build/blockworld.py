@@ -1030,7 +1030,7 @@ for y, d in ((899, 1), (913, -1)):   # the back rest is on the outside, the tabl
 for y in (902, 910): fine(826.2, y - .3, 826.8, y + .3, 1.21, 1.25, 'bulb')
 fine(833, 899.6, 833.4, 912.4, 1.18, 1.58, 'cocoa'); sign(833.5, 906, 1.38, 'e', 1.9, .32, ['#nescafe'], '#c8161d', '#ffffff', to=32)
 fine(809, 896.7, 833, 915.3, 1.5, 1.53, 'slate')   # weathered dark from above (Google's 2026 view, and Yatharth)
-lifted(n0, m0, .1875); stairs(832.5, 902, 910, .1875, 2); shifted(*t0, -3, -3); table(838.5, 901.5, 'maroon')
+lifted(n0, m0, .1875); stairs(832.5, 902, 910, .1875, 2); shifted(*t0, -3, -3); table(839.5, 904.5, 'maroon')
 # Burger House, from the user's photo of its front (south): a black printed wall with the logo, the food and gold chevrons, a glowing navy board
 # over the left half, steps up to a door beside a yellow poster, an air conditioner in the wall, a blue bin at the right end, a red carpet.
 t0 = len(decks), len(SIGNS), len(STAND); n0, m0 = t0[:2]; hut(809, 936.5, 825, 948, 1.15, 'lines', 'slab'); surface('strips', polys=[R(804, 949, 854, 968)])
