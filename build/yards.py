@@ -530,7 +530,7 @@ def plaza(g):   # From the Lecture Halls to SAC, traced from Google at 90 m: one
     keep(LAWN, R(814, 969, 855, 1026), R(863, 966, 877, 1026)); keep(sv, R(804, 949, 855, 970), R(804, 969, 814.4, 1026.5), R(854.6, 966, 862.6, 1018)); keep(LAWN, R(880, 907, 895, 926), R(880, 964, 895.6, 981))
     # before the Administration Block: the broad walk down to the Auditorium in low steps, the plain walks beside it with their striped bays
     pz = (cover(polys=[R(1385, 812, 1760, 864)]) > .5) & (hgt == 0) & (mat == 16 + kind('pzig')); mat[pz] = yard
-    keep(16 + kind('strips'), R(1546, 783, 1573.6, 880)); keep(sv, *[R(a, 817, b, 837) for a, b in ((1433, 1450), (1471, 1492), (1509, 1532), (1633, 1649), (1669.6, 1682), (1702, 1714))], R(1479, 870, 1490.6, 883), R(1504, 870, 1516, 883), R(1590.6, 869, 1613, 880))
+    keep(16 + kind('strips'), [(1548, 808), (1574, 808), (1574.5, 880), (1549.5, 880)]); keep(16 + kind('stripsv'), R(1410, 688.5, 1470, 694), R(1646, 688.5, 1700, 694)); keep(sv, *[R(a, 817, b, 837) for a, b in ((1433, 1450), (1471, 1492), (1509, 1532), (1633, 1649), (1669.6, 1682), (1702, 1714))], R(1479, 870, 1490.6, 883), R(1504, 870, 1516, 883), R(1590.6, 869, 1613, 880))
 
 def plaza_things(g):
     f, bench = g['fine'], []

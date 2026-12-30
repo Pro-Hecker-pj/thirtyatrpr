@@ -87,7 +87,7 @@ LOOKS = {k: [k] + v for k, v in dict(
   t4=['Faculty Residences', '#a9685a', '#d9d4c9', 7, '#8d4d42', '#dcd7cc'], t5=['Faculty Residences', '#f0e6c4', '#ddd8cc', 7, '#e2cf96', '#ffffff'], t6=['Faculty Residences', '#f3efe6', '#ddd8cc', 7, '#cf4a30', '#ecd56b'],
   visitor=['Guest House', '#e0b594', '#d2bd9f', 0, '#8a6a58', '#8a6a58'], director=["Director's Residence", '#cfa566', '#d9c49a', 0, '#6d5a44', '#6d5a44'], shop=['Shops', '#e9e4d9', '#d0554a', 0, '#7f9cb0', '#7f9cb0'], misc=['', '#eae6da', '#d6cfc0', 0, '#8aa0ad', '#8aa0ad'],
   gate=['Main Gate', '#dfc6aa', '#dcc4a9', 10, '#a48d62', '#fff'], cubic=['Main Gate', '#b9bfc6', '#d3d8dd', 40, '#fff', '#fff'], gstone=['', '#80868d', '#858b92', 1, '#fff', '#fff'], cobble=['Cafe Backyard', '#9c978f', '#a6a199', 41, '#fff', '#fff'], cafeb=['Cafe Backyard', '#cdb497', '#cdb497', 1, '#fff', '#fff'], ridge=['', '#5b6238', '#5b6238', 1, '#fff', '#fff'], solar=['', '#363d50', '#363d50', 1, '#fff', '#fff'], sheetgrey=['', '#97a2b4', '#97a2b4', 1, '#fff', '#fff'], fan=['', '#dfe6df', '#dfe6df', 1, '#fff', '#fff'], pavroof=['Sports Pavilion', '#93a0b4', '#9aa7ba', 1, '#fff', '#fff'], sheetg=['Cafe Backyard', '#77797f', '#7d8086', 1, '#fff', '#fff'], pmix=['', '#aba59f', '#aba59f', 42, '#a87a70', '#fff'], steel=['', '#aeb6bf', '#c9d0d8', 1, '#fff', '#fff'], bronze=['', '#8c7a66', '#b7a58c', 1, '#fff', '#fff'], slat=['Chai Sutta Bar', '#6e4526', '#6e4526', 1, '#fff', '#fff'], mandir=['Shiv Mandir', '#e9e6e4', '#e9e6e4', 1, '#fff', '#fff'], tinroof=['Shiv Mandir', '#8d9298', '#a9aeb4', 1, '#fff', '#fff'], pink=['', '#e4568f', '#ee6ba0', 1, '#fff', '#fff'], lilac=['', '#8f72c4', '#8f72c4', 1, '#fff', '#fff'],
-  deck=['Admin Block', '#f2f1ec', '#d6d3ca', 1, '#fff', '#fff'], glass=['Admin Block', '#7fa9c0', '#7fa9c0', 1, '#fff', '#fff'], walk=['', '#7fa9a0', '#7fa9a0', 1, '#fff', '#fff'], brick=['', '#c06a50', '#c06a50', 1, '#fff', '#fff'], lines=['', '#fbf8ea', '#fbf8ea', 1, '#fff', '#fff'], turfg=['', '#3f6b46', '#476f4b', 1, '#fff', '#fff'], turf=['', '#6fa84a', '#6fa84a', 1, '#fff', '#fff'], turf2=['', '#639a43', '#639a43', 1, '#fff', '#fff'], track=['', '#96a066', '#96a066', 1, '#fff', '#fff'], pitch=['', '#bfa787', '#bfa787', 1, '#fff', '#fff'],
+  deck=['Admin Block', '#f2f1ec', '#d6d3ca', 1, '#fff', '#fff'], glass=['Admin Block', '#7fa9c0', '#7fa9c0', 1, '#fff', '#fff'], walk=['', '#7fa9a0', '#7fa9a0', 1, '#fff', '#fff'], brick=['', '#c06a50', '#c06a50', 1, '#fff', '#fff'], rosep=['', '#b99c8e', '#b99c8e', 1, '#fff', '#fff'], lines=['', '#fbf8ea', '#fbf8ea', 1, '#fff', '#fff'], turfg=['', '#3f6b46', '#476f4b', 1, '#fff', '#fff'], turf=['', '#6fa84a', '#6fa84a', 1, '#fff', '#fff'], turf2=['', '#639a43', '#639a43', 1, '#fff', '#fff'], track=['', '#96a066', '#96a066', 1, '#fff', '#fff'], pitch=['', '#bfa787', '#bfa787', 1, '#fff', '#fff'],
   cocoa=['Nescafe / Maggi Point', '#6b4632', '#4a3024', 22, '#e8502a', '#2c3138'], canteen=['Cafeteria', '#ece6d8', '#7f93ab', 22, '#f0c12c', '#3a4a58'], cabin=['Chai Sutta Bar', '#c98848', '#c9433a', 22, '#8a5428', '#f7dfae'], bakery=['Bake-o-Mocha', '#a9adb0', '#efe8d6', 22, '#23262c', '#d9b27a'],
   gshed=['', '#86a3a8', '#93b0b4', 1, '#fff', '#fff'], roofblue=['', '#8f9ab2', '#99a4ba', 1, '#fff', '#fff'], dstone=['', '#7d7973', '#8b8780', 1, '#fff', '#fff'], bay=['', '#dfcc8d', '#dfcc8d', 1, '#fff', '#fff'], concrete=['', '#c9bfad', '#c9bfad', 1, '#fff', '#fff'], eave=['', '#2f7fe0', '#4a93ea', 1, '#fff', '#fff'], maroon=['', '#8c2f2c', '#8c2f2c', 1, '#fff', '#fff'], tiles=['Super Academic Block', '#efeeea', '#e4e1d9', 21, '#cfc6b6', '#cf3b31'], glow=['', '#fff4dc', '#fff4dc', 23, '#fff', '#fff'], bulb=['', '#ffd98a', '#ffd98a', 23, '#fff', '#fff'], cream=['', '#efe3c6', '#efe3c6', 1, '#fff', '#fff'],
   pstone=['', '#a49d96', '#a49d96', 33, '#c6beb1', '#fff'], pstoneh=['', '#a49d96', '#a49d96', 34, '#c6beb1', '#fff'],
@@ -220,23 +220,25 @@ for k in DEPT:
         decks.append([a - .125, b - .125, a + 1.125, b + 1.125, low, 22.5, kind(look)]); decks.append([a - .5, b - .5, a + 1.5, b + 1.5, low, low + .5, kind('plinth' if 'plinth' in LOOKS else 'misc2')])
 # Admin (the M. Visvesvaraya Block): two wings, a railed bridge between them at the third floor, a slatted pergola high above it on
 # slim columns, and on the north a glass porch with the block's name over the cars. The green walk passes underneath.
-ground(16 + kind('walk'), polys=[R(1540, 688, 1558, 782)]); ground(16 + kind('strips'), polys=[R(1540, 782, 1558, 832)]); ground(16 + kind('brick'), polys=[R(1510, 722, 1538, 738), R(1560, 722, 1588, 738)])
+# Measured on Google at 60 m: the porch and its glass 1547-1567.5 by 692-778, brick courts either side of it, the slats overhead running east to west on beams that cross them.
+ground(16 + kind('yard'), polys=[[(1484, 686), (1503, 695), (1520, 701), (1521, 710), (1590, 710), (1590, 702), (1605, 699), (1630, 686)]]); ground(16 + kind('rosep'), polys=[[(1521, 709.5), (1547, 709.5), (1547, 728), (1514, 728)], R(1567, 709.5, 1590, 728)])
+ground(16 + kind('walk'), polys=[R(1547, 694, 1567.5, 778)]); ground(16 + kind('strips'), polys=[R(1549.5, 778, 1566.5, 832)])
 Z = .75
 deck(1505, 752, 1592, 768, 4, 4.25, 'deck')
 for y in (750.5, 768):
     for lo, hi in ((4, 4.5), (4.75, 5), (5.5, 5.75)): deck(1505, y, 1592, y + 1.5, lo, hi, 'deck')
     for x in range(1509, 1592, 6): deck(x, y, x + 1.5, y + 1.5, 4.5, 5.5, 'deck')
-for y in (744, 759, 774): deck(1505, y, 1592, y + 1.5, 7.75, 8, 'deck')
-for x in range(1506, 1592, 3): deck(x, 742.5, x + 1.5, 777, 8, 8.25, 'deck')
-for x in (1523, 1547.5, 1572):
-    for y in (744, 774): deck(x, y, x + 1.5, y + 1.5, 0, 7.75, 'misc2')
-# the porch's glass roof carries on south at the same width, under the bridge, and stops just before the road (Yatharth's marked picture); the glass itself is in CLEAR
-for x in range(1528, 1572, 6): deck(x, 712, x + 1.5, 794, 3.25, 3.5, 'misc2')
-for y in (736, 755, 774, 792.5): deck(1528, y, 1571.5, y + 1.5, 3, 3.1875, 'misc2')
-deck(1526.5, 710.5, 1571.5, 712, 2.75, 3.75, 'misc2'); deck(1531, 709, 1567, 710.5, 2.75, 4.25, 'sign')
-sign(1549, 709, 3.5, 'n', 5.9, 1.4, ['एम. विश्वेश्वरय्या ब्लॉक', 'M. VISVESVARAYA BLOCK'], BROWN, 'silver')
-for x in (1530, 1565):
-    for y in (713, 731, 755, 789): deck(x, y, x + 3, y + 3, 0, 3, 'misc2')
+for x in (1514, 1537.5, 1561.5, 1585): deck(x, 748.5, x + 1.5, 774, 7.75, 8, 'deck')
+for k in range(9): deck(1505, 748.5 + k * 3, 1592, 750 + k * 3, 8, 8.25, 'deck')
+for x in (1514, 1537.5, 1585):
+    for y in (748.5, 772.5): deck(x, y, x + 1.5, y + 1.5, 0, 7.75, 'misc2')
+# the porch's glass roof carries on south at the same width, under the bridge (Yatharth); the glass itself is in CLEAR
+for x in (1547, 1553.5, 1559.5, 1566): deck(x, 692, x + 1.5, 778, 3.25, 3.5, 'misc2')
+for y in (700, 719.5, 739, 758, 776.5): deck(1547, y, 1567.5, y + 1.5, 3, 3.1875, 'misc2')
+deck(1545.5, 690.5, 1569, 692, 2.75, 3.75, 'misc2'); deck(1546, 689, 1568.5, 690.5, 2.75, 4.0, 'sign')
+sign(1557.25, 689, 3.375, 'n', 3.65, .86, ['एम. विश्वेश्वरय्या ब्लॉक', 'M. VISVESVARAYA BLOCK'], BROWN, 'silver')
+for x in (1546.25, 1566.25):
+    for y in (692.5, 719, 738.5, 757.5, 776): deck(x, y, x + 2, y + 2, 0, 3, 'misc2')
 Z = 1; LOOKS.update({k: [k] + v for k, v in rooms.NEW.items()})
 # The Auditorium and Nalanda Library are one long building in silver-beige metal panels on a slate plinth, widest at the north.
 # From the front: a low block in the middle, a leaning porch on each side of it with the blue glass doors set far back, the tall
@@ -1183,7 +1185,7 @@ def way_in(x, y, w, road, h=1.25, out=9):
 for x, y, w, road in ((1070, 679, 26, 664), (1240, 724, 26, 710), (1826, 717, 26, 702), (2010, 666, 26, 650)): way_in(x, y, w, road)      # Chemistry, Mechanical, Electrical, CS
 hole([R(652, 632, 704, 676)], PLAZA)
 hole([R(346, 664, 412, 698), R(130, 662, 186, 698)], PLAZA)
-CLEAR = [[1528, 712, 1571.5, 794, 2.40625, 2.4375]]   # see-through sheets, drawn after everything solid. First the milky, faintly blue glass under the Senate bridge (Yatharth): no rain below it, and the sun comes through blurred
+CLEAR = [[1547, 692, 1567.5, 778, 2.40625, 2.4375]]   # see-through sheets, drawn after everything solid. First the milky, faintly blue glass under the Senate bridge (Yatharth): no rain below it, and the sun comes through blurred
 # Chenab, Beas and Satluj: a gate between the two wings on the north, then a paved forecourt up to the round common block.
 # The front is a plain white wall one storey high with a doorway and barred windows, after the 2024 campus tour (YouTube HvesOdK6T34, 5:15 and
 # 5:38). The doorway and the round block's own door stand on the middle of that block (Yatharth: the entrances line up).
@@ -1518,7 +1520,7 @@ thicket = cv2.morphologyEx(thicket.astype(np.uint8), cv2.MORPH_OPEN, np.ones((2,
 tone = np.clip(np.round(base_ * 31), 0, 31).astype(int) + 32 * np.clip(np.round(rough * 3), 0, 3).astype(int)
 roads_ = [round(v, 2) for n, k, w, p in geo.ROADS if k in ROWS and n not in DIRT for p in [bend(p)] for (x0, y0), (x1, y1) in zip(p, p[1:]) for v in ((x0 - X0) / C, (y0 - Y0) / C, (x1 - X0) / C, (y1 - Y0) / C, (23 if k == 'public' and 'Ropar Road' in n else max(w, 6.5 if k in ('path', 'trail') else 9)) / C / 2, 2 if k == 'public' and 'Ropar Road' in n else 1 if k in ('road', 'lane', 'public') else 0)]
 roads_ += [round(v, 2) for p in yards.FOOT for (x0, y0), (x1, y1) in zip(p, p[1:]) for v in ((x0 - X0) / C, (y0 - Y0) / C, (x1 - X0) / C, (y1 - Y0) / C, 5 / C / 2, 0)]
-out = dict(milky=[round(v, 3) for v in ((1528 - X0) / C, (712 - Y0) / C, (1571.5 - X0) / C, (794 - Y0) / C)], scrub=rle(thicket), ring=RINGED, emblem=[round((entrance.E['x'] - X0) / C, 4), entrance.E['h'], round((entrance.E['y'] - Y0) / C, 4), entrance.E['r'], entrance.E['tilt'], open(ROOT + '/build/emblem.txt').read()], flag=[round(v, 4) for v in FLAG], tone=rle(tone), ways=roads_, skew=[v for t in SKEW for v in t], cycles=[round(v, 2) for x, y, a in CYCLES for v in ((x - X0) / C, (y - Y0) / C, a)], flight=[round(v, 3) for v in FLIGHT], warm=[round(v, 2) for x, y, h, b in ((1148, 856.1, .35, .95), (1148, 862.9, .35, .95), (1146.4, 856.4, 1.2, .4), (835, 906, 1.35, .6), (651.4, 873.8, .72, .55), (1918.2, 841.6, .67, .6)) for v in ((x - X0) / C, h, (y - Y0) / C, b)], lamps=[round(v, 1) for x, y in lamps for v in ((x - X0) / C, (y - Y0) / C)], mat2=rle(mat2), hgt2=rle(hgt2), rooms=inside, nx=NX, ny=NY, kinds=names, mat=rle(mat), hgt=rle(hgt), decks=[v for t in decks for v in t], trees=[v for t in trees for v in t], places=places, tent=cell(1802, 1040), hall=cell(1549, 964), mess=[round(v, 4) for v in MESS], rise=RISE, fenced=sorted(FENCED), clear=[round(v, 3) for a, b, c, d, lo, hi in CLEAR for v in ((a - X0) / C, (b - Y0) / C, (c - X0) / C, (d - Y0) / C, lo, hi)], slant=SLANT, signs=SIGNS)
+out = dict(milky=[round(v, 3) for v in ((1547 - X0) / C, (692 - Y0) / C, (1567.5 - X0) / C, (778 - Y0) / C)], scrub=rle(thicket), ring=RINGED, emblem=[round((entrance.E['x'] - X0) / C, 4), entrance.E['h'], round((entrance.E['y'] - Y0) / C, 4), entrance.E['r'], entrance.E['tilt'], open(ROOT + '/build/emblem.txt').read()], flag=[round(v, 4) for v in FLAG], tone=rle(tone), ways=roads_, skew=[v for t in SKEW for v in t], cycles=[round(v, 2) for x, y, a in CYCLES for v in ((x - X0) / C, (y - Y0) / C, a)], flight=[round(v, 3) for v in FLIGHT], warm=[round(v, 2) for x, y, h, b in ((1148, 856.1, .35, .95), (1148, 862.9, .35, .95), (1146.4, 856.4, 1.2, .4), (835, 906, 1.35, .6), (651.4, 873.8, .72, .55), (1918.2, 841.6, .67, .6)) for v in ((x - X0) / C, h, (y - Y0) / C, b)], lamps=[round(v, 1) for x, y in lamps for v in ((x - X0) / C, (y - Y0) / C)], mat2=rle(mat2), hgt2=rle(hgt2), rooms=inside, nx=NX, ny=NY, kinds=names, mat=rle(mat), hgt=rle(hgt), decks=[v for t in decks for v in t], trees=[v for t in trees for v in t], places=places, tent=cell(1802, 1040), hall=cell(1549, 964), mess=[round(v, 4) for v in MESS], rise=RISE, fenced=sorted(FENCED), clear=[round(v, 3) for a, b, c, d, lo, hi in CLEAR for v in ((a - X0) / C, (b - Y0) / C, (c - X0) / C, (d - Y0) / C, lo, hi)], slant=SLANT, signs=SIGNS)
 missing = [p[0] for p in geo.PL if p[0] not in places]; print('places', len(places), 'of', len(geo.PL), 'missing', missing); assert not missing
 os.makedirs(ROOT + '/public/home', exist_ok=True)
 json.dump(out, open(ROOT + '/public/home/campus.json', 'w'), separators=(',', ':'), ensure_ascii=False)
