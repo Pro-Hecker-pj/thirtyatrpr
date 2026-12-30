@@ -20,6 +20,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -223,8 +224,8 @@ private fun WindowInsets_top(act: MainActivity): Float = act.window.decorView.ro
 }
 @Composable fun Step(s: String, label: String, onClick: () -> Unit) = Box(Modifier.press(label = label, onClick = onClick).size(38.dp).clip(rememberNotch(4.dp)).background(LocalLook.current.headBtn).semantics { contentDescription = label }, Alignment.Center) { Pixel(s, 27.sp, LocalLook.current.headInk, Modifier.offset(y = (-2).dp)) }
 
-/** Each digit rolls to the next one. */
-@Composable private fun Rolling(text: String, color: Color) = Row { text.forEachIndexed { i, c -> key(i) { AnimatedContent(c, transitionSpec = { (slideInVertically { it / 2 } + fadeIn()) togetherWith (slideOutVertically { -it / 2 } + fadeOut()) }, label = "digit") { Pixel(it.toString(), 34.sp, color) } } } }
+/** Each digit rolls to the next one. They are counted from the end, so 12:59 to 1:00 moves no letter along, and AM or PM never rolls. */
+@Composable private fun Rolling(text: String, color: Color) = Row { val cut = text.indexOf(' ').let { if (it < 0) text.length else it }; text.take(cut).forEachIndexed { i, c -> key(cut - i) { AnimatedContent(c, transitionSpec = { (slideInVertically { it / 2 } + fadeIn()) togetherWith (slideOutVertically { -it / 2 } + fadeOut()) }, label = "digit") { Pixel(it.toString(), 34.sp, color) } } }; Pixel(text.drop(cut), 34.sp, color, maxLines = 1) }
 
 /** The day as a strip of classes; the sun runs along it, and pulling it moves the day on the campus too. */
 @Composable fun Track(act: MainActivity, day: Day, gold: List<Pair<Int, Int>>? = null) {
@@ -233,11 +234,16 @@ private fun WindowInsets_top(act: MainActivity): Float = act.window.decorView.ro
     val now by rememberUpdatedState(day)
     fun five(f: Float) = ((now.from + f * span) / 5).roundToInt() * 5
     // The sun stays under the finger; the campus hears of it once a frame and glides after it.
-    LaunchedEffect(Unit) { var last = -1f; while (true) { snapshotFlow { held }.first { it != null && it != last }?.let { last = it; act.js("time(${now.from + it * span},[${act.cards.values.joinToString(",")}])") }; withFrameNanos { } } }
+    LaunchedEffect(Unit) { var last = -1f; while (true) { snapshotFlow { held }.first { it != null && it != last }?.let { last = it; act.js("time(${now.from + it * span},[${if (gold == null) act.cards.values.joinToString(",") else ""}])") }; withFrameNanos { } } }
     fun let() { val end = held ?: return; go.launch { withTimeoutOrNull(900) { snapshotFlow { now.t }.first { it == five(end) } }; if (!drag && held == end) held = null } }   // waits for the campus to say the same time, so the sun doesn't jump back
     fun send(x: Float) { val f = (x / w).coerceIn(0f, 1f); val m = five(f); val was = held?.let { five(it) }; held = f; if (m != was) { if (now.items.any { it.start == m || it.end == m }) hap.performHapticFeedback(HapticFeedbackType.TextHandleMove) } }
     Box(Modifier.fillMaxWidth().height(36.dp).onSizeChanged { w = it.width }.semantics { contentDescription = "Time of day, " + day.clock }.pointerInput(Unit) {
-        awaitEachGesture { val p = awaitFirstDown(); send(p.position.x); p.consume(); horizontalDrag(p.id) { drag = true; act.sliding = true; send(it.position.x); it.consume() }; drag = false; act.sliding = false; act.js("timed()"); let() }
+        awaitEachGesture { val p = awaitFirstDown(); var ok = true
+            if (gold == null) { send(p.position.x); p.consume() } else {   // inside a list that scrolls: a finger moving up or down is scrolling, not setting the time
+                val s = awaitHorizontalTouchSlopOrCancellation(p.id) { c, _ -> c.consume() }
+                if (s != null) send(s.position.x) else if (currentEvent.changes.all { !it.pressed && !it.isConsumed }) send(p.position.x) else ok = false
+            }
+            if (ok) { horizontalDrag(p.id) { drag = true; act.sliding = true; send(it.position.x); it.consume() }; drag = false; act.sliding = false; act.js("timed()"); let() } }
     }, Alignment.CenterStart) {
         Box(Modifier.fillMaxWidth().height(17.dp).clip(rememberNotch(3.dp)).background(if (gold == null) look.track else look.rail).drawBehind {
             gold?.forEach { (a, b) -> val x = ((a - day.from) / span).coerceIn(0f, 1f) * size.width; val e = ((b - day.from) / span).coerceIn(0f, 1f) * size.width; drawRect(Gold, Offset(x, 0f), Size(e - x, size.height)); drawRect(Color(0x55FFFFFF), Offset(x, 0f), Size(e - x, 4.dp.toPx())) }

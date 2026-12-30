@@ -153,7 +153,7 @@ private fun told_(d: JSONObject) = d.getString("text").isEmpty()
             Row(Modifier.fillMaxWidth().press(sink = 1.dp, label = "Open their profile") { act.js("open('person/$e')") }.padding(top = 7.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 Face(act, p.optString("face"), 34)
                 Column(Modifier.weight(1f)) { Plain(p.getString("name"), 15.sp, weight = 700, maxLines = 1)
-                    Plain(if (now != null) listOf(now.title, now.where, "till " + time(now.e)).filter { it.isNotEmpty() }.joinToString(", ") else if (next != null) "Till " + time(next.s) + ", then " + next.code else if (busy[i].isEmpty()) "Nothing all day" else "Nothing after this", 12.5.sp, look.soft, maxLines = 1) }
+                    Plain(if (now != null) listOf("Till " + time(now.e), now.title, now.where).filter { it.isNotEmpty() }.joinToString(", ") else if (next != null) "Till " + time(next.s) + ", then " + next.code else if (busy[i].isEmpty()) "Nothing all day" else "Nothing after this", 12.5.sp, look.soft, maxLines = 1) }
                 if (now == null) Tag("Free", Color(0xFF23803A), Color.White) else Tag(now.code, deepen(now.c, .6f), Color.White)
             }
             Box(Modifier.padding(top = 5.dp, bottom = 7.dp).fillMaxWidth().height(14.dp).clip(rememberNotch(3.dp)).background(look.rail).drawBehind {

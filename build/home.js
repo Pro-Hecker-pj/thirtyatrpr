@@ -1006,7 +1006,7 @@ function drawTags(){
   if($('crew').hidden) return; var heads = {}, used = [], f = freeSpace(), top = (1 - f.y) / 2 * innerHeight - f.h / 2; map3.heads().forEach(function(q){ heads[q.id] = q; });
   Object.keys(tagEls).sort(function(a, b){ return !!tagEls[b].on - !!tagEls[a].on; }).forEach(function(id){
     var t = tagEls[id], p = t.x != null ? map3.project(t.x, t.y, t.z) : heads[id] && heads[id].top, q = p && [p.x - t.w / 2, Math.max(top + 4, p.y - t.h - 5), p.x + t.w / 2, 0]; if(q) q[3] = q[1] + t.h;
-    var ok = q && (t.mate == null || t.on) && p.x > (f.x + 1) / 2 * innerWidth - f.w / 2 && p.x < (f.x + 1) / 2 * innerWidth + f.w / 2 && !used.some(function(u){ return u[0] < q[2] + 2 && u[2] > q[0] - 2 && u[1] < q[3] + 1 && u[3] > q[1] - 1; });
+    var ok = q && f.h > 90 && p.y < top + f.h && (t.mate == null || t.on) && p.x > (f.x + 1) / 2 * innerWidth - f.w / 2 && p.x < (f.x + 1) / 2 * innerWidth + f.w / 2 && !used.some(function(u){ return u[0] < q[2] + 2 && u[2] > q[0] - 2 && u[1] < q[3] + 1 && u[3] > q[1] - 1; });
     if(ok) used.push(q); t.el.style.visibility = ok ? '' : 'hidden'; if(ok) t.el.style.transform = 'translate(' + q[0].toFixed(1) + 'px,' + q[1].toFixed(1) + 'px)'; });
 }
 function whoAt(x, y){ var best = null, bd = 1e9; if($('crew').hidden) return null; map3.heads().forEach(function(q){ if(!q.top || !q.foot) return; var h = q.foot.y - q.top.y, w = Math.max(16, h * .3), d = Math.abs(x - q.top.x); if(d < w && y > q.top.y - 26 && y < q.foot.y + 8 && d - q.foot.y * .2 < bd){ bd = d - q.foot.y * .2; best = q.id; } }); return best; }
@@ -1048,7 +1048,7 @@ function squadBody(){
 // What somebody is doing at a time, in one line.
 function mateSays(p, t){
   var on = busyAt(p, t), next = p.busy.filter(function(b){ return b.s > t; }).sort(function(a, b){ return a.s - b.s; })[0];
-  return on ? on.title.replace(/^[A-Z]{2,3}\d{3} \u2014 /, '') + (on.venue ? ', ' + (/^https?:/i.test(on.venue) ? 'online' : on.venue) : '') + ', till ' + T(on.e) : next ? 'Till ' + T(next.s) + ', then ' + codeOf(next) : p.busy.length ? 'Nothing after this' : 'Nothing all day';
+  return on ? 'Till ' + T(on.e) + ', ' + on.title.replace(/^[A-Z]{2,3}\d{3} \u2014 /, '') + (on.venue ? ', ' + (/^https?:/i.test(on.venue) ? 'online' : on.venue) : '') : next ? 'Till ' + T(next.s) + ', then ' + codeOf(next) : p.busy.length ? 'Nothing after this' : 'Nothing all day';
 }
 function allFree(l, t){   // [what to say, the time to go to]
   var on = l.filter(function(w){ return t >= w[0] && t < w[1]; })[0], next = l.filter(function(w){ return w[0] > t; })[0];
