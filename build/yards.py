@@ -435,7 +435,7 @@ def barricades(g):   # the institute's yellow barricades, their shape and places
         for q in range(int((b - a) / 1.2)): f(a + q * 1.2, 693.2, min(b, a + q * 1.2 + 1.2), 693.6, 0, .09375, 'kdark' if q % 2 else 'lines')
         for q in range(int((b - a) * 2)):
             n += 7; u, v = a + .3 + (n * 37 % 100) / 100 * (b - a - .8), 689.3 + (n * 61 % 100) / 100 * 3.4; f(u, v, u + .3, v + .3, .0625, .125 + n % 3 * .03125, ('kyellow', 'kred', 'coral', 'kyellow')[n % 4])
-PLANTER = [(1530, 691, 1, 5), (1534, 691.3, 1, 7), (1538, 691, 0, 6), (1542.5, 691, 1, 5), (1573, 691, 0, 6), (1577, 691, 1, 7), (1581, 691, 1, 5), (1584.5, 691, 0, 7), (1587.5, 691, 1, 5)]   # cypress, clipped balls and small palms: x, y, size, kind
+PLANTER = [(1366.5, 699, 0, 5), (1366.5, 707, 0, 5), (1289, 699, 0, 5), (1748, 706, 0, 5), (1916, 706, 0, 5), (1530, 691, 1, 5), (1534, 691.3, 1, 7), (1538, 691, 0, 6), (1542.5, 691, 1, 5), (1573, 691, 0, 6), (1577, 691, 1, 7), (1581, 691, 1, 5), (1584.5, 691, 0, 7), (1587.5, 691, 1, 5)]   # cypress, clipped balls and small palms: x, y, size, kind
 def workshops(g):   # their fronts from the same tour: white piers and a flat white eave, tall strips of glass in green frames, a big shutter in the middle
     f = g['fine']
     for x0, y0, x1, y1, hip in ((1113, 1160, 1140, 1195, 0), (1147, 1152, 1188, 1194, 0), (1194, 1167, 1221, 1194, 1), (1229, 1111, 1258, 1195, 1), (1265, 1095, 1291, 1194, 1)):

@@ -44,6 +44,13 @@ ground(LAWN, polys=[L('979,902 1257,902 1232,939 1242,972 1280,1014 1290,1027 12
 ground(PLAZA, polys=[R(1905, 870, 2085, 1100), L('1668,884 1920,884 1920,935 1668,935'), R(841, 634, 944, 800), R(1535, 1868, 1805, 1904), R(518, 1012, 572, 1074), R(1000, 843, 1064, 895), R(646, 1240, 750, 1337), R(1886, 1250, 1960, 1354), R(2114, 1064, 2168, 1172), R(1405, 1095, 1462, 1180), R(2248, 240, 2305, 342), R(2441, 1502, 2550, 1578)])
 ROWS = {'path': PATH, 'trail': PATH, 'lane': ROAD, 'road': ROAD, 'public': ROAD}
 DIRT = ('North-east track', 'Sports ground trail', 'South-east gate track', 'Scrub trail A', 'Scrub trail B', 'Old farm trail', 'Utility-LHC trail', 'Nescafe track', 'Nescafe short cut')   # bare earth, never paved: groundwork.BARE
+# Between the department blocks and round them the lanes are laid in red and grey bricks, without a striped kerb (campus tour of 2025, Google's view at 40 m).
+BRICKS = ('Bhatnagar west lane', 'Bhatnagar south lane', 'Bhatnagar-Dhawan lane', 'Dhawan north lane', 'Admin front lane', 'Admin front lane east', 'Admin back lane', 'Bose west lane', 'Bose north lane', 'Bose-Ramanujan lane', 'Ramanujan south lane', 'Ramanujan east lane')
+def trees_kind(i, j, k):   # which kind a round tree is: layered ones by the department blocks, flat-topped feathery ones here and there on the lawns (campus tour of 2025)
+    x, y = X0 + i / 2 * C, Y0 + j / 2 * C; h = (i * 7919 + j * 104729) % 100
+    if k > 2: return i, j, k
+    if (980 < x < 1385 or 1722 < x < 2110) and 598 < y < 712 and h < 86 or 1382 < x < 1470 and 690 < y < 830 and h < 60: return i, j, 27 + k
+    return (i, j, 24 + k) if k < 2 and h < 24 and 560 < x < 2110 and 640 < y < 1230 else (i, j, k)
 def bend(p):   # a road turns in a curve, not at a point: each corner of the traced line is rounded over up to 14 units on either side
     out = [p[0]]
     for a, b, c in zip(p, p[1:], p[2:]):
@@ -55,7 +62,7 @@ def bend(p):   # a road turns in a curve, not at a point: each corner of the tra
     return out + [p[-1]]
 for kinds in (('trail', 'path'), ('lane',), ('road', 'public')):
     for n, k, w, p in geo.ROADS:
-        if k in kinds and n not in DIRT: ground(ROWS[k], .34, lines=[(bend(p), max(w, 6.5 if k in ('path', 'trail') else 9))])
+        if k in kinds and n not in DIRT: ground(PATH if n in BRICKS else ROWS[k], .34, lines=[(bend(p), max(w, 6.5 if k in ('path', 'trail') else 9))])
 # Round the Auditorium and the library, off the satellite: the paved square to the north-west, the paved garden with its planted diamonds along
 # the west wall, the car park beside the library filled in, the road behind the library and the path round the lawn south of it.
 ground(PATH, polys=[L('1464,892 1502,892 1506,984 1484,982'), L('1482,978 1512,978 1512,1108 1472,1108 1484,1088 1480,1066 1486,1050 1480,1030 1487,1010'), L('1422,1022 1432,1014 1458,1010 1458,1091 1432,1089 1422,1080'), L('1456,1182 1438,1222 1484,1222 1469,1182')])
@@ -1241,7 +1248,7 @@ for n, y in enumerate((431, 438, 445)): fine(872, y, 875.4, y + .4, .16, .3, ('k
 # small red crosses by the hostels and messes, pale slabs crossed by brick bands on the main walks, and striped courts.
 at = lambda x0, y0, x1, y1: cover(polys=[R(x0, y0, x1, y1)]) > .5
 flat = hgt == 0
-for k, m in (('pcream', at(1235, 865, 1320, 950) & np.isin(mat, (PLAZA, PATH))), ('strips', at(1060, 864, 1235, 900) & np.isin(mat, (PLAZA, PATH))), ('pzig', at(985, 640, 2110, 880) & (mat == PATH)), ('pcross', at(110, 560, 985, 1420) & (mat == PATH)), ('pband', at(985, 60, 2110, 640) & (mat == PATH))): mat[m & flat] = 16 + kind(k)
+for k, m in (('pcream', at(1235, 865, 1320, 950) & np.isin(mat, (PLAZA, PATH))), ('strips', at(1060, 864, 1235, 900) & np.isin(mat, (PLAZA, PATH))), ('pzig', at(985, 640, 2110, 880) & (mat == PATH) & ~(cover(lines=[(bend(p), w + 6) for n, k_, w, p in geo.ROADS if n in BRICKS]) > .3)), ('pcross', at(110, 560, 985, 1420) & (mat == PATH)), ('pband', at(985, 60, 2110, 640) & (mat == PATH))): mat[m & flat] = 16 + kind(k)
 mat[at(1220, 1830, 2130, 2640) & flat & (mat == PATH)] = 16 + kind('yard'); mat[at(1385, 60, 1720, 178) & flat & np.isin(mat, (PATH, 16 + kind('pband')))] = 16 + kind('yard')   # by the football ground and before the gate the paths are plain concrete slabs
 # The road past Nescafe climbs to the hostels' avenue (the user's photo): pale concrete between striped kerbs, up to a raised crossing, from
 # where the avenue comes down again on both sides. RISE is where a walker stands higher: x0, z0, x1, z1 and the height, in blocks.
@@ -1518,8 +1525,9 @@ for d in decks: thicket[max(0, int(d[1] // 4) - 1):int(d[3] // 4) + 2, max(0, in
 for id_, q in places.items(): i, j = int(q[1]), int(q[2]); thicket[max(0, j - 4):j + 5, max(0, i - 4):i + 5] = False
 thicket = cv2.morphologyEx(thicket.astype(np.uint8), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8)); print('thicket', int(thicket.sum()), 'blocks')
 tone = np.clip(np.round(base_ * 31), 0, 31).astype(int) + 32 * np.clip(np.round(rough * 3), 0, 3).astype(int)
-roads_ = [round(v, 2) for n, k, w, p in geo.ROADS if k in ROWS and n not in DIRT for p in [bend(p)] for (x0, y0), (x1, y1) in zip(p, p[1:]) for v in ((x0 - X0) / C, (y0 - Y0) / C, (x1 - X0) / C, (y1 - Y0) / C, (23 if k == 'public' and 'Ropar Road' in n else max(w, 6.5 if k in ('path', 'trail') else 9)) / C / 2, 2 if k == 'public' and 'Ropar Road' in n else 3 if n.startswith(('Main Gate', 'Spiral ring', 'North avenue')) else 1 if k in ('road', 'lane', 'public') else 0)]
+roads_ = [round(v, 2) for n, k, w, p in geo.ROADS if k in ROWS and n not in DIRT for p in [bend(p)] for (x0, y0), (x1, y1) in zip(p, p[1:]) for v in ((x0 - X0) / C, (y0 - Y0) / C, (x1 - X0) / C, (y1 - Y0) / C, (23 if k == 'public' and 'Ropar Road' in n else max(w, 6.5 if k in ('path', 'trail') else 9)) / C / 2, 2 if k == 'public' and 'Ropar Road' in n else 4 if n in BRICKS else 3 if n.startswith(('Main Gate', 'Spiral ring', 'North avenue')) else 1 if k in ('road', 'lane', 'public') else 0)]
 roads_ += [round(v, 2) for p in yards.FOOT for (x0, y0), (x1, y1) in zip(p, p[1:]) for v in ((x0 - X0) / C, (y0 - Y0) / C, (x1 - X0) / C, (y1 - Y0) / C, 5 / C / 2, 0)]
+trees = [trees_kind(*t) for t in trees]
 out = dict(milky=[round(v, 3) for v in ((1547 - X0) / C, (692 - Y0) / C, (1567.5 - X0) / C, (778 - Y0) / C)], scrub=rle(thicket), ring=RINGED, emblem=[round((entrance.E['x'] - X0) / C, 4), entrance.E['h'], round((entrance.E['y'] - Y0) / C, 4), entrance.E['r'], entrance.E['tilt'], open(ROOT + '/build/emblem.txt').read()], flag=[round(v, 4) for v in FLAG], tone=rle(tone), ways=roads_, skew=[v for t in SKEW for v in t], cycles=[round(v, 2) for x, y, a in CYCLES for v in ((x - X0) / C, (y - Y0) / C, a)], flight=[round(v, 3) for v in FLIGHT], warm=[round(v, 2) for x, y, h, b in ((1148, 856.1, .35, .95), (1148, 862.9, .35, .95), (1146.4, 856.4, 1.2, .4), (835, 906, 1.35, .6), (651.4, 873.8, .72, .55), (1918.2, 841.6, .67, .6)) for v in ((x - X0) / C, h, (y - Y0) / C, b)], lamps=[round(v, 1) for x, y in lamps for v in ((x - X0) / C, (y - Y0) / C)], mat2=rle(mat2), hgt2=rle(hgt2), rooms=inside, nx=NX, ny=NY, kinds=names, mat=rle(mat), hgt=rle(hgt), decks=[v for t in decks for v in t], trees=[v for t in trees for v in t], places=places, tent=cell(1802, 1040), hall=cell(1549, 964), mess=[round(v, 4) for v in MESS], rise=RISE, fenced=sorted(FENCED), clear=[round(v, 3) for a, b, c, d, lo, hi in CLEAR for v in ((a - X0) / C, (b - Y0) / C, (c - X0) / C, (d - Y0) / C, lo, hi)], slant=SLANT, signs=SIGNS)
 missing = [p[0] for p in geo.PL if p[0] not in places]; print('places', len(places), 'of', len(geo.PL), 'missing', missing); assert not missing
 os.makedirs(ROOT + '/public/home', exist_ok=True)
