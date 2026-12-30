@@ -34,7 +34,7 @@ def over_the_ground(g):   # laid last, over what the older pictures showed
     m = (cover(lines=[([(412, 1190), (411.5, 1179), (418, 1163), (474, 1103.4), (553.5, 1089), (647, 1097), (690, 1128), (703, 1163), (704, 1190), (412, 1190)], 13)]) > .5) & (hgt == 0) & ~np.isin(mat, (g['ROAD'], g['PLAZA'])); mat[m] = yard   # the lane round the big mess
     mat[on(R(390, 1080, 725, 1208)) & (mat == 16 + kind('pcross'))] = yard; mat[on(R(1555, 1224, 1765, 1252)) & np.isin(mat, [16 + kind(k) for k in ('pcream', 'pzig')])] = yard
     m = on(R(1726, 596, 1912, 608), *[R(x + a, y0, x + b, y1) for x in (2103, 2221, 2332) for a, b, y0, y1 in ((11, 34, 1373, 1385), (37, 56, 1366, 1385), (61, 83, 1373, 1385))]) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'], g['ROAD'])); mat[m & (mat != g['ROAD'])] = yard   # cars by the Bose block; the yards in front of the south flats
-    m = on(R(834.8, 423.6, 885, 519), R(781.5, 485.5, 803, 516)) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'])); mat[m] = 16 + kind('strips')   # the AC Plant's yards
+    m = on(R(834.8, 423.6, 885, 519), R(781.5, 485.5, 803, 516)) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'])); mat[m] = 16 + kind('yard')   # the AC Plant's yards
     m = on(R(1514, 267, 1580, 281)) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'])); mat[m] = yard   # behind the gate: a paved bay, and the footpaths beside the avenue
     m = on(*[R(*q) for q in FLATS('290,215,560,234 290,326,560,352 290,446,560,470 290,562,560,590 635,562,840,590')]) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'])); mat[m] = yard   # where the flats' cars stand
     m = on(R(2434, 1493, 2560, 1590)) & (mat == g['PLAZA']); mat[m] = yard
@@ -43,6 +43,14 @@ def over_the_ground(g):   # laid last, over what the older pictures showed
     m = on(R(841, 634, 944, 800)) & (mat == g['PLAZA']); mat[m] = yard
     for y in (662, 698, 734, 770): mat[on(R(848, y, 932, y + 6)) & (mat == yard)] = LAWN
     m = on(R(944, 713, 969, 723), *[R(*q) for q in ((1002, 817, 1018, 827), (1050, 815, 1066, 826), (1094, 815, 1110, 832), (1134, 815, 1149, 831), (2007, 792, 2023, 811), (2049, 791, 2062, 811))]) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'])); mat[m] = yard
+    # Brahmaputra's cycles stand on concrete under the trees; rough green growth beyond the old wall to the west
+    m = on([(348.7, 1114.6), (395.5, 1116), (387.4, 1147), (366.5, 1187), (340.6, 1187), (313, 1179), (337, 1137)]) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'])); mat[m] = yard
+    m = on([(-66, 935), (26, 936), (20, 1250), (14, 1352), (-66, 1308)]) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'])); mat[m] = 16 + kind('wild')
+    # The boys' hostels and Brahmaputra: slabs in the courts, the paved turning place on the hostel road with its round bed
+    m = on([(170, 772), (182, 772), (183, 802), (171, 802)], R(497, 922, 548, 956), R(508, 961, 545, 968)) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'], 16 + kind('pcross'))); mat[m] = yard
+    mat[on([(527.6 + 13 * np.cos(q), 938.4 + 8 * np.sin(q)) for q in np.arange(0, 6.28, .4)]) & (mat == yard)] = LAWN
+    station_ground(g); mat[on(R(1090, 1194, 1346, 1207)) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'], g['PATH'], g['PLAZA']))] = yard   # and concrete in front of all the workshops
+    for q in (R(1384, 895, 1400, 919), R(1408, 944, 1424, 962), R(1270, 1016, 1283, 1036)): mat[on(q) & np.isin(mat, (g['GRASS'], LAWN, g['DRY']))] = 16 + kind('strips')   # slabs on the Lecture Halls' lawns
     # Round Chintpurni and its food places, from Google's 2026 pictures taken at 75 m: concrete right up to the hostel's walls with a few planted beds
     # on its east, one bare court, striped slabs in front of Burger House and down both sides of the lawn there, and dry ground to the south.
     grow = (g['GRASS'], LAWN, g['DRY'], 16 + kind('pcross'), 16 + kind('pzig'), g['PLAZA'], g['PATH']); strips = 16 + kind('strips'); lay = lambda k, *q: mat.__setitem__(on(*q) & np.isin(mat, grow), k)
@@ -77,7 +85,16 @@ def trees():
     k += [B(*q) for q in [(180, 300, 11), (190, 165, 6), (260, 185, 9), (320, 175, 9), (540, 290, 7), (525, 395, 10), (785, 310, 9), (970, 290, 8), (995, 340, 5), (990, 400, 5), (950, 480, 5), (945, 520, 5), (985, 500, 5), (880, 470, 4), (882, 545, 4), (880, 600, 4), (795, 600, 7), (830, 615, 7), (860, 730, 10), (800, 760, 7), (870, 790, 10), (985, 640, 5), (960, 790, 5), (990, 820, 5)] + [(x, y, 9) for x, y in ((445, 520), (470, 580), (440, 610), (475, 640), (445, 690), (450, 740))]]
     k += [C_(x, 478 if n % 2 else 505, 9) for n, x in enumerate(range(415, 890, 24))] + [C_(x, 475 if n % 2 else 500, 9) for n, x in enumerate(range(925, 1225, 24))] + [C_(*q) for q in [(485, 140, 8), (410, 300, 8), (370, 275, 5), (520, 640, 6), (530, 690, 6), (290, 690, 8), (310, 600, 4), (315, 545, 4), (400, 690, 6), (1155, 640, 5), (1120, 680, 5), (1070, 700, 5), (700, 770, 5), (760, 810, 7), (480, 720, 4), (570, 720, 4)]]
     k += [D(*q) for q in [(460, 160, 9), (440, 200, 9), (465, 250, 9), (450, 300, 9), (465, 345, 8), (400, 430, 7), (740, 400, 14), (800, 440, 15), (760, 490, 13), (860, 430, 14), (900, 390, 11), (830, 350, 11), (880, 480, 12), (870, 130, 6), (870, 220, 6), (885, 300, 5), (880, 170, 5), (950, 90, 5), (985, 60, 5), (960, 310, 5), (1000, 340, 5), (515, 520, 7), (520, 575, 8), (515, 680, 8), (520, 740, 8), (518, 800, 8)]]
-    return a + b + c + d + e + f + h + i + j + k
+    U, V = [(lambda x, y, r, u=u, v=v: (u + .2535 * x, v + .2535 * y, r)) for u, v in ((-31.3, 679.4), (229.7, 875))]
+    l = [U(*q) for q in [(305, 235, 7), (275, 420, 9), (290, 445, 8), (275, 520, 8), (320, 600, 6), (235, 700, 8), (245, 770, 7), (80, 610, 11), (615, 320, 5), (615, 375, 5), (612, 435, 5), (605, 480, 4), (840, 430, 7), (860, 500, 6), (790, 290, 9), (530, 725, 6), (715, 745, 4), (785, 745, 4), (842, 735, 5), (880, 650, 5), (600, 690, 4), (545, 660, 4), (1140, 590, 6), (1145, 500, 5), (1085, 230, 7), (1115, 340, 5), (935, 705, 6), (595, 640, 4), (890, 700, 4), (360, 800, 7), (960, 790, 8), (875, 790, 6)]]
+    G, H = [(lambda x, y, r, u=u, v=v: (u + .3226 * x, v + .3226 * y, r)) for u, v in ((-131.5, 1084.8), (260, 1063))]
+    l += [G(*q) for q in [(715, 160, 11), (700, 510, 10), (925, 515, 9), (1210, 530, 7), (570, 460, 8), (572, 500, 8), (210, 350, 11), (330, 430, 11), (300, 480, 9), (260, 330, 8), (240, 250, 9), (400, 500, 8), (380, 560, 8), (290, 560, 7), (420, 330, 6), (430, 620, 8), (640, 220, 6), (760, 300, 7), (755, 380, 8), (770, 230, 6)]]
+    l += [H(*q) for q in [(330, 440, 9), (350, 500, 9), (430, 500, 10), (400, 560, 10), (580, 480, 8), (620, 510, 10), (840, 480, 9), (890, 490, 10), (1040, 470, 12), (1010, 550, 13), (1060, 520, 12), (1185, 490, 10), (1165, 540, 8), (1240, 480, 9), (315, 560, 9), (440, 560, 10), (345, 185, 11), (385, 90, 9), (300, 220, 7), (355, 260, 10), (330, 290, 8), (260, 370, 6), (420, 240, 10), (470, 190, 9), (425, 290, 9), (415, 330, 9), (500, 240, 7), (360, 370, 8)]]
+    l += [V(*q) for q in [(640, 700, 8), (700, 750, 8), (780, 640, 9), (690, 640, 7), (740, 700, 8), (670, 810, 7), (790, 760, 8), (735, 800, 7), (1120, 90, 8), (1190, 130, 9), (1205, 70, 8), (1060, 200, 8), (975, 345, 8), (1065, 340, 9), (870, 440, 13), (930, 440, 11), (850, 560, 9), (870, 590, 8), (1000, 490, 12), (960, 590, 9), (900, 650, 8), (820, 800, 9), (1150, 610, 6), (1185, 515, 6), (1145, 660, 5), (1145, 700, 5), (1145, 740, 5), (1175, 240, 7), (1230, 435, 4), (245, 590, 7), (540, 380, 4), (490, 395, 4), (440, 370, 4), (680, 490, 5), (740, 530, 5), (240, 400, 4), (205, 460, 4), (185, 530, 4), (150, 590, 4), (110, 650, 4)]]
+    W = lambda x, y, r: (1247.9 + .3226 * x, 845.6 + .3226 * y, r)
+    l += [W(*q) for q in [(390, 560, 14), (340, 575, 12), (445, 565, 11), (480, 650, 14), (400, 760, 15), (445, 720, 12), (365, 730, 11), (200, 745, 9), (165, 680, 7), (300, 120, 5), (270, 100, 4), (335, 140, 4), (560, 235, 4), (590, 200, 4), (800, 430, 5), (775, 545, 6), (775, 615, 5), (1135, 560, 7), (1135, 640, 7), (1135, 700, 7)]]
+    l += [(2131, 1138, 9), (2174, 1160, 8), (2179, 1095, 7), (2250, 248, 10), (2256, 240, 10), (2264, 240, 9), (2248, 266, 10), (2256, 272, 10), (2261, 258, 9), (2280, 236, 6), (1378, 1140, 9), (1396, 1105, 8), (1398, 1198, 8), (1400, 1188, 7), (666, 1267, 5), (680, 1331, 8), (672, 1336, 9)]
+    return a + b + c + l + d + e + f + h + i + j + k
 
 np_range = lambda n: [q * 1.4 for q in range(int(n / 1.4) + 1)]
 
@@ -95,6 +112,25 @@ def panels(g, x0, y0, x1, y1):   # rows of solar panels on short legs
         if len(z) == 1 and min(z) > 1: z = float(min(z)); fine(x0, y + 1, x1, y + 2, z + .2, z + .24, 'solar'); fine(x0, y, x1, y + 1, z + .13, z + .17, 'solar'); [fine(q, y + .8, q + .2, y + 1.1, z, z + .2, 'steel') for q in (x0 + .5, x1 - .7)]
         y += 3.1
 
+def hostel_roofs(g):   # the boys' hostels: rows of solar water heaters, each a tilted dark panel under a white tank, and the rim and tanks of the round block between the wings (Google's 2026 pictures)
+    fine, hgt, X0, Y0, C, np = g['fine'], g['hgt'], g['X0'], g['Y0'], g['C'], g['np']; up = lambda x, y: float(hgt[int((y - Y0) // C), int((x - X0) // C)])
+    for x0, y0, x1, y1 in [(a + 6, b, c + 6, d) for a, b, c, d in ((76, 692, 86, 734), (106, 692, 115, 727), (183, 692, 194, 734), (211, 692, 220, 727), (59, 824, 71, 868), (83, 819, 93, 868), (207, 818, 218, 868), (231, 823, 243, 868), (316, 669, 325, 731), (340, 685, 350, 731), (292, 841, 305, 862), (316, 841, 326, 862))]:
+        y = y0
+        while y + 4 < y1:
+            z = {up(u, v) for u in (x0 - 2, (x0 + x1) / 2, x1 + 2) for v in (y - 1, y + 5)}
+            if len(z) == 1 and min(z) > 2:
+                z = min(z)
+                for q in range(4): fine(x0, y + 1 + q * .7, x1, y + 1.7 + q * .7, z + .42 - q * .09, z + .46 - q * .09, 'solar')
+                fine(x0 - .2, y + .1, x1 + .2, y + 1, z + .38, z + .6, 'lines')
+                for u in (x0 + .5, x1 - .8): fine(u, y + .3, u + .3, y + .6, z, z + .38, 'steel')
+            y += 6.1
+    for cx, cy, a, b in ((158, 717, 15, 17), (390, 710, 14, 17), (676, 693, 15, 17)):   # the rim, a smooth curve
+        z = up(cx, cy); t = np.linspace(np.pi * 1.02, np.pi * 1.98, 19); P = [(cx + a * np.cos(q), cy + b * np.sin(q)) for q in t]
+        if z < 2: continue
+        for p, r in zip(P, P[1:]):
+            if up(*p) == z and up(*r) == z: g['beam'](p, r, 1.3, z, z + .3, 'cream')
+        for n in range(7): fine(cx - 12.4 + n * 3.7, cy + 7, cx - 9.6 + n * 3.7, cy + 9.8, z + .1, z + .58, 'lines'); fine(cx - 11.6 + n * 3.7, cy + 7.8, cx - 10.4 + n * 3.7, cy + 9, z + .58, z + .63, 'slab')
+
 def chint_roof(g):   # Chintpurni's roof, thing by thing from Google's 2026 pictures: low walls between its parts, stair rooms, tanks, rows of coolers
     fine, hgt, X0, Y0, C = g['fine'], g['hgt'], g['X0'], g['Y0'], g['C']; z = float(hgt[int((935 - Y0) // C), int((640 - X0) // C)]); A = lambda x, y: (529.4 + .1728 * x, 831.4 + .1728 * y); S = lambda x, y: (529.4 + .1728 * x, 956.4 + .1728 * y)
     def box(at, x0, y0, x1, y1, lo, hi, k): (a, b), (c, d) = at(x0, y0), at(x1, y1); fine(a, b, c, d, z + lo, z + hi, k)
@@ -104,6 +140,55 @@ def chint_roof(g):   # Chintpurni's roof, thing by thing from Google's 2026 pict
     for x in (690, 706):
         for y in range(540, 592, 11): box(A, x, y, x + 11, y + 7, .06, .4, 'lines'); box(A, x + 2, y + 1.5, x + 9, y + 5.5, .4, .43, 'kdark')
     box(A, 815, 556, 832, 590, 0, .5, 'kdark'); box(A, 818, 596, 830, 622, 0, .35, 'lines')
+
+def pipeline(g):   # south of Chenab and Beas a pipe runs under a low mound of earth, with a concrete chamber now and then (Google's 2026 pictures)
+    fine = g['fine']
+    for a, b, y in ((2, 112, 905), (157, 255, 909.5), (255, 432, 910)):
+        for q in range(int(a), int(b), 4): fine(q, y - .9 + (q // 4 % 3) * .25, q + 4, y + .8 + (q // 4 % 2) * .3, 0, .07 + .02 * (q // 4 % 3), 'dstone')
+    for x, y in ((1, 905), (43, 905.6), (113, 909), (156, 910.5), (201.5, 909.7), (267, 909), (373.5, 909.5), (432, 911.7)): fine(x - 1.6, y - 1.6, x + 1.6, y + 1.6, 0, .19, 'slab'); fine(x - .9, y - .9, x + .9, y + .9, .19, .22, 'steel')
+
+# The electricity substations, one compound each: where the ground is kept clear of trees
+PENS = [(1405, 1090, 1462, 1184), (1886, 1249, 1962, 1356), (644, 1240, 754, 1338), (2112, 1060, 2176, 1174), (2440, 1500, 2550, 1580), (2240, 232, 2304, 346)]
+CLEAR = [[(a, b), (c, b), (c, d), (a, d)] for a, b, c, d in PENS]
+def station_ground(g):
+    R, mat, hgt, cover, kind, np = g['R'], g['mat'], g['hgt'], g['cover'], g['kind'], g['np']; LAWN, DRY, yard, gravel = g['LAWN'], g['DRY'], 16 + kind('yard'), 16 + kind('courtd')
+    def lay(k, *q): mat[(cover(polys=list(q)) > .5) & (hgt == 0) & (mat != g['ROAD'])] = k
+    lay(LAWN, R(1405, 1088, 1462, 1186)); lay(yard, R(1405, 1088, 1418, 1184)); lay(gravel, R(1418, 1100, 1454, 1171))
+    lay(DRY, R(1889, 1249, 1961, 1351)); lay(gravel, R(1902, 1276, 1917, 1325)); lay(yard, R(1942, 1275, 1960, 1311)); lay(16 + kind('bay'), R(1945, 1287, 1960, 1296))
+    lay(yard, R(652, 1239, 752, 1335)); lay(DRY, R(661, 1284, 670, 1327), R(663, 1322, 733, 1328)); lay(gravel, R(685, 1311, 733, 1322))
+    lay(yard, R(2110, 1060, 2177, 1173)); lay(gravel, R(2134, 1125, 2163, 1169))
+    lay(gravel, R(2465, 1551, 2523, 1566)); lay(LAWN, R(2453, 1526, 2461, 1570), R(2461, 1566, 2523, 1570))
+    lay(LAWN, R(2244, 238, 2297, 340)); lay(gravel, R(2264, 245, 2289, 275)); lay(yard, R(2287, 278, 2300, 332))
+
+def genset(g, x, y, w=14, d=8, turn=False):   # a diesel generator in its blue-grey shed: teal roof, louvres at one end, a silencer and a pipe on top
+    f = g['fine']; F = (lambda a, b, c, e, lo, hi, k: f(x + b, y + a, x + e, y + c, lo, hi, k)) if turn else (lambda a, b, c, e, lo, hi, k: f(x + a, y + b, x + c, y + e, lo, hi, k))
+    F(-.6, -.6, w + .6, d + .6, 0, .08, 'slab'); F(0, 0, w, d, .08, .98, 'gshed'); F(-.2, -.2, w + .2, d + .2, .98, 1.05, 'steel'); F(-.1, .8, 0, d - .8, .2, .85, 'kdark'); F(w, .8, w + .1, d - .8, .2, .85, 'kdark')
+    for q in range(3): F(2 + q * 3.6, d, 4.4 + q * 3.6, d + .1, .14, .88, 'steel')
+    F(2.4, d / 2 - .7, 8.4, d / 2 + .7, 1.05, 1.36, 'steel'); F(8.4, d / 2 - .3, 9, d / 2 + .3, 1.05, 2.1, 'kdark')
+
+def transformer(g, x, y, w=5, d=8):   # a tank with cooling fins and three bushings
+    f = g['fine']; f(x - .4, y - .4, x + w + .4, y + d + .4, 0, .1, 'slab'); f(x + 1, y + .6, x + w - 1, y + d - .6, .1, .76, 'lines'); f(x + 1.2, y + 1, x + w - 1.2, y + 2, .88, 1.05, 'steel')
+    for q in range(int(d - 1)): f(x, y + .7 + q, x + w, y + 1 + q, .2, .66, 'steel')
+    for q in (.3, .5, .7): f(x + w / 2 - .25, y + d * q, x + w / 2 + .25, y + d * q + .5, .76, 1.02, 'dstone')
+
+def stations(g):   # what stands in each compound, from Google's 2026 pictures taken at 75 m; heights are guesses from the shadows
+    fine, bar = g['fine'], g['barrier']
+    def pen(x0, y0, x1, y1, gate): bar([(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)], (.1, .35, .6), (.13, .38, .63), 'steel', .06, (6, 0, .68, 'steel'), (gate,))
+    pen(1418, 1100, 1454, 1171, (1436, 1171, 6)); fine(1425, 1103.8, 1440, 1110, 0, 1.05, 'cream'); fine(1424.6, 1103.4, 1440.4, 1110.4, 1.05, 1.12, 'concrete')
+    for y in (1113.6, 1125.8): genset(g, 1425.5, y, 14, 8)
+    for y in (1141, 1154.5): genset(g, 1427, y, 13.5, 10)
+    for y, d in ((1114.5, 9.6), (1127, 9.6), (1143.4, 5), (1155.8, 5)): transformer(g, 1444.2, y, 4.8, d)
+    fine(1441.7, 1185, 1448, 1191.4, 0, .1, 'slab'); fine(1442.7, 1186, 1447, 1190.4, .1, .12, 'kdark')
+    pen(1902, 1276.5, 1916, 1325, (1902, 1300, 5)); genset(g, 1904.5, 1279, 13, 7, True); genset(g, 1904.5, 1307, 13, 7, True); transformer(g, 1905, 1295, 5, 8)
+    for x in (1907.2, 1909.2): fine(x, 1338, x + .8, 1338.8, 0, 7, 'steel')   # the twin exhaust stacks
+    for z in (2, 4, 6): fine(1906.8, 1337.6, 1910.4, 1339.2, z, z + .08, 'kdark')
+    fine(1906.4, 1337, 1910.8, 1339.8, 0, .2, 'slab')
+    pen(685, 1311, 733, 1323, (733, 1317, 4)); genset(g, 693, 1313, 13, 7); genset(g, 713, 1313, 13, 7); transformer(g, 728, 1313, 4, 7)
+    pen(2134.5, 1127.5, 2162, 1169, (2162, 1148, 6))
+    for y in (1129.5, 1139, 1148.5, 1159): genset(g, 2138.5, y, 14, 6)
+    for y in (1131, 1141, 1160): transformer(g, 2156.5, y, 4, 5)
+    pen(2465, 1552, 2523, 1566, (2523, 1559, 4)); genset(g, 2482, 1555, 14, 7); genset(g, 2503.5, 1555, 14, 7); transformer(g, 2471, 1555, 5, 7)
+    pen(2264.5, 245, 2289, 277, (2289, 252, 5)); genset(g, 2270, 256.5, 14, 6.5); genset(g, 2270, 266.5, 14, 6.5)
 
 def ac_plant(g):   # Twelve big fans in three blocks on a steel frame along the west half of its roof, bare frames north of them, pipes between; beside it a yard and the transformers. From Google's 2026 picture; how high things stand is a guess.
     fine = g['fine']; Z = 1.
@@ -130,7 +215,7 @@ def on_the_roofs(g):   # what stands on flat concrete roofs: stair rooms, water 
     np, hgt, mat, fine, X0, Y0, C, names = g['np'], g['hgt'], g['mat'], g['fine'], g['X0'], g['Y0'], g['C'], g['names']; rnd = random.Random(7); n = 0
     flat = [16 + i for i, k in enumerate(names) if k[0] in ('cse', 'ee', 'me', 'chem', 'crf', 'satluj', 'beas', 'chenab', 'brahma', 'raavi', 'mess1', 'mess2', 'home', 'visitor', 'util', 'lib') and k[3] not in ('#8d989d',)]
     free = np.isin(mat, flat) & (hgt >= 2); low = hgt * 4.
-    for q in ((612, 654, 626, 678), (718, 654, 729, 677), (743, 811, 761, 836), (609, 790, 623, 843), (736, 787, 752, 842), (467, 809, 481, 846)): panels(g, *q)
+    for q in ((444, 650, 454, 718), (612, 654, 626, 678), (718, 654, 729, 677), (743, 811, 761, 836), (609, 790, 623, 843), (736, 787, 752, 842), (467, 809, 481, 846)): panels(g, *q)
     for d in g['decks']:
         a, b, c, e = int(d[0] // 4), int(d[1] // 4), int(np.ceil(d[2] / 4)), int(np.ceil(d[3] / 4)); w = low[max(b, 0):e, max(a, 0):c]
         if w.size and d[5] > w.min() + .5: free[max(b, 0):e, max(a, 0):c] = False
@@ -145,14 +230,14 @@ def on_the_roofs(g):   # what stands on flat concrete roofs: stair rooms, water 
             for r in range(rnd.choice((3, 4, 5))): v = y + r * 1.9 - 3; fine(x + 1, v, x + 1.7, v + 1.5, z + .08, z + .34, 'lines'); fine(x + 1.7, v + .25, x + 1.75, v + 1.2, z + .11, z + .31, 'kdark')
             fine(x + .5, y - 4, x + .65, y + 7, z + .04, z + .08, 'steel')
         else: fine(x - 5, y + 2, x + 9, y + 2.2, z + .06, z + .12, 'steel'); fine(x + 2, y - 4, x + 2.2, y + 8, z + .06, z + .12, 'steel')
-    chint_roof(g); print('roof things', n)
+    hostel_roofs(g); chint_roof(g); print('roof things', n)
 
 def on_the_grass(g):
     fine, deck = g['fine'], g['deck']
     for q in ((1192, 1166, 1222, 1196), (1228, 1112, 1258, 1196), (1264, 1094, 1294, 1196)): hip(g, *q, 2.04, .62)
     for n in range(6):   # little round vents along the longest one
         for x in (1271.5, 1286): y = 1108 + n * 15; fine(x - .5, y - .5, x + .5, y + .5, 2.2, 2.62, 'steel')
-    ac_plant(g); z = 2.1   # on the big mess's roof: two sunk strips, two stair rooms, the joint across it
+    pipeline(g); stations(g); ac_plant(g); z = 2.1   # on the big mess's roof: two sunk strips, two stair rooms, the joint across it
     for q in ((489, 1156.7, 516, 1163), (600, 1154.5, 631, 1161.5)): fine(*q, z, z + .16, 'concrete'); fine(q[0] + .8, q[1] + .8, q[2] - .8, q[3] - .8, z + .16, z + .175, 'kdark')
     for q in ((496, 1140.5, 505, 1151.5), (508, 1144, 517, 1150), (606, 1140, 616, 1150)): fine(*q, z, z + .8, 'plaster'); fine(q[0] - .4, q[1] - .4, q[2] + .4, q[3] + .4, z + .8, z + .86, 'concrete')
     for x, k in ((1782, 'lines'), (1788, 'lines'), (1797, 'steel'), (1802, 'lines'), (1808, 'lines'), (1821, 'lines'), (1832, 'lines'), (1775, 'kdark')): g['car'](x, 597, k)
