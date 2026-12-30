@@ -569,7 +569,7 @@ def on_the_grass(g):
     for x0, y0, x1, y1, z in ((2002, 1155, 2006, 1158, 3), (2012, 1156, 2014, 1161, 3), (2046, 1168, 2049, 1171, 3), (2030, 1134, 2033, 1137, 5), (2018, 1130, 2024, 1133, 5)): fine(x0, y0, x1, y1, z, z + .3, 'lines')
 
 WALKS = [('Dept walk %d' % n, w, p) for n, (w, p) in enumerate(((5, [(1107, 603), (1350, 603)]), (5, [(1348, 603), (1348, 611)]), (5, [(1348, 611), (1376, 611)]), (5, [(1381, 566), (1381, 609)]), (5, [(1378, 636), (1382, 645), (1385, 666)]), (5, [(1413.5, 562), (1413.5, 664)]), (4.6, [(1328.5, 664), (1328.5, 703)]),
-    (5, [(1700.5, 556), (1700.5, 641)]), (5, [(1731.5, 559), (1731.5, 600)]), (5, [(1731.5, 600), (1767, 600)]), (5, [(1764.5, 588.6), (1764.5, 600)]), (5, [(1764.5, 588.6), (1908, 588.6)]), (5, [(1732.5, 622), (1732.5, 651), (1729, 668), (1721, 681)]), (5, [(1721, 681), (1702, 690.5), (1670, 693)]),
+    (5, [(1700.5, 556), (1700.5, 641)]), (5, [(1731.5, 559), (1731.5, 600)]), (5, [(1731.5, 600), (1767, 600)]), (5, [(1764.5, 588.6), (1764.5, 600)]), (5, [(1764.5, 588.6), (1908, 588.6)]), (5, [(1908, 586), (2012, 585)]), (5, [(1732.5, 622), (1732.5, 651), (1729, 668), (1721, 681)]), (5, [(1721, 681), (1702, 690.5), (1670, 693)]),
     (5, [(1072, 568.8), (1384, 568.3)]), (5, [(1724, 558.6), (2000, 557.4)])))]
 def departments(g):   # the car parks, striped walks, box hedges and small things north of the department blocks (Google's 2026 view from 90 m, and the campus tour of 2025)
     R, mat, hgt, cover, kind, np, f = g['R'], g['mat'], g['hgt'], g['cover'], g['kind'], g['np'], g['fine']; X0, Y0, C = g['X0'], g['Y0'], g['C']
@@ -585,6 +585,18 @@ def departments(g):   # the car parks, striped walks, box hedges and small thing
     for n, w, p in WALKS:   # laid as paths, so that their edges are smooth; here they get their stripes, across the way one walks
         up = abs(p[-1][1] - p[0][1]) > abs(p[-1][0] - p[0][0]); m = (cover(lines=[(p, w + 5)]) > .25) & (hgt == 0) & np.isin(mat, (g['PATH'], 16 + kind('pband'), 16 + kind('pzig'), 16 + kind('pmix') if 'pmix' in g['LOOKS'] else 0)); mat[m] = sh if up else sv
     m = (cover(lines=[(g['bend'](g['LANES'][n][1]), g['LANES'][n][0]) for n in ('Admin ring', 'Bose-Ramanujan parking', 'Bhatnagar-Dhawan parking')]) > .12) & (hgt == 0) & np.isin(mat, (sh, sv)); mat[m] = ROAD   # no stripes on the roads' edges
+    # round the Super Academic Block's north side and the CS Block (Google, 2026): cars on concrete right up to the walk, lawns with cut corners before the block
+    m = (cover(polys=[R(1425, 890, 1545, 1010)]) > .5) & (hgt == 0) & np.isin(mat, (g['PATH'], 16 + kind('pmix'), g['PLAZA'], g['ROAD'], 16 + kind('granite') if 'granite' in g['LOOKS'] else 0)); mat[m] = yard
+    m = (cover(lines=[(g['LANES']['SAB west road'][1], 13)]) > .4) & (hgt == 0); mat[m] = 16 + kind('pmix')
+    lay(LAWN, R(2005, 566, 2030, 592)); walk(sh, 10, (2017.6, 552), (2017.6, 593)); lay(ROAD, [(1650, 864.6), (2085, 859.4), (2085, 880), (1650, 881)], R(1912, 592.6, 2099, 614.5))
+    m = (cover(polys=[R(1931.5, 862.7, 1936.9, 874), [(1952.4, 862), (1961, 862), (1971, 874), (1955, 874)]]) > .4) & (hgt == 0); mat[m] = LAWN
+    lay(LAWN, [(1701.4, 896.9), (1753.2, 895.9), (1754.2, 909.4), (1749, 914.5), (1734.5, 916.6), (1722, 913.5), (1709.7, 905.2)], [(1800.2, 907.3), (1807.4, 895), (1811, 899), (1812, 909), (1820, 909), (1822, 895), (1858.2, 894.4), (1865.5, 901), (1866.5, 909.4), (1858.2, 918.7), (1850, 923.3), (1823, 923.3), (1810.5, 917.7)])
+    m = (cover(lines=[(g['LANES']['Academic south walk'][1], 9)]) > .3) & (hgt == 0) & np.isin(mat, (g['PATH'], yard, 16 + kind('pzig'), 16 + kind('pband'))); mat[m] = sv
+    m = (cover(polys=[R(1388, 851, 1545, 857), R(1652, 838, 1692, 850)]) > .5) & (hgt == 0) & np.isin(mat, (LAWN, g['GRASS'])); mat[m] = g['DRY']
+    m = (cover(lines=[(g['LANES']['Residence footpath N'][1], 9), (g['LANES']['Residence short cut'][1], 9)]) > .25) & (hgt == 0) & np.isin(mat, (g['PATH'], 16 + kind('pzig'), 16 + kind('pmix'))); mat[m] = yard
+    m = (cover(polys=[R(2085, 590, 2116, 660)]) > .5) & np.isin(mat, (16 + kind('pband'), g['PATH'])); mat[m] = 16 + kind('pzig')
+    lay(sv, R(2009.8, 791, 2024.4, 811), R(2049, 790.7, 2060.6, 810.5), R(1395, 820, 1412, 839))
+
 def dept_things(g):   # and what stands there, set down once the grass is known
     f, np = g['fine'], g['np']
     # Box hedges: square-cut lengths with a gap a person can slip through, hard against the avenue's kerbs, and as a fence for the walks
@@ -596,6 +608,12 @@ def dept_things(g):   # and what stands there, set down once the grass is known
             if n % 23 == 0 or not all(g['offroad'](u, y + o / 9 * .2) and clear(u, y + o / 9 * 1.1) for u in (a, (a + b) / 2, b)): continue
             f(a, y - 1.05, b, y + 1.05, 0, .27 + n % 3 * .02, 'clip')
     # on the lawn before Admin, a low hedge in a scalloped ring on the west and one in an S on the east
+    for x0, y0, x1, y1 in ((1616.5, 934.4, 1626, 944), (1615.4, 953.4, 1626.6, 962), (1615.4, 962.6, 1625, 979.6)):   # tin roofs on posts, over the machines beside the Auditorium
+        for x in (x0 + .4, x1 - .7):
+            for y in (y0 + .4, y1 - .7): f(x, y, x + .3, y + .3, 0, .82, 'steel')
+        f(x0, y0, x1, y1, .82, .86, 'sheet'); f(x0 + 2, y0 + 1.6, x1 - 2.4, y1 - 1.8, 0, .5, 'concrete'); f(x0 + 2.2, y0 + 1.55, x1 - 2.6, y0 + 1.6, .12, .4, 'kdark')
+    for y in (945.6, 949.2): f(1618, y, 1624.4, y + 2.4, 0, .42, 'steel'); f(1619, y + .4, 1621, y + 2, .42, .46, 'kdark')
+    f(2070.4, 804.6, 2078, 809.8, 0, .8, 'cream'); f(2069.6, 803.7, 2078.8, 810.6, .8, .86, 'lines'); f(2070.3, 805.6, 2070.4, 809, .3, .62, 'kdark')   # the little white kiosk
     ring = [(1480.6 + (9.6 + .9 * abs(np.sin(t * 4))) * np.cos(t), 621.5 + (9.6 + .9 * abs(np.sin(t * 4))) * np.sin(t)) for t in np.arange(0, 6.28, .07)]
     s = [(1642, 600.4), (1637, 603.9), (1629.5, 606), (1627, 611), (1628.5, 616.3), (1636, 620), (1642, 623.6), (1644, 628.8), (1641, 633)]; s = [((1 - t) * a[0] + t * b[0], (1 - t) * a[1] + t * b[1]) for a, b in zip(s, s[1:]) for t in np.arange(0, 1, .11)]
     for x, y in ring + s: f(x - .45, y - .45, x + .45, y + .45, 0, .11, 'clip')
@@ -630,7 +648,6 @@ def plaza(g):   # From the Lecture Halls to SAC, traced from Google at 90 m: one
     for o in (-8.6, 8.8): mat[along(o, 5.4, 430, 1430)] = LAWN
     for o in (-14, 14.2): mat[along(o, 9, 430, 1430) & (mat != LAWN) & (mat != yard) & (mat != 16 + kind('gpave'))] = sv; mat[along(o, 5.4, 430, 1430)] = sv
     m = (cover(polys=[R(1425, 985, 1662, 1212)]) > .5) & (hgt == 0) & np.isin(mat, (g['PATH'], g['PLAZA'])); mat[m] = yard
-    mat[(cover(lines=[([(1625, 892), (1622, 1050), (1620, 1214)], 11)]) > .5) & (hgt == 0)] = g['ROAD']
     # before the Administration Block: the broad walk down to the Auditorium in low steps, the plain walks beside it with their striped bays
     pz = (cover(polys=[R(1385, 812, 1760, 864)]) > .5) & (hgt == 0) & (mat == 16 + kind('pzig')); mat[pz] = yard
     keep(16 + kind('strips'), [(1548, 808), (1574, 808), (1574.5, 880), (1549.5, 880)]); keep(16 + kind('stripsv'), R(1410, 688.5, 1470, 694), R(1646, 688.5, 1700, 694)); keep(sv, *[R(a, 817, b, 837) for a, b in ((1433, 1450), (1471, 1492), (1509, 1532), (1633, 1649), (1669.6, 1682), (1702, 1714))], R(1479, 870, 1490.6, 883), R(1504, 870, 1516, 883), R(1590.6, 869, 1613, 880))
