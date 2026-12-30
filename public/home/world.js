@@ -163,7 +163,7 @@ function load(done){
 }
 return { light: light, stars: stars, place: place, days: days, at: at, load: load, bodies: bodies, next: function(){ tried = (tried + 1) % TRY.length; }, live: function(){ tried = 0; } };
 })();
-/* The block world on /home-draft-1: the campus as cubes, drawn with plain WebGL2. The data is public/home/campus.json?v=c25e17d735,
+/* The block world on /home-draft-1: the campus as cubes, drawn with plain WebGL2. The data is public/home/campus.json?v=cfae6727be,
    made by build/blockworld.py from the team's campus map. At rest it draws the weather at about 25 frames a second,
    and not at all when the page is hidden or the visitor asks for less motion. */
 var WORLD = (function(){
@@ -432,6 +432,12 @@ function poster(g, what, h){
     if(!half) return void 'ROPAR'.split('').forEach(function(l, i){ ink(l, 58 + i * 99, 82); });
     ink('I', 34, 34); ink('I', 330, 34); ink('I', 384, 34); ink('T', 452, 84);
     g.beginPath(); g.moveTo(170, h * .94); g.bezierCurveTo(60, h * .55, 78, h * .06, 132, h * .06); g.quadraticCurveTo(162, h * .06, 170, h * .24); g.quadraticCurveTo(178, h * .06, 208, h * .06); g.bezierCurveTo(262, h * .06, 280, h * .55, 170, h * .94); g.closePath(); g.lineWidth = h * .07; g.strokeStyle = '#17181b'; g.stroke(); g.fillStyle = back ? '#17181b' : '#b3262b'; g.fill(); return;
+  }
+  if(what === '#crest'){   // Bake-o-Mocha's: a cream shield with a gold rim in a gold wreath
+    var gold = '#c9973f', k = h / 512; [-1, 1].forEach(function(d){ for(var i = 0; i < 9; i++){ var a = 2.2 - i * .3, x = 256 + d * Math.sin(a) * 205 * k, y = 262 * k - Math.cos(a) * 205 * k; O(x, y, 44 * k, 19 * k, i % 2 ? '#dcb05a' : gold, d * (a - .5)); } });
+    [[1, '#6d4a1f'], [.93, gold], [.8, '#f1e2bd']].forEach(function(q){ var w = 150 * k * q[0], t = 178 * k * q[0]; g.fillStyle = q[1]; g.beginPath(); g.moveTo(256 - w, 245 * k - t * .8); g.quadraticCurveTo(256, 245 * k - t * 1.15, 256 + w, 245 * k - t * .8); g.lineTo(256 + w, 245 * k + t * .25); g.quadraticCurveTo(256 + w * .8, 245 * k + t * .9, 256, 245 * k + t * 1.15); g.quadraticCurveTo(256 - w * .8, 245 * k + t * .9, 256 - w, 245 * k + t * .25); g.closePath(); g.fill(); });
+    for(var i = -1; i < 2; i++){ O(256 + i * 58 * k, 168 * k, 24 * k, 34 * k, '#7a4d24'); g.fillStyle = '#7a4d24'; g.fillRect((256 + i * 58 - 17) * k + 256 * (1 - k), 178 * k, 34 * k, 44 * k); }
+    g.fillStyle = gold; g.fillRect(256 - 200 * k, 232 * k, 400 * k, 74 * k); T('BAKE-O-MOCHA', 256, 270 * k, 49 * k, '#4a2c12'); T('CAFÉ', 256, 345 * k, 52 * k, '#7a4d24'); return;
   }
   if(what === '#juice'){   // Sohail's doors: two posters of tall glasses, fruit at the foot
     [[0, '#c9432c', ['#f39a1f', '#f6c42d', '#d8452f']], [256, '#7a4a86', ['#e06aa0', '#8a5a3a', '#f0a04a']]].forEach(function(q){ g.fillStyle = q[1]; g.fillRect(q[0] + 8, 4, 240, h - 8); g.fillStyle = 'rgba(255,240,200,.25)'; g.fillRect(q[0] + 8, 4, 240, h * .3);

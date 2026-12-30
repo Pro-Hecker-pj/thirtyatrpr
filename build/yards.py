@@ -1,3 +1,4 @@
+import math
 # Places drawn again from Google Maps' view of 2026, one by one. Heights come from how long the shadows are, so they are close, not measured.
 def on_the_ground(g):
     ground, R, build, kind = g['ground'], g['R'], g['build'], g['kind']; LAWN, ROAD, PATH = g['LAWN'], g['ROAD'], g['PATH']
@@ -113,17 +114,21 @@ def trees():
     l += [J_(*q) for q in [(425, 140, 8), (410, 190, 5), (415, 255, 9), (598, 205, 6), (600, 238, 6), (670, 160, 9), (675, 195, 8), (765, 185, 7), (820, 190, 6), (710, 245, 6), (787, 250, 6), (520, 270, 8), (985, 180, 15), (985, 235, 16), (1240, 270, 10), (1250, 185, 12), (240, 110, 10), (170, 120, 8), (220, 65, 5), (640, 200, 3), (637, 240, 3), (485, 158, 3), (370, 158, 3), (833, 95, 4), (1130, 60, 5), (1072, 335, 4), (1125, 333, 4), (1160, 333, 5), (1202, 550, 9), (875, 455, 6), (920, 455, 5)]] + [J_(x, 312, 8) for x in range(400, 970, 34)]
     l += [K_(*q) for q in [(865, 330, 12), (790, 340, 9), (855, 262, 7), (985, 490, 7), (980, 560, 9), (1090, 520, 10), (1235, 530, 11), (1110, 370, 8), (1085, 425, 6), (885, 720, 11), (740, 715, 8), (585, 735, 9), (345, 750, 9), (335, 610, 7), (262, 470, 7), (520, 325, 5), (570, 345, 6), (720, 360, 6), (1200, 190, 5), (1095, 183, 5), (1090, 285, 5), (1218, 285, 6), (1187, 388, 4), (1037, 385, 4), (808, 235, 5), (760, 238, 4), (712, 240, 4), (668, 240, 4), (760, 185, 5), (563, 193, 4), (512, 193, 4), (465, 200, 3), (945, 235, 4), (185, 440, 4), (190, 490, 4), (192, 520, 5), (185, 575, 6), (220, 590, 5)]] + [K_(x, 325 + x % 3 * 6, 6) for x in range(150, 410, 24)]
     l += [I_(*q) for q in [(465, 262, 4), (527, 262, 3), (567, 262, 4), (606, 258, 3), (645, 265, 4), (408, 300, 6), (408, 338, 4), (320, 435, 9), (285, 400, 9), (265, 465, 8), (240, 500, 7), (888, 368, 6), (1055, 785, 10), (235, 610, 13), (215, 700, 13), (200, 770, 12), (290, 665, 7), (300, 628, 5), (320, 595, 4), (283, 742, 6)]]
+    l += [(626.4, 874.5, 11), (618.6, 864.7, 8), (663, 867, 6), (624, 889.5, 6)]   # over BoM Express
+    l += [(647, 734.9, 4), (646.6, 749.4, 5), (645.6, 766, 5), (708.6, 736, 4), (710, 750.5, 5), (1163, 846.5, 11), (1167.5, 857, 13)]   # beside Satluj's courts; before Bake-o-Mocha
+    l += [(1025.7, 185.8, 13.7), (1076.6, 221.0, 5.9), (1128.8, 237.5, 4.7), (1012.0, 244.6, 9.8), (1170.7, 99.5, 7.8), (1188.4, 93.6, 4.7), (1258.9, 107.4, 4.7), (1286.4, 113.2, 7.8), (1374.6, 111.3, 13.3), (1364.8, 146.6, 5.9), (1400.0, 127.0, 7.1), (1429.4, 152.4, 7.8), (1398.1, 176.0, 8.6), (1057.0, 97.6, 5.5), (1111.9, 79.9, 7.8), (1080.6, 76.0, 4.7), (1121.7, 95.6, 4.7), (1200.1, 62.3, 7.8), (1255.0, 74.0, 7.8), (1868.1, 46.6, 10.2), (1778.0, 119.1, 9.8), (1826.2, 193.6, 7.8), (1945.3, 210.1, 5.9), (1879.9, 236.7, 5.9), (1795.6, 240.6, 11.0), (1801.5, 272.0, 9.4), (1928.9, 72.9, 8.6), (1928.9, 92.5, 7.8), (1979.8, 150.5, 5.9), (1928.9, 283.8, 9.4), (1715.2, 66.2, 12.9), (1683.9, 62.3, 11.0), (1750.5, 66.2, 9.4), (1848.5, 60.3, 5.5), (1691.7, 148.5, 3.1), (1713.3, 144.6, 3.1), (1729.0, 160.3, 3.9), (1703.5, 166.2, 4.7), (1699.6, 185.8, 3.9), (1721.1, 181.8, 3.9), (1730.9, 172.0, 3.1), (1705.4, 211.2, 3.5), (1732.1, 225.8, 3.5), (1743.9, 242.6, 3.9), (1750.5, 255.5, 3.9), (1754.4, 271.2, 3.5), (1865.9, 1939.1, 4.7), (1867.8, 1959.8, 3.9), (1865.9, 1979.4, 6.3), (1865.1, 2019.4, 4.3), (1866.6, 2039.0, 3.9), (1867.8, 2059.8, 5.1), (1866.6, 2079.4, 3.1), (1867.4, 2117.8, 4.3), (1871.0, 2134.3, 3.1), (1872.5, 2150.8, 3.1), (1887.4, 2181.3, 3.5), (1910.9, 2205.6, 3.5), (2105.8, 2067.6, 3.9), (2105.8, 2106.8, 4.7), (2117.5, 2122.5, 7.8), (2106.5, 2142.9, 5.5), (2092.0, 2173.5, 4.7), (1986.2, 2216.6, 4.7), (2007.4, 1808.7, 9.4), (2048.6, 1806.7, 7.8), (2066.2, 1798.9, 11.0), (2085.8, 1796.9, 11.0), (2105.4, 1800.9, 9.4), (2117.2, 1824.4, 5.5), (2117.2, 1847.9, 5.5), (2119.1, 1867.5, 5.5), (2117.2, 1894.9, 4.7), (1842.8, 1863.6, 7.1), (1862.4, 1871.4, 7.1), (1911.4, 1847.9, 3.1), (1740.9, 1847.9, 3.9), (1791.8, 1859.7, 9.4), (1868.3, 1910.6, 3.9), (1867.1, 1922.4, 3.5), (1866.3, 1940.0, 3.9)]   # either side of the gate, round the football ground
+    l += [(1007.4, 33.9, 7), (1013.0, 33.2, 5), (1024.9, 37.4, 4), (1032.2, 38.3, 6), (1041.8, 38.2, 4), (1051.5, 38.7, 5), (1061.2, 42.1, 5), (1069.1, 39.5, 7), (1077.0, 41.0, 4), (1087.6, 42.3, 5), (1096.3, 45.1, 5), (1101.5, 50.6, 7), (1113.2, 51.3, 5), (1122.3, 53.7, 6), (1127.6, 53.0, 5), (1139.7, 55.1, 5), (1145.1, 58.2, 4), (1155.3, 61.0, 4), (1162.5, 63.2, 6), (1173.2, 61.8, 6), (1181.8, 62.9, 4), (1191.7, 66.5, 6), (1195.5, 69.6, 5), (1206.0, 72.0, 6), (1212.9, 69.8, 5), (1221.9, 71.9, 6), (1231.7, 74.5, 7), (1239.8, 76.7, 7), (1251.1, 80.3, 5), (1256.2, 81.6, 4), (1265.9, 80.1, 5), (1278.5, 80.3, 7), (1282.9, 82.6, 5), (1292.2, 80.0, 5), (1303.9, 82.4, 6), (1309.8, 81.4, 7), (1320.5, 84.4, 5), (1330.5, 84.9, 5), (1337.8, 86.0, 4), (1349.4, 88.2, 6), (1005.9, 0.3, 7), (1017.8, 5.5, 6), (1022.1, 5.5, 5), (1030.6, 7.4, 5), (1041.3, 13.2, 5), (1052.8, 13.0, 6), (1060.0, 13.9, 5), (1066.6, 16.0, 5), (1074.4, 20.2, 7), (1087.5, 21.9, 6), (1095.6, 20.9, 6), (1101.2, 25.1, 7), (1110.3, 26.7, 5), (1120.6, 27.8, 5), (1127.5, 29.2, 5), (1138.6, 28.7, 5), (1147.8, 30.7, 5), (1154.5, 30.1, 7), (1164.1, 33.5, 5), (1171.3, 37.1, 5), (1179.9, 36.7, 6), (1189.1, 38.3, 6), (1201.8, 39.7, 7), (1206.4, 40.1, 5), (1219.4, 40.7, 6), (1225.6, 36.3, 6), (1234.2, 40.7, 7), (1245.3, 42.2, 5), (1255.1, 41.9, 5), (1548.6, 35.4, 5), (1556.8, 37.8, 5), (1563.7, 37.3, 4), (1576.7, 37.6, 5), (1580.6, 32.5, 5), (1594.4, 32.9, 7), (1598.4, 32.4, 6), (1610.6, 28.9, 5), (1617.3, 32.8, 4), (1626.8, 32.0, 6), (1638.4, 29.3, 7), (1644.9, 25.1, 7), (1654.0, 25.7, 7), (1663.7, 26.4, 5), (1676.0, 24.4, 7), (1684.5, 23.4, 5), (1691.2, 22.9, 6), (1705.3, 24.8, 7), (1709.8, 23.6, 4), (1719.9, 20.2, 7), (1729.4, 19.6, 7), (1737.1, 19.7, 5), (1746.3, 19.3, 6), (1754.4, 20.8, 5), (1764.1, 16.9, 5), (1772.2, 17.2, 5), (1783.1, 15.9, 5), (1787.6, 14.0, 7), (1800.4, 14.4, 4), (1808.1, 17.1, 4), (1815.1, 15.1, 5), (1826.1, 15.6, 5), (1832.4, 15.5, 5), (1840.0, 13.7, 6), (1849.8, 14.5, 4), (1855.8, 10.0, 5), (1867.0, 10.4, 5), (1876.7, 8.0, 5), (1883.4, 11.5, 7), (1890.8, 7.0, 7), (1901.1, 11.3, 7), (1933.8, 5.8, 6), (1945.1, 6.6, 6), (1955.6, 6.9, 6), (1962.1, 6.6, 5), (1974.0, 3.8, 4), (1979.8, 1.0, 6), (1990.4, 3.9, 6), (2001.2, 0.6, 6)]   # the belts of shrubs along the highway
     l += [(2131, 1138, 9), (2174, 1160, 8), (2179, 1095, 7), (2250, 248, 10), (2256, 240, 10), (2264, 240, 9), (2248, 266, 10), (2256, 272, 10), (2261, 258, 9), (2280, 236, 6), (1378, 1140, 9), (1396, 1105, 8), (1398, 1198, 8), (1400, 1188, 7), (666, 1267, 5), (680, 1331, 8), (672, 1336, 9)]
     return a + b + c + l + d + e + f + h + i + j + k
 
 np_range = lambda n: [q * 1.4 for q in range(int(n / 1.4) + 1)]
 
-def hip(g, x0, y0, x1, y1, z, rise, over=1.2, k='sheetgrey'):   # a sheet roof that falls to all four sides
+def hip(g, x0, y0, x1, y1, z, rise, over=1.2, k='sheetgrey', edge='steel'):   # a sheet roof that falls to all four sides
     X0, Y0, C, facet = g['X0'], g['Y0'], g['C'], g['facet']; P = lambda x, y, h: ((x - X0) / C, h, (y - Y0) / C)
     x0 -= over; y0 -= over; x1 += over; y1 += over; h = min(x1 - x0, y1 - y0) / 2; cx, cy = (x0 + x1) / 2, (y0 + y1) / 2; t = z + rise
     a, b = (P(cx, y0 + h, t), P(cx, y1 - h, t)) if y1 - y0 >= x1 - x0 else (P(x0 + h, cy, t), P(x1 - h, cy, t)); nw, ne, se, sw = P(x0, y0, z), P(x1, y0, z), P(x1, y1, z), P(x0, y1, z)
     for q in ((nw, sw, b, a), (ne, se, b, a), (nw, ne, a, a), (sw, se, b, b)) if y1 - y0 >= x1 - x0 else ((nw, ne, b, a), (sw, se, b, a), (nw, sw, a, a), (ne, se, b, b)): facet(k, list(q), (0, 1, 0))
-    for u, v, o in ((nw, ne, (0, 0, -1)), (sw, se, (0, 0, 1)), (nw, sw, (-1, 0, 0)), (ne, se, (1, 0, 0))): facet('steel', [(u[0], z - .1, u[2]), (v[0], z - .1, v[2]), v, u], o)
+    for u, v, o in ((nw, ne, (0, 0, -1)), (sw, se, (0, 0, 1)), (nw, sw, (-1, 0, 0)), (ne, se, (1, 0, 0))): facet(edge, [(u[0], z - .1, u[2]), (v[0], z - .1, v[2]), v, u], o)
 
 def panels(g, x0, y0, x1, y1):   # rows of solar panels on short legs
     fine, hgt, X0, Y0, C = g['fine'], g['hgt'], g['X0'], g['Y0'], g['C']; y = y0
@@ -234,6 +239,109 @@ def sab_south(g):   # the round stair tower with its pinwheel top, the louvred r
     for y in np.arange(1066, 1110, 3.1):
         for x in (1922.6, 1926): fine(x, y, x + 2.2, y + 1.7, .04, .42, 'lines'); fine(x + .5, y + 1.7, x + 1.7, y + 1.75, .1, .36, 'kdark')
 
+def bom(g):   # BoM Express, from Yatharth's photo: glass in black frames at the road end, a yellow and amber striped wall with its name, a brown sheet roof falling to all four sides over a ceiling of wood with small lights
+    f = g['fine']; x0, y0, x1, y1, m = 638.5, 861, 650, 878, 869.5
+    f(x0 - .4, y0 - .4, x1 + .4, y1 + .4, 0, .13, 'concrete')
+    for q in range(5):   # the frames: posts, then the bars across
+        x = x0 + (x1 - x0 - .3) * q / 4; f(x, y0, x + .3, y0 + .3, .13, 1, 'kdark'); y = y0 + (m - y0 - .3) * q / 4
+        for u in (x0, x1 - .3): f(u, y, u + .3, y + .3, .13, 1, 'kdark')
+    for z in (.13, .42, .76, .95):
+        f(x0, y0 + .05, x1, y0 + .22, z, z + .04, 'kdark')
+        for u in (x0 + .05, x1 - .22): f(u, y0, u + .17, m, z, z + .04, 'kdark')
+    n = 12; w = (y1 - m) / n
+    for q in range(n):   # the stripes lean a little, as painted ones do
+        for t in range(6): a = m + q * w + .16 * (t % 4 - 1.5) * (0 < q); b = m + (q + 1) * w + .16 * (t % 4 - 1.5) * (q < n - 1); [f(u, a, v, b, .13 + t * .145, .13 + (t + 1) * .145, 'amber' if q % 2 else 'kyellow') for u, v in ((x1 - .4, x1), (x0, x0 + .4))]
+    f(x0 + .4, y1 - .4, x1 - .4, y1, .13, 1, 'kyellow'); f(x0 + .4, m, x1 - .4, m + .4, .13, 1, 'cream')
+    for z in (.6, .78):   # packets on the shelves at the back, the counter, a table and its chairs
+        f(x0 + .6, m - .9, x1 - .6, m, z - .02, z, 'wood')
+        for q in range(16): f(x0 + .7 + q * .62, m - .7, x0 + 1.2 + q * .62, m - .2, z, z + .09 + q % 3 * .015, ('kred', 'korange', 'kyellow', 'kgreen', 'kred', 'kblue')[(q + (z > .7) * 2) % 6])
+    f(x0 + .8, m - 3, x1 - 3.4, m - 1.9, .13, .46, 'wood'); f(x0 + .7, m - 3.1, x1 - 3.3, m - 1.8, .46, .49, 'lines')
+    for x in (641, 646): f(x, 862.6, x + 1.8, 864.2, .33, .36, 'wood'); f(x + .75, 863.2, x + 1.05, 863.6, .13, .33, 'kdark'); [f(u, 862.9, u + .8, 863.8, .13, .26, 'kdark') for u in (x - 1.2, x + 2.2)]; [f(u, 862.9, u + .15, 863.8, .26, .42, 'kdark') for u in (x - 1.2, x + 2.85)]
+    f(x0 - 1.7, y0 - 1.7, x1 + 1.7, y1 + 1.2, .99, 1.02, 'wood'); hip(g, x0, y0, x1, y1 - .5, 1.1, .34, over=1.8, k='bomroof', edge='bomroof')
+    for x in (640.5, 644.2, 648): f(x, y0 - 1, x + .35, y0 - .65, .97, .99, 'bulb')
+    for y in (864, 867.5, 871, 875): f(x1 + .7, y, x1 + 1.05, y + .35, .97, .99, 'bulb')
+    g['sign'](x1 + .06, 873.8, .72, 'e', 1.25, .2, ['BOM EXPRESS'], '#eeb21f', '#1b1c20', to=32)
+
+def bake(g):   # Bake-o-Mocha, from Yatharth's photo of its east front: white brick to the knee, glass in black frames with wooden slats behind some panes, grey ribbed sheet above up to a low ridge, a gold crest, the name glowing on the glass, and an arch of black bars at the door
+    f = g['fine']; X0, Y0, C, facet = g['X0'], g['Y0'], g['C'], g['facet']; P = lambda x, y, h: ((x - X0) / C, h, (y - Y0) / C)
+    x0, x1, y0, y1, m, e, t = 1107.6, 1144.4, 848.4, 863.4, 855.9, 1.24, 1.56
+    f(x0 - .6, y0 - .6, x1 + 1, y1 + .6, 0, .05, 'concrete'); f(x0, y0, x1 - .5, y1, .05, .27, 'stone')
+    f(x1 - .5, y0, x1, 857.7, .05, .27, 'stone'); f(x1 - .5, 861.3, x1, y1, .05, .27, 'stone')
+    for z in (.1, .155, .21): f(x0 - .02, y0 - .1, x1 + .02, y0 - .02, z, z + .02, 'slab')
+    f(x0 + .4, y0 + .4, x1 - .5, y1 - .4, .27, .98, 'glassy'); f(x1 - 1.2, 857.7, x1 - .5, 861.3, .05, .98, 'cocoa1')
+    f(x0, y0, x1, y1, .98, e, 'sheetgrey')
+    def panes(n, at):   # n panes along a wall; at(a, b, out, thick, z0, z1, kind) puts a piece between two shares of its length
+        for q in range(n):
+            a, b = q / n, (q + 1) / n
+            if q % 3 != 1: [at(a, b, .28, .1, z, z + .025, 'wood') for z in ((.31, .36, .41, .46) if q % 3 else (.76, .81, .86, .91))]
+            at(a, a, .1, .3, .27, .98, 'kdark')
+        at(1, 1, .1, .3, .27, .98, 'kdark'); [at(0, 1, .1, .22, z, z + .03, 'kdark') for z in (.27, .52, .72, .95)]
+    south = lambda a, b, o, w, lo, hi, k: f(x0 + (x1 - x0) * a - (.15 if a == b else 0), y1 - o - w, x0 + (x1 - x0) * b + (.15 if a == b else 0), y1 - o, lo, hi, k)
+    north = lambda a, b, o, w, lo, hi, k: f(x0 + (x1 - x0) * a - (.15 if a == b else 0), y0 + o, x0 + (x1 - x0) * b + (.15 if a == b else 0), y0 + o + w, lo, hi, k)
+    panes(14, south); panes(14, north)
+    for a0, a1, n in ((y0, 857.7, 4), (861.3, y1, 1)): panes(n, lambda a, b, o, w, lo, hi, k: f(x1 - o - w, a0 + (a1 - a0) * a - (.15 if a == b else 0), x1 - o, a0 + (a1 - a0) * b + (.15 if a == b else 0), lo, hi, k))
+    for y in (857.7, 859.4, 861): f(x1 - .4, y, x1 - .1, y + .3, .05, .98, 'kdark')   # the double door, one leaf open
+    for z in (.05, .3, .52, .74, .95): f(x1 - .35, 859.4, x1 - .15, 861.3, z, z + .03, 'kdark'); f(x1 - .1, 857.6, x1 + 1.6, 857.8, z, z + .03, 'kdark')
+    f(x1 + 1.4, 857.6, x1 + 1.6, 857.8, .05, .78, 'kdark')
+    for q in range(61): u = x0 + (x1 - x0) * q / 61; f(u, y1, u + .22, y1 + .1, .98, e, 'steel'); f(u, y0 - .1, u + .22, y0, .98, e, 'steel')
+    for x, s in ((x1 + .12, 1), (x0 - .12, -1)): facet('sheetgrey', [P(x, y0 - .5, .98), P(x, y0 - .5, e), P(x, m, t), P(x, m, .98)], (s, 0, 0)); facet('sheetgrey', [P(x, y1 + .5, .98), P(x, y1 + .5, e), P(x, m, t), P(x, m, .98)], (s, 0, 0))
+    for q in range(26):   # its ribs, up to the slope
+        y = y0 - .4 + q * (y1 - y0 + .6) / 25; h = t - (t - e) * abs(y - m) / (m - y0 + .5); f(x1 + .1, y, x1 + .3, y + .2, .98, h - .01, 'steel'); f(x0 - .3, y, x0 - .1, y + .2, .98, h - .01, 'steel')
+    for y, s in ((y0 - .7, -1), (y1 + .7, 1)):
+        facet('cream', [P(x0 - .6, y, e), P(x1 + .7, y, e), P(x1 + .7, m, t + .01), P(x0 - .6, m, t + .01)], (0, 1, 0)); facet('cream', [P(x0 - .6, y, e - .05), P(x1 + .7, y, e - .05), P(x1 + .7, y, e), P(x0 - .6, y, e)], (0, 0, s))
+        for x, o in ((x1 + .7, 1), (x0 - .6, -1)): facet('steel', [P(x, y, e - .05), P(x, y, e), P(x, m, t + .01), P(x, m, t - .04)], (o, 0, 0))
+    g['sign'](x1 + .42, 856.4, 1.2, 'e', .4, .4, ['#crest'], '', '#fff', to=32); g['sign'](x1 + .1, 853.2, .64, 'e', .95, .24, ['BAKE-O-MOCHA', 'CAFÉ & BISTRO'], '#1d2a33', '#ff9226', to=32)
+    f(x1, 857, x1 + .35, 857.35, .82, .93, 'bulb')
+    c = 859.5   # the arch: two hoops of bars before the door, joined by rungs, a climber on its south leg, wicker lamps under it
+    for x in (1146.4, 1149):
+        for y in (c - 3.3, c + 3.1): f(x, y, x + .2, y + .2, .03, .66, 'kdark')
+        for q in range(14): a, b = math.pi * q / 14, math.pi * (q + 1) / 14; ya, yb = sorted((c - 3.2 * math.cos(a), c - 3.2 * math.cos(b))); z = .64 + .36 * math.sin((a + b) / 2); f(x, ya - .08, x + .2, yb + .08, z, z + .04, 'kdark')
+    for y in (c - 3.2, c + 3.2): [f(1146.4, y - .08, 1149.2, y + .08, z, z + .03, 'kdark') for z in (.1, .22, .34, .46, .58)]
+    for q in (2, 5, 8, 11): a = math.pi * (q + .5) / 14; y = c - 3.2 * math.cos(a); z = .64 + .36 * math.sin(a); f(1146.4, y - .08, 1149.2, y + .08, z, z + .03, 'kdark')
+    for q in range(18): a = q * 2.4; x = 1147.8 + 1.3 * math.cos(a); z = .06 + q * .034; w = .22 + q % 3 * .1; f(x - w, c + 3.1 - q % 2 * .2, x + w, c + 3.6 + q % 3 * .12, z, z + .07, 'leaf' if q % 3 else 'hedge'); q % 5 == 0 and f(x - .1, c + 3.6, x + .1, c + 3.8, z + .06, z + .1, 'korange')
+    for y in (c - 1.1, c + 1.1):
+        f(1147.7, y - .04, 1147.8, y + .04, .8, .97, 'kdark')
+        for r, lo, hi, k in ((.3, .77, .81, 'wood'), (.55, .7, .77, 'cream'), (.62, .62, .7, 'glow'), (.45, .57, .62, 'cream')): f(1147.75 - r, y - r, 1147.75 + r, y + r, lo, hi, k)
+    for y in (c - 4.2, c + 4.5):   # palms in white pots
+        f(1146, y - .35, 1146.7, y + .35, .03, .17, 'lines')
+        for q in range(8): a = q * .8; [f(1146.35 + math.cos(a) * r - .1, y + math.sin(a) * r - .1, 1146.35 + math.cos(a) * r + .1, y + math.sin(a) * r + .1, .17 if r < .3 else z - .03, z, 'leaf') for r, z in ((.2, .34), (.5, .39), (.85, .36))]
+
+def satluj(g):   # behind Satluj, from Yatharth's photo: two tennis courts in a green net fence, two badminton nets on bare earth, walks of slotted drain covers between, floodlights on tall poles
+    f = g['fine']; x0, y0, x1, y1 = 650.5, 774.5, 716, 842; door = (782, 785.4)
+    for z in [.03 + q * .075 for q in range(13)]:
+        k, w = ('netg', .06) if z > .04 else ('netg', .12); f(x0, y0 - w, x1, y0 + w, z, z + .02, k); f(x0, y1 - w, x1, y1 + w, z, z + .02, k); f(x0 - w, y0, x0 + w, y1, z, z + .02, k); f(x1 - w, y0, x1 + w, door[0], z, z + .02, k); f(x1 - w, door[1], x1 + w, y1, z, z + .02, k)
+    for y in (y0, y1): [f(x0 + q * 1.31 - .06, y - .06, x0 + q * 1.31 + .06, y + .06, .03, .95, 'netg') for q in range(1, 50)]; [f(x0 + (x1 - x0) * q / 11 - .16, y - .16, x0 + (x1 - x0) * q / 11 + .16, y + .16, 0, 1, 'netg') for q in range(12)]
+    for x in (x0, x1): [f(x - .06, y0 + q * 1.35 - .06, x + .06, y0 + q * 1.35 + .06, .03, .95, 'netg') for q in range(1, 50) if x == x0 or not door[0] < y0 + q * 1.35 < door[1]]; [f(x - .16, y0 + (y1 - y0) * q / 11 - .16, x + .16, y0 + (y1 - y0) * q / 11 + .16, 0, 1, 'netg') for q in range(12)]
+    for y in door: f(x1 - .2, y - .15, x1 + .2, y + .15, 0, .8, 'netg')
+    f(x1 - .15, *(door[0],), x1 + .15, door[1], .76, .8, 'netg'); f(x1, door[1], x1 + 2.8, door[1] + .15, .38, .42, 'netg'); f(x1 + 2.6, door[1], x1 + 2.8, door[1] + .15, .03, .74, 'netg'); f(x1, door[1], x1 + 2.8, door[1] + .15, .7, .74, 'netg')
+    for a, b in ((655.7, 678.1), (687, 709.4)):   # the lines of a tennis court, true to size, and its net
+        s = (b - a) / 8; c, d, n = 784.7, 832.4, 808.5; L = lambda *q: f(*q, 0, .03125, 'lines')
+        for x in (a, a + s, b - s, b): L(x - .1, c, x + .1, d)
+        for y in (c, d): L(a, y - .1, b, y + .1)
+        for y in (n - 12.9, n + 12.9): L(a + s, y - .1, b - s, y + .1)
+        L((a + b) / 2 - .1, n - 12.9, (a + b) / 2 + .1, n + 12.9)
+        for x in (a - 1.8, b + 1.5): f(x, n - .15, x + .3, n + .15, 0, .36, 'netg')
+        f(a - 1.6, n - .08, b + 1.6, n + .08, .3, .34, 'lines'); [f(a - 1.6, n - .05, b + 1.6, n + .05, z, z + .02, 'kdark') for z in (.05, .13, .21)]
+    for a, b in ((666, 678.5), (684.5, 697.5)):
+        for x in (a, b): f(x - .12, 757 - .12, x + .12, 757.12, 0, .52, 'kdark')
+        f(a, 756.94, b, 757.06, .48, .51, 'lines'); [f(a, 756.95, b, 757.05, z, z + .02, 'slab') for z in (.28, .34, .41)]
+    walk = lambda a, b, c, d: f(a, b, c, d, 0, .03125, 'slab')
+    for a, b, c, d in ((660.2, 740, 661.8, 774), (661.8, 740, 703, 741.5), (703, 740, 704.4, 774), (650, 772.7, 660.2, 774.2), (704.4, 772.7, 716, 774.2), (648.4, 774, 650, 846)):
+        walk(a, b, c, d); along = d - b > c - a
+        if (a, b) == (703, 740): continue   # on the east they are plain slabs
+        for q in range(int((d - b if along else c - a) / .75)):
+            for o in (.28, .92): u = q * .75 + .25; f(*((a + o, b + u, a + o + .42, b + u + .22) if along else (a + u, b + o, a + u + .22, b + o + .42)), .03125, .0625, 'kdark')
+    for x, y, s in ((706.4, 746, -1), (707, 770.6, -1), (658.6, 757, 1), (648.2, 777, 1), (717.4, 843, -1), (647.6, 843, 1)):   # floodlights
+        f(x - .5, y - .5, x + .5, y + .5, 0, .1, 'concrete'); f(x - .17, y - .17, x + .17, y + .17, .1, 2.75, 'steel'); f(x - .12, y - 1.5, x + .12, y + 1.5, 2.7, 2.75, 'kdark')
+        for v in (-1.3, -.35, .6): f(x - .1, y + v, x + s * .7 if s > 0 else x + .1, y + v + .7, 2.72, 2.92, 'kdark') if s > 0 else f(x - .7, y + v, x + .1, y + v + .7, 2.72, 2.92, 'kdark'); f(*((x + .7, y + v + .08, x + .8, y + v + .62) if s > 0 else (x - .8, y + v + .08, x - .7, y + v + .62)), 2.74, 2.88, 'glow')
+
+def edges(g):   # the zebra crossings on the highway, the sheds inside the wall east of the gate (Google, 2026)
+    f = g['fine']
+    for x, y in ((1380.4, 70), (1715.2, 41)): [f(x - 3, y - 10.4 + q * 2.4, x + 3, y - 9.2 + q * 2.4, 0, .03125, 'lines') for q in range(9)]
+    f(1953, 53.5, 1999, 54, 0, .8, 'cream'); f(1953, 62.5, 1999, 63, 0, .4, 'cream'); f(1953, 53.5, 1953.5, 63, 0, .8, 'cream'); f(1998.5, 53.5, 1999, 63, 0, .8, 'cream'); f(1951.5, 52.4, 2000.5, 64.4, .86, .92, 'sheetgrey')
+    for x in range(1954, 2000, 9): f(x, 62.4, x + .4, 62.8, 0, .86, 'steel')
+    f(1910, 48.5, 1920, 65, 0, .8, 'maroon'); f(1909.4, 47.9, 1920.6, 65.6, .8, .86, 'sheetgrey'); f(1947, 70, 1954, 76, 0, .7, 'maroon'); f(1946.5, 69.5, 1954.5, 76.5, .7, .75, 'sheetgrey')
+
 def ambulance(g):   # it waits across from the Medical Centre, its nose to the road (Yatharth)
     f, sign = g['fine'], g['sign']; x, y = 880, 956
     f(x, y, x + 8.4, y + 4.1, .13, .78, 'lines'); f(x + .2, y + .2, x + 7.6, y + 3.9, .78, .83, 'lines'); f(x + 8.4, y + .1, x + 10.4, y + 4, .13, .44, 'lines')
@@ -313,7 +421,7 @@ def on_the_grass(g):
     for q in ((1192, 1166, 1222, 1196), (1228, 1112, 1258, 1196), (1264, 1094, 1294, 1196)): hip(g, *q, 2.04, .62)
     for n in range(6):   # little round vents along the longest one
         for x in (1271.5, 1286): y = 1108 + n * 15; fine(x - .5, y - .5, x + .5, y + .5, 2.2, 2.62, 'steel')
-    pipeline(g); stations(g); sab_south(g); nursery(g); visitors(g); ambulance(g); ac_plant(g); z = 2.1   # on the big mess's roof: two sunk strips, two stair rooms, the joint across it
+    pipeline(g); stations(g); sab_south(g); nursery(g); visitors(g); ambulance(g); bom(g); bake(g); satluj(g); edges(g); ac_plant(g); z = 2.1   # on the big mess's roof: two sunk strips, two stair rooms, the joint across it
     for q in ((489, 1156.7, 516, 1163), (600, 1154.5, 631, 1161.5)): fine(*q, z, z + .16, 'concrete'); fine(q[0] + .8, q[1] + .8, q[2] - .8, q[3] - .8, z + .16, z + .175, 'kdark')
     for q in ((496, 1140.5, 505, 1151.5), (508, 1144, 517, 1150), (606, 1140, 616, 1150)): fine(*q, z, z + .8, 'plaster'); fine(q[0] - .4, q[1] - .4, q[2] + .4, q[3] + .4, z + .8, z + .86, 'concrete')
     for x, k in ((1782, 'lines'), (1788, 'lines'), (1797, 'steel'), (1802, 'lines'), (1808, 'lines'), (1821, 'lines'), (1832, 'lines'), (1775, 'kdark')): g['car'](x, 597, k)

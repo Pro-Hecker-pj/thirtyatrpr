@@ -95,7 +95,7 @@ LOOKS = {k: [k] + v for k, v in dict(
   clay=['', '#bb977b', '#bb977b', 1, '#fff', '#fff'], hard=['', '#6d7797', '#6d7797', 1, '#fff', '#fff'], teal=['', '#1f5f59', '#1f5f59', 1, '#fff', '#fff'], hardg=['', '#758f7a', '#758f7a', 1, '#fff', '#fff'], slab=['', '#b9b3a6', '#b9b3a6', 1, '#fff', '#fff'],
   kred=['', '#d8322c', '#d8322c', 1, '#fff', '#fff'], kyellow=['', '#f2bd1d', '#f2bd1d', 1, '#fff', '#fff'], kdark=['', '#3a3d44', '#3a3d44', 1, '#fff', '#fff'], hedge=['', '#4f8a3a', '#4f8a3a', 1, '#fff', '#fff'], kgreen=['', '#2f8f57', '#2f8f57', 1, '#fff', '#fff'], kblue=['', '#3b7fc4', '#3b7fc4', 1, '#fff', '#fff'], wood=['', '#a8754a', '#a8754a', 1, '#fff', '#fff'], stone=['', '#ddd8ca', '#e6e2d6', 1, '#fff', '#fff'], shed=['', '#a39c90', '#7d7a74', 0, '#6a7076', '#6a7076'],
   cocoa1=['Chai Sutta Bar', '#4a2c1c', '#4a2c1c', 1, '#fff', '#fff'], korange=['', '#ee6a3c', '#ee6a3c', 1, '#fff', '#fff'], leaf=['', '#6f9f3a', '#7fae44', 1, '#fff', '#fff'], plaster=['Super Academic Block', '#ece3d2', '#d9cfbc', 1, '#fff', '#fff'],
-  dirt=['', '#a88a64', '#a88a64', 1, '#fff', '#fff'], glassy=['', '#1d2a33', '#1d2a33', 1, '#fff', '#fff'],
+  amber=['', '#cf7f1c', '#cf7f1c', 1, '#fff', '#fff'], bomroof=['', '#66473f', '#66473f', 1, '#fff', '#fff'], netg=['', '#3f9a86', '#3f9a86', 1, '#fff', '#fff'], dirt=['', '#a88a64', '#a88a64', 1, '#fff', '#fff'], glassy=['', '#1d2a33', '#1d2a33', 1, '#fff', '#fff'],
   sand=['', '#dcc7a8', '#d3bfa2', 1, '#fff', '#fff'],
   lattice=['', '#a98f86', '#b59c92', 1, '#fff', '#fff'], slats=['', '#c6beb1', '#d3cbbe', 1, '#fff', '#fff'], eeslats=['', '#5b3a2a', '#472c1f', 1, '#fff', '#fff'],
   crop0=['', '#4f8f3c', '#4f8f3c', 11, '#fff', '#fff'], crop1=['', '#67a548', '#67a548', 11, '#fff', '#fff'], crop2=['', '#8fb85a', '#8fb85a', 11, '#fff', '#fff'], earth=['', '#c4a377', '#c4a377', 11, '#fff', '#fff'], straw=['', '#c9b183', '#c9b183', 11, '#fff', '#fff'], clip=['', '#3f6328', '#48702d', 39, '#fff', '#fff'], river=['', '#dfcda6', '#dfcda6', 1, '#fff', '#fff'], wild=['', '#5b8240', '#5b8240', 1, '#fff', '#fff'],
@@ -922,7 +922,7 @@ def court(k, x0, y0, x1, y1, net=True, vert=False, hoops=False):
         for y in (y0 + 5, y1 - 7): x = (x0 + x1) / 2; fine(x, y, x + .5, y + .5, 0, 1, 'kdark'); fine(x - 1.5, y + .5, x + 2, y + .8, .92, 1.28, 'lines'); fine(x - .2, y + .8, x + .7, y + 1.7, .96, 1, 'kred')
 surface('hardg', polys=[R(1387, 1902, 1437, 1977), R(1350, 1976, 1437, 2052)])   # green surrounds, blue courts
 court('clay', 1325, 1908, 1384, 1974); court('hard', 1390, 1908, 1431, 1974, False, hoops=True); court('hard', 1355, 1979, 1390, 2046); court('hard', 1395, 1979, 1430, 2046)
-surface('pitch', polys=[R(751, 912, 794, 1019)]); court('pitch', 753, 915, 789, 966); court('pitch', 753, 968, 789, 1017); court('courtd', 646, 778, 676, 846, False, hoops=True); court('courtd', 678, 778, 708, 846, False, hoops=True); court('pitch', 661, 741, 703, 772); surface('pitch', polys=[[(2294, 590), (2308, 592), (2311, 606), (2309, 621), (2297, 625), (2291, 612)]]); fine(2293, 607, 2309, 607.3, .08, .34, 'lines'); fine(2292.6, 607, 2293, 607.4, 0, .38, 'kdark'); fine(2309, 607, 2309.4, 607.4, 0, .38, 'kdark')
+surface('pitch', polys=[R(751, 912, 794, 1019)]); court('pitch', 753, 915, 789, 966); court('pitch', 753, 968, 789, 1017); surface('pitch', polys=[R(661.8, 741.5, 703, 774)]); surface('courtd', polys=[R(650.5, 774.5, 716, 842)]); surface('pitch', polys=[[(2294, 590), (2308, 592), (2311, 606), (2309, 621), (2297, 625), (2291, 612)]]); fine(2293, 607, 2309, 607.3, .08, .34, 'lines'); fine(2292.6, 607, 2293, 607.4, 0, .38, 'kdark'); fine(2309, 607, 2309.4, 607.4, 0, .38, 'kdark')
 surface('slab', polys=[geo.BSLAB]); 
 # Brahmaputra's badminton court, tilted like the yard's wall (its place and tilt from the satellite view). world.js paints the slab and the
 # lines to real size; here are only the posts and the net, 1.55 m high.
@@ -1033,30 +1033,9 @@ for y1 in (1072, 1082):
 hut(714, 1190.5, 723, 1197.5, 1.25, 'kred', 'kred', 0); deck(716, 1189, 721, 1190.5, .5, 1, 'kdark'); deck(714, 1189, 723, 1190.5, 1.25, 2.5, 'kred'); sign(718.5, 1189, 1.875, 'n', 1.45, 1.1, ['Amul', 'ਅਮੂਲ'], '#d8322c', '#ffffff'); hut(720, 1199, 730, 1206, 1, 'steel', 'slab', 0)
 for x in (712.5, 723): deck(x, 1186, x + 1.5, 1187.5, 0, .25, 'kblue')
 # BoM Express, a kiosk facing the road by Satluj; Bake-o-Mocha, a long glass cafe under a full cream roof, sloping both ways from a ridge along the middle, its door on the east.
-hut(638, 863, 649, 872, 1.25, 'lines', 'lines'); deck(639.5, 861.5, 647.5, 863, .5, 1, 'kdark'); deck(638, 860, 649, 863, 1.25, 1.5, 'wood')
-n0, m0 = len(decks), len(SIGNS); deck(1108.5, 847, 1144.5, 865, 0, 1.5, 'bakery'); deck(1144.5, 853, 1146, 859, 0, 1.25, 'kdark'); surface('maroon', polys=[R(1145, 849, 1157, 863)])
-for q in range(14): fine(1106.5, 845 + q * .75, 1147, 867 - q * .75, 1.5 + q * .07, 1.57 + q * .07, 'cream')   # both slopes of the roof, up to a ridge along the middle
-sign(1147.5, 856, 1.62, 'e', 2.1, .3, ['BAKE-O-MOCHA'], '#23262c', '#ff9a3c')
-lifted(n0, m0, .1875); base(1107.3, 845.8, 1148.4, 866.2, .1875); stairs(1148.4, 851.5, 860.5, .1875, 2)
-# Before its door: an arch whose two sides are black ladders, a string of light wound round every post, a climber with small orange flowers all
-# over it, low bushes and spiky little palms at the foot (the user's photo).
-for y, o in ((850.6, -1), (861.4, 1)):
-    for x in (1157, 1159.6):
-        fine(x, y - .12, x + .24, y + .12, 0, 1.05, 'kdark')
-        for q in range(13): a = q * 1.9; fine(x + .12 + .22 * math.cos(a) - .09, y + .22 * math.sin(a) - .09, x + .12 + .22 * math.cos(a) + .09, y + .22 * math.sin(a) + .09, .1 + q * .075, .13 + q * .075, 'bulb')
-    for q in range(5): fine(1157, y - .06, 1159.8, y + .06, .16 + q * .2, .19 + q * .2, 'kdark')
-    for q in range(26):
-        a = q * 2.4; x = 1158.4 + 1.9 * math.cos(a) * (.4 + q * 7 % 10 / 16); z = .08 + (q * 11 % 26) / 26 * 1.02; w = .28 + q % 3 * .12; fine(x - w, y - .32 - q % 2 * .2, x + w, y + .32 + q % 3 * .12, z, z + .07 + q % 2 * .03, 'leaf' if q % 3 else 'hedge')
-        if q % 4 == 0: [fine(x + e - .13, y + o_ - .13, x + e + .13, y + o_ + .13, z + .06, z + .11, 'korange') for e, o_ in ((-.3, -.6), (.3, .6))]
-    for q in range(5): u = 1155.6 + q * 1.3; fine(u, y + o * 1.2 - .7, u + 1.2, y + o * 1.2 + .7, 0, .16 + q * 3 % 5 * .03, 'leaf' if q % 2 else 'hedge')
-    for x, yy in ((1155, y + o * .4), (1162, y + o * .6)):
-        fine(x - .12, yy - .12, x + .12, yy + .12, 0, .12, 'wood')
-        for q in range(7): a = q * .9; [fine(x + math.cos(a) * t - .12, yy + math.sin(a) * t - .12, x + math.cos(a) * t + .12, yy + math.sin(a) * t + .12, h, h + .03, 'leaf') for t, h in ((.3, .15), (.6, .21), (.9, .22), (1.2, .18))]
-for q in range(12):   # the round top
-    a, b = math.pi * q / 12, math.pi * (q + 1) / 12; ya, yb = sorted((856 - 5.4 * math.cos(a), 856 - 5.4 * math.cos(b))); z = 1.03 + .42 * math.sin((a + b) / 2)
-    for x in (1157, 1159.6): fine(x, ya, x + .24, yb, z, z + .05, 'kdark'); fine(x + .02, (ya + yb) / 2 - .1, x + .22, (ya + yb) / 2 + .1, z - .05, z, 'bulb')
-    fine(1156.7 + q % 2 * .5, ya - .2, 1159.2 + q % 3 * .4, yb + .1, z + .05, z + .12 + q % 2 * .04, 'leaf' if q % 3 else 'hedge')
-    if q % 3 == 1: fine(1157.8, ya, 1158.3, ya + .4, z + .1, z + .19, 'korange')
+# (BoM Express itself is yards.bom)
+# Both are drawn in yards: bom and bake.
+surface('yard', polys=[R(1145.6, 845.5, 1156.5, 865)]); surface('maroon', polys=[R(1145, 857.6, 1151, 861.4)])
 # Chai Sutta Bar, from the user's night photo: brown walls of upright slats without windows, a low-pitched red tin roof with a red edge, on a
 # concrete base wider than the hut. Open to the south, strung with lights. East of it, tables on paving under the trees.
 # From its south-east corner (the user's photo, looking north): the long side faces south under a straight eave with a strip of white lace and
@@ -1234,6 +1213,7 @@ for n, y in enumerate((431, 438, 445)): fine(872, y, 875.4, y + .4, .16, .3, ('k
 at = lambda x0, y0, x1, y1: cover(polys=[R(x0, y0, x1, y1)]) > .5
 flat = hgt == 0
 for k, m in (('pcream', at(1235, 865, 1320, 950) & np.isin(mat, (PLAZA, PATH))), ('strips', at(1060, 864, 1235, 900) & np.isin(mat, (PLAZA, PATH))), ('pzig', at(985, 640, 2110, 880) & (mat == PATH)), ('pcross', at(110, 560, 985, 1420) & (mat == PATH)), ('pband', at(985, 60, 2110, 640) & (mat == PATH))): mat[m & flat] = 16 + kind(k)
+mat[at(1790, 1800, 2130, 2060) & flat & (mat == PATH)] = 16 + kind('yard'); mat[at(1385, 60, 1720, 178) & flat & np.isin(mat, (PATH, 16 + kind('pband')))] = 16 + kind('yard')   # by the football ground and before the gate the paths are plain concrete slabs
 # The road past Nescafe climbs to the hostels' avenue (the user's photo): pale concrete between striped kerbs, up to a raised crossing, from
 # where the avenue comes down again on both sides. RISE is where a walker stands higher: x0, z0, x1, z1 and the height, in blocks.
 RISE = []; mat[at(826, 571, 838, 896) & flat] = ROAD
@@ -1302,7 +1282,7 @@ for q in range(n):
     fine(x1 - .35, y0, x0 + .35, y1, 0, 2, 'misc2'); fine(x1 - .55, y0, x0 + .55, y1, 2, 2.0625, 'slab'); FENCED.add(row((y0 + y1) / 2) * NX + col((x0 + x1) / 2))
 for q in range(42): FENCED.add(row(1093 + q * .5) * NX + col(293))   # the jaali behind the tin
 barrier([(611, 909.8), (801.5, 909.8), (801.5, 1025), (611, 1025), (611, 909.8)], (.18, .36, .54), (.21, .39, .57), 'kdark', .1, (6, .2, .62, 'kdark'), ((738, 1026, 7),))
-barrier([(643.4, 775.4), (710.6, 775.4), (710.6, 848.6), (643.4, 848.6), (643.4, 775.4)], tuple(.12 + .16 * q for q in range(8)), tuple(.14 + .16 * q for q in range(8)), 'kdark', .06, (6, .16, 1.3, 'kdark'), ((677, 848.6, 5),))   # Satluj's courts stand in a tall wire cage (Google's 2026 view)
+# Satluj's tennis courts stand in a green net fence: yards.satluj
 barrier([(28, 935), (27, 1040), (22, 1100), (20, 1250), (17, 1350)], (0,), (.42,), 'slab', .5)   # an old wall west of the hostels
 # Chintpurni's big gate, at the foot of the lane between the hostel and its courts, facing the Cafeteria; the girls come out of the
 # reception in the middle of the east side and down that lane (Yatharth).
@@ -1365,7 +1345,8 @@ trees = []
 block = np.zeros((NY, NX), bool); block[14:36, 392:405] = True   # no tree grows through a stall, a car or a pitch
 for d in decks:
     if d[6] != kind('bulb') and not (d[6] in (kind('hedge'), kind('clip')) and d[5] <= 1.8): block[max(0, int(d[1] // 4) - 1):int(d[3] // 4) + 2, max(0, int(d[0] // 4) - 1):int(d[2] // 4) + 2] = True
-for x, _, z, face, w, *_ in SIGNS:   # nor in front of a sign
+for x, _, z, face, w, _, says, *_ in SIGNS:   # nor in front of a sign, but for BoM Express, which stands under its trees
+    if says in (['BOM EXPRESS'], ['BAKE-O-MOCHA', 'CAFÉ & BISTRO'], ['#crest']): continue
     i, j, a = int(x), int(z), int(w / 2) + 2
     if face == 'n': block[j - 9:j + 1, i - a:i + a + 1] = True
     elif face == 'w': block[j - a:j + a + 1, i - 9:i + 1] = True
