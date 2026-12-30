@@ -94,7 +94,8 @@ import androidx.compose.foundation.horizontalScroll
 private val MEAL = mapOf("Breakfast" to Color(0xFFD9650B), "Lunch" to Color(0xFF1F8F3A), "Dinner" to Color(0xFF6D4AE0))
 
 @Composable fun Mess(act: MainActivity, day: Day, link: NestedScrollConnection, box: ColumnScope, calendar: () -> Unit) = with(box) {
-    val p = act.panes["mess"]; val look = LocalLook.current
+    val p = act.panes["mess"]; val look = LocalLook.current; var menu by remember { mutableStateOf<JSONObject?>(null) }
+    menu?.let { m -> Over(act, true) { Window({ menu = null }) { Menu(act, m) { act.js("show('${m.getString("id")}')"); menu = null } } } }
     Column(Modifier.weight(1f).nestedScroll(link)) {
         Column(Modifier.padding(14.dp, 14.dp, 14.dp, 0.dp)) { DayBar(act, day, 1, calendar) }
         if (p != null) Turning(act, p.d.getString("iso"), p, Modifier.weight(1f)) { q ->
@@ -103,12 +104,39 @@ private val MEAL = mapOf("Breakfast" to Color(0xFFD9650B), "Lunch" to Color(0xFF
                 if (d.getString("text").isNotEmpty()) item { Plain(d.getString("text"), 13.sp, look.soft, modifier = Modifier.padding(bottom = 12.dp)) }
                 itemsIndexed(d.list("meals")) { i, m -> Drop(i) { Meal(act, day, m) } }
                 if (day.me.isNotEmpty()) item { Spacer(Modifier.height(6.dp)); Setting("Show meals in my timetable", "Fits 30 min to eat and 15 to wind down between your classes") { Flip(d.getBoolean("shown"), "Show meals in my timetable") { act.js("tap({flip:'mess'})") } } }
-                val eats = d.list("eats"); if (eats.isNotEmpty()) { item { Heading("Around campus") }; item(key = "eats") { Drop(1) { Deck(eats.size, width = 158.dp) { i -> eats.getOrNull(i)?.let { x -> PlaceCard(act, x.getString("pic"), x.getString("name"), x.getString("near"), "Show ${x.getString("name")} on the map", Modifier.fillMaxWidth()) { act.js("show('${x.getString("id")}')") } } } } } }
+                val eats = d.list("eats"); if (eats.isNotEmpty()) { item { Heading("Eat around campus") }; eats.forEachIndexed { i, x -> item(key = "eat" + x.getString("id")) { Drop(i) { Spot(act, x) { if (x.isNull("menu")) act.js("show('${x.getString("id")}')") else menu = x } } } } }
             }
         }
     }
 }
 
+/** What a place sells, typed from its board. With sizes, one column for each. */
+@Composable private fun Menu(act: MainActivity, x: JSONObject, map: () -> Unit) {
+    val look = LocalLook.current; val m = x.getJSONObject("menu")
+    Box(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(rememberNotch(5.dp))) { Face(act, x) }
+    Pixel(x.getString("name"), 28.sp); Plain(m.getString("say"), 13.sp, look.soft, modifier = Modifier.padding(top = 2.dp, bottom = 12.dp))
+    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 340.dp)) {
+        m.list("groups").forEach { g -> val sizes = g.optJSONArray("sizes"); val rows = g.getJSONArray("items")
+            item { Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.Bottom) { Pixel(g.getString("name"), 23.sp, modifier = Modifier.weight(1f)); if (sizes != null) repeat(sizes.length()) { i -> Plain(sizes.getString(i), 11.sp, look.soft, modifier = Modifier.width(48.dp), align = TextAlign.End) } } }
+            items(rows.length()) { r -> val row = rows.getJSONArray(r)
+                Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) { Plain(row.getString(0), 14.5.sp, weight = 600, modifier = Modifier.weight(1f))
+                    for (i in 1 until row.length()) if (row.isNull(i)) Plain("Ask there", 13.sp, look.soft) else Box(if (sizes != null) Modifier.width(48.dp) else Modifier, Alignment.CenterEnd) { Pixel("\u20b9" + row.getInt(i), 19.sp, maxLines = 1) } } }
+        }
+    }
+    Spacer(Modifier.height(14.dp)); BlockButton("Show on the map", size = 18.sp, onClick = map)
+}
+/** A place to eat, the full width: its picture as it is now, and the colour of its own sign. */
+@Composable private fun Spot(act: MainActivity, x: JSONObject, click: () -> Unit) {
+    val has = !x.isNull("menu"); val name = x.getString("name")
+    Column(Modifier.fillMaxWidth().padding(bottom = 16.dp).press(label = if (has) "See the menu of $name" else "Show $name on the map", onClick = click).clip(rememberNotch(6.dp)).background(Color(android.graphics.Color.parseColor(x.getString("c"))))) {
+        Face(act, x)
+        Column(Modifier.fillMaxWidth().lit(Color(0x38FFFFFF), Color(0x33000000), 4.dp, 6.dp).padding(16.dp, 14.dp, 16.dp, 20.dp)) {
+            Pixel(name, 32.sp, Color.White); Plain(x.getString("say"), 14.5.sp, Color.White, 600, Modifier.padding(top = 3.dp, bottom = 11.dp))
+            Tag(if (has) "See the menu" else "Show on the map", if (has) Gold else Deep, if (has) Deep else Color.White)
+        }
+    }
+}
+@Composable private fun Face(act: MainActivity, x: JSONObject) = Box(Modifier.fillMaxWidth().aspectRatio(16f / 9).background(Color(0xFF3A3A7A))) { act.pictures[x.getString("pic")]?.let { p -> Fade { a -> androidx.compose.foundation.Image(p, null, Modifier.fillMaxSize().graphicsLayer { alpha = a }, contentScale = androidx.compose.ui.layout.ContentScale.Crop) } } }
 /** A place on campus: its picture as it is now, its name, and what a tap does. */
 @Composable fun PlaceCard(act: MainActivity, pic: String, name: String, say: String, label: String, modifier: Modifier, click: () -> Unit) { val look = LocalLook.current
     Column(modifier.press(label = label, onClick = click).clip(rememberNotch(5.dp)).background(look.well2).lit(Color.Transparent, Color(0x22000000), 0.dp, 4.dp)) {

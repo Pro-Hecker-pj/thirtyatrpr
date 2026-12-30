@@ -346,6 +346,7 @@ _keep = {k: _old[k] for k in ('meta', 'branchNames', 'venueLegend', 'batchReps')
 _keep['roster'] = {e: {k: v for k, v in s.items() if k not in ('hsElective', 'hs113Group')} for e, s in _old['roster'].items()}
 _keep['mess'] = dict(_old['mess'], menus=[m for m in _old['mess']['menus'] if m['validTo'] >= _new['calendar']['rangeStart']])
 for _e, _c in (_sem2.get('hsElectives') or {}).items(): _keep['roster'][_e]['hsElective'] = _c
+_keep['outlets'] = {k: v for k, v in json.load(open(BASE + '/build/outlets.json', 'r', encoding='utf-8')).items() if k[0] != '_'}   # menus of the places to eat
 home_data_js = _js({**_keep, **_new})
 for _ph, _val in [('/*__HOME_CSS__*/', open(BASE + '/build/home.css', 'r', encoding='utf-8').read() + deck_css),
                   ('/*__THIRTY_DATA__*/', home_data_js), ('/*__ENGINE_JS__*/', engine_js), ('/*__HOME_JS__*/', deck_js + _read('native.js') + _read('greet.js') + _read('home.js').replace('/*__BUSES_JS__*/', _read('buses.js')).replace('/*__GAME_JS__*/', _read('game.js')).replace('/*__PHONE_JS__*/', _read('phone.js').replace('/*__WHERE__*/{}', _read('where.json')))),

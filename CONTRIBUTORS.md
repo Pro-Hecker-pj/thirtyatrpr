@@ -23,6 +23,7 @@ Everyone whose idea, design, data or code is in THIRTY@RPR. Written by `build/sp
 - Suggested the bus schedule.
 - Suggested that a squad shows up for everyone in it.
 - Asked for the phone number to be optional, so you can skip it, change it or take it off your profile.
+- Built the tour that shows new students around the app.
 - Asked for a light interface with fewer options on screen, and shared an attendance app worth learning from.
 - Looked into how Android warns people about new apps, and said the posters should show what people need most.
 

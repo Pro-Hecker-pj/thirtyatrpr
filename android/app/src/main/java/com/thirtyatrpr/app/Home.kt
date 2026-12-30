@@ -99,7 +99,13 @@ private val NEEDS_ME = listOf("timetable", "attendance", "exams", "squads")
             val gate = lifted && day.told && !BuildConfig.SEM1 && (day.google.isEmpty() || day.askTel); var hold by remember { mutableStateOf(false) }
             // After the last sign-in screen the page looks up what to ask first; nothing else shows until it knows.
             LaunchedEffect(gate) { if (gate) hold = true else if (hold) { delay(500); while (act.day.settling) delay(50); hold = false } }
-            val heads = !act.offered && lifted && !gate && !hold && day.done && day.me.isNotEmpty() && day.screen == "home" && opened == null && act.asksFor == null
+            val heads = !act.offered && !act.showTour && lifted && !gate && !hold && day.done && day.me.isNotEmpty() && day.screen == "home" && opened == null && act.asksFor == null
+            LaunchedEffect(lifted, gate, hold, day.done, day.me, day.screen, opened, act.asksFor) {
+                if (lifted && !gate && !hold && day.done && day.me.isNotEmpty() && day.screen == "home" && opened == null && act.asksFor == null && !tourDone(act, day.me) && !act.showTour) {
+                    delay(650)
+                    if (!act.showTour && opened == null && act.day.screen == "home" && !tourDone(act, act.day.me)) act.showTour = true
+                }
+            }
             val fronted = gate || hold || day.ask != null
             val shown = lifted && !fronted && (closing || opened == null && (day.screen == "home" || day.screen == left) || !day.told)
             // They are kept, not drawn, behind an open screen: there is nothing left to build when it closes.
@@ -124,6 +130,7 @@ private val NEEDS_ME = listOf("timetable", "attendance", "exams", "squads")
             if (asking) Login(act) { asking = false }
             if (calendar) Calendar(day, { calendar = false }) { act.js("day('$it')"); calendar = false }
             if (gate) Gate(act, day)
+            if (act.showTour && lifted && !gate && !hold && opened == null && day.screen == "home") Tour(act, day) { act.showTour = false }
             Splash(act, day.told || act.failed) { lifted = true }
         }
     }
@@ -164,7 +171,7 @@ private val NEEDS_ME = listOf("timetable", "attendance", "exams", "squads")
         if (day.rep && day.room.isEmpty()) BlockButton("BR Tools", size = 16.sp, pad = tight) { act.js("open('br')") }
         if (day.room.isNotEmpty()) BlockButton(day.room, fill = LocalLook.current.trayFrame, size = 18.sp, pad = PaddingValues(11.dp, 8.dp, 11.dp, 12.dp)) { act.js("room()") }
         else BlockButton("Names", fill = if (day.names) Gold else LocalLook.current.trayFrame, ink = if (day.names) Deep else Color.White, size = if (day.rep) 16.sp else 18.sp, pad = if (day.rep) tight else PaddingValues(11.dp, 8.dp, 11.dp, 12.dp)) { act.js("names()") }
-        Box(Modifier.onGloballyPositioned { gear = it.boundsInRoot() }.press(label = "Settings") { settings(gear) }.clip(rememberNotch(4.dp)).background(Color(0xFFC9D0E4)).lit().padding(8.dp, 8.dp, 8.dp, 11.dp).semantics { contentDescription = "Settings" }) { PixelIcon("settings", Modifier.size(24.dp)) }
+        Box(Modifier.onGloballyPositioned { gear = it.boundsInRoot(); act.spots["settings"] = gear }.press(label = "Settings") { settings(gear) }.clip(rememberNotch(4.dp)).background(Color(0xFFC9D0E4)).lit().padding(8.dp, 8.dp, 8.dp, 11.dp).semantics { contentDescription = "Settings" }) { PixelIcon("settings", Modifier.size(24.dp)) }
     }
 }
 
@@ -222,7 +229,11 @@ private fun WindowInsets_top(act: MainActivity): Float = act.window.decorView.ro
                         if (act.failed) { Pixel("No connection", 27.sp); Plain("The campus needs the internet the first time.", color = look.soft); Spacer(Modifier.height(9.dp)); BlockButton("Try again") { act.reload() } }
                         else {
                             Pixel(title, 27.sp); lines.forEach { Plain(it, color = look.soft, modifier = Modifier.padding(top = 3.dp)) }
-                            acts.forEachIndexed { i, a -> Spacer(Modifier.height(9.dp)); BlockButton(a) { if (day.me.isEmpty()) login() else act.js("act($i)") } }
+                            acts.forEachIndexed { i, a ->
+                                Spacer(Modifier.height(9.dp))
+                                val m = if (a.contains("elective", ignoreCase = true)) Modifier.onGloballyPositioned { act.spots["elective"] = it.boundsInRoot() } else Modifier
+                                BlockButton(a, m) { if (day.me.isEmpty()) login() else act.js("act($i)") }
+                            }
                         }
                     }
                 }
@@ -265,7 +276,7 @@ private fun WindowInsets_top(act: MainActivity): Float = act.window.decorView.ro
 
 @Composable private fun Tray(act: MainActivity, day: Day, open: (Tile, Rect) -> Unit) {
     val look = LocalLook.current
-    Panel(Modifier.fillMaxWidth(), look.trayFrame, look.tray) {
+    Panel(Modifier.fillMaxWidth().onGloballyPositioned { act.spots["tray"] = it.boundsInRoot() }, look.trayFrame, look.tray) {
         Column(Modifier.padding(4.dp, 12.dp, 4.dp, 10.dp), Arrangement.spacedBy(9.dp)) { day.tiles.chunked(4).forEachIndexed { r, row -> Row(Modifier.fillMaxWidth()) { row.forEachIndexed { c, t -> TileView(act, t, r * 4 + c, Modifier.weight(1f), open) } } } }
     }
 }

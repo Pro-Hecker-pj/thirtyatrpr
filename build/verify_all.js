@@ -1916,8 +1916,9 @@ allPass &= (function(){
     const page = homePage(), all = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
     const sb = makeSandbox(); vm.runInContext(all.find((t) => t.includes('var THIRTY_DATA = ')) + '\n' + fs.readFileSync(path.join(BASE, 'engine.js'), 'utf8') + '\n' + fs.readFileSync(path.join(BASE, 'home.js'), 'utf8').replace("typeof document === 'undefined'", 'true'), sb);
     const D = sb.__home.DATA, E = sb.__home.ENGINE;
-    assert(!D.debug && D.sequentialCourses.length === 0 && !/CS229|\bCS50(x|\b)|2026-(0[7-9]|1[01])-/.test(JSON.stringify(Object.assign({}, D, { meta: 0, mess: 0 }))), 'semester 1 or personal data is left in');
+    assert(!D.debug && D.sequentialCourses.length === 0 && !/CS229|\bCS50(x|\b)|2026-(0[7-9]|1[01])-/.test(JSON.stringify(Object.assign({}, D, { meta: 0, mess: 0, outlets: 0 }))), 'semester 1 or personal data is left in');
     assert(Object.keys(D.roster).length > 400, 'the roster is missing');
+    for (const [id, m] of Object.entries(D.outlets)) assert(/^\d{4}-\d\d-\d\d$/.test(m.seen) && m.groups.every((g) => g.items.length && g.items.every((x) => x.length === (g.sizes ? g.sizes.length + 1 : 2) && x.slice(1).every((c) => c === null || (Number.isInteger(c) && c > 0 && c < 1000)))), 'the menu of ' + id + ' has a wrong row');
     for (const [iso, wd] of [['2027-01-05', 'Tuesday'], ['2027-02-26', 'Friday'], ['2027-04-17', 'Saturday'], ['2027-04-30', 'Friday'], ['2027-05-03', 'Monday']]) assert(E.weekdayNameOf(iso) === wd, iso + ' is not a ' + wd);
     assert(!E.dayContext('2027-01-04').baseClasses && E.dayContext('2027-01-05').baseClasses && !E.dayContext('2027-01-26').baseClasses && E.dayContext('2027-02-25').classWd === 'Friday', 'class days');
     const old = fs.readFileSync(path.join(BASE, '../public/home/sem1.js'), 'utf8'); assert(!/CS229|CS50x/.test(old), 'personal courses in the debug copy');
