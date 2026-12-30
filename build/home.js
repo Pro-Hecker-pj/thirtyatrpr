@@ -1048,7 +1048,7 @@ function squadBody(){
 // What somebody is doing at a time, in one line.
 function mateSays(p, t){
   var on = busyAt(p, t), next = p.busy.filter(function(b){ return b.s > t; }).sort(function(a, b){ return a.s - b.s; })[0];
-  return on ? 'Till ' + T(on.e) + ', ' + on.title.replace(/^[A-Z]{2,3}\d{3} \u2014 /, '') + (on.venue ? ', ' + (/^https?:/i.test(on.venue) ? 'online' : on.venue) : '') : next ? 'Till ' + T(next.s) + ', then ' + codeOf(next) : p.busy.length ? 'Nothing after this' : 'Nothing all day';
+  return on ? (/\b(exam|quiz)\b/i.test(on.title) ? 'Exam till ' : /\blab\b/i.test(on.title) ? 'Lab till ' : /\btut(orial)?\b/i.test(on.title) ? 'Tutorial till ' : 'Till ') + T(on.e) + (on.venue ? ', ' + (/^https?:/i.test(on.venue) ? 'online' : on.venue) : '') : next ? 'Till ' + T(next.s) + ', then ' + codeOf(next) : p.busy.length ? 'Nothing after this' : 'Nothing all day';
 }
 function allFree(l, t){   // [what to say, the time to go to]
   var on = l.filter(function(w){ return t >= w[0] && t < w[1]; })[0], next = l.filter(function(w){ return w[0] > t; })[0];

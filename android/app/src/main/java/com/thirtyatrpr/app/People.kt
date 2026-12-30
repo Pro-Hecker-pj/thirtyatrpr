@@ -152,8 +152,8 @@ private fun told_(d: JSONObject) = d.getString("text").isEmpty()
             val e = p.getString("e"); val now = busy[i].firstOrNull { t >= it.s && t < it.e }; val next = busy[i].filter { it.s > t }.minByOrNull { it.s }
             Row(Modifier.fillMaxWidth().press(sink = 1.dp, label = "Open their profile") { act.js("open('person/$e')") }.padding(top = 7.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 Face(act, p.optString("face"), 34)
-                Column(Modifier.weight(1f)) { Plain(p.getString("name"), 15.sp, weight = 700, maxLines = 1)
-                    Plain(if (now != null) listOf("Till " + time(now.e), now.title, now.where).filter { it.isNotEmpty() }.joinToString(", ") else if (next != null) "Till " + time(next.s) + ", then " + next.code else if (busy[i].isEmpty()) "Nothing all day" else "Nothing after this", 12.5.sp, look.soft, maxLines = 1) }
+                Column(Modifier.weight(1f)) { Plain(p.getString("name"), 15.sp, weight = 700)
+                    Plain(if (now != null) kindOf(now.title) + time(now.e) + if (now.where.isEmpty()) "" else ", " + now.where else if (next != null) "Till " + time(next.s) + ", then " + next.code else if (busy[i].isEmpty()) "Nothing all day" else "Nothing after this", 12.5.sp, look.soft) }
                 if (now == null) Tag("Free", Color(0xFF23803A), Color.White) else Tag(now.code, deepen(now.c, .6f), Color.White)
             }
             Box(Modifier.padding(top = 5.dp, bottom = 7.dp).fillMaxWidth().height(14.dp).clip(rememberNotch(3.dp)).background(look.rail).drawBehind {
@@ -166,9 +166,11 @@ private fun told_(d: JSONObject) = d.getString("text").isEmpty()
     }
 }
 @Composable private fun Mates(act: MainActivity, people: List<JSONObject>) = Column(Modifier.fillMaxWidth().clip(rememberNotch(5.dp)).background(LocalLook.current.well2).padding(13.dp, 9.dp)) {
-    people.forEach { p -> Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Face(act, p.optString("face"), 34); Plain(p.getString("name"), 15.sp, weight = 700, modifier = Modifier.weight(1f), maxLines = 1)
+    people.forEach { p -> Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Face(act, p.optString("face"), 34); Plain(p.getString("name"), 15.sp, weight = 700, modifier = Modifier.weight(1f))
         Box(Modifier.press(label = "Remove " + p.getString("name")) { act.js("tap({kick:'${p.getString("e")}'})") }.clip(rememberNotch(3.dp)).background(Color(0xFFC02414)).padding(11.dp, 3.dp, 11.dp, 6.dp)) { Pixel("Remove", 17.sp, Color.White) } } }
 }
+/** The tag beside a name says which course; the line says what kind of class and till when, so nothing has to be cut short. */
+private fun kindOf(title: String) = if (Regex("\\b(exam|quiz)\\b", RegexOption.IGNORE_CASE).containsMatchIn(title)) "Exam till " else if (Regex("\\blab\\b", RegexOption.IGNORE_CASE).containsMatchIn(title)) "Lab till " else if (Regex("\\btut(orial)?\\b", RegexOption.IGNORE_CASE).containsMatchIn(title)) "Tutorial till " else "Till "
 private class Busy(val s: Int, val e: Int, val c: Color, val title: String, val where: String, val code: String)
 
 @Composable private fun Adder(act: MainActivity, lift: () -> Unit) {
