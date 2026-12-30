@@ -647,8 +647,14 @@ for s in (-1, 1):
         t = q * math.pi / 11 + (0 if s > 0 else math.pi); h = .1 + q * .062
         for r, w_, lo, hi, k in ((5, 1.1, h, h + .1, 'misc2'), (6.8, 1.1, h, h + .1, 'misc2'), (7.9, .2, h + .1, h + .38, 'steel')): x, z = sx + s * r * math.cos(t), sy + r * math.sin(t); fine(x - w_, z - w_, x + w_, z + w_, lo, hi, k)
     for q in range(12): a, b = np.array([sx, sy]), np.array([1203 + s * 63, 1294.5]); x, z = a + (b - a) * (q + .5) / 12; fine(x - 1.6, z - 1.6, x + 1.6, z + 1.6, 2.85, 3, 'misc2')
-fine(1191, 1253.5, 1217, 1263, 1.36, 1.46, 'misc2')
-for x in (1192, 1215): fine(x, 1254, x + 1, 1255, 0, 1.36, 'steel')
+# its awning: ribbed sheet on a steel frame, sloping down and out over the steps (campus tour, 17:30)
+at_ = lambda x, y, h: ((x - X0) / C, h, (y - Y0) / C)
+for lift_, up_ in ((0, -1), (.05, 1)): facet('misc2', [at_(1190, 1262.6, 1.82 + lift_), at_(1218, 1262.6, 1.82 + lift_), at_(1218, 1249.6, 1.5 + lift_), at_(1190, 1249.6, 1.5 + lift_)], (0, up_, 0))
+for x in (1190.4, 1197, 1203.8, 1210.6, 1217.4):
+    for q in range(8): fine(x - .15, 1250 + q * 1.6, x + .15, 1251.6 + q * 1.6, 1.44 + q * .04, 1.52 + q * .04, 'steel')
+fine(1190, 1250, 1218, 1250.4, 1.42, 1.5, 'steel'); fine(1190, 1256, 1218, 1256.4, 1.58, 1.65, 'steel')
+for x in (1192, 1215.6): fine(x, 1254, x + .5, 1254.5, 0, 1.6, 'steel')
+for x0_, x1_ in ((1179, 1187), (1221, 1229)): cycles_later = globals().setdefault('DINING_CYCLES', []); cycles_later.append((x0_, 1256.6, x1_, 1256.6))
 for q in range(4): fine(1190, 1254 + q * 2, 1218, 1263, q * .035, (q + 1) * .035, 'slab')
 for y in range(5):
     for a, b in ((1178, 1202), (1204, 1228)): fine(a, 1267 + y * 6, b, 1270 + y * 6, 3.16, 3.26, 'kdark')
@@ -1198,6 +1204,7 @@ for x0, x1, y in ((586, 702, 542), (270, 376, 599), (105, 247, 599)):
     for r_ in (0, 1):
         for g in range(int(x0) + 2, int(x1) - 12, 14): cycles(g, y + 1.4 + r_ * 6.2, g + (9 if (g * 7 + r_ * 5) % 3 else 5), y + 1.4 + r_ * 6.2)
 for q in SHEDS: cycles(*q, .04)
+for q in DINING_CYCLES: cycles(*q)
 for q in ((885.4, 890, 885.4, 905), (876, 944.5, 876, 951), (640, 911, 704, 911), (721, 926, 721, 958), (721, 981, 721, 1012)): cycles(*q)
 # Brahmaputra's rows run along its slanting east walls (Yatharth), each cycle square to the wall and drawn in short steps.
 def slant(p0, p1, away):   # p0 to p1 is the wall; the row stands that far out from it
@@ -1323,6 +1330,7 @@ for q, r in enumerate((10, 10, 7, 10, 7, 5, 5)):
     for t in range(4): fine(x - 5 + t * 1.3, y - 5 + t * 2.4, x - 3.6 + t * 1.3, y - 3.2 + t * 2.4, 0, .1 + .05 * ((q + t) % 3), 'hedge')
 # From the Lecture Halls to the Auditorium (the user's photo): grey stone slabs with a band of small cobbles every couple of metres, young
 # trees down both sides, and strings of yellow lights from tree to tree above it. The blue ones in the photo are only for the fest.
+m = at(1459, 906, 1479, 1004) & (mat == PATH) & flat; mat[m] = PLAZA   # the Auditorium's car park is plain concrete
 m = at(1322, 872, 1478, 1004) & (mat == PATH) & flat; mat[m] = 16 + kind('pstone'); m &= at(1408, 922, 1458, 944); mat[m] = 16 + kind('pstoneh')
 m = (cover(lines=[([(1355, 905), (1391, 937)], 9.5)]) > .4) & (hgt == 0) & (mat != ROAD); mat[m] = 16 + kind('pstone')   # the lane hugs the Lecture Halls (Google)
 WALK = [((1361, 903), (1394, 932), 1), ((1418, 933), (1455, 933), 1), ((1463, 886), (1463, 926), 1), ((1463, 944), (1463, 1000), 0)]; walk_trees = []

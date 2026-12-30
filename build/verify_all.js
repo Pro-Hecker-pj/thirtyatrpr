@@ -2046,10 +2046,10 @@ allPass &= (function(){
 // Every name board on the campus shares one picture. Taller than a phone's graphics limit, it is refused and all of them turn black (30 Dec 2026).
 (function(){ const name = 'the boards\' shared picture fits the smallest graphics limit';
   try {
-    const fs = require('fs'), path = require('path'), at = f => path.join(__dirname, '..', f), S = JSON.parse(fs.readFileSync(at('public/home/campus.json'), 'utf8')).signs, tall = [0, 0, 0, 0], seen = new Set();
+    const fs = require('fs'), path = require('path'), at = f => path.join(__dirname, '..', f), S = JSON.parse(fs.readFileSync(at('public/home/campus.json'), 'utf8')).signs, tall = [0, 0, 0, 0, 0], seen = new Set();   // five columns, 2576 wide
     S.forEach(s => { const id = JSON.stringify(s.slice(4)); if (seen.has(id)) return; seen.add(id); const q = tall.indexOf(Math.min(...tall)); tall[q] += Math.round(512 * s[5] / s[4]) + 4; });
     assert(S.length > 20 && Math.max(...tall) <= 4096, 'the picture is ' + Math.max(...tall) + ' tall; add a column in signs()');
-    assert(/var tall = \[0, 0, 0, 0\]/.test(fs.readFileSync(at('public/home/world.js'), 'utf8')), 'signs() packs the boards some other way now');
+    assert(/var tall = \[0, 0, 0, 0, 0\]/.test(fs.readFileSync(at('public/home/world.js'), 'utf8')), 'signs() packs the boards some other way now');
     console.log('PASS', name);
   } catch (e) { allPass = false; console.log('FAIL', name, '-', e.message.slice(0, 400)); }
 })();

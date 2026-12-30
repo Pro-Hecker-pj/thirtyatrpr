@@ -163,7 +163,7 @@ function load(done){
 }
 return { light: light, stars: stars, place: place, days: days, at: at, load: load, bodies: bodies, next: function(){ tried = (tried + 1) % TRY.length; }, live: function(){ tried = 0; } };
 })();
-/* The block world on /home-draft-1: the campus as cubes, drawn with plain WebGL2. The data is public/home/campus.json?v=c0e9b80389,
+/* The block world on /home-draft-1: the campus as cubes, drawn with plain WebGL2. The data is public/home/campus.json?v=e881a69046,
    made by build/blockworld.py from the team's campus map. At rest it draws the weather at about 25 frames a second,
    and not at all when the page is hidden or the visitor asks for less motion. */
 var WORLD = (function(){
@@ -506,16 +506,31 @@ function poster(g, what, h){
   T('PIZZA | BURGER | SANDWICH', 284, h * .85, 16); T('SHAKES | ICE CREAM', 284, h * .92, 16); V(54, h * .85, 50, 9); V(54, h * .95, 22, 6);
   g.save(); g.translate(446, h * .86); g.rotate(-Math.PI / 2); V(0, 0, 44, 9); g.restore();
 }
+// The road's own signs, from the campus tour: 20 km/h, way in, a chevron, and the green board that says where each road goes
+function roadSign(g, l, h){
+  var F = function(z, w){ g.font = (w || 800) + ' ' + z + 'px "Kohinoor Devanagari","Noto Sans Devanagari",Arial,sans-serif'; }, T = function(t, x, y, z, c){ F(z); g.fillStyle = c || '#111'; g.fillText(t, x, y); };
+  var arrow = function(x, y, r, a, c, w){ g.save(); g.translate(x, y); g.rotate(a); g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'butt'; g.beginPath(); g.moveTo(-r, 0); g.lineTo(r * .8, 0); g.moveTo(r * .2, -r * .65); g.lineTo(r * .9, 0); g.lineTo(r * .2, r * .65); g.stroke(); g.restore(); };
+  var disc = function(y, r){ g.fillStyle = '#fff'; g.strokeStyle = '#d0201a'; g.lineWidth = r * .2; g.beginPath(); g.arc(256, y, r, 0, 6.3); g.fill(); g.stroke(); };
+  if(l === '#ways'){   // residences to the left, the academic blocks ahead and to the right
+    var W = [['निकास', 'EXIT', 0], ['आवास', 'RESIDENCES', Math.PI], ['एम विश्वेश्वरय्या ब्लॉक', 'M. VISVESVARAYA BLOCK', -Math.PI / 2], ['शैक्षिक ब्लॉक', 'ACADEMIC BLOCK', -Math.PI / 2], ['शैक्षिक ब्लॉक', 'ACADEMIC BLOCK', 0], ['आवास', 'RESIDENCES', 0]], q = h / 6;
+    g.fillStyle = '#d9dedb'; g.fillRect(0, 0, 512, h);
+    W.forEach(function(w, k){ var y = k * q; g.fillStyle = '#0e6455'; g.fillRect(0, y + 3, 512, q - 6); g.textAlign = 'left'; T(w[0], 20, y + q * .3, q * .34, '#fff'); T(w[1], 20, y + q * .7, q * .32, '#fff'); g.textAlign = 'center'; g.strokeStyle = '#fff'; g.lineWidth = 4; g.strokeRect(436, y + q * .16, 58, q * .68); arrow(465, y + q / 2, 21, w[2], '#fff', 6); }); return;
+  }
+  if(l === '#chevron'){ g.fillStyle = '#1a1a1a'; g.fillRect(0, 0, 512, h); g.fillStyle = '#f7a400'; [70, 230].forEach(function(x){ g.beginPath(); g.moveTo(x, h / 2); g.lineTo(x + 130, h * .08); g.lineTo(x + 215, h * .08); g.lineTo(x + 85, h / 2); g.lineTo(x + 215, h * .92); g.lineTo(x + 130, h * .92); g.fill(); }); return; }
+  g.fillStyle = '#ffe21a'; g.fillRect(0, 0, 512, h);
+  if(l === '#limit'){ T('SPEED LIMIT', 256, h * .1, 68); disc(h * .5, h * .31); T('20', 256, h * .52, h * .36); T('km/hr', 256, h * .92, 68); }
+  else { disc(h * .44, h * .35); arrow(256, h * .44, h * .22, Math.PI, '#111', h * .07); T('WAY IN', 256, h * .91, 84); }
+}
 function signs(){
   var S = D.signs || [], c = document.createElement('canvas'), g = c.getContext('2d'), y = 0, at = [], P = [], I = [];
-  // Four columns, each board under the shortest: a picture taller than the graphics card's limit (8192 on many phones, 4096 on some) leaves every board black
-  var tall = [0, 0, 0, 0], seen = {}, same = []; S.forEach(function(s, i){ var id = JSON.stringify(s.slice(4)); same.push(id in seen); if(id in seen){ at.push(at[seen[id]]); return; } seen[id] = i;   // boards that say the same share one place in the picture
+  // Five columns, each board under the shortest: a picture taller than the graphics card's limit (8192 on many phones, 4096 on some) leaves every board black
+  var tall = [0, 0, 0, 0, 0], seen = {}, same = []; S.forEach(function(s, i){ var id = JSON.stringify(s.slice(4)); same.push(id in seen); if(id in seen){ at.push(at[seen[id]]); return; } seen[id] = i;   // boards that say the same share one place in the picture
     var h = Math.round(512 * s[5] / s[4]), q = tall.indexOf(Math.min.apply(null, tall)); at.push([q * 516, tall[q], h]); tall[q] += h + 4; }); y = Math.max.apply(null, tall);
-  var fit = Math.min(1, gl.getParameter(gl.MAX_TEXTURE_SIZE) / Math.max(y, 2060)); c.width = 2060 * fit | 0; c.height = y * fit | 0 || 1; if(fit < 1) g.scale(c.width / 2060, c.height / y); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  var fit = Math.min(1, gl.getParameter(gl.MAX_TEXTURE_SIZE) / Math.max(y, 2576)); c.width = 2576 * fit | 0; c.height = y * fit | 0 || 1; if(fit < 1) g.scale(c.width / 2576, c.height / y); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   S.forEach(function(s, i){
     var x = at[i][0], t = at[i][1], h = at[i][2], n = s[6].length, big = h / (n + .35); if(!same[i]){ if(s[7]){ g.fillStyle = s[7]; g.fillRect(x, t, 512, h); }
     s[6].forEach(function(l, k){
-      if(l[0] === '#'){ g.save(); g.beginPath(); g.rect(x, t, 512, h); g.clip(); g.translate(x, t); poster(g, l, h); g.restore(); return; }
+      if(l[0] === '#'){ g.save(); g.beginPath(); g.rect(x, t, 512, h); g.clip(); g.translate(x, t); (/^#(ways|chevron|limit|wayin)$/.test(l) ? roadSign : poster)(g, l, h); g.restore(); return; }
       if(l[0] === '@'){   // annam.ai: a round leaf curling into an a, then the name in lower case
         var r0 = h * .3, cx = x + r0 + 14, cy = t + h / 2; g.lineCap = 'round'; g.strokeStyle = '#4aa657'; g.lineWidth = h * .13; g.beginPath(); g.arc(cx, cy, r0, .5, 5.6); g.stroke(); g.strokeStyle = s[8]; g.beginPath(); g.arc(cx, cy, r0 * .42, -.4, 4.4); g.stroke(); g.beginPath(); g.moveTo(cx + r0, cy - r0 * .5); g.lineTo(cx + r0, cy + r0 * .8); g.stroke();
         g.fillStyle = s[8]; g.font = '700 ' + h * .66 + 'px Arial,sans-serif'; g.fillText(l.slice(1), x + 256 + r0 + 12, cy + h * .02, 480 - r0 * 2 - 40); return;
@@ -528,7 +543,7 @@ function signs(){
     // left and up along the board, as its reader sees them
     var a = { n: [1, 0, 0, 0, 1, 0, 0, 0, -1], s: [-1, 0, 0, 0, 1, 0, 0, 0, 1], w: [0, 0, -1, 0, 1, 0, -1, 0, 0], e: [0, 0, 1, 0, 1, 0, 1, 0, 0], u: [1, 0, 0, 0, 0, 1, 0, 1, 0] }[s[3]] || [-s[3][1], 0, s[3][0], 0, 1, 0, s[3][0], 0, s[3][1]], o = P.length / 8;
     var shine = /^(#crest|#nescafe|BAKE|BOM)/.test(s[6][0]) ? 4 : s[8] === 'light' ? 3 : s[8] === 'silver' ? 2 : 1;   // a long normal marks metal letters, a longer one lamps, for the shader
-    [[1, 1], [1, -1], [-1, -1], [-1, 1]].forEach(function(q){ for(var k = 0; k < 3; k++) P.push([s[0], s[1], s[2]][k] + a[k] * q[0] * s[4] / 2 + a[3 + k] * q[1] * s[5] / 2 + a[6 + k] * .11); P.push((x + (q[0] > 0 ? 1 : 511)) / 2060, (t + (q[1] > 0 ? 1 : h - 1)) / (y || 1), a[6] * shine, a[7] * shine, a[8] * shine); });
+    [[1, 1], [1, -1], [-1, -1], [-1, 1]].forEach(function(q){ for(var k = 0; k < 3; k++) P.push([s[0], s[1], s[2]][k] + a[k] * q[0] * s[4] / 2 + a[3 + k] * q[1] * s[5] / 2 + a[6 + k] * .11); P.push((x + (q[0] > 0 ? 1 : 511)) / 2576, (t + (q[1] > 0 ? 1 : h - 1)) / (y || 1), a[6] * shine, a[7] * shine, a[8] * shine); });
     I.push(o, o + 1, o + 2, o, o + 2, o + 3);
   });
   var va = gl.createVertexArray(); gl.bindVertexArray(va); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(P), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(I), gl.STATIC_DRAW);
