@@ -530,7 +530,26 @@ def by_sab(g):   # the Auditorium's car park and the south-west corner of the Su
 # The work yard south of Shivalik Mess (Google's 2026 view at 150 m): bare sand, a long blue shed, open bays of low concrete walls, heaps, and two dark sheds among the trees north of it
 YARD = [(1135.6, 1511.1), (1149.4, 1500.1), (1173.6, 1488.7), (1201.2, 1504.2), (1232.3, 1492.1), (1256.5, 1500.1), (1280.7, 1490.4), (1336.0, 1493.8), (1336.0, 1531.9), (1333.6, 1583.7), (1334.6, 1645.9), (1339.5, 1663.2), (1301.4, 1664.9), (1270.3, 1677.0), (1249.6, 1683.9), (1249.6, 1715.0), (1228.9, 1721.9), (1194.3, 1711.6), (1173.6, 1694.3), (1125.2, 1680.5), (1152.8, 1666.6), (1215.0, 1663.2), (1222.0, 1649.4), (1246.1, 1656.3), (1246.1, 1632.1), (1228.9, 1614.8), (1163.2, 1614.8), (1177.0, 1597.5), (1177.0, 1556.1), (1156.3, 1542.2), (1142.5, 1528.4)]
 WOODSHEDS = [(1254, 1424.7, 1316.5, 1444.5), (1118, 1430, 1142, 1446)]
+import random
+def west_woods():   # beyond the hostels' west wall: a round wood and a long one, their crowns closed (Google's 2026 view at 420 m)
+    r_, out = random.Random(7), []; path = [(-594, 596), (-555, 668), (-453, 833), (-439, 901), (-400, 968), (-385, 1015)]
+    for i in range(60):
+        for j in range(45):
+            x, y = -880 + i * 14.5 + (j % 2) * 7 + r_.uniform(-4, 4), 480 + j * 14.5 + r_.uniform(-4, 4)
+            wall = 1087 + (x + 536) * .554 if x > -536 else 393 + (x + 959) * 1.64
+            if y > wall - 14: continue
+            edge = next((a + (y - b) * (c - a) / (d - b) for (a, b), (c, d) in zip(path, path[1:]) if b <= y < d), None)
+            if ((x + 268) / 128) ** 2 + ((y - 1085) / 140) ** 2 < r_.uniform(.8, 1.05) or edge is not None and x < edge - 70 - 30 * r_.random() and y > 640 or edge is None and y > 1015 and x < -440: out.append((x, y, r_.choice((8, 9, 10, 11))))
+    return out + [(-2 - r_.random() * 300, 620 + r_.random() * 300, r_.choice((7, 8, 9))) for _ in range(26)]
+def northeast(g):   # the volleyball court on sand and the strip of rubble north of the east link road, a grey roof south of it (Google's 2026 view at 140 m)
+    f = g['fine']; f(2642.6, 744, 2687.7, 797, 0, .03, 'slab'); f(2654.8, 756, 2673.2, 792, .03, .05, 'sand')
+    for q in ((2654.8, 756, 2673.2, 756.4), (2654.8, 791.6, 2673.2, 792), (2654.8, 756, 2655.2, 792), (2672.8, 756, 2673.2, 792), (2654.8, 768, 2673.2, 768.4), (2654.8, 779.6, 2673.2, 780)): f(*q, .05, .0625, 'lines')
+    for x in (2653.6, 2674): f(x, 773.8, x + .4, 774.2, 0, .82, 'steel')
+    f(2654, 773.9, 2674, 774.1, .5, .8, 'bmesh')
+    r_ = random.Random(3)
+    for q in range(46): x, y, w, h = 2602 + r_.random() * 20, 758 + r_.random() * 46, .5 + r_.random() * 1.8, .06 + r_.random() * .26; f(x, y, x + w, y + w * r_.uniform(.5, 1.4), 0, h, r_.choice(('concrete', 'slab', 'sandred', 'sand', 'concrete')))
 def in_yard(x, y):
+    if 2597 < x < 2628 and 752 < y < 832 or 2640 < x < 2760 and 640 < y < 800: return True
     if any(a - 4 < x < c + 4 and b - 4 < y < d + 4 for a, b, c, d in WOODSHEDS): return True
     n = False
     for (x0, y0), (x1, y1) in zip(YARD, YARD[1:] + YARD[:1]):
@@ -706,7 +725,7 @@ def on_the_grass(g):
     for q in ((1192, 1166, 1222, 1196), (1228, 1112, 1258, 1196), (1264, 1094, 1294, 1196)): hip(g, *q, 2.04, .62)
     for n in range(6):   # little round vents along the longest one
         for x in (1271.5, 1286): y = 1108 + n * 15; fine(x - .5, y - .5, x + .5, y + .5, 2.2, 2.62, 'steel')
-    pipeline(g); stations(g); sab_south(g); nursery(g); visitors(g); ambulance(g); dining(g); barricades(g); road_signs(g); by_sab(g); work_yard(g); raavi_gate(g); workshops(g); bom(g); bake(g); satluj(g); courts(g); edges(g); ac_plant(g); z = 2.1   # on the big mess's roof: two sunk strips, two stair rooms, the joint across it
+    pipeline(g); stations(g); sab_south(g); nursery(g); visitors(g); ambulance(g); dining(g); barricades(g); road_signs(g); by_sab(g); work_yard(g); northeast(g); raavi_gate(g); workshops(g); bom(g); bake(g); satluj(g); courts(g); edges(g); ac_plant(g); z = 2.1   # on the big mess's roof: two sunk strips, two stair rooms, the joint across it
     for q in ((489, 1156.7, 516, 1163), (600, 1154.5, 631, 1161.5)): fine(*q, z, z + .16, 'concrete'); fine(q[0] + .8, q[1] + .8, q[2] - .8, q[3] - .8, z + .16, z + .175, 'kdark')
     for q in ((496, 1140.5, 505, 1151.5), (508, 1144, 517, 1150), (606, 1140, 616, 1150)): fine(*q, z, z + .8, 'plaster'); fine(q[0] - .4, q[1] - .4, q[2] + .4, q[3] + .4, z + .8, z + .86, 'concrete')
     for x, k in ((1782, 'lines'), (1788, 'lines'), (1797, 'steel'), (1802, 'lines'), (1808, 'lines'), (1821, 'lines'), (1832, 'lines'), (1775, 'kdark')): g['car'](x, 597, k)

@@ -503,7 +503,8 @@ function brush(put, face){
   for(j = 0; j < Z; j++) for(i = 0; i < X; i++){
     var x = (i + .5) * S, z = (j + .5) * S; if(!on[(z | 0) * nx + (x | 0)]) continue;
     var rim = 0; for(k = 0; k < 4; k++) rim += on[Math.min(ny - 1, Math.max(0, z + [1.5, -1.5, 0, 0][k] | 0)) * nx + Math.min(nx - 1, Math.max(0, x + [0, 0, 1.5, -1.5][k] | 0))];
-    var big = soft(x * .16, z * .16) * (z > 255 && z < 274 ? .5 : 1) + (z > 255 && z < 274 ? .5 : 0), mid = soft(x * .55 + 40, z * .55), r = hash(i, j), green = big * .7 + mid * .3; if(rim < 4 && r < .3) continue;
+    var lush = z > 255 && z < 274 || x > 159 && x < 187 && z > 154 ? .5 : 0, big = soft(x * .16, z * .16) * (1 - lush) + lush,   // under the tall trees and on the marsh west of Chenab all is green
+      mid = soft(x * .55 + 40, z * .55), r = hash(i, j), green = big * .7 + mid * .3; if(rim < 4 && r < .3) continue;
     H[j * X + i] = Math.max(2, Math.round((.3 + mid * .5 + Math.max(0, green - .5) * 1.5 + (r - .5) * .4) * (rim < 4 ? .6 : 1) * 8)); M[j * X + i] = green > .58 ? (r < .5 ? 10 : 8) : green > .5 && r < .5 ? 8 : 12;
   }
   for(j = 1; j < Z - 1; j++) for(i = 1; i < X - 1; i++){

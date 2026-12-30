@@ -1473,7 +1473,7 @@ def plant(x, y, s, k, gap, side):
         if mat[j, i] not in soft and not (mat[j, i] == 16 + kind('yard') and 841 < px < 944 and 634 < py < 800) or block[j, i] and k != 2 or hgt[j - 1:j + 2, i - 1:i + 2].max(): continue
         if any(math.hypot(px - a, py - b) < min(gap, g) for q in range(-2, 3) for r in range(-2, 3) for a, b, g in stood.get((i + q, j + r), ())): continue
         stood.setdefault((i, j), []).append((px, py, gap)); trees.append((round((px - X0) / C * 2), round((py - Y0) / C * 2), k * 3 + s)); return
-for x, y, r in garden + walk_trees + yards.trees(): plant(x, y, 0 if r < 6 else 1 if r < 9 else 2, 3 if r < 6 else 0, 8, None)
+for x, y, r in garden + walk_trees + yards.trees() + yards.west_woods(): plant(x, y, 0 if r < 6 else 1 if r < 9 else 2, 3 if r < 6 else 0, 8, None)
 for x, y, a, b in entrance.TREES + yards.PLANTER: stood.setdefault((int((x - X0) // C), int((y - Y0) // C)), []).append((x, y, 7)); trees.append((round((x - X0) / C * 2), round((y - Y0) / C * 2), b * 3 + a))
 lawn = lambda t: 1745 < t[0] < 2080 and 466 < t[1] < 517 or 238 < t[0] < 300 and 652 < t[1] < 795 or 555 < t[0] < 905 and 862 < t[1] < 1100 or any(a < t[0] < c and b < t[1] < d for a, b, c, d in yards.PENS + yards.BYHAND) or yards.in_yard(t[0], t[1])   # the open strip north of the Bose block, planted tree by tree in yards.trees
 for t in [t for t in planted.every() if not lawn(t)] + [(x, y, 0 if r < 6 else 1, 0, 9, None) for x, y, r in stand] + [t for t in old if not lawn(t)]: plant(*t)
