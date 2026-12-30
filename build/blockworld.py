@@ -44,9 +44,18 @@ ground(LAWN, polys=[L('979,902 1257,902 1232,939 1242,972 1280,1014 1290,1027 12
 ground(PLAZA, polys=[R(1905, 870, 2085, 1100), L('1668,884 1920,884 1920,935 1668,935'), R(841, 634, 944, 800), R(1535, 1868, 1805, 1904), R(518, 1012, 572, 1074), R(1000, 843, 1064, 895), R(646, 1240, 750, 1337), R(1886, 1250, 1960, 1354), R(2114, 1064, 2168, 1172), R(1405, 1095, 1462, 1180), R(2248, 240, 2305, 342), R(2441, 1502, 2550, 1578)])
 ROWS = {'path': PATH, 'trail': PATH, 'lane': ROAD, 'road': ROAD, 'public': ROAD}
 DIRT = ('North-east track', 'Sports ground trail', 'South-east gate track', 'Scrub trail A', 'Scrub trail B', 'Old farm trail', 'Utility-LHC trail')   # bare earth, never paved: groundwork.BARE
+def bend(p):   # a road turns in a curve, not at a point: each corner of the traced line is rounded over up to 14 units on either side
+    out = [p[0]]
+    for a, b, c in zip(p, p[1:], p[2:]):
+        a, b, c = [np.array(q, float) for q in (a, b, c)]; l0, l1 = np.linalg.norm(b - a), np.linalg.norm(c - b)
+        if min(l0, l1) < 1: out.append(tuple(b)); continue
+        r = min(14, l0 * .45, l1 * .45); s, e = b + (a - b) / l0 * r, b + (c - b) / l1 * r
+        if np.dot(b - a, c - b) / l0 / l1 > .995: out.append(tuple(b)); continue
+        out += [tuple((1 - t) ** 2 * s + 2 * t * (1 - t) * b + t * t * e) for t in (0, .25, .5, .75, 1)]
+    return out + [p[-1]]
 for kinds in (('trail', 'path'), ('lane',), ('road', 'public')):
     for n, k, w, p in geo.ROADS:
-        if k in kinds and n not in DIRT: ground(ROWS[k], .34, lines=[(p, max(w, 6.5 if k in ('path', 'trail') else 9))])
+        if k in kinds and n not in DIRT: ground(ROWS[k], .34, lines=[(bend(p), max(w, 6.5 if k in ('path', 'trail') else 9))])
 # Round the Auditorium and the library, off the satellite: the paved square to the north-west, the paved garden with its planted diamonds along
 # the west wall, the car park beside the library filled in, the road behind the library and the path round the lawn south of it.
 ground(PATH, polys=[L('1464,892 1502,892 1506,984 1484,982'), L('1482,978 1512,978 1512,1108 1472,1108 1484,1088 1480,1066 1486,1050 1480,1030 1487,1010'), L('1422,1022 1432,1014 1458,1010 1458,1091 1432,1089 1422,1080'), L('1456,1182 1438,1222 1484,1222 1469,1182')])
@@ -1041,11 +1050,17 @@ def bay_(x0, y0, x1, y1):
     return [(1560 + x / 2, 820 + y / 2) for x, y in q]
 ground(ROAD, polys=[S_(790, 130, 1040, 545), S_(716, 384, 792, 456)])
 ground(LAWN, polys=[S_(*q) for q in ((834, 148, 1032, 182), (866, 190, 1006, 248), (834, 262, 916, 290), (834, 366, 916, 424), (916, 262, 1022, 412), (866, 436, 1008, 494), (834, 503, 1032, 545), (724, 408, 784, 432))])
-surface('pcream', polys=[S_(828, 192, 864, 246), S_(828, 437, 864, 494)])
-surface('bay', polys=[bay_(*q) for q in ((830, 154, 912, 180), (920, 154, 1008, 180), (872, 190, 1000, 213), (872, 225, 1000, 248), (842, 264, 900, 286), (918, 274, 944, 342), (953, 274, 978, 342), (988, 274, 1014, 342), (918, 346, 944, 412), (953, 346, 978, 412), (988, 346, 1014, 412),
-    (838, 400, 904, 423), (874, 436, 998, 458), (874, 470, 998, 493), (842, 504, 924, 528), (928, 504, 1010, 528))])
-surface('bay', polys=[bay_(*q) for q in ((455, 820, 512, 843), (546, 820, 598, 843), (722, 820, 778, 843), (790, 820, 846, 843), (852, 820, 918, 843), (924, 820, 974, 843), (15, 862, 112, 889), (120, 862, 194, 889), (202, 862, 276, 889), (284, 862, 360, 889), (438, 860, 518, 884), (542, 860, 598, 884), (850, 860, 888, 884), (896, 860, 1000, 884))])
-surface('pcream', polys=[bay_(*q) for q in ((15, 822, 98, 846), (102, 822, 170, 846), (174, 822, 240, 846), (250, 822, 324, 846), (328, 822, 404, 846))])
+surface('yard', polys=[S_(828, 192, 864, 246), S_(828, 430, 864, 494)])
+BAYS = [('bay', bay_(*q)) for q in ((830, 154, 912, 180), (920, 154, 1008, 180), (872, 190, 1000, 213), (872, 225, 1000, 248), (842, 264, 900, 286), (918, 274, 944, 342), (953, 274, 978, 342), (988, 274, 1014, 342), (918, 346, 944, 412), (953, 346, 978, 412), (988, 346, 1014, 412),
+    (838, 400, 904, 423), (874, 436, 998, 458), (874, 470, 998, 493), (842, 504, 924, 528), (928, 504, 1010, 528))]
+def at110(t): return [(1808.6 + (float(a) - 605) * .2298, 1254.8 + (float(b) - 454) * .2298) for a, b in (q.split(',') for q in t.split())]   # a place on Google's 2026 picture taken from 110 m over the south road
+BAYS += [(k, at110(t)) for k, t in (('bay', '-446,425 -232,425 -250,472 -400,472'), ('bay', '-215,425 -50,425 -62,472 -185,472'), ('bay', '-35,425 148,425 152,470 0,472'), ('bay', '163,428 333,428 333,468 205,472'), ('bay', '358,425 432,425 455,465 383,470'),
+    ('bay', '503,423 672,423 630,466 543,468'), ('bay', '715,420 802,420 830,458 755,466'), ('bay', '530,388 640,385 655,343 575,345'), ('bay', '715,386 825,383 838,343 760,345'), ('bay', '1070,382 1271,382 1262,337 1095,337'), ('bay', '1115,428 1200,430 1210,460 1165,475'),
+    ('yard', '90,385 245,392 250,350 125,350'), ('yard', '255,390 425,388 415,347 290,350'), ('yard', '-90,388 75,388 70,350 -55,350'), ('yard', '-260,388 -105,388 -112,350 -225,350'), ('yard', '-430,388 -275,388 -280,350 -395,350'))]
+def bays():   # drawn as flat sheets with their true slanted ends; the cells under them, a little smaller, only keep the grass away
+    for k, p in BAYS:
+        c = [sum(v) / len(p) for v in zip(*p)]; m = (cover(polys=[[(x + (c[0] - x) * .12, y + (c[1] - y) * .16) for x, y in p]]) > .55) & (hgt == 0) & (mat != ROAD); mat[m] = 16 + kind(k)
+        for q in ([p[:4]] if len(p) == 4 else [p[:4], p[3:] + p[:1]]): facet(k, [((x - X0) / C, .03125, (y - Y0) / C) for x, y in q], (0, 1, 0))
 def kerb(x0, y0, x1, y1):
     n = int(max(abs(x1 - x0), abs(y1 - y0)) // 3)
     for q in range(n): x, y = x0 + (x1 - x0) * q / n, y0 + (y1 - y0) * q / n; fine(x, y, x + (3 if x1 != x0 else .6), y + (3 if y1 != y0 else .6), 0, .07, 'lines' if q % 2 else 'kdark')
@@ -1267,7 +1282,7 @@ for n, k, w, p in geo.ROADS:
            
         run -= L
 print('lamps', len(lamps))
-entrance.on_the_ground(globals()); yards.over_the_ground(globals())
+entrance.on_the_ground(globals()); yards.over_the_ground(globals()); bays()
 if FINE: np.savez_compressed(FINE, mat=mat, hgt=hgt, names=np.array(names, object)); sys.exit()
 entrance.before_the_gate(globals()); sports.on_the_grass(globals()); yards.on_the_grass(globals()); entrance.cafe(globals())
 # The lawns inside the four department blocks are closed off: a plastered wall across each gap between the wings, 1.5 m high under a coping,
@@ -1309,6 +1324,7 @@ for x, _, z, face, w, *_ in SIGNS:   # nor in front of a sign
     elif face == 'w': block[j - a:j + a + 1, i - 9:i + 1] = True
     elif isinstance(face, str): block[j - 9:j + 5, i - a:i + a + 1] = True
     else: block[j - 10:j + 3, i - 10:i + 3] = True
+block[cover(polys=[p for _, p in BAYS]) > .2] = True   # no tree stands where cars park
 spiral = int((1549 - X0) / C), int((481 - Y0) / C)   # its lawn is open, so the sculpture can be seen
 # Rows, belts, plantations and scrub come from trees.py; the trees traced one by one for Map 1 fill in between them, but not on the lake lawns
 # or beyond the hostels' wall, where the newer imagery shows open grass and bare fields. A tree stands on a half block; its number is kind * 3 + size.
@@ -1444,7 +1460,8 @@ for d in decks: thicket[max(0, int(d[1] // 4) - 1):int(d[3] // 4) + 2, max(0, in
 for id_, q in places.items(): i, j = int(q[1]), int(q[2]); thicket[max(0, j - 4):j + 5, max(0, i - 4):i + 5] = False
 thicket = cv2.morphologyEx(thicket.astype(np.uint8), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8)); print('thicket', int(thicket.sum()), 'blocks')
 tone = np.clip(np.round(base_ * 31), 0, 31).astype(int) + 32 * np.clip(np.round(rough * 3), 0, 3).astype(int)
-roads_ = [round(v, 2) for n, k, w, p in geo.ROADS if k in ROWS for (x0, y0), (x1, y1) in zip(p, p[1:]) for v in ((x0 - X0) / C, (y0 - Y0) / C, (x1 - X0) / C, (y1 - Y0) / C, max(w, 6.5 if k in ('path', 'trail') else 9) / C / 2 * (2 if k == 'public' and 'Ropar Road' in n else 1), 2 if k == 'public' and 'Ropar Road' in n else 1 if k in ('road', 'lane', 'public') else 0)]
+roads_ = [round(v, 2) for n, k, w, p in geo.ROADS if k in ROWS and n not in DIRT for p in [bend(p)] for (x0, y0), (x1, y1) in zip(p, p[1:]) for v in ((x0 - X0) / C, (y0 - Y0) / C, (x1 - X0) / C, (y1 - Y0) / C, (23 if k == 'public' and 'Ropar Road' in n else max(w, 6.5 if k in ('path', 'trail') else 9)) / C / 2, 2 if k == 'public' and 'Ropar Road' in n else 1 if k in ('road', 'lane', 'public') else 0)]
+roads_ += [round(v, 2) for p in yards.FOOT for (x0, y0), (x1, y1) in zip(p, p[1:]) for v in ((x0 - X0) / C, (y0 - Y0) / C, (x1 - X0) / C, (y1 - Y0) / C, 5 / C / 2, 0)]
 out = dict(scrub=rle(thicket), ring=RINGED, emblem=[round((entrance.E['x'] - X0) / C, 4), entrance.E['h'], round((entrance.E['y'] - Y0) / C, 4), entrance.E['r'], entrance.E['tilt'], open(ROOT + '/build/emblem.txt').read()], flag=[round(v, 4) for v in FLAG], tone=rle(tone), ways=roads_, skew=[v for t in SKEW for v in t], cycles=[round(v, 2) for x, y, a in CYCLES for v in ((x - X0) / C, (y - Y0) / C, a)], flight=[round(v, 3) for v in FLIGHT], lamps=[round(v, 1) for x, y in lamps for v in ((x - X0) / C, (y - Y0) / C)], mat2=rle(mat2), hgt2=rle(hgt2), rooms=inside, nx=NX, ny=NY, kinds=names, mat=rle(mat), hgt=rle(hgt), decks=[v for t in decks for v in t], trees=[v for t in trees for v in t], places=places, tent=cell(1802, 1040), hall=cell(1549, 964), mess=[round(v, 4) for v in MESS], rise=RISE, fenced=sorted(FENCED), clear=[round(v, 3) for a, b, c, d, lo, hi in CLEAR for v in ((a - X0) / C, (b - Y0) / C, (c - X0) / C, (d - Y0) / C, lo, hi)], slant=SLANT, signs=SIGNS)
 missing = [p[0] for p in geo.PL if p[0] not in places]; print('places', len(places), 'of', len(geo.PL), 'missing', missing); assert not missing
 os.makedirs(ROOT + '/public/home', exist_ok=True)

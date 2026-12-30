@@ -163,7 +163,7 @@ function load(done){
 }
 return { light: light, stars: stars, place: place, days: days, at: at, load: load, bodies: bodies, next: function(){ tried = (tried + 1) % TRY.length; }, live: function(){ tried = 0; } };
 })();
-/* The block world on /home-draft-1: the campus as cubes, drawn with plain WebGL2. The data is public/home/campus.json?v=4c0e5a718f,
+/* The block world on /home-draft-1: the campus as cubes, drawn with plain WebGL2. The data is public/home/campus.json?v=2e2ec07fae,
    made by build/blockworld.py from the team's campus map. At rest it draws the weather at about 25 frames a second,
    and not at all when the page is hidden or the visitor asks for less motion. */
 var WORLD = (function(){
@@ -688,19 +688,39 @@ function mesh(){
 function groundMap(){
   var nx = D.nx * 2, ny = D.ny * 2, N = nx * ny, i, j, k, a, b, hard = new Uint8Array(N), road = new Uint8Array(N), cls = new Uint8Array(N), wild = D.kinds.map(function(q){ return /^(crop\d|earth|straw|river|wild)$/.test(q[0]); });
   // 0 grows, 1 paved, 2 a wall, which takes after whatever stands beside it
-  var ways = D.ways || [], off = new Uint8Array(N).fill(128), run = new Uint8Array(N), near = new Float32Array(N).fill(99);
+  var ways = D.ways || [], off = new Uint8Array(N).fill(128), run = new Uint8Array(N), near = new Float32Array(N).fill(99), high = new Uint8Array(N);
   for(k = 0; k < N; k++){ var m = M2[k]; if(H2[k]) hard[k] = 2; else if(m < 2 || m === 7 || m >= 16 && wild[m - 16]) hard[k] = 0; else { hard[k] = 1; cls[k] = m; if(m === 3) road[k] = 1; } }
   for(i = 0; i < ways.length; i += 6){
     var x0 = ways[i] * 2, z0 = ways[i + 1] * 2, x1 = ways[i + 2] * 2, z1 = ways[i + 3] * 2, w = ways[i + 4] * 2, L = Math.hypot(x1 - x0, z1 - z0) || 1, u = (x1 - x0) / L, v = (z1 - z0) / L, g = w + 3, an = Math.atan2(v, u); if(an < 0) an += Math.PI; if(an >= Math.PI) an -= Math.PI; var fl = Math.cos(an) * u + Math.sin(an) * v < 0 ? -1 : 1;
     for(j = Math.max(0, Math.floor(Math.min(z0, z1) - g)); j < Math.min(ny, Math.max(z0, z1) + g); j++) for(a = Math.max(0, Math.floor(Math.min(x0, x1) - g)); a < Math.min(nx, Math.max(x0, x1) + g); a++){
       var px = a + .5 - x0, pz = j + .5 - z0, t = px * u + pz * v, c = (pz * u - px * v) * fl, e = Math.max(0, -t, t - L), q = Math.hypot(c, e) + (ways[i + 5] ? 0 : 4); k = j * nx + a; if(q > g + 4 || q >= near[k]) continue;
-      near[k] = q; off[k] = Math.max(0, Math.min(255, Math.round(127.5 + c / 2 / 8 * 255))); run[k] = Math.round(an / Math.PI * 255); if(ways[i + 5] === 2 && cls[k] === 3) cls[k] = 254;
+      near[k] = q; off[k] = Math.max(0, Math.min(255, Math.round(127.5 + c / 2 / 8 * 255))); run[k] = Math.round(an / Math.PI * 255); high[k] = ways[i + 5] === 2; if(high[k] && cls[k] === 3) cls[k] = 254;
     }
   }
+  // Roads and paths keep their true edges: how far each cell is from the edge of the nearest one is worked out from the traced lines, not from the
+  // cells, and where two roads meet the corner between them is rounded. Only paving that no line explains (yards, squares) is left to the cells.
+  var lines = [1, 0].map(function(isRoad){
+    var A = new Float32Array(N).fill(99), B = new Float32Array(N).fill(99), DA = new Float32Array(N), DB = new Float32Array(N), T = new Float32Array(N).fill(99), TD = new Float32Array(N), seen = [], R = isRoad ? 3.4 : 1.6, merge = function(){
+      seen.forEach(function(k){ if(T[k] < A[k]){ B[k] = A[k]; DB[k] = DA[k]; A[k] = T[k]; DA[k] = TD[k]; } else if(T[k] < B[k]){ B[k] = T[k]; DB[k] = TD[k]; } T[k] = 99; }); seen = []; };
+    for(var i = 0; i < ways.length; i += 6){ if((ways[i + 5] > 0) !== !!isRoad) continue;
+      if(i && !(ways[i] === ways[i - 4] && ways[i + 1] === ways[i - 3] && ways[i + 4] === ways[i - 2])) merge();
+      var x0 = ways[i] * 2, z0 = ways[i + 1] * 2, x1 = ways[i + 2] * 2, z1 = ways[i + 3] * 2, w = ways[i + 4] * 2, L = Math.hypot(x1 - x0, z1 - z0) || 1, u = (x1 - x0) / L, v = (z1 - z0) / L, g = w + R + 1, an = Math.atan2(v, u);
+      for(var j = Math.max(0, Math.floor(Math.min(z0, z1) - g)); j < Math.min(ny, Math.max(z0, z1) + g); j++) for(var a = Math.max(0, Math.floor(Math.min(x0, x1) - g)); a < Math.min(nx, Math.max(x0, x1) + g); a++){
+        var px = a + .5 - x0, pz = j + .5 - z0, t = px * u + pz * v, d = Math.hypot(pz * u - px * v, Math.max(0, -t, t - L)) - w, k = j * nx + a; if(d < R + 1 && d < T[k]){ if(T[k] === 99) seen.push(k); T[k] = d; TD[k] = an; }
+      } }
+    merge(); for(var k = 0; k < N; k++) if(B[k] < R && A[k] > -1){ var r = R * Math.abs(Math.sin(DA[k] - DB[k])); if(B[k] < r) A[k] = Math.min(A[k], Math.max(r, A[k]) - Math.hypot(Math.max(0, r - A[k]), r - B[k])); }
+    return A; });
+  var RD = lines[0], PD = lines[1], area = function(on, more){   // the cells of `on` that lie beyond the lines, and those of `more` within three steps of them
+    var o = new Uint8Array(N), q = [], n, k; for(k = 0; k < N; k++) if(on(k)){ o[k] = 1; q.push(k); }
+    for(n = 0; n < 3; n++){ var f = []; q.forEach(function(k){ [k - 1, k + 1, k - nx, k + nx].forEach(function(c){ if(c >= 0 && c < N && !o[c] && more(c)){ o[c] = 1; f.push(c); } }); }); q = f; } return o; };
+  var roadArea = area(function(k){ return road[k] && RD[k] > 1.7; }, function(k){ return road[k]; }), isPath = function(k){ return cls[k] !== 3 && PD[k] < 1.7; };
+  var hardArea = area(function(k){ return hard[k] === 1 && (cls[k] === 3 || cls[k] === 254 ? roadArea[k] : PD[k] > 1.7); }, function(k){ return hard[k] === 1; }), line = function(d){ return Math.max(0, Math.min(1, .5 - d * .34)); };
   // Softened with a small bell curve over the cells that count, so a staircase of cells becomes a curve; the paving under the soft edge is its neighbour's.
   var soft = function(src, one){ var A = new Float32Array(N), W = new Float32Array(N), B = [1, 4, 6, 4, 1], T; for(k = 0; k < N; k++){ if(hard[k] !== 2){ A[k] = src[k] === one ? 1 : 0; W[k] = 1; } } [1, nx].forEach(function(s){ [A, W].forEach(function(X){ T = X.slice(); for(k = 2 * s; k < N - 2 * s; k++) if(edge[k]) X[k] = (T[k - 2 * s] + T[k + 2 * s] + 4 * (T[k - s] + T[k + s]) + 6 * T[k]) / 16; }); }); for(k = 0; k < N; k++) A[k] = W[k] > .02 ? A[k] / W[k] : 0; return A; };
   var edge = new Uint8Array(N); for(j = 3; j < ny - 3; j++) for(i = 3; i < nx - 3; i++){ k = j * nx + i; if(hard[k] !== hard[k + 1] || hard[k] !== hard[k + nx] || road[k] !== road[k + 1] || road[k] !== road[k + nx]) for(b = -3; b < 4; b++) for(a = -3; a < 4; a++) edge[k + b * nx + a] = 1; }
-  var P = soft(hard, 1), Q = soft(road, 1), dry = new Float32Array(N), rough = new Float32Array(N), tn = unrle(D.tone || [9, D.nx * D.ny], D.nx * D.ny), ga = new Uint8Array(N * 4), gb = new Uint8Array(N * 4);
+  for(k = 0; k < N; k++) if(hard[k] === 1) hardArea[k] = hardArea[k] ? 1 : 0;
+  var P = soft(hardArea, 1), Q = soft(roadArea, 1); for(k = 0; k < N; k++) if(hard[k] !== 2){ var q1 = line(RD[k]); Q[k] = Math.max(Q[k], q1); P[k] = Math.max(P[k], q1, line(PD[k])); if(!cls[k] && RD[k] < 1.6) cls[k] = high[k] ? 254 : 3; }
+  var dry = new Float32Array(N), rough = new Float32Array(N), tn = unrle(D.tone || [9, D.nx * D.ny], D.nx * D.ny), ga = new Uint8Array(N * 4), gb = new Uint8Array(N * 4);
   for(k = 0; k < N; k++) if(!cls[k]) for(b = 1; b < 4 && !cls[k]; b++) { var n4 = edge[k] && [k - b, k + b, k - b * nx, k + b * nx, k - b - b * nx, k + b + b * nx, k - b + b * nx, k + b - b * nx]; if(n4) for(a = 0; a < 8; a++) if(n4[a] >= 0 && n4[a] < N && hard[n4[a]] === 1){ gb[k * 4] = cls[n4[a]] || 3; break; } if(gb[k * 4]) break; }
   // Under a tree the soil is bare and littered with leaves.
   var shade2 = new Uint8Array(N); for(k = 0; k < D.trees.length; k += 3) if((D.trees[k + 2] / 3 | 0) !== 2){ var r = [2, 3, 4][D.trees[k + 2] % 3]; for(b = -r; b <= r; b++) for(a = -r; a <= r; a++){ var h2 = 1 - Math.hypot(a, b) / (r + .6); i = D.trees[k] + a; j = D.trees[k + 1] + b; if(h2 > 0 && i >= 0 && j >= 0 && i < nx && j < ny){ var s2 = j * nx + i; shade2[s2] = Math.max(shade2[s2], h2 * 120); } } }

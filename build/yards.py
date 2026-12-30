@@ -25,16 +25,17 @@ def on_the_ground(g):
     mat[soft & (cover(polys=[R(2483, 755, 2510, 764)]) > .5)] = 16 + kind('pitch')
 
 FLATS = lambda s: [(2202.7 + .576 * a, 138.9 + .576 * b, 2202.7 + .576 * c, 138.9 + .576 * d) for a, b, c, d in (map(float, q.split(',')) for q in s.split())]
+FOOT = [[(1036, 1817), (1160, 1841), (1292, 1867)], [(1700.2, 276), (1700.2, 537)], [(1409, 452), (1409, 538)]]   # footpaths beside the roads: their edges come from these lines too
 def over_the_ground(g):   # laid last, over what the older pictures showed
     R, mat, hgt, cover, kind = g['R'], g['mat'], g['hgt'], g['cover'], g['kind']; LAWN = g['LAWN']; yard = 16 + kind('yard'); np = g['np']
     on = lambda *q: (cover(polys=list(q)) > .5) & (hgt == 0)
     g['ground'](g['SAND'], polys=[[(1201, 419), (1222, 418), (1231, 425), (1266, 429), (1266, 434), (1214, 435)]]); mat[on(R(1217, 350, 1247, 371))] = 16 + kind('strips')   # a sand heap spread out, and a bare slab, on the Fest Ground
-    m = (cover(lines=[([(1036, 1817), (1160, 1841), (1292, 1867)], 6)]) > .3) & (hgt == 0) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'])); mat[m] = yard
+    m = (cover(lines=[(p, 6) for p in FOOT]) > .3) & (hgt == 0) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'])); mat[m] = yard
     m = (cover(lines=[([(412, 1190), (411.5, 1179), (418, 1163), (474, 1103.4), (553.5, 1089), (647, 1097), (690, 1128), (703, 1163), (704, 1190), (412, 1190)], 13)]) > .5) & (hgt == 0) & ~np.isin(mat, (g['ROAD'], g['PLAZA'])); mat[m] = yard   # the lane round the big mess
     mat[on(R(390, 1080, 725, 1208)) & (mat == 16 + kind('pcross'))] = yard; mat[on(R(1555, 1224, 1765, 1252)) & np.isin(mat, [16 + kind(k) for k in ('pcream', 'pzig')])] = yard
     m = on(R(1726, 596, 1912, 608), *[R(x + a, y0, x + b, y1) for x in (2103, 2221, 2332) for a, b, y0, y1 in ((11, 34, 1373, 1385), (37, 56, 1366, 1385), (61, 83, 1373, 1385))]) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'], g['ROAD'])); mat[m & (mat != g['ROAD'])] = yard   # cars by the Bose block; the yards in front of the south flats
     m = on(R(834.8, 423.6, 885, 519), R(781.5, 485.5, 803, 516)) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'])); mat[m] = 16 + kind('strips')   # the AC Plant's yards
-    m = on(R(1514, 267, 1580, 281), R(1698, 276, 1702.5, 537), R(1407, 452, 1411, 538)) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'])); mat[m] = yard   # behind the gate: a paved bay, and the footpaths beside the avenue
+    m = on(R(1514, 267, 1580, 281)) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'])); mat[m] = yard   # behind the gate: a paved bay, and the footpaths beside the avenue
     m = on(*[R(*q) for q in FLATS('290,215,560,234 290,326,560,352 290,446,560,470 290,562,560,590 635,562,840,590')]) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'])); mat[m] = yard   # where the flats' cars stand
     m = on(R(2434, 1493, 2560, 1590)) & (mat == g['PLAZA']); mat[m] = yard
     m = on(R(644, 1228, 766, 1346), R(506, 1180, 614, 1199)); mat[m & (mat != g['ROAD'])] = yard
