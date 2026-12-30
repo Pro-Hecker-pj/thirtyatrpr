@@ -60,7 +60,7 @@ A.onAuthStateChanged(auth, (u) => {
   if (!ok) { $('gateSay').textContent = u ? 'This page is only for the person who runs THIRTY@RPR.' : 'Use your IIT Ropar Google account.'; return; }
   stops = [F.onSnapshot(F.collection(db, 'appAccess'), (s) => { all = {}; s.forEach((d) => { all[d.id] = d.data(); }); draw(); }, fail),
     F.onSnapshot(doc('appFiles', 'now'), { includeMetadataChanges: true }, (d) => { if (d.metadata.hasPendingWrites) return; now = d.exists() ? d.data() : null; const t = now && now.t && now.t.toDate(); $('fileSay').textContent = now ? 'Version ' + now.name + ' is up' + (t ? ', since ' + t.toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '') + '.' : 'Nothing is up yet, so nobody can download.'; }, fail),
-    F.onSnapshot(doc('appFiles', 'open'), (d) => { open = d.exists() && d.data().on; $('open').disabled = false; $('openSay').textContent = open ? 'Everyone who signs in with an IIT Ropar account.' : 'Only the team, below.'; $('open').textContent = open ? 'Back to only the team' : 'Open to everyone at IIT Ropar'; }, fail)];
+    F.onSnapshot(doc('appFiles', 'open'), (d) => { gate = d.exists() ? d.data() : {}; whoCan(); }, fail)];
 });
 const person = (e) => PEOPLE[e] || ['Not in our list', '']; const nice = (n) => n.toLowerCase();
 function row(e, buttons, extra) {
@@ -77,7 +77,13 @@ function draw() {
 }
 function find() { const q = $('q').value.trim().toLowerCase(), l = q.length < 2 ? [] : Object.keys(PEOPLE).filter((e) => !inTeam(e) && q.split(/\s+/).every((w) => (PEOPLE[e][0] + ' ' + e).toLowerCase().includes(w))).slice(0, 6); $('found').replaceChildren(...(q.length < 2 ? [] : l.length ? l.map((e) => row(e, [['Add', 'yes']])) : [el('p', 'Nobody else by that name.')])); }
 $('q').oninput = find;
-$('open').onclick = async () => { if (!open && !confirm('Let everyone with an IIT Ropar account download the app?')) return; $('open').disabled = true; try { await F.setDoc(doc('appFiles', 'open'), { on: !open }); } catch (e) { fail(e); } $('open').disabled = false; };
+// From 5 January, 12 AM, it is open by itself (firestore.rules decides, by its own clock); the button still shuts it.
+const NIGHT = 1799087400000; let gate = {};
+function whoCan() {
+  const late = Date.now() >= NIGHT; open = late ? !gate.shut : !!gate.on; $('open').disabled = false; $('openSay').textContent = open ? 'Everyone who signs in with an IIT Ropar account.' : 'Only the team, below.' + (late ? '' : ' Opens to everyone by itself on 5 January at 12 AM.');
+  $('open').textContent = open ? 'Back to only the team' : late ? 'Open to everyone at IIT Ropar' : 'Open to everyone now'; if (!late) setTimeout(whoCan, Math.min(NIGHT - Date.now() + 500, 6e7));
+}
+$('open').onclick = async () => { if (!open && !confirm('Let everyone with an IIT Ropar account download the app?')) return; $('open').disabled = true; try { await F.setDoc(doc('appFiles', 'open'), { on: !open, shut: open && Date.now() >= NIGHT }); } catch (e) { fail(e); } $('open').disabled = false; };
 // The file must be exactly the one android/release.sh made and the site announces, so a test copy can't go out by mistake.
 $('file').onchange = async () => {
   const f = $('file').files[0]; $('file').value = ''; if (!f) return; say('Putting it up. Keep this page open…', 1); const stay = (e) => e.preventDefault(); addEventListener('beforeunload', stay);

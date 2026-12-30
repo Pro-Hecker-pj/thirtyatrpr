@@ -258,7 +258,8 @@ service cloud.firestore {
     // The Android app's file (public/download-draft-1.html), given only to people signed in with their own institute Google account.
     //   /appFiles/now          { code, name, size, sha, parts: [ids], t }: the version to download
     //   /appFiles/{sha}-{n}    { b }: a slice of the file, since one document holds at most 1 MB
-    //   /appFiles/open         { on }: the creator's switch. Off: only the team. On: everyone at IIT Ropar.
+    //   /appFiles/open         { on, shut }: the creator's switch. Off: only the team. On: everyone at IIT Ropar.
+    //                          From 5 January 2027, 12 AM in India, it is open without the switch, unless the creator shuts it after that.
     //   /appAccess/{entry}     { state: 'asked' | 'yes' | 'no', said, t }: a request, and the creator's answer to it (/app-access)
     // The team, where a name in the group fits exactly one student. Everyone else in it asks once. An answer above always wins over this list.
     // build/splice.py reads the list from here for /app-access.
@@ -275,7 +276,7 @@ service cloud.firestore {
     function appAdmin() { return viaGoogle() && isCreator(); }
     function appIsOpen() {
       let p = /databases/$(database)/documents/appFiles/open;
-      return exists(p) && get(p).data.on == true;
+      return request.time >= timestamp.value(1799087400000) ? !(exists(p) && get(p).data.get('shut', false) == true) : exists(p) && get(p).data.on == true;
     }
     function onAppTeam() {
       let p = /databases/$(database)/documents/appAccess/$(myEntry());
