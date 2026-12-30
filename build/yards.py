@@ -17,6 +17,7 @@ def on_the_ground(g):
     # The Dining Complex stands in paving, with small green islands and a long lawn in front.
     D = lambda s: [R(1024.2 + .4609 * a, 1193.5 + .4609 * b, 1024.2 + .4609 * c, 1193.5 + .4609 * d) for a, b, c, d in (map(float, q.split(',')) for q in s.split())]
     mat[(mat != ROAD) & (hgt == 0) & (cover(polys=D('147,98,648,388 215,330,600,415')) > .5)] = 16 + kind('yard')
+    mat[(mat == 16 + kind('yard')) & (cover(polys=[R(1085, 1236, 1330, 1392)]) > .5)] = 16 + kind('gpave')
     m = (cover(polys=D('163,122,218,178 240,123,295,153 158,184,208,265 168,285,210,330 190,335,230,415 226,285,272,345 240,362,562,412 497,112,552,158 575,120,628,172 577,184,632,258 592,280,630,325 512,256,572,330 585,334,610,375')) > .5) & (hgt == 0); mat[m] = LAWN
     # Paving by the food court, the Workshops' front, and the strip west of the Super Academic Block where its cooling units stand.
     mat[soft & (cover(polys=[R(805, 946, 855, 969), R(855, 960, 864, 1027)]) > .5)] = 16 + kind('strips'); mat[soft & (cover(polys=[R(1094, 1193, 1312, 1206), R(1640, 990, 1672, 1108)]) > .5)] = 16 + kind('yard')
@@ -435,7 +436,7 @@ def barricades(g):   # the institute's yellow barricades, their shape and places
         for q in range(int((b - a) / 1.2)): f(a + q * 1.2, 693.2, min(b, a + q * 1.2 + 1.2), 693.6, 0, .09375, 'kdark' if q % 2 else 'lines')
         for q in range(int((b - a) * 2)):
             n += 7; u, v = a + .3 + (n * 37 % 100) / 100 * (b - a - .8), 689.3 + (n * 61 % 100) / 100 * 3.4; f(u, v, u + .3, v + .3, .0625, .125 + n % 3 * .03125, ('kyellow', 'kred', 'coral', 'kyellow')[n % 4])
-PLANTER = [(903.2, 911, 1, 6), (903, 946.6, 1, 6), (902.8, 1002, 1, 6), (903.2, 971.6, 1, 6), (904.8, 957.5, 1, 7), (904.8, 962, 1, 7), (891, 919.5, 1, 6), (883, 921.5, 0, 6), (885, 971, 0, 6), (892, 976, 1, 6), *[(892.5, y, 1 + (i % 2), 10) for i, y in enumerate((927.5, 932.5, 937.5, 942.5, 985, 990, 995))], (881.5, 911, 1, 10), (888, 967, 1, 10), *[(869.4, y, 1, 7) for y in (909, 915, 921, 927, 933, 939)], (1366.5, 699, 0, 5), (1366.5, 707, 0, 5), (1289, 699, 0, 5), (1748, 706, 0, 5), (1916, 706, 0, 5), (1530, 691, 1, 5), (1534, 691.3, 1, 7), (1538, 691, 0, 6), (1542.5, 691, 1, 5), (1573, 691, 0, 6), (1577, 691, 1, 7), (1581, 691, 1, 5), (1584.5, 691, 0, 7), (1587.5, 691, 1, 5)]   # cypress, clipped balls and small palms: x, y, size, kind
+PLANTER = [*[(x, y, s, 11) for x, y, s in ((1075, 1242, 2), (1075, 1261, 1), (1087, 1231, 1), (1099, 1231, 2), (1124, 1231, 1), (1134, 1231, 2), (1174, 1231, 2), (1185, 1231, 1), (1217, 1231, 2), (1239, 1231, 0), (1277, 1231, 1), (1287, 1231, 1), (1299, 1231, 2), (1315, 1231, 1), (1323, 1231, 1))], (903.2, 911, 1, 6), (903, 946.6, 1, 6), (902.8, 1002, 1, 6), (903.2, 971.6, 1, 6), (904.8, 957.5, 1, 7), (904.8, 962, 1, 7), (891, 919.5, 1, 6), (883, 921.5, 0, 6), (885, 971, 0, 6), (892, 976, 1, 6), *[(892.5, y, 1 + (i % 2), 10) for i, y in enumerate((927.5, 932.5, 937.5, 942.5, 985, 990, 995))], (881.5, 911, 1, 10), (888, 967, 1, 10), *[(869.4, y, 1, 7) for y in (909, 915, 921, 927, 933, 939)], (1366.5, 699, 0, 5), (1366.5, 707, 0, 5), (1289, 699, 0, 5), (1748, 706, 0, 5), (1916, 706, 0, 5), (1530, 691, 1, 5), (1534, 691.3, 1, 7), (1538, 691, 0, 6), (1542.5, 691, 1, 5), (1573, 691, 0, 6), (1577, 691, 1, 7), (1581, 691, 1, 5), (1584.5, 691, 0, 7), (1587.5, 691, 1, 5)]   # cypress, clipped balls and small palms: x, y, size, kind
 def workshops(g):   # their fronts from the same tour: white piers and a flat white eave, tall strips of glass in green frames, a big shutter in the middle
     f = g['fine']
     for x0, y0, x1, y1, hip in ((1113, 1160, 1140, 1195, 0), (1147, 1152, 1188, 1194, 0), (1194, 1167, 1221, 1194, 1), (1229, 1111, 1258, 1195, 1), (1265, 1095, 1291, 1194, 1)):
@@ -447,6 +448,13 @@ def workshops(g):   # their fronts from the same tour: white piers and a flat wh
         for x, o in ((x0, -1), (x1, 1)):   # and down both long sides
             for q in range(int((y1 - y0 - 8) / 11) + 1):
                 y = y0 + 5 + q * 11; a, b = sorted((x, x + o * .4)); f(a, y, b, y + 3.6, .45, 1.6, 'wgreen'); a, b = sorted((x + o * .4, x + o * .55)); f(a, y + .7, b, y + 2.9, .55, 1.5, 'glassy')
+def dining(g):   # before the Dining Complex: grey locking blocks edged in red, red stone seats in pairs along the lawns (Google at 75 m, and the campus tour of 2025)
+    f = g['fine']; g['kind']('kerbst')
+    for x, y in ((1110.4, 1251.6), (1116.4, 1251.6), (1146, 1251.4), (1152, 1251.4), (1108.6, 1323.4), (1115, 1323.4), (1296.8, 1248.6), (1302.8, 1248.6), (1268, 1249.4), (1299.4, 1323.4), (1307, 1323.4)):
+        f(x, y - .8, x + 4.4, y + .8, 0, .16, 'sandred'); f(x - .1, y - .9, x + 4.5, y + .9, .16, .19, 'sandtop')
+    for x, y in ((1101.2, 1254.6), (1101.2, 1264), (1311.6, 1251), (1311.6, 1263.4), (1109.4, 1290), (1292.6, 1290)):
+        f(x, y, x + 1.6, y + 4.4, 0, .16, 'sandred'); f(x - .1, y - .1, x + 1.7, y + 4.5, .16, .19, 'sandtop')
+
 def ambulance(g):   # it waits across from the Medical Centre, its nose to the road (Yatharth)
     f, sign = g['fine'], g['sign']
     for x, y, lift in ((880, 955.2, 0), (879.6, 960.4, .12)):   # two of them side by side, the farther one taller (campus tour of 2025, and Google's view)
@@ -532,7 +540,7 @@ def on_the_grass(g):
     for q in ((1192, 1166, 1222, 1196), (1228, 1112, 1258, 1196), (1264, 1094, 1294, 1196)): hip(g, *q, 2.04, .62)
     for n in range(6):   # little round vents along the longest one
         for x in (1271.5, 1286): y = 1108 + n * 15; fine(x - .5, y - .5, x + .5, y + .5, 2.2, 2.62, 'steel')
-    pipeline(g); stations(g); sab_south(g); nursery(g); visitors(g); ambulance(g); barricades(g); workshops(g); bom(g); bake(g); satluj(g); courts(g); edges(g); ac_plant(g); z = 2.1   # on the big mess's roof: two sunk strips, two stair rooms, the joint across it
+    pipeline(g); stations(g); sab_south(g); nursery(g); visitors(g); ambulance(g); dining(g); barricades(g); workshops(g); bom(g); bake(g); satluj(g); courts(g); edges(g); ac_plant(g); z = 2.1   # on the big mess's roof: two sunk strips, two stair rooms, the joint across it
     for q in ((489, 1156.7, 516, 1163), (600, 1154.5, 631, 1161.5)): fine(*q, z, z + .16, 'concrete'); fine(q[0] + .8, q[1] + .8, q[2] - .8, q[3] - .8, z + .16, z + .175, 'kdark')
     for q in ((496, 1140.5, 505, 1151.5), (508, 1144, 517, 1150), (606, 1140, 616, 1150)): fine(*q, z, z + .8, 'plaster'); fine(q[0] - .4, q[1] - .4, q[2] + .4, q[3] + .4, z + .8, z + .86, 'concrete')
     for x, k in ((1782, 'lines'), (1788, 'lines'), (1797, 'steel'), (1802, 'lines'), (1808, 'lines'), (1821, 'lines'), (1832, 'lines'), (1775, 'kdark')): g['car'](x, 597, k)
@@ -574,6 +582,12 @@ def plaza(g):   # From the Lecture Halls to SAC, traced from Google at 90 m: one
     # the food court before SAC: the slab in front of Burger House, its lawn between two striped walks, planted beds between the bays along the road
     keep = lambda k, *q: mat.__setitem__((cover(polys=list(q)) > .5) & (hgt == 0) & (mat != g['ROAD']), k)
     keep(LAWN, R(814, 969, 855, 1026), R(863, 966, 877, 1026)); keep(sv, R(804, 949, 855, 970), R(804, 969, 814.4, 1026.5), R(854.6, 966, 862.6, 1018)); keep(LAWN, R(863, 906, 875.4, 950), R(879, 907, 895, 925), R(880, 964, 895.6, 981), R(889.4, 925, 895.6, 947.5), R(889.4, 981, 895.6, 998), R(889.4, 889, 895.6, 909.5)); keep(sv, R(872, 889.6, 889.4, 905.6))
+    # the south avenue: a planted strip with trees on each side, then a striped walk along its whole length; plain concrete round the Library
+    def along(o, w, x0, x1): P_ = [(x, y + o) for x, y in g['AVENUE'] if x0 <= x <= x1]; return (cover(lines=[(P_, w)]) > .5) & (hgt == 0) & (mat != g['ROAD'])
+    for o in (-8.6, 8.8): mat[along(o, 5.4, 430, 1430)] = LAWN
+    for o in (-14, 14.2): mat[along(o, 9, 430, 1430) & (mat != LAWN) & (mat != yard) & (mat != 16 + kind('gpave'))] = sv; mat[along(o, 5.4, 430, 1430)] = sv
+    m = (cover(polys=[R(1425, 985, 1662, 1212)]) > .5) & (hgt == 0) & np.isin(mat, (g['PATH'], g['PLAZA'])); mat[m] = yard
+    mat[(cover(lines=[([(1625, 892), (1622, 1050), (1620, 1214)], 11)]) > .5) & (hgt == 0)] = g['ROAD']
     # before the Administration Block: the broad walk down to the Auditorium in low steps, the plain walks beside it with their striped bays
     pz = (cover(polys=[R(1385, 812, 1760, 864)]) > .5) & (hgt == 0) & (mat == 16 + kind('pzig')); mat[pz] = yard
     keep(16 + kind('strips'), [(1548, 808), (1574, 808), (1574.5, 880), (1549.5, 880)]); keep(16 + kind('stripsv'), R(1410, 688.5, 1470, 694), R(1646, 688.5, 1700, 694)); keep(sv, *[R(a, 817, b, 837) for a, b in ((1433, 1450), (1471, 1492), (1509, 1532), (1633, 1649), (1669.6, 1682), (1702, 1714))], R(1479, 870, 1490.6, 883), R(1504, 870, 1516, 883), R(1590.6, 869, 1613, 880))

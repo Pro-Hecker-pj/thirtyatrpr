@@ -46,6 +46,8 @@ ROWS = {'path': PATH, 'trail': PATH, 'lane': ROAD, 'road': ROAD, 'public': ROAD}
 DIRT = ('North-east track', 'Sports ground trail', 'South-east gate track', 'Scrub trail A', 'Scrub trail B', 'Old farm trail', 'Utility-LHC trail', 'Nescafe track', 'Nescafe short cut')   # bare earth, never paved: groundwork.BARE
 # Between the department blocks and round them the lanes are laid in red and grey bricks, without a striped kerb (campus tour of 2025, Google's view at 40 m).
 geo.ROADS = [(n, k, w, [(898, 871.3), (1008, 871.3)]) if n == 'SAC to Lecture Halls lane' else (n, k, w, p) for n, k, w, p in geo.ROADS]
+AVENUE = [(85, 1245), (190, 1243), (320, 1240), (430, 1235.5), (540, 1233.4), (622, 1232.2), (803, 1230), (945, 1227.7), (1119, 1223.8), (1287, 1221), (1430, 1219), (1590, 1217)]   # the south avenue, its middle and its width (6 m) measured on Google's 2026 view
+geo.ROADS = [(n, k, 11.5, AVENUE + [q for q in p if q[0] > 1600]) if n == 'South avenue' else (n, k, w, p) for n, k, w, p in geo.ROADS if n != 'South avenue footpath'] + [('Avenue walk ' + s, 'path', 5.4, [(x, y + o) for x, y in AVENUE if 420 < x < 1300] + [(1335, 1220.3 + o)]) for s, o in (('N', -14), ('S', 14.2))]
 BRICKS = ('SAC to Lecture Halls lane', 'Bhatnagar west lane', 'Bhatnagar south lane', 'Bhatnagar-Dhawan lane', 'Dhawan north lane', 'Admin front lane', 'Admin front lane east', 'Admin back lane', 'Bose west lane', 'Bose north lane', 'Bose-Ramanujan lane', 'Ramanujan south lane', 'Ramanujan east lane')
 def trees_kind(i, j, k):   # which kind a round tree is: layered ones by the department blocks, flat-topped feathery ones here and there on the lawns (campus tour of 2025)
     x, y = X0 + i / 2 * C, Y0 + j / 2 * C; h = (i * 7919 + j * 104729) % 100
@@ -101,7 +103,7 @@ LOOKS = {k: [k] + v for k, v in dict(
   pstone=['', '#a49d96', '#a49d96', 33, '#c6beb1', '#fff'], pstoneh=['', '#a49d96', '#a49d96', 34, '#c6beb1', '#fff'],
   pzig=['', '#bdb3a4', '#bdb3a4', 25, '#a5786a', '#fff'], pband=['', '#d8d0bf', '#d8d0bf', 26, '#b0604f', '#fff'], pcross=['', '#c3beb4', '#c3beb4', 27, '#b0604f', '#fff'], pcream=['', '#eadfc8', '#eadfc8', 25, '#c06a50', '#fff'], strips=['', '#cdbca5', '#cdbca5', 28, '#b3a08a', '#fff'], stripsv=['', '#c4b6a4', '#c4b6a4', 47, '#a4978a', '#fff'],
   clay=['', '#bb977b', '#bb977b', 1, '#fff', '#fff'], hard=['', '#7b7ca0', '#7b7ca0', 1, '#fff', '#fff'], teal=['', '#1f5f59', '#1f5f59', 1, '#fff', '#fff'], hardg=['', '#8b9468', '#8b9468', 1, '#fff', '#fff'], slab=['', '#b9b3a6', '#b9b3a6', 1, '#fff', '#fff'],
-  sacgreen=['', '#13614c', '#13614c', 1, '#fff', '#fff'], sandred=['', '#a8564a', '#a8564a', 1, '#fff', '#fff'], sandtop=['', '#8f463c', '#8f463c', 1, '#fff', '#fff'], kred=['', '#d8322c', '#d8322c', 1, '#fff', '#fff'], kyellow=['', '#f2bd1d', '#f2bd1d', 1, '#fff', '#fff'], kdark=['', '#3a3d44', '#3a3d44', 1, '#fff', '#fff'], hedge=['', '#4f8a3a', '#4f8a3a', 39, '#fff', '#fff'], kgreen=['', '#2f8f57', '#2f8f57', 1, '#fff', '#fff'], kblue=['', '#3b7fc4', '#3b7fc4', 1, '#fff', '#fff'], wood=['', '#a8754a', '#a8754a', 1, '#fff', '#fff'], stone=['', '#ddd8ca', '#e6e2d6', 1, '#fff', '#fff'], shed=['', '#a39c90', '#7d7a74', 0, '#6a7076', '#6a7076'],
+  sacgreen=['', '#13614c', '#13614c', 1, '#fff', '#fff'], gpave=['', '#a5a29a', '#a5a29a', 51, '#a5a29a', '#fff'], kerbst=['', '#8a8880', '#8a8880', 52, '#fff', '#fff'], sheet=['', '#8f8672', '#8f8672', 1, '#fff', '#fff'], sandred=['', '#876457', '#876457', 1, '#fff', '#fff'], sandtop=['', '#99776a', '#99776a', 1, '#fff', '#fff'], kred=['', '#d8322c', '#d8322c', 1, '#fff', '#fff'], kyellow=['', '#f2bd1d', '#f2bd1d', 1, '#fff', '#fff'], kdark=['', '#3a3d44', '#3a3d44', 1, '#fff', '#fff'], hedge=['', '#4f8a3a', '#4f8a3a', 39, '#fff', '#fff'], kgreen=['', '#2f8f57', '#2f8f57', 1, '#fff', '#fff'], kblue=['', '#3b7fc4', '#3b7fc4', 1, '#fff', '#fff'], wood=['', '#a8754a', '#a8754a', 1, '#fff', '#fff'], stone=['', '#ddd8ca', '#e6e2d6', 1, '#fff', '#fff'], shed=['', '#a39c90', '#7d7a74', 0, '#6a7076', '#6a7076'],
   cocoa1=['Chai Sutta Bar', '#4a2c1c', '#4a2c1c', 1, '#fff', '#fff'], korange=['', '#ee6a3c', '#ee6a3c', 1, '#fff', '#fff'], leaf=['', '#6f9f3a', '#7fae44', 1, '#fff', '#fff'], vine=['', '#8fa543', '#a0b54f', 1, '#fff', '#fff'], coral=['', '#e0604a', '#e0604a', 1, '#fff', '#fff'], plaster=['Super Academic Block', '#ece3d2', '#d9cfbc', 1, '#fff', '#fff'],
   amber=['', '#cf7f1c', '#cf7f1c', 1, '#fff', '#fff'], bomroof=['', '#66473f', '#66473f', 1, '#fff', '#fff'], netg=['', '#3f9a86', '#3f9a86', 1, '#fff', '#fff'], dirt=['', '#a88a64', '#a88a64', 1, '#fff', '#fff'], glassy=['', '#43525c', '#43525c', 48, '#fff', '#fff'],
   sand=['', '#dcc7a8', '#d3bfa2', 1, '#fff', '#fff'],
@@ -628,7 +630,6 @@ for s in (-1, 1):
         t = q * math.pi / 11 + (0 if s > 0 else math.pi); h = .1 + q * .062
         for r, w_, lo, hi, k in ((5, 1.1, h, h + .1, 'misc2'), (6.8, 1.1, h, h + .1, 'misc2'), (7.9, .2, h + .1, h + .38, 'steel')): x, z = sx + s * r * math.cos(t), sy + r * math.sin(t); fine(x - w_, z - w_, x + w_, z + w_, lo, hi, k)
     for q in range(12): a, b = np.array([sx, sy]), np.array([1203 + s * 63, 1294.5]); x, z = a + (b - a) * (q + .5) / 12; fine(x - 1.6, z - 1.6, x + 1.6, z + 1.6, 2.85, 3, 'misc2')
-    for x, z in ((86, 1292), (84, 1276), (74, 1268), (60, 1264), (50, 1256)): fine(1203 + s * x - 3, z - 1.2, 1203 + s * x + 3, z + 1.2, 0, .22, 'maroon')
 fine(1191, 1253.5, 1217, 1263, 1.36, 1.46, 'misc2')
 for x in (1192, 1215): fine(x, 1254, x + 1, 1255, 0, 1.36, 'steel')
 for q in range(4): fine(1190, 1254 + q * 2, 1218, 1263, q * .035, (q + 1) * .035, 'slab')
@@ -1136,7 +1137,7 @@ def shelter(x, y, up=False, lift=.04, ramp=False, size=None, back=''):   # sides
     if ramp:
         for q in range(16): fine(x - 2.4, b + h + .6 + q * .75, x + 2.4, b + h + 1.35 + q * .75, 0, lift * (1 - (q + .5) / 16), 'misc2')
     for p in (0, 1):
-        for q in (0, 1): fine(a + p * (w / 2 + .75), b + q * (h / 2 + .75), a + w / 2 - .75 + p * (w / 2 + .75), b + h / 2 - .75 + q * (h / 2 + .75), .96 + lift, 1 + lift, 'lines')
+        for q in (0, 1): fine(a + p * (w / 2 + .75), b + q * (h / 2 + .75), a + w / 2 - .75 + p * (w / 2 + .75), b + h / 2 - .75 + q * (h / 2 + .75), .96 + lift, 1.035 + lift, 'lines')
         for q in (0, 1): fine(a + p * (w - .5), b + q * (h - .5), a + p * (w - .5) + .5, b + q * (h - .5) + .5, lift, .96 + lift, 'cream2')
     n = 3; wall = lambda x0, y0, x1, y1: fine(x0, y0, x1, y1, lift + .03, .84 + lift, 'bars')
     for q in (0, 1):
@@ -1152,6 +1153,7 @@ def shelter(x, y, up=False, lift=.04, ramp=False, size=None, back=''):   # sides
             for t in range(n):
                 if (t != 1 if not back else back == 'ns'[q]): wall(a + w * t / n + .3, Y_, a + w * (t + 1) / n - .3, Y_ + .2)
             wall(a + .15 + q * (w - .5), b + .5, a + .35 + q * (w - .5), b + h - .5)
+    fine(a, b, a + w, b + h, .94 + lift, .97 + lift, 'sheet')   # one unbroken roof: the strips that look open from above are only darker (Yatharth)
     for q in (0, 1): fine(a, b + q * (h - .5), a + w, b + q * (h - .5) + .5, .88 + lift, .96 + lift, 'cream2'); fine(a + q * (w - .5), b, a + q * (w - .5) + .5, b + h, .88 + lift, .96 + lift, 'cream2')
     if up: return
     for v in (b + 1.2, b + h - 4.8):   # two rows of cycles at steel hoops
@@ -1376,7 +1378,11 @@ def lawn_wall(x0, y0, x1, y1, gate=None):
 for q in ((1901, 744, 1901, 783), (1888, 783, 1901.4, 783, 1894.5), (1780, 813, 1818, 813), (1965, 692, 1965, 727), (2032, 756, 2067, 756, 2041), (1121, 757, 1129, 757), (1008, 779, 1052, 779), (1203, 752, 1203, 793), (1268, 818, 1303, 818, 1285)): lawn_wall(*q)
 fine(1130, 703, 1144, 757, 0, 4.02, 'cream'); fine(1131.5, 703, 1142.5, 757.4, 4.02, 4.3, 'slab')   # Chemistry's long rounded wing on the east
 # Hedges clipped square, and rows of bushes clipped into cubes: only where there is grass to grow on.
-grown = lambda x, y: 0 < (x - X0) // C < NX - 1 and 0 < (y - Y0) // C < NY - 1 and mat[int((y - Y0) // C), int((x - X0) // C)] in (GRASS, LAWN, DRY) and hgt[int((y - Y0) // C), int((x - X0) // C)] == 0
+SEG = np.array([(*p_[i], *p_[i + 1], w / 2 + 1.1) for n, k, w, p in geo.ROADS if k in ('road', 'lane', 'public') and n not in DIRT for p_ in [bend(p)] for i in range(len(p_) - 1)], float)
+def offroad(x, y):   # clear of every road's real edge, not only of its coarse picture
+    d = SEG[:, 2:4] - SEG[:, :2]; t = np.clip(((x - SEG[:, 0]) * d[:, 0] + (y - SEG[:, 1]) * d[:, 1]) / np.maximum((d ** 2).sum(1), 1e-9), 0, 1)
+    return (np.hypot(SEG[:, 0] + d[:, 0] * t - x, SEG[:, 1] + d[:, 1] * t - y) > SEG[:, 4]).all()
+grown = lambda x, y: 0 < (x - X0) // C < NX - 1 and 0 < (y - Y0) // C < NY - 1 and mat[int((y - Y0) // C), int((x - X0) // C)] in (GRASS, LAWN, DRY) and hgt[int((y - Y0) // C), int((x - X0) // C)] == 0 and offroad(x, y)
 for x0, y0, x1, y1, h in groundwork.HEDGES:
     n = math.hypot(x1 - x0, y1 - y0); u, v = (x1 - x0) / n, (y1 - y0) / n; q = 0; start = None; flat_ = abs(u) > abs(v)
     while q <= n + 6:   # one long block while the line runs straight and the grass lasts

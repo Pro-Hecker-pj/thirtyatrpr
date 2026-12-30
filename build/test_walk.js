@@ -1,6 +1,6 @@
 // Walks the game's student along the real paths from the Main Gate to every place, with the game's own collisions, and reports where it sticks.
 var fs = require('fs'), path = require('path'), src = fs.readFileSync(path.join(__dirname, 'world.js'), 'utf8'), D = JSON.parse(fs.readFileSync(path.join(__dirname, '../public/home/campus.json')));
-src = src.replace("API.graphics.state = function", "API.test = function(d){ D = d; H0 = unrle(D.hgt, D.nx * D.ny); M0 = unrle(D.mat, D.nx * D.ny); H2 = unrle(D.hgt2, D.nx * D.ny * 4); ready = true; return { route: route, walk: walk, meet: meet }; };\nAPI.graphics.state = function");
+src = src.replace("API.graphics.state = function", "API.test = function(d){ D = d; H0 = unrle(D.hgt, D.nx * D.ny); M0 = unrle(D.mat, D.nx * D.ny); H2 = unrle(D.hgt2, D.nx * D.ny * 4); M2 = unrle(D.mat2, D.nx * D.ny * 4); ready = true; groundMap(function(){}); return { kerb: kerbAt, route: route, walk: walk, meet: meet }; };\nAPI.graphics.state = function");
 global.performance = global.performance || { now: Date.now }; global.requestAnimationFrame = function(){}; global.window = global; global.document = {};
 var WORLD = new Function(src + '\nreturn WORLD;')(), T = WORLD.test(D), bad = [], names = Object.keys(D.places), high = 0;
 module.exports = function(){
@@ -22,6 +22,12 @@ module.exports = function(){
     P.jump = false; var x = P.x, z = P.z, y = P.y, best = 0; for(n = 0; n < 8; n++){ P.x = x; P.z = z; P.y = y; P.vx = P.vz = 0; P.yaw = n * .785; for(var m = 0; m < 25; m++) T.walk(16); best = Math.max(best, Math.hypot(P.x - x, P.z - z)); }
     if(best < .2) stuck.push(x.toFixed(2) + ',' + z.toFixed(2) + ',' + y.toFixed(2)); WORLD.play(null);
   }
+  // The kerbs: from the middle of the hostels' road and of the south avenue, straight over the edge and back, on foot and by cycle; it must slow you and let you by.
+  [[1200, 1222.4, 0], [1200, 1222.4, 3.14], [900, 1228.4, 0], [900, 1228.4, 3.14]].forEach(function(q){ [false, true].forEach(function(cycle){
+    var P = WORLD.play((q[0] + 1100) / 6, (q[1] + 160) / 6, q[2]), z0 = P.z, top = 0, slow = 9; if(cycle) WORLD.ride(true); P.my = 1;
+    for(var n = 0; n < 160 && Math.abs(P.z - z0) < 1.9; n++){ var w = P.pace; T.walk(16); top = Math.max(top, P.y); if(n > 20) slow = Math.min(slow, P.pace / (w || 1)); }
+    if(Math.abs(P.z - z0) < 1.8 || top < .04 || slow > .8) bad.push('kerb at ' + q + (cycle ? ' by cycle' : '') + ': went ' + (P.z - z0).toFixed(2) + ', rose ' + top.toFixed(3) + ', slowed to ' + slow.toFixed(2)); WORLD.ride(false); WORLD.play(null);
+  }); });
   // Indoors: in at each door, wander, and the door must still lead out to where you came in.
   Object.keys(D.rooms).forEach(function(id){
     var P = WORLD.play(D.places.gate[3], D.places.gate[4], 0), x0 = P.x, z0 = P.z, far = 0, R = D.rooms[id]; if(!WORLD.enter(id)) return bad.push(id + ': no way in');
