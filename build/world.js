@@ -510,8 +510,9 @@ function brush(put, face){
   for(j = 1; j < Z - 1; j++) for(i = 1; i < X - 1; i++){
     var n = j * X + i, h = H[n] / 8, m = M[n], a = gx[i], b = gx[i + 1], c = gz[j], d = gz[j + 1], l; if(!h) continue; put(a - .11, c - .11, b + .11, d + .11, h, 0, m);
     var t = hash(i + 7, j + 31); if(t < .3){ var tx = a + .12 + t, tz = c + .12 + (t * 37 % 1) * .3, tw = .26 + t * .6, th = h + .16 + t * .9; put(tx, tz, tx + tw, tz + tw, th, h - .05, m, true); }
-    if((l = H[n + 1] / 8) < h) face(1, m, [b,l,c, b,h,c, b,h,d, b,l,d]); if((l = H[n - 1] / 8) < h) face(2, m, [a,l,d, a,h,d, a,h,c, a,l,c]);
-    if((l = H[n + X] / 8) < h) face(3, m, [b,l,d, b,h,d, a,h,d, a,l,d]); if((l = H[n - X] / 8) < h) face(4, m, [a,l,c, a,h,c, b,h,c, b,l,c]);
+    // a step of a hand's height is hidden by the tops, which overlap: no face for it
+    if((l = H[n + 1] / 8) < h - .2) face(1, m, [b,l,c, b,h,c, b,h,d, b,l,d]); if((l = H[n - 1] / 8) < h - .2) face(2, m, [a,l,d, a,h,d, a,h,c, a,l,c]);
+    if((l = H[n + X] / 8) < h - .2) face(3, m, [b,l,d, b,h,d, a,h,d, a,l,d]); if((l = H[n - X] / 8) < h - .2) face(4, m, [a,l,c, a,h,c, b,h,c, b,l,c]);
   }
 }
 // A crown is hollow. Where the view begins inside one, or cuts through one just before the camera, its far walls would hang in the air like green

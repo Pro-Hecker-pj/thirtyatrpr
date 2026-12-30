@@ -79,7 +79,7 @@ def over_the_ground(g):   # laid last, over what the older pictures showed
     mat[on([(592, 1052), (740, 1050), (725, 1066), (690, 1088), (600, 1080)]) & np.isin(mat, (g['GRASS'], LAWN))] = g['DRY']
     # The south car parks: plain concrete in bays, with small green islands between them (Google, 2026)
     m = on(R(1535, 1868, 1805, 1904)) & (mat == g['PLAZA']); mat[m] = yard; mat[on(*[R(x - 2.4, a, x + 2.4, b) for x in range(1574, 1800, 25) for a, b in ((1867, 1878), (1895, 1905))]) & (mat == yard)] = LAWN
-    lay(yard, [(1443.7, 2213.3), (1478.9, 2229.0), (1510.3, 2258.4), (1533.8, 2291.7), (1540.1, 2309.3), (1538.5, 2364.2), (1529.9, 2358.3), (1514.2, 2338.7), (1529.9, 2328.9), (1529.1, 2317.2), (1516.2, 2315.2), (1494.6, 2291.7), (1463.3, 2258.4)]); mat[on(*[[(x - 3.5, y - 1.6), (x + 3.5, y - 6), (x + 5, y - 3.6), (x - 2, y + .8)] for x, y in [(1474.2, 2263.5), (1489.9, 2249.7), (1506.4, 2269.3), (1522.8, 2287.8), (1507.2, 2300.7)]]) & (mat == yard)] = LAWN
+    pass
     # East of the Super Academic Block: plain paving with a few green islands, bicycle stands by the car park
     m = on(R(1920, 880, 1958, 1100)) & np.isin(mat, (g['PLAZA'], g['PATH'])); mat[m] = yard
     mat[on([(1926, 893), (1957, 893), (1958, 938), (1948, 936), (1930, 922)], [(1938, 960), (1958, 958), (1959, 984), (1946, 990), (1937, 984)])] = LAWN
@@ -541,11 +541,39 @@ def west_woods():   # beyond the hostels' west wall: a round wood and a long one
             edge = next((a + (y - b) * (c - a) / (d - b) for (a, b), (c, d) in zip(path, path[1:]) if b <= y < d), None)
             if ((x + 268) / 128) ** 2 + ((y - 1085) / 140) ** 2 < r_.uniform(.8, 1.05) or edge is not None and x < edge - 70 - 30 * r_.random() and y > 640 or edge is None and y > 1015 and x < -440: out.append((x, y, r_.choice((8, 9, 10, 11))))
     return out + [(-2 - r_.random() * 300, 620 + r_.random() * 300, r_.choice((7, 8, 9))) for _ in range(26)]
+ISLAND, TABS_OUT, TABS_IN = [(1358.4, 2151.4), (1365.8, 2173.5), (1398.2, 2180.9), (1408.2, 2208.5), (1424.7, 2226.9), (1432.1, 2243.5), (1446.9, 2263.8), (1461.6, 2271.2), (1483.7, 2280.4), (1502.9, 2322.8), (1523.5, 2326.5), (1470.8, 2232.5), (1546.4, 2337.5), (1559.3, 2341.2), (1579.6, 2344.9), (1599.8, 2344.9)], [(1407.4, 2155.1), (1426.6, 2176.4), (1441.3, 2194.9), (1457.9, 2214.0), (1491.1, 2249.1), (1506.9, 2267.5), (1523.5, 2287.0)], [(1410.7, 2190.1), (1426.6, 2206.7), (1442.4, 2226.9), (1457.9, 2246.1), (1474.5, 2263.8), (1491.1, 2282.2), (1507.7, 2301.4)]
+EAST_ONES = [(3012.7, 865.7), (2978.8, 909.3), (2964.3, 957.7), (2998.2, 1025.4), (2983.7, 1010.9), (3012.7, 1039.9), (3012.7, 1117.4), (3022.4, 1238.4), (2901.4, 1001.2), (2833.6, 1015.7), (2848.1, 1073.8), (2944.9, 1069.0), (2886.9, 1073.8), (2925.6, 1067.0), (2969.1, 1156.1), (2954.6, 1170.6), (2606.1, 880.2), (2673.9, 918.9), (2528.7, 981.9), (2712.6, 1064.1), (2583.9, 1151.3), (2853.0, 1214.2), (2678.7, 1257.7), (2664.2, 1248.1), (2683.6, 1277.1), (3017.5, 764.1), (3012.7, 793.1), (2981.7, 857.9), (2999.1, 875.4), (2972.0, 928.6), (3012.7, 1175.5), (2999.1, 1315.8), (2906.2, 1030.3), (2862.7, 1069.0)]
+CPWD_KEEP = [(2838, 50, 2982, 112), (2908, 108, 2972, 146)]   # its roofs and yard
+def rows(p, dx, dy, r, jit=1.2):   # a plantation: straight rows inside a polygon
+    r_ = random.Random(int(p[0][0])); xs, ys = [a for a, _ in p], [b for _, b in p]; out = []; y = min(ys) + dy / 2
+    while y < max(ys):
+        x = min(xs) + dx / 2
+        while x < max(xs):
+            n = False
+            for (x0, y0), (x1, y1) in zip(p, p[1:] + p[:1]):
+                if (y0 > y) != (y1 > y) and x < (x1 - x0) * (y - y0) / (y1 - y0) + x0: n = not n
+            if n: out.append((x + r_.uniform(-jit, jit), y + r_.uniform(-jit, jit), r_.choice(r)))
+            x += dx
+        y += dy
+    return out
+def edge_trees():   # (broad, tall): the east border road's lines, the woods round the CPWD office, the tall belt south of the farm sheds, the farms' poplars (Google, 2026)
+    r_ = random.Random(11); broad = [(x, y, 8) for x, y in ISLAND] + [(x, y, r_.choice((7, 8, 9))) for x, y in EAST_ONES]
+    for y in range(150, 1100, 13):
+        bx = 2989 + (y - 80) * .034
+        if y < 735: broad += [(bx + 19 + r_.uniform(-3, 3), y, r_.choice((7, 8, 9))), (bx + 32 + r_.uniform(-4, 4), y + 6, r_.choice((6, 8)))]
+        if 225 < y < 735: broad += [(bx - 44 + r_.uniform(-3, 3), y, 6), (bx - 20 + r_.uniform(-3, 3), y + 5, 6)]
+        elif 860 < y and y % 3 == 0: broad.append((bx + 17, y, 6))
+    woods = [t for t in rows([(2770, 40), (2830, 8), (2976, 8), (2982, 110), (2976, 150), (2958, 166), (2745, 166), (2740, 122), (2768, 112)], 14, 14, (7, 8, 9, 10), 4) if not any(a < t[0] < c and b < t[1] < d for a, b, c, d in CPWD_KEEP)]
+    tall = rows([(2738, 1376), (3034, 1376), (3034, 1448), (2738, 1450)], 14, 13, (8, 9), 4) + rows([(2452, 1380), (2716, 1380), (2720, 1440), (2700, 1466), (2452, 1470)], 17, 16, (8, 9), 5)
+    tall += rows([(670, 1953), (750, 1962), (750, 2378), (670, 2378)], 11, 17, (7, 8)) + rows([(816, 1870), (882, 1870), (882, 2396), (816, 2384)], 13, 17, (7, 8)) + rows([(2546, 1920), (2624, 1920), (2624, 2216), (2546, 2216)], 17, 11, (7, 8)) + rows([(2832, 1994), (2948, 1994), (2948, 2150), (2832, 2150)], 17, 11, (7, 8)) + rows([(2828, 2330), (2948, 2310), (2948, 2440), (2840, 2456)], 17, 11, (7, 8))
+    return broad + woods, tall
 def northeast(g):   # the volleyball court on sand and the strip of rubble north of the east link road, a grey roof south of it (Google's 2026 view at 140 m)
     f = g['fine']; f(2642.6, 744, 2687.7, 797, 0, .03, 'slab'); f(2654.8, 756, 2673.2, 792, .03, .05, 'sand')
     for q in ((2654.8, 756, 2673.2, 756.4), (2654.8, 791.6, 2673.2, 792), (2654.8, 756, 2655.2, 792), (2672.8, 756, 2673.2, 792), (2654.8, 768, 2673.2, 768.4), (2654.8, 779.6, 2673.2, 780)): f(*q, .05, .0625, 'lines')
     for x in (2653.6, 2674): f(x, 773.8, x + .4, 774.2, 0, .82, 'steel')
     f(2654, 773.9, 2674, 774.1, .5, .8, 'bmesh')
+    f(2720, 896, 2742.6, 935, 0, .95, 'concrete'); f(2719.4, 895.4, 2743.2, 935.6, .95, 1.05, 'shed'); f(2853, 870, 2875, 897, 0, 1, 'cream'); f(2852, 869, 2876, 898, 1, 1.08, 'slab'); f(2876, 871, 2896, 896, 0, 1, 'cream'); f(2875, 870, 2897, 897, 1, 1.08, 'roofblue'); f(2921, 909, 2950, 953, 0, .05, 'shed')   # a slab roof, a small house and a bare floor by the farm sheds
+    f(2848, 67, 2864, 103, 0, 1, 'cream'); f(2847, 66, 2865, 104, 1, 1.1, 'shed'); f(2866, 48, 2899, 90, 0, .04, 'yard'); f(2849, 49, 2865, 66, 0, .05, 'slab'); f(2914, 113, 2924, 130, .0, .85, 'shed'); f(2953, 119, 2967, 141, 0, .85, 'shed')   # the CPWD office's yard and sheds
     r_ = random.Random(3)
     for q in range(46): x, y, w, h = 2602 + r_.random() * 20, 758 + r_.random() * 46, .5 + r_.random() * 1.8, .06 + r_.random() * .26; f(x, y, x + w, y + w * r_.uniform(.5, 1.4), 0, h, r_.choice(('concrete', 'slab', 'sandred', 'sand', 'concrete')))
 def in_yard(x, y):
@@ -582,6 +610,13 @@ def work_yard(g):
             (a, b), (c, d), (e, i), (j, k_) = P[q], P[(q + 1) % 8], T[(q + 1) % 8], T[q]; m = math.hypot(a - x, b - y); g['facet'](k, [B(a, b, 0), B(c, d, 0), B(e, i, h), B(j, k_, h)], (((a + c) / 2 - x) / m * .5, .8, ((b + d) / 2 - y) / m * .5))
         g['facet'](k, [B(*T[0], h), B(*T[1], h), B(*T[2], h), B(*T[3], h)], (0, 1, 0)); g['facet'](k, [B(*T[0], h), B(*T[3], h), B(*T[4], h), B(*T[7], h)], (0, 1, 0)); g['facet'](k, [B(*T[4], h), B(*T[5], h), B(*T[6], h), B(*T[7], h)], (0, 1, 0))
     for q in range(4): f(1216 + q * 3.2, 1523 - q * 1.9, 1227 + q * 3.2, 1523.7 - q * 1.9, 0, .1 + q % 2 * .06, ('sandred', 'wood')[q % 2])   # planks and pipes on the ground
+def hockey_park(g):   # the car park by the hockey field: grass tabs in a kerb divide its bays, all leaning the way the cars go in (Google at 160 m)
+    X0, Y0, C = g['X0'], g['Y0'], g['C']; B = lambda x, y, h: ((x - X0) / C, h, (y - Y0) / C); u, v = (.77, -.64), (.64, .77)
+    for x, y in TABS_OUT + TABS_IN:
+        for w, h, k in ((1, .05, 'concrete'), (.72, .07, 'hedge')):
+            q = [(x + u[0] * a * 4.4 * w + v[0] * b * 1.7 * w, y + u[1] * a * 4.4 * w + v[1] * b * 1.7 * w) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+            g['facet'](k, [B(*p, h) for p in q], (0, 1, 0))
+            for p, r in zip(q, q[1:] + q[:1]): g['facet'](k, [B(*p, 0), B(*r, 0), B(*r, h), B(*p, h)], ((p[0] + r[0]) / 2 - x, 0, (p[1] + r[1]) / 2 - y))
 def road_signs(g):   # by the road, from the tour: facing whoever comes in at the gate (0:48), the green board before the junction on the east avenue (2:54), 20 km/h on the lamp posts' side beyond it (3:30)
     f, sign = g['fine'], g['sign']
     def post(x, y, hi, k='steel'): f(x - .16, y - .16, x + .16, y + .16, 0, hi, k)
@@ -725,7 +760,7 @@ def on_the_grass(g):
     for q in ((1192, 1166, 1222, 1196), (1228, 1112, 1258, 1196), (1264, 1094, 1294, 1196)): hip(g, *q, 2.04, .62)
     for n in range(6):   # little round vents along the longest one
         for x in (1271.5, 1286): y = 1108 + n * 15; fine(x - .5, y - .5, x + .5, y + .5, 2.2, 2.62, 'steel')
-    pipeline(g); stations(g); sab_south(g); nursery(g); visitors(g); ambulance(g); dining(g); barricades(g); road_signs(g); by_sab(g); work_yard(g); northeast(g); raavi_gate(g); workshops(g); bom(g); bake(g); satluj(g); courts(g); edges(g); ac_plant(g); z = 2.1   # on the big mess's roof: two sunk strips, two stair rooms, the joint across it
+    pipeline(g); stations(g); sab_south(g); nursery(g); visitors(g); ambulance(g); dining(g); barricades(g); road_signs(g); by_sab(g); work_yard(g); northeast(g); hockey_park(g); raavi_gate(g); workshops(g); bom(g); bake(g); satluj(g); courts(g); edges(g); ac_plant(g); z = 2.1   # on the big mess's roof: two sunk strips, two stair rooms, the joint across it
     for q in ((489, 1156.7, 516, 1163), (600, 1154.5, 631, 1161.5)): fine(*q, z, z + .16, 'concrete'); fine(q[0] + .8, q[1] + .8, q[2] - .8, q[3] - .8, z + .16, z + .175, 'kdark')
     for q in ((496, 1140.5, 505, 1151.5), (508, 1144, 517, 1150), (606, 1140, 616, 1150)): fine(*q, z, z + .8, 'plaster'); fine(q[0] - .4, q[1] - .4, q[2] + .4, q[3] + .4, z + .8, z + .86, 'concrete')
     for x, k in ((1782, 'lines'), (1788, 'lines'), (1797, 'steel'), (1802, 'lines'), (1808, 'lines'), (1821, 'lines'), (1832, 'lines'), (1775, 'kdark')): g['car'](x, 597, k)
