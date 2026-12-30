@@ -413,6 +413,7 @@ _team_ids = re.findall(r"'(2026[A-Z]{3}\d{4})'", re.search(r'function appTeam\(\
 if not _team_ids or set(_team_ids) - set(_students): raise SystemExit('splice.py: appTeam() in firestore.rules is empty or names someone who is not in the roster')
 _acc = _read('app_access_template.html').replace('/*__APP_TEAM__*/', json.dumps(_team_ids)).replace('/*__APP_PEOPLE__*/', json.dumps({e: [s['name'], s['branch']] for e, s in _students.items()}, ensure_ascii=False, separators=(',', ':')))
 with open(PUB + '/app-access.html', 'w', encoding='utf-8') as f: f.write(_acc)
+with open(PUB + '/analytics.html', 'w', encoding='utf-8') as f: f.write(_read('analytics_template.html'))   # /analytics, for the team: database.rules.json decides who reads it
 print('wrote', PUB + '/app-access.html', 'size:', len(_acc))
 # /team — what is still open and how to help, for the team. The list is build/todo.json.
 _todo = json.loads(_read('todo.json')); _ids = [x['id'] for x in _todo['items']]

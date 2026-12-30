@@ -115,9 +115,34 @@ document.querySelector('meta[name=theme-color]').content = getComputedStyle(docu
 const $ = (id) => document.getElementById(id), get = $('get'), info = $('info'), ask = $('ask'), other = $('other'), V = 'https://www.gstatic.com/firebasejs/12.19.0/firebase-';
 const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('emu');   // on this computer only: a pretend database, for testing
 let A, F, auth, db, user = null, entry = '', mine = null, file = null, saved = null, stop = null, turn = 0;
-function show(act, word, say, more) { get.dataset.do = act; get.disabled = /^(wait|sent|no)$/.test(act); $('word').textContent = word; info.textContent = say; ask.hidden = act !== 'ask'; other.hidden = !(more || (user && act !== 'wait')); }
+function show(act, word, say, more) { get.dataset.do = act; get.disabled = /^(wait|sent|no|full)$/.test(act); $('word').textContent = word; info.textContent = say; ask.hidden = act !== 'ask'; other.hidden = !(more || (user && act !== 'wait')); }
 const size = () => 'Version ' + file.name + ', ' + (file.size / 1e6).toFixed(1) + ' MB, for Android 8 or newer';
-const lost = (e) => { const c = String(e && e.code); show('again', 'Try again', /resource-exhausted/.test(c) ? 'Too many people today. Downloads are back after 1:30 PM.' : 'Couldn\'t reach the server. Check your connection.'); };
+const lost = (e) => { const c = String(e && e.code); if (/resource-exhausted/.test(c)) return full(); show('again', 'Try again', 'Couldn\'t reach the server. Check your connection.'); };
+
+// At most this many people a day, so downloads never use up what everyone's timetable needs from the free plan. A day starts at 1:30 PM here, when Google's
+// allowance starts again. The count is kept by the realtime database (database.rules.json holds the same number); coming back the same day isn't counted twice.
+const LIMIT = 800, DAY = 864e5, FROM = 288e5;
+let ahead = 0, tick = 0, before = '';
+const now = () => Date.now() + ahead, today = () => Math.floor((now() - FROM) / DAY);
+async function clock() { try { const r = await fetch('/manifest.webmanifest?' + Date.now(), { method: 'HEAD', cache: 'no-store' }), t = Date.parse(r.headers.get('date')); if (t) ahead = Math.abs(t - Date.now()) < 5000 ? 0 : t - Date.now(); } catch (e) {} }
+async function count(path, body) {
+  const at = local ? 'http://127.0.0.1:9000/apk/' : 'https://thirtyatrpr-default-rtdb.asia-southeast1.firebasedatabase.app/apk/', stopper = new AbortController(), t = setTimeout(() => stopper.abort(), 8000);
+  try { return await fetch(at + today() + path + '.json?' + (local ? 'ns=demo-thirty-default-rtdb&' : '') + 'auth=' + await user.getIdToken(), { method: body ? 'PATCH' : 'GET', body: body && JSON.stringify(body), signal: stopper.signal }); } finally { clearTimeout(t); }
+}
+// Is there room for this person today? If the count itself can't be reached, nobody is kept out.
+async function room() {
+  try { await clock(); const [n, me] = await Promise.all([count('/n'), count('/who/' + user.uid)]); return !n.ok || !me.ok || (await me.json()) === true || ((await n.json()) || 0) < LIMIT; } catch (e) { return true; }
+}
+async function taken() {   // one place, taken as the download starts
+  try { const r = await count('', { n: { '.sv': { increment: 1 } }, ['who/' + user.uid]: true }); if (r.ok) used(); return r.ok || await room(); } catch (e) { return true; }
+}
+// One more on the day's total for /analytics; nobody is held up by it.
+async function used() { try { const day = Math.floor((now() + 198e5) / DAY); await fetch((local ? 'http://127.0.0.1:9000/uses.json?ns=demo-thirty-default-rtdb&' : 'https://thirtyatrpr-default-rtdb.asia-southeast1.firebasedatabase.app/uses.json?') + 'auth=' + await user.getIdToken(), { method: 'PATCH', body: JSON.stringify({ ['n/get/' + day]: { '.sv': { increment: 1 } }, ['who/get/' + day + '/' + user.uid]: true }) }); } catch (e) {} }
+function full() {
+  clearTimeout(tick); const till = (today() + 1) * DAY + FROM, left = till - now(), h = Math.ceil(left / 36e5), m = Math.max(1, Math.ceil(left / 6e4));
+  show('full', 'Come again in ' + (m > 60 ? h + ' hours' : m === 1 ? '1 minute' : m + ' minutes'), 'Today\'s downloads are used up. They\'re back at ' + new Date(till).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }).toUpperCase() + '.');
+  before = turn; tick = setTimeout(() => { if (get.dataset.do !== 'full' || before !== turn) return; if (now() >= till) look(); else full(); }, Math.min(6e4, left + 1500 + Math.random() * 2e4));
+}
 
 try {
   const [P, a, f] = await Promise.all([import(V + 'app.js'), import(V + 'auth.js'), import(V + 'firestore.js')]); A = a; F = f;
@@ -137,7 +162,7 @@ function who() {
 }
 async function look() {
   const n = ++turn;
-  try { const d = await F.getDoc(F.doc(db, 'appFiles', 'now')); if (n !== turn) return; if (!d.exists()) return show('no', 'Not here yet', 'You\'re in. The app isn\'t up yet, so check back soon.'); if (file && file.sha !== d.data().sha) saved = null; file = d.data(); show('get', 'Download', size()); }
+  try { const d = await F.getDoc(F.doc(db, 'appFiles', 'now')); if (n !== turn) return; if (!d.exists()) return show('no', 'Not here yet', 'You\'re in. The app isn\'t up yet, so check back soon.'); if (file && file.sha !== d.data().sha) saved = null; file = d.data(); const free = await room(); if (n !== turn) return; if (!free) return full(); show('get', 'Download', size()); }
   catch (e) {
     if (n !== turn) return; file = saved = null; if (e.code !== 'permission-denied') return lost(e);
     if (mine && mine.state === 'asked') return show('sent', 'Request sent', 'The download opens here once you\'re approved.');
@@ -154,7 +179,7 @@ async function request() {
 async function download() {
   try {
     if (!saved) {
-      const parts = [], ids = file.parts, f = file; show('wait', 'Downloading…', '0% of ' + (f.size / 1e6).toFixed(1) + ' MB');
+      const parts = [], ids = file.parts, f = file; show('wait', 'Downloading…', '0% of ' + (f.size / 1e6).toFixed(1) + ' MB'); if (!await taken()) return full();
       for (const id of ids) { const d = await F.getDoc(F.doc(db, 'appFiles', id)); if (!d.exists()) throw { code: 'changed' }; parts.push(d.data().b.toUint8Array()); info.textContent = Math.round(parts.length / ids.length * 100) + '% of ' + (f.size / 1e6).toFixed(1) + ' MB'; }
       const blob = new Blob(parts, { type: 'application/vnd.android.package-archive' }), h = new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()));
       if ([...h].map((x) => x.toString(16).padStart(2, '0')).join('') !== f.sha) throw { code: 'changed' };

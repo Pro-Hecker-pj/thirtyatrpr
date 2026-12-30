@@ -68,9 +68,12 @@ function myElective(code){
   me.hsElective = p; me.pickedElective = !!p;
   E.setOverlay(D.liveOverlay); S.fresh(); stale = true; sessCache = null;   // days worked out before the pick are wrong now
 }
+// One card for each elective, in a colour of its own; the one that's yours turns yellow.
+var EL_C = ['#1f66b8', '#a8322a', '#2d7038', '#7a45b8', '#a04a14'];
+function electiveRoom(x){ var v = (x.sessions || []).map(function(s){ return s.venue; }).filter(function(a, i, l){ return a && l.indexOf(a) === i; }); return v.length === 1 ? v[0] : ''; }
+function electiveCards(){ return '<div class="electives">' + D.electives.map(function(x, i){ var on = !!me && x.code === me.hsElective; return '<button style="--c:' + EL_C[i % EL_C.length] + '" data-elective="' + esc(x.code) + '" aria-pressed="' + on + '"><b>' + esc(x.code) + (on ? '<em>Yours</em>' : '') + '</b><span>' + esc(x.title) + '</span><small>' + esc([x.instructor, electiveRoom(x)].filter(Boolean).join(' \u00b7 ')) + '</small></button>'; }).join('') + '</div>'; }
 function electiveHtml(){
-  return !me || me.hsElective || !D.electives.length || D.draft ? '' : '<div class="notice"><b>Which elective is yours?</b><p>' + (TERM === 'Semester 1' ? 'The college\'s list doesn\'t have yours, so it\'s missing from your days. Pick it here.' : 'You choose it on AIMS. Once you have, pick it here too so it shows in your days.') + ' You can change it in Settings.</p><details class="picks-in"><summary class="btn">Pick it</summary><div class="picks">' +
-    D.electives.map(function(x){ return '<button class="hit" data-elective="' + esc(x.code) + '"><span><b>' + esc(x.code) + '</b> ' + esc(x.title) + (x.instructor ? '<small>' + esc(x.instructor) + '</small>' : '') + '</span></button>'; }).join('') + '</div></details></div>';
+  return !me || me.hsElective || !D.electives.length || D.draft ? '' : '<div class="notice"><b>Which elective is yours?</b><p>' + (TERM === 'Semester 1' ? 'The college\'s list doesn\'t have yours, so it\'s missing from your days. Pick it here.' : 'You choose it on AIMS. Once you have, pick it here too so it shows in your days.') + ' You can change it in Settings.</p>' + electiveCards() + '</div>';
 }
 // Where the official timetable leaves someone out or puts two classes in one room, sem2.json has the likeliest answer: the class says so on its card, and why when it is opened.
 function guessOf(it, s){ var c = s && it.subject ? (D.checks || []).filter(function(c){ return c.subject === it.subject && (!c.day || c.day === E.weekdayNameOf(view.iso) || c.day === E.dayContext(view.iso).classWd) && ((c.who || []).indexOf(s.entry) >= 0 || (c.el || []).indexOf(s.hsElective) >= 0 || (c.div || []).indexOf(s.division) >= 0); })[0] : null; return c || null; }
@@ -548,7 +551,7 @@ function nowText(){
   var show = on || next, note = me && show && !needsLive(view.iso) && notes().c[noteKey(show, view.iso)];
   if(note) h += '<p class="note">' + esc(note) + '</p>';
   if(show && !needsLive(view.iso) && linkOf(show)) h += '<p>' + linkOf(show, 'btn') + '</p>';
-  if(me && !needsLive(view.iso) && electiveHtml()) h += '<p class="note"><a href="#settings/elective" id="pickElective">Which elective is yours? Pick it</a></p>';
+  if(me && !needsLive(view.iso) && electiveHtml()) h += '<p class="todo-in"><a class="todo" href="#settings/elective" id="pickElective" data-word="Pick your elective">' + ICONS('courses') + '<span><b>Pick your elective</b><small>It\'s missing from your timetable</small></span><i aria-hidden="true">\u203a</i></a></p>';
   if(live === 'saved' && !needsLive(view.iso) && show) h += '<p class="note">' + savedLine() + '</p>';
   setHtml(box, h); alarmBar();
 }
@@ -895,6 +898,7 @@ var mate = -1, teamSay = '';
 function crew(){ return TEAM.people.map(function(p){ return Object.assign(p.e ? dressed(p.e) : { shirt: '#5a6478', cap: '#4a4a66', capInk: '#fff' }, { name: p.name, first: callName(p.name), e: p.e || '', did: p.did, tag: p.e && D.roster[p.e] ? [D.roster[p.e].branch, D.roster[p.e].academicGroup] : [], links: (p.github ? [{ name: 'GitHub', url: 'https://github.com/' + p.github }] : []).concat(p.link ? [{ name: p.link.label, url: new URL(p.link.href, location.origin).href }] : []) }); }); }
 function dataCrew(){ var by = {}; Object.keys(D.roster).forEach(function(e){ by[E.titleCase(D.roster[e].name).toLowerCase() + '|' + D.roster[e].branch] = e; });
   return TEAM.data.map(function(p){ var b = Object.keys(D.branchNames).filter(function(k){ return k === p[1] || D.branchNames[k] === p[1]; })[0] || String(p[1]).split(/[ ,]/)[0], e = by[p[0].toLowerCase() + '|' + b] || ''; return Object.assign(e ? dressed(e) : { shirt: SHIRT[b] || '#5a6478', cap: '#4a4a66' }, { e: e, name: p[0], branch: p[1] }); }); }
+function countMe(){ if(!document.hidden && !PHONE.planning && !D.debug && NATIVE.account()) NATIVE.count(PHONE.on ? ['all', 'app'] : ['all']); }   // once a day each, and not when the app only wakes up to plan reminders
 function teamBody(){
   if(openArg === 'draft') return draftHtml();
   var l = crew(), p = l[mate];   // nobody is in front until someone is tapped, and a second tap sends them back
@@ -902,7 +906,7 @@ function teamBody(){
   return '<div class="faces">' + l.map(function(x, i){ return '<button style="--me:' + x.shirt + '" data-mate="' + i + '" aria-pressed="' + (x === p) + '">' + (x.e ? faceImg(x.e, true) : '<span class="shot">' + figure(x) + '</span>') + '<b>' + esc(x.name) + '</b></button>' + (x !== p ? '' :
       '<div class="deeds" style="--me:' + x.shirt + '"><h2>' + esc(x.name) + '</h2>' + (x.tag.length ? '<small>' + esc(x.tag.join(', ')) + '</small>' : '') + '<ul>' + x.did.map(function(d){ return '<li>' + esc(d) + '</li>'; }).join('') + '</ul>' + (x.links.length || x.e ? '<div class="links">' + (x.e ? '<a href="#person/' + x.e + '">Profile</a>' : '') + x.links.map(function(k){ return '<a href="' + esc(k.url) + '">' + esc(k.name.replace(/^Open (the )?/, '')) + '</a>'; }).join('') + '</div>' : '') + '</div>'); }).join('') + '</div>' +
     '<h2>Timetable data</h2><p>These students shared or checked their branch\'s schedule.</p><div class="faces">' + dataCrew().map(function(x){ return (x.e ? '<a href="#person/' + x.e + '"' : '<a') + ' style="--me:' + x.shirt + '">' + (x.e ? faceImg(x.e, true) : '<span class="shot">' + figure(x) + '</span>') + '<b>' + esc(x.name) + '</b></a>'; }).join('') + '</div>' +
-    '<h2>Your name here</h2><p>An idea, a sketch, a corrected room or a line of code all count. Send it in the 30@RPR Team group, or <a href="/team">see what\'s open and how to help</a>.</p>' +
+    '<h2>Your name here</h2><p>An idea, a sketch, a corrected room or a line of code all count. Send it in the 30@RPR Team group, or <a href="/team">see what\'s open and how to help</a>.</p><h2>Analytics</h2><p>How many people open THIRTY@RPR each day. Only the team can see it.</p><div class="acts"><a class="btn" href="/analytics">Open analytics</a></div>' +
     (TT && !D.draft ? '' : '<h2>For the team</h2>' + (D.draft ? '<p>' + esc(D.draft.team) + '</p><div class="acts"><a class="btn go" href="#team/draft">What to check</a><button class="btn" data-act="teamoff">Stop showing it</button></div>' :
       '<p>' + (teamSay || 'Some things here are only for the team. Sign in with your institute Google account to see them.') + '</p><div class="acts"><button class="btn go" data-act="teamin">Team sign-in</button></div>'));
 }
@@ -1319,7 +1323,7 @@ function setBody(){
   var row = function(label, hint, control){ return '<div class="set"><div><b>' + label + '</b><small>' + hint + '</small></div>' + control + '</div>'; }, look = load(LOOK, 'sun');
   return (me ? '<div class="idcard">' + faceBtn() + '<label class="callme"><span>What should we call you?</span><input class="input" id="alias" maxlength="30" autocomplete="off" spellcheck="false" placeholder="' + esc(S.titleCaseFirstName(me.name)) + '" value="' + esc(S.currentNameAliases[me.entry] || '') + '"></label></div>' +
       '<div class="acts first">' + (map3 ? '<button class="btn go pic" data-act="skin">' + ICONS('squads') + 'Edit your character</button>' : '') + '<a class="btn" href="#person/' + me.entry + '">Your profile</a></div>' + (map3 ? homes() : '') +
-      (!D.draft && D.electives.length && (me.pickedElective || !me.hsElective) ? '<div class="set' + (openArg === 'elective' ? ' focus-row' : '') + '" id="myElectiveRow"><div><b>My elective</b><small>' + (me.pickedElective ? 'You picked this. The college\'s list will replace it' : TERM === 'Semester 1' ? 'The college\'s list doesn\'t have yours, so it\'s missing from your days. Pick it here' : 'You choose it on AIMS. Once you have, pick it here too') + '</small></div><select class="input" id="myElective" aria-label="My elective">' + (me.hsElective ? '' : '<option value="" selected disabled>Pick it</option>') + D.electives.map(function(x){ return '<option' + (x.code === me.hsElective ? ' selected' : '') + ' value="' + esc(x.code) + '">' + esc(x.code) + '</option>'; }).join('') + '</select></div>' : '') +
+      (!D.draft && D.electives.length && (me.pickedElective || !me.hsElective) ? '<h2 id="myElectiveRow">Your elective</h2><p>' + (me.pickedElective ? 'You picked this. The college\'s list will replace it when it\'s out.' : TERM === 'Semester 1' ? 'The college\'s list doesn\'t have yours, so it\'s missing from your days. Pick it here.' : 'You choose it on AIMS. Once you have, tap it here so it shows in your days.') + '</p>' + electiveCards() : '') +
       row('Meals in my timetable', '30 min to eat and 15 to wind down, fitted between classes', toggle('mess', S.messItemsOn(), 'Meals in my timetable')) : noMe()) +
     '<h2>How it looks</h2><div class="moods" id="look">' + [['light', 'Light'], ['dark', 'Dark'], ['sun', 'With the sun']].map(function(o){ return '<button data-look="' + o[0] + '" class="' + o[0] + '" aria-pressed="' + (look === o[0]) + '"><i class="scenic" aria-hidden="true"><i></i></i><b>' + o[1] + '</b></button>'; }).join('') + '</div>' +
     (map3 ? row('High graphics', '<span id="gfxNote">' + gfxNote() + '</span>', '<span class="chips">' + [['auto', 'If smooth'], ['on', 'Always'], ['off', 'Never']].map(function(o){ return '<button class="chip" data-gfx="' + o[0] + '" aria-pressed="' + (load(GFX, 'auto') === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</span>') : '') +
@@ -1437,7 +1441,6 @@ function appInput(el){
 function appChange(el){
   var k = el.getAttribute('data-rhythm'), n;
   if(k){ n = k === 'arrive' ? el.value : +el.value; if(n === '' || (k !== 'arrive' && !(n >= +el.min && n <= +el.max))){ el.value = S.settings[k]; return; } S.settings[k] = n; store(RHYTHM, S.settings); stale = true; }
-  else if(el.id === 'myElective'){ if(el.value) myElective(el.value); el.blur(); renderAll(); }
   else if(el.id === 'myMess'){ liveAt(live_ ? live_.h : 'away', el.value); el.blur(); goTo(false); }
   else if(el.id === 'gfx'){ store(GFX, el.value); el.blur(); map3.graphics(el.value); $('gfxNote').textContent = gfxNote(); }
   else if(el.hasAttribute('data-walk')){ walk[el.getAttribute('data-walk')] = el.value; el.blur(); renderApp(); }
@@ -1559,7 +1562,7 @@ function route(first){
   if(id) lookAt(openPlace(), 1000, id === 'map' && PHONE.on ? WHOLE : null);   // the app's map has the whole screen, so it starts with the whole campus
   else { var on = map3 && map3.running(), there = places[spot] ? spot : null; lookAt(there, 900, on && there ? { x: map3.me.x, z: map3.me.z, follow: true, d: innerWidth < innerHeight ? 150 : 120 } : null); if(!on) arrived(spot); }
   if(id && tour.on) endTour(true);
-  if(id === 'find') $('find').focus(); else if(id === 'settings' && arg === 'elective'){ setTimeout(function(){ var er = $('myElectiveRow'), es = $('myElective'); if(er) er.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' }); if(es) es.focus({ preventScroll: true }); }, 60); } else if(id && !$('panel').contains(document.activeElement)) $('appTitle').focus({ preventScroll: true }); else if(from){ tile = $('tiles').querySelector('[data-id="' + from + '"]'); if(tile) tile.focus({ preventScroll: true }); }
+  if(id === 'find') $('find').focus(); else if(id === 'settings' && arg === 'elective'){ setTimeout(function(){ var er = $('myElectiveRow'); if(er) er.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' }); }, 60); } else if(id && !$('panel').contains(document.activeElement)) $('appTitle').focus({ preventScroll: true }); else if(from){ tile = $('tiles').querySelector('[data-id="' + from + '"]'); if(tile) tile.focus({ preventScroll: true }); }
   if(id && !from && box && box.width && !calm){   // the block you hit grows into its app
     var p = $('panel').getBoundingClientRect(), s = box.width / p.width;
     $('panel').animate([{ transform: 'translate(' + (box.left - p.left) + 'px,' + (box.top - p.top) + 'px) scale(' + s + ',' + box.height / p.height + ')' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.9,.25,1.08)' });
@@ -1642,7 +1645,7 @@ function init(){
   $('sizeBtn').addEventListener('click', function(){ var on = $('app').classList.toggle('wide'); store('thirtyatrpr_home_wide', on); sizeName(); });
   $('app').classList.toggle('wide', load('thirtyatrpr_home_wide', false)); sizeName();
   $('gear').innerHTML = ICONS('settings'); swipes(); if(D.debug) document.querySelector('.draft').textContent = 'Sem 1 data'; if(D.draft) document.querySelector('.draft').textContent = D.draft.badge; (TT && !D.draft ? Promise.resolve(false) : NATIVE.team()).then(function(x){ if(x) location.reload(); else PHONE.checked(); }, function(){ PHONE.checked(); });
-  started = true; document.body.classList.add('ready'); newsBar(); setTimeout(lookForNews, 3000); setTimeout(syncSquads, 2000); setTimeout(syncMarks, 2500); window.addEventListener('online', function(){ syncSquads(); syncMarks(); }); document.addEventListener('visibilitychange', function(){ if(document.hidden) return void (me && !markTimes(me.entry).up && syncMarks()); if(!document.hidden){ lookForNews(); syncSquads(); syncMarks(); } });
+  started = true; document.body.classList.add('ready'); newsBar(); setTimeout(lookForNews, 3000); setTimeout(syncSquads, 2000); setTimeout(syncMarks, 2500); setTimeout(countMe, 6000); window.addEventListener('online', function(){ syncSquads(); syncMarks(); }); document.addEventListener('visibilitychange', function(){ if(document.hidden) return void (me && !markTimes(me.entry).up && syncMarks()); if(!document.hidden){ countMe(); lookForNews(); syncSquads(); syncMarks(); } });
   myElective(); myHome(); mySquads(); if(me){ daysOf(me); }
   setInterval(function(){ if(!document.hidden && openId === 'rooms') halls(); }, 60000);
   route(true); if(!PHONE.on && !NATIVE.account()) gate(); startMap(); keepOffline();

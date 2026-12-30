@@ -51,6 +51,18 @@ function known(e){ if(!APP) try { if(e) localStorage.setItem(KEEP, e); else loca
 // '' when they haven't given one; fails with code 'sign-in' for someone not signed in.
 function phoneOf(e){ if(nums[e] != null) return Promise.resolve(nums[e]); if(going[e]) return going[e]; going[e] = base().then(function(b){ if(!b.who) throw { code: 'sign-in' }; return b.F.getDoc(b.F.doc(b.db, 'phones', e)); }).then(function(d){ nums[e] = d.exists() ? d.data().n : ''; if(e === kept()) mine(e, nums[e]); return nums[e]; });
   going[e].catch(function(){}).then(function(){ delete going[e]; }); return going[e]; }
+// How many people open this each day, for /analytics: one more on the day's total, and a mark that this account is in it, so nobody counts twice.
+// Only totals can be read. The marks can't be, and those older than two days are cleared by whoever comes next.
+var COUNTED = 'thirtyatrpr_counted';
+function count(kinds){
+  var here = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), emu = here && /[?&]emu\b/.test(location.search), day = Math.floor((Date.now() + 198e5) / 864e5), had = '';
+  if(here && !emu) return; try { had = localStorage.getItem(COUNTED) || ''; } catch(x){} if(had.indexOf(day + ' ') !== 0) had = day + ' '; kinds = kinds.filter(function(k){ return had.indexOf(k) < 0; }); if(!kinds.length) return;
+  base().then(function(b){ var u = b.auth.currentUser; if(!b.who || !u) return; return u.getIdToken().then(function(t){
+    var at = function(p){ return (emu ? 'http://127.0.0.1:9000/uses' + p + '.json?ns=demo-thirty-default-rtdb&' : 'https://thirtyatrpr-default-rtdb.asia-southeast1.firebasedatabase.app/uses' + p + '.json?') + 'auth=' + t; };
+    kinds.forEach(function(k){ var o = {}; o['n/' + k + '/' + day] = { '.sv': { increment: 1 } }; o['who/' + k + '/' + day + '/' + u.uid] = true;
+      fetch(at(''), { method: 'PATCH', body: JSON.stringify(o) }).then(function(r){ if(r.ok || r.status === 401){ had += k + ' '; try { localStorage.setItem(COUNTED, had); } catch(x){} } if(r.ok && Math.random() < .1) fetch(at('/who/' + k + '/' + (day - 2)), { method: 'DELETE' }).catch(function(){}); }).catch(function(){}); });
+  }); }).catch(function(){});
+}
 var atHand = null;   // asked for early, so Google's window opens in the same moment as the press
 function who(){ return base().then(function(b){ atHand = b; return b.who; }); }
 function comeIn(){ return enter().then(function(r){ var e = known(entryOf(r.user)); if(e) return e; return base().then(function(b){ return b.A.signOut(b.auth); }).then(function(){ throw { code: 'auth/not-institute' }; }); }); }
@@ -189,7 +201,7 @@ function live(){
 }
 return {
   role: role, news: news, newsKept: function(){ return newsHas; }, announce: announce, unannounce: function(id){ return newsPut(id, null); },
-  team: team, teamOff: function(){ teamOff(); stamp('off'); }, live: live, google: google, leave: leave, account: function(){ var k = kept(); return k === 'out' ? '' : k; }, phoneOf: phoneOf, noPhone: noPhone, enter: enter, who: who, comeIn: comeIn, skinOf: skinOf, setSkin: setSkin, myPhoto: myPhoto, appFile: appFile, homeOf: homeOf, setHome: setHome, squadsOf: squadsOf, setSquads: setSquads, syncMarks: syncMarks, squadsWith: squadsWith, putSquad: putSquad, dropSquad: dropSquad, leaveSquad: leaveSquad, setPhone: setPhone, dropPhone: dropPhone, phoneOut: phoneOut, phone: function(){ return mine(); }, numberOf: function(e){ return nums[e]; }, box: box, res: res, open: open, link: function(u){ u = String(u || '').trim(); return GOOD_LINK.test(u) ? u : ''; },
+  count: count, team: team, teamOff: function(){ teamOff(); stamp('off'); }, live: live, google: google, leave: leave, account: function(){ var k = kept(); return k === 'out' ? '' : k; }, phoneOf: phoneOf, noPhone: noPhone, enter: enter, who: who, comeIn: comeIn, skinOf: skinOf, setSkin: setSkin, myPhoto: myPhoto, appFile: appFile, homeOf: homeOf, setHome: setHome, squadsOf: squadsOf, setSquads: setSquads, syncMarks: syncMarks, squadsWith: squadsWith, putSquad: putSquad, dropSquad: dropSquad, leaveSquad: leaveSquad, setPhone: setPhone, dropPhone: dropPhone, phoneOut: phoneOut, phone: function(){ return mine(); }, numberOf: function(e){ return nums[e]; }, box: box, res: res, open: open, link: function(u){ u = String(u || '').trim(); return GOOD_LINK.test(u) ? u : ''; },
   signIn: function(){ var a = need(), p = new a.A.GoogleAuthProvider(); p.setCustomParameters({ hd: 'iitrpr.ac.in', prompt: 'select_account' }); return a.A.signInWithPopup(a.auth, p); },
   signOut: function(){ var a = need(); return a.A.signOut(a.auth); },
   add: function(d){ var a = need(), s = ENGINE.DATA.roster[res.user]; return a.F.addDoc(a.F.collection(a.db, 'resources'), { title: d.title.trim(), url: d.url.trim(), course: d.course || '', note: (d.note || '').trim(), createdBy: res.user, createdByName: s ? ENGINE.titleCase(s.name) : res.user, createdAt: a.F.serverTimestamp() }); },

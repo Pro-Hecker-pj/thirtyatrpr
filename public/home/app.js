@@ -87,6 +87,18 @@ function known(e){ if(!APP) try { if(e) localStorage.setItem(KEEP, e); else loca
 // '' when they haven't given one; fails with code 'sign-in' for someone not signed in.
 function phoneOf(e){ if(nums[e] != null) return Promise.resolve(nums[e]); if(going[e]) return going[e]; going[e] = base().then(function(b){ if(!b.who) throw { code: 'sign-in' }; return b.F.getDoc(b.F.doc(b.db, 'phones', e)); }).then(function(d){ nums[e] = d.exists() ? d.data().n : ''; if(e === kept()) mine(e, nums[e]); return nums[e]; });
   going[e].catch(function(){}).then(function(){ delete going[e]; }); return going[e]; }
+// How many people open this each day, for /analytics: one more on the day's total, and a mark that this account is in it, so nobody counts twice.
+// Only totals can be read. The marks can't be, and those older than two days are cleared by whoever comes next.
+var COUNTED = 'thirtyatrpr_counted';
+function count(kinds){
+  var here = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), emu = here && /[?&]emu\b/.test(location.search), day = Math.floor((Date.now() + 198e5) / 864e5), had = '';
+  if(here && !emu) return; try { had = localStorage.getItem(COUNTED) || ''; } catch(x){} if(had.indexOf(day + ' ') !== 0) had = day + ' '; kinds = kinds.filter(function(k){ return had.indexOf(k) < 0; }); if(!kinds.length) return;
+  base().then(function(b){ var u = b.auth.currentUser; if(!b.who || !u) return; return u.getIdToken().then(function(t){
+    var at = function(p){ return (emu ? 'http://127.0.0.1:9000/uses' + p + '.json?ns=demo-thirty-default-rtdb&' : 'https://thirtyatrpr-default-rtdb.asia-southeast1.firebasedatabase.app/uses' + p + '.json?') + 'auth=' + t; };
+    kinds.forEach(function(k){ var o = {}; o['n/' + k + '/' + day] = { '.sv': { increment: 1 } }; o['who/' + k + '/' + day + '/' + u.uid] = true;
+      fetch(at(''), { method: 'PATCH', body: JSON.stringify(o) }).then(function(r){ if(r.ok || r.status === 401){ had += k + ' '; try { localStorage.setItem(COUNTED, had); } catch(x){} } if(r.ok && Math.random() < .1) fetch(at('/who/' + k + '/' + (day - 2)), { method: 'DELETE' }).catch(function(){}); }).catch(function(){}); });
+  }); }).catch(function(){});
+}
 var atHand = null;   // asked for early, so Google's window opens in the same moment as the press
 function who(){ return base().then(function(b){ atHand = b; return b.who; }); }
 function comeIn(){ return enter().then(function(r){ var e = known(entryOf(r.user)); if(e) return e; return base().then(function(b){ return b.A.signOut(b.auth); }).then(function(){ throw { code: 'auth/not-institute' }; }); }); }
@@ -225,7 +237,7 @@ function live(){
 }
 return {
   role: role, news: news, newsKept: function(){ return newsHas; }, announce: announce, unannounce: function(id){ return newsPut(id, null); },
-  team: team, teamOff: function(){ teamOff(); stamp('off'); }, live: live, google: google, leave: leave, account: function(){ var k = kept(); return k === 'out' ? '' : k; }, phoneOf: phoneOf, noPhone: noPhone, enter: enter, who: who, comeIn: comeIn, skinOf: skinOf, setSkin: setSkin, myPhoto: myPhoto, appFile: appFile, homeOf: homeOf, setHome: setHome, squadsOf: squadsOf, setSquads: setSquads, syncMarks: syncMarks, squadsWith: squadsWith, putSquad: putSquad, dropSquad: dropSquad, leaveSquad: leaveSquad, setPhone: setPhone, dropPhone: dropPhone, phoneOut: phoneOut, phone: function(){ return mine(); }, numberOf: function(e){ return nums[e]; }, box: box, res: res, open: open, link: function(u){ u = String(u || '').trim(); return GOOD_LINK.test(u) ? u : ''; },
+  count: count, team: team, teamOff: function(){ teamOff(); stamp('off'); }, live: live, google: google, leave: leave, account: function(){ var k = kept(); return k === 'out' ? '' : k; }, phoneOf: phoneOf, noPhone: noPhone, enter: enter, who: who, comeIn: comeIn, skinOf: skinOf, setSkin: setSkin, myPhoto: myPhoto, appFile: appFile, homeOf: homeOf, setHome: setHome, squadsOf: squadsOf, setSquads: setSquads, syncMarks: syncMarks, squadsWith: squadsWith, putSquad: putSquad, dropSquad: dropSquad, leaveSquad: leaveSquad, setPhone: setPhone, dropPhone: dropPhone, phoneOut: phoneOut, phone: function(){ return mine(); }, numberOf: function(e){ return nums[e]; }, box: box, res: res, open: open, link: function(u){ u = String(u || '').trim(); return GOOD_LINK.test(u) ? u : ''; },
   signIn: function(){ var a = need(), p = new a.A.GoogleAuthProvider(); p.setCustomParameters({ hd: 'iitrpr.ac.in', prompt: 'select_account' }); return a.A.signInWithPopup(a.auth, p); },
   signOut: function(){ var a = need(); return a.A.signOut(a.auth); },
   add: function(d){ var a = need(), s = ENGINE.DATA.roster[res.user]; return a.F.addDoc(a.F.collection(a.db, 'resources'), { title: d.title.trim(), url: d.url.trim(), course: d.course || '', note: (d.note || '').trim(), createdBy: res.user, createdByName: s ? ENGINE.titleCase(s.name) : res.user, createdAt: a.F.serverTimestamp() }); },
@@ -380,9 +392,12 @@ function myElective(code){
   me.hsElective = p; me.pickedElective = !!p;
   E.setOverlay(D.liveOverlay); S.fresh(); stale = true; sessCache = null;   // days worked out before the pick are wrong now
 }
+// One card for each elective, in a colour of its own; the one that's yours turns yellow.
+var EL_C = ['#1f66b8', '#a8322a', '#2d7038', '#7a45b8', '#a04a14'];
+function electiveRoom(x){ var v = (x.sessions || []).map(function(s){ return s.venue; }).filter(function(a, i, l){ return a && l.indexOf(a) === i; }); return v.length === 1 ? v[0] : ''; }
+function electiveCards(){ return '<div class="electives">' + D.electives.map(function(x, i){ var on = !!me && x.code === me.hsElective; return '<button style="--c:' + EL_C[i % EL_C.length] + '" data-elective="' + esc(x.code) + '" aria-pressed="' + on + '"><b>' + esc(x.code) + (on ? '<em>Yours</em>' : '') + '</b><span>' + esc(x.title) + '</span><small>' + esc([x.instructor, electiveRoom(x)].filter(Boolean).join(' \u00b7 ')) + '</small></button>'; }).join('') + '</div>'; }
 function electiveHtml(){
-  return !me || me.hsElective || !D.electives.length || D.draft ? '' : '<div class="notice"><b>Which elective is yours?</b><p>' + (TERM === 'Semester 1' ? 'The college\'s list doesn\'t have yours, so it\'s missing from your days. Pick it here.' : 'You choose it on AIMS. Once you have, pick it here too so it shows in your days.') + ' You can change it in Settings.</p><details class="picks-in"><summary class="btn">Pick it</summary><div class="picks">' +
-    D.electives.map(function(x){ return '<button class="hit" data-elective="' + esc(x.code) + '"><span><b>' + esc(x.code) + '</b> ' + esc(x.title) + (x.instructor ? '<small>' + esc(x.instructor) + '</small>' : '') + '</span></button>'; }).join('') + '</div></details></div>';
+  return !me || me.hsElective || !D.electives.length || D.draft ? '' : '<div class="notice"><b>Which elective is yours?</b><p>' + (TERM === 'Semester 1' ? 'The college\'s list doesn\'t have yours, so it\'s missing from your days. Pick it here.' : 'You choose it on AIMS. Once you have, pick it here too so it shows in your days.') + ' You can change it in Settings.</p>' + electiveCards() + '</div>';
 }
 // Where the official timetable leaves someone out or puts two classes in one room, sem2.json has the likeliest answer: the class says so on its card, and why when it is opened.
 function guessOf(it, s){ var c = s && it.subject ? (D.checks || []).filter(function(c){ return c.subject === it.subject && (!c.day || c.day === E.weekdayNameOf(view.iso) || c.day === E.dayContext(view.iso).classWd) && ((c.who || []).indexOf(s.entry) >= 0 || (c.el || []).indexOf(s.hsElective) >= 0 || (c.div || []).indexOf(s.division) >= 0); })[0] : null; return c || null; }
@@ -860,7 +875,7 @@ function nowText(){
   var show = on || next, note = me && show && !needsLive(view.iso) && notes().c[noteKey(show, view.iso)];
   if(note) h += '<p class="note">' + esc(note) + '</p>';
   if(show && !needsLive(view.iso) && linkOf(show)) h += '<p>' + linkOf(show, 'btn') + '</p>';
-  if(me && !needsLive(view.iso) && electiveHtml()) h += '<p class="note"><a href="#settings/elective" id="pickElective">Which elective is yours? Pick it</a></p>';
+  if(me && !needsLive(view.iso) && electiveHtml()) h += '<p class="todo-in"><a class="todo" href="#settings/elective" id="pickElective" data-word="Pick your elective">' + ICONS('courses') + '<span><b>Pick your elective</b><small>It\'s missing from your timetable</small></span><i aria-hidden="true">\u203a</i></a></p>';
   if(live === 'saved' && !needsLive(view.iso) && show) h += '<p class="note">' + savedLine() + '</p>';
   setHtml(box, h); alarmBar();
 }
@@ -1283,6 +1298,7 @@ var mate = -1, teamSay = '';
 function crew(){ return TEAM.people.map(function(p){ return Object.assign(p.e ? dressed(p.e) : { shirt: '#5a6478', cap: '#4a4a66', capInk: '#fff' }, { name: p.name, first: callName(p.name), e: p.e || '', did: p.did, tag: p.e && D.roster[p.e] ? [D.roster[p.e].branch, D.roster[p.e].academicGroup] : [], links: (p.github ? [{ name: 'GitHub', url: 'https://github.com/' + p.github }] : []).concat(p.link ? [{ name: p.link.label, url: new URL(p.link.href, location.origin).href }] : []) }); }); }
 function dataCrew(){ var by = {}; Object.keys(D.roster).forEach(function(e){ by[E.titleCase(D.roster[e].name).toLowerCase() + '|' + D.roster[e].branch] = e; });
   return TEAM.data.map(function(p){ var b = Object.keys(D.branchNames).filter(function(k){ return k === p[1] || D.branchNames[k] === p[1]; })[0] || String(p[1]).split(/[ ,]/)[0], e = by[p[0].toLowerCase() + '|' + b] || ''; return Object.assign(e ? dressed(e) : { shirt: SHIRT[b] || '#5a6478', cap: '#4a4a66' }, { e: e, name: p[0], branch: p[1] }); }); }
+function countMe(){ if(!document.hidden && !PHONE.planning && !D.debug && NATIVE.account()) NATIVE.count(PHONE.on ? ['all', 'app'] : ['all']); }   // once a day each, and not when the app only wakes up to plan reminders
 function teamBody(){
   if(openArg === 'draft') return draftHtml();
   var l = crew(), p = l[mate];   // nobody is in front until someone is tapped, and a second tap sends them back
@@ -1290,7 +1306,7 @@ function teamBody(){
   return '<div class="faces">' + l.map(function(x, i){ return '<button style="--me:' + x.shirt + '" data-mate="' + i + '" aria-pressed="' + (x === p) + '">' + (x.e ? faceImg(x.e, true) : '<span class="shot">' + figure(x) + '</span>') + '<b>' + esc(x.name) + '</b></button>' + (x !== p ? '' :
       '<div class="deeds" style="--me:' + x.shirt + '"><h2>' + esc(x.name) + '</h2>' + (x.tag.length ? '<small>' + esc(x.tag.join(', ')) + '</small>' : '') + '<ul>' + x.did.map(function(d){ return '<li>' + esc(d) + '</li>'; }).join('') + '</ul>' + (x.links.length || x.e ? '<div class="links">' + (x.e ? '<a href="#person/' + x.e + '">Profile</a>' : '') + x.links.map(function(k){ return '<a href="' + esc(k.url) + '">' + esc(k.name.replace(/^Open (the )?/, '')) + '</a>'; }).join('') + '</div>' : '') + '</div>'); }).join('') + '</div>' +
     '<h2>Timetable data</h2><p>These students shared or checked their branch\'s schedule.</p><div class="faces">' + dataCrew().map(function(x){ return (x.e ? '<a href="#person/' + x.e + '"' : '<a') + ' style="--me:' + x.shirt + '">' + (x.e ? faceImg(x.e, true) : '<span class="shot">' + figure(x) + '</span>') + '<b>' + esc(x.name) + '</b></a>'; }).join('') + '</div>' +
-    '<h2>Your name here</h2><p>An idea, a sketch, a corrected room or a line of code all count. Send it in the 30@RPR Team group, or <a href="/team">see what\'s open and how to help</a>.</p>' +
+    '<h2>Your name here</h2><p>An idea, a sketch, a corrected room or a line of code all count. Send it in the 30@RPR Team group, or <a href="/team">see what\'s open and how to help</a>.</p><h2>Analytics</h2><p>How many people open THIRTY@RPR each day. Only the team can see it.</p><div class="acts"><a class="btn" href="/analytics">Open analytics</a></div>' +
     (TT && !D.draft ? '' : '<h2>For the team</h2>' + (D.draft ? '<p>' + esc(D.draft.team) + '</p><div class="acts"><a class="btn go" href="#team/draft">What to check</a><button class="btn" data-act="teamoff">Stop showing it</button></div>' :
       '<p>' + (teamSay || 'Some things here are only for the team. Sign in with your institute Google account to see them.') + '</p><div class="acts"><button class="btn go" data-act="teamin">Team sign-in</button></div>'));
 }
@@ -1707,7 +1723,7 @@ function setBody(){
   var row = function(label, hint, control){ return '<div class="set"><div><b>' + label + '</b><small>' + hint + '</small></div>' + control + '</div>'; }, look = load(LOOK, 'sun');
   return (me ? '<div class="idcard">' + faceBtn() + '<label class="callme"><span>What should we call you?</span><input class="input" id="alias" maxlength="30" autocomplete="off" spellcheck="false" placeholder="' + esc(S.titleCaseFirstName(me.name)) + '" value="' + esc(S.currentNameAliases[me.entry] || '') + '"></label></div>' +
       '<div class="acts first">' + (map3 ? '<button class="btn go pic" data-act="skin">' + ICONS('squads') + 'Edit your character</button>' : '') + '<a class="btn" href="#person/' + me.entry + '">Your profile</a></div>' + (map3 ? homes() : '') +
-      (!D.draft && D.electives.length && (me.pickedElective || !me.hsElective) ? '<div class="set' + (openArg === 'elective' ? ' focus-row' : '') + '" id="myElectiveRow"><div><b>My elective</b><small>' + (me.pickedElective ? 'You picked this. The college\'s list will replace it' : TERM === 'Semester 1' ? 'The college\'s list doesn\'t have yours, so it\'s missing from your days. Pick it here' : 'You choose it on AIMS. Once you have, pick it here too') + '</small></div><select class="input" id="myElective" aria-label="My elective">' + (me.hsElective ? '' : '<option value="" selected disabled>Pick it</option>') + D.electives.map(function(x){ return '<option' + (x.code === me.hsElective ? ' selected' : '') + ' value="' + esc(x.code) + '">' + esc(x.code) + '</option>'; }).join('') + '</select></div>' : '') +
+      (!D.draft && D.electives.length && (me.pickedElective || !me.hsElective) ? '<h2 id="myElectiveRow">Your elective</h2><p>' + (me.pickedElective ? 'You picked this. The college\'s list will replace it when it\'s out.' : TERM === 'Semester 1' ? 'The college\'s list doesn\'t have yours, so it\'s missing from your days. Pick it here.' : 'You choose it on AIMS. Once you have, tap it here so it shows in your days.') + '</p>' + electiveCards() : '') +
       row('Meals in my timetable', '30 min to eat and 15 to wind down, fitted between classes', toggle('mess', S.messItemsOn(), 'Meals in my timetable')) : noMe()) +
     '<h2>How it looks</h2><div class="moods" id="look">' + [['light', 'Light'], ['dark', 'Dark'], ['sun', 'With the sun']].map(function(o){ return '<button data-look="' + o[0] + '" class="' + o[0] + '" aria-pressed="' + (look === o[0]) + '"><i class="scenic" aria-hidden="true"><i></i></i><b>' + o[1] + '</b></button>'; }).join('') + '</div>' +
     (map3 ? row('High graphics', '<span id="gfxNote">' + gfxNote() + '</span>', '<span class="chips">' + [['auto', 'If smooth'], ['on', 'Always'], ['off', 'Never']].map(function(o){ return '<button class="chip" data-gfx="' + o[0] + '" aria-pressed="' + (load(GFX, 'auto') === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</span>') : '') +
@@ -1825,7 +1841,6 @@ function appInput(el){
 function appChange(el){
   var k = el.getAttribute('data-rhythm'), n;
   if(k){ n = k === 'arrive' ? el.value : +el.value; if(n === '' || (k !== 'arrive' && !(n >= +el.min && n <= +el.max))){ el.value = S.settings[k]; return; } S.settings[k] = n; store(RHYTHM, S.settings); stale = true; }
-  else if(el.id === 'myElective'){ if(el.value) myElective(el.value); el.blur(); renderAll(); }
   else if(el.id === 'myMess'){ liveAt(live_ ? live_.h : 'away', el.value); el.blur(); goTo(false); }
   else if(el.id === 'gfx'){ store(GFX, el.value); el.blur(); map3.graphics(el.value); $('gfxNote').textContent = gfxNote(); }
   else if(el.hasAttribute('data-walk')){ walk[el.getAttribute('data-walk')] = el.value; el.blur(); renderApp(); }
@@ -1947,7 +1962,7 @@ function route(first){
   if(id) lookAt(openPlace(), 1000, id === 'map' && PHONE.on ? WHOLE : null);   // the app's map has the whole screen, so it starts with the whole campus
   else { var on = map3 && map3.running(), there = places[spot] ? spot : null; lookAt(there, 900, on && there ? { x: map3.me.x, z: map3.me.z, follow: true, d: innerWidth < innerHeight ? 150 : 120 } : null); if(!on) arrived(spot); }
   if(id && tour.on) endTour(true);
-  if(id === 'find') $('find').focus(); else if(id === 'settings' && arg === 'elective'){ setTimeout(function(){ var er = $('myElectiveRow'), es = $('myElective'); if(er) er.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' }); if(es) es.focus({ preventScroll: true }); }, 60); } else if(id && !$('panel').contains(document.activeElement)) $('appTitle').focus({ preventScroll: true }); else if(from){ tile = $('tiles').querySelector('[data-id="' + from + '"]'); if(tile) tile.focus({ preventScroll: true }); }
+  if(id === 'find') $('find').focus(); else if(id === 'settings' && arg === 'elective'){ setTimeout(function(){ var er = $('myElectiveRow'); if(er) er.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' }); }, 60); } else if(id && !$('panel').contains(document.activeElement)) $('appTitle').focus({ preventScroll: true }); else if(from){ tile = $('tiles').querySelector('[data-id="' + from + '"]'); if(tile) tile.focus({ preventScroll: true }); }
   if(id && !from && box && box.width && !calm){   // the block you hit grows into its app
     var p = $('panel').getBoundingClientRect(), s = box.width / p.width;
     $('panel').animate([{ transform: 'translate(' + (box.left - p.left) + 'px,' + (box.top - p.top) + 'px) scale(' + s + ',' + box.height / p.height + ')' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.9,.25,1.08)' });
@@ -2030,7 +2045,7 @@ function init(){
   $('sizeBtn').addEventListener('click', function(){ var on = $('app').classList.toggle('wide'); store('thirtyatrpr_home_wide', on); sizeName(); });
   $('app').classList.toggle('wide', load('thirtyatrpr_home_wide', false)); sizeName();
   $('gear').innerHTML = ICONS('settings'); swipes(); if(D.debug) document.querySelector('.draft').textContent = 'Sem 1 data'; if(D.draft) document.querySelector('.draft').textContent = D.draft.badge; (TT && !D.draft ? Promise.resolve(false) : NATIVE.team()).then(function(x){ if(x) location.reload(); else PHONE.checked(); }, function(){ PHONE.checked(); });
-  started = true; document.body.classList.add('ready'); newsBar(); setTimeout(lookForNews, 3000); setTimeout(syncSquads, 2000); setTimeout(syncMarks, 2500); window.addEventListener('online', function(){ syncSquads(); syncMarks(); }); document.addEventListener('visibilitychange', function(){ if(document.hidden) return void (me && !markTimes(me.entry).up && syncMarks()); if(!document.hidden){ lookForNews(); syncSquads(); syncMarks(); } });
+  started = true; document.body.classList.add('ready'); newsBar(); setTimeout(lookForNews, 3000); setTimeout(syncSquads, 2000); setTimeout(syncMarks, 2500); setTimeout(countMe, 6000); window.addEventListener('online', function(){ syncSquads(); syncMarks(); }); document.addEventListener('visibilitychange', function(){ if(document.hidden) return void (me && !markTimes(me.entry).up && syncMarks()); if(!document.hidden){ countMe(); lookForNews(); syncSquads(); syncMarks(); } });
   myElective(); myHome(); mySquads(); if(me){ daysOf(me); }
   setInterval(function(){ if(!document.hidden && openId === 'rooms') halls(); }, 60000);
   route(true); if(!PHONE.on && !NATIVE.account()) gate(); startMap(); keepOffline();
@@ -2472,7 +2487,7 @@ var PHONE = (function(){
     if(wind) wind.remove();
     for(var i = 0; i < 7; i++){ var iso = E.addDaysISO(view.iso, i - off); w.push({ iso: iso, n: +iso.slice(8), today: iso === E.todayISO(), c: day(iso).slice(0, 8).map(function(q){ return hex(q.color); }) }); }
     var un = unread(); return { alarm: alarms(), news: un ? { h: un.h, by: byName(un) + (un.to === 'all' ? '' : ', to ' + un.to) } : null, screen: sent, ready: !!map3, me: me ? me.entry : '', google: NATIVE.account(), settling: settling, done: asked1 && !setup, phone: NATIVE.phoneOut(NATIVE.phone()) || (NATIVE.account() ? 'Not added' : ''), askTel: !!NATIVE.account() && !NATIVE.phone() && !NATIVE.noPhone(), hello: $('hello').textContent, t: t, from: FROM, to: TO, clock: T(t), iso: view.iso, today: E.todayISO(), day: longDay(view.iso), dayName: $('dayName').textContent, live: isLive(), up: lit ? !!lit.up : true, dark: root.getAttribute('data-look') === 'dark', sky: lit ? lit.sky : [], wx: $('wx').hidden ? '' : wx.textContent.trim(), wind: wind ? wind.textContent : '',
-      title: h ? h.textContent : '', lines: Array.prototype.map.call($('nowText').querySelectorAll('p:not(:has(a))'), lines), acts: buttons().map(function(b){ return b.textContent; }),
+      title: h ? h.textContent : '', lines: Array.prototype.map.call($('nowText').querySelectorAll('p:not(:has(a))'), lines), acts: buttons().map(function(b){ return b.getAttribute('data-word') || b.textContent; }),
       whose: other ? nameOf(other) : '', deep: !!openId && trail.length > 0,
       items: l.map(function(i){ var r = row(i, t, today); if(other) r.note = ''; return r; }), week: w, wait: (me || other) && needsLive(view.iso) ? (live === 'fail' ? 'Can\'t check for live changes right now, so the timetable stays hidden. Check your connection.' : 'Checking for live changes\u2026') : '', saved: [D.draft && openId === 'timetable' ? D.draft.badge + ', only for the team.' + (clashesOf(other || me).length ? ' It has ' + clashesOf(other || me).length + ' of ' + (other ? 'their' : 'your') + ' classes clashing: see Team.' : '') : '', openId === 'timetable' && !other ? me && !me.hsElective && D.electives.length && !D.draft ? 'Once you have your elective on AIMS, pick it in Settings.' : '' : '', live === 'saved' ? savedLine() : ''].filter(Boolean).join(' '),
       rest: me && !other && !l.length ? viewKey(restView().id, restView().t).k : '', note: [ctx.note ? ctx.note.replace(/ \u2014 no class.*$/, '') : '', live === 'saved' && l.length ? savedLine() : ''].filter(Boolean).join('. '), empty: !TT ? NO_TT : x ? 'Next is ' + x.items[0].title + ', ' + longDay(x.iso) + ' at ' + T(x.items[0].sMin) + '.' : '', next: x ? x.iso : '', free: TT || !D.dates ? [] : D.dates.map(leaf), pane: openId && PANES[openId] && own(openId) ? { id: openId, d: PANES[openId]() } : null, ask: asking(),
@@ -2531,7 +2546,7 @@ var PHONE = (function(){
     settings: function(){
       var x = S.settings;
       return { look: load(LOOK, 'sun'), full: me ? nameOf(me) : '', alias: me ? S.currentNameAliases[me.entry] || '' : '', first: me ? S.titleCaseFirstName(me.name) : '', face: me ? face(me.entry) : '', skin: map3 ? (mySkin() ? 'Change' : 'Make one') : '', hostel: hostel() ? places[hostel()][6] : '', hostelPic: hostel() ? pic(hostel(), Math.floor(nowT() / 15) * 15) : '', messPic: map3 ? pic(mess(), Math.floor(nowT() / 15) * 15) : '', night: (function(){ var n = night(); return { bed: clockAt(n.bed), up: clockAt(n.up), eat: clockAt(n.eat), parts: n.parts }; })(), mess: map3 ? mess() : '', messes: map3 ? MESSES.map(function(m){ return { id: m, name: places[m][6].replace(' Mess', '') }; }) : [], gfx: map3 ? load(GFX, 'auto') : '', gfxNote: gfxNote(),
-        elective: me && me.pickedElective ? me.hsElective : '', electives: me && (me.pickedElective || !me.hsElective && !D.draft) ? D.electives.map(function(e){ return e.code; }) : [], focus: openArg, meals: !!me && S.messItemsOn(), arrive: x.arrive, prep: x.prep, buffer: x.buffer, sleep: x.sleepTarget, winddown: x.winddown, about: ABOUT };
+        elective: me && me.pickedElective ? me.hsElective : '', electives: me && (me.pickedElective || !me.hsElective && !D.draft) ? D.electives.map(function(e){ return e.code; }) : [], electiveCards: D.electives.map(function(x, i){ return { code: x.code, title: x.title, who: [x.instructor, electiveRoom(x)].filter(Boolean).join(' \u00b7 '), c: EL_C[i % EL_C.length] }; }), focus: openArg, meals: !!me && S.messItemsOn(), arrive: x.arrive, prep: x.prep, buffer: x.buffer, sleep: x.sleepTarget, winddown: x.winddown, about: ABOUT };
     }
   };
   /* ---- a group of students, picked for Spectate and Find a time together ---- */
@@ -2668,7 +2683,7 @@ var PHONE = (function(){
     hold: function(on){ if(map3) map3.freeze(on); },
     tap: tap, pane: function(id){ var d = PANES[id] && own(id) ? PANES[id]() : null; return d; },
     set: function(k, v){
-      if(k === 'look') tap({ look: v }); else if(k === 'alias'){ S.setNameAlias(v); hello(); push(); } else if(k === 'mess') change('myMess', v); else if(k === 'elective') change('myElective', v);
+      if(k === 'look') tap({ look: v }); else if(k === 'alias'){ S.setNameAlias(v); hello(); push(); } else if(k === 'mess') change('myMess', v); else if(k === 'elective') tap({ elective: v });
       else if(k === 'gfx'){ change('gfx', v); setTimeout(push, 1500); setTimeout(push, 4000); } else if(k === 'arrive') change('', v, k); else change('', String(v), k, 0, 1e3);
     },
     find: function(q){ var g = squad(); return q.trim() && g ? S.searchRoster(q).filter(function(s){ return g.members.indexOf(s.entry) < 0; }).slice(0, 6).map(function(s){ return { e: s.entry, name: nameOf(s) }; }) : []; },

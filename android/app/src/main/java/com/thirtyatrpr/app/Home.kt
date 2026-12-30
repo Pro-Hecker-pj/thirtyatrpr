@@ -231,8 +231,11 @@ private fun WindowInsets_top(act: MainActivity): Float = act.window.decorView.ro
                             Pixel(title, 27.sp); lines.forEach { Plain(it, color = look.soft, modifier = Modifier.padding(top = 3.dp)) }
                             acts.forEachIndexed { i, a ->
                                 Spacer(Modifier.height(9.dp))
-                                val m = if (a.contains("elective", ignoreCase = true)) Modifier.onGloballyPositioned { act.spots["elective"] = it.boundsInRoot() } else Modifier
-                                BlockButton(a, m) { if (day.me.isEmpty()) login() else act.js("act($i)") }
+                                val go = { if (day.me.isEmpty()) login() else act.js("act($i)") }
+                                // something left for you to do never looks like a button that only shows something
+                                if (a.contains("elective", ignoreCase = true)) Row(Modifier.fillMaxWidth().padding(top = 4.dp).onGloballyPositioned { act.spots["elective"] = it.boundsInRoot() }.press(label = a) { go() }.clip(rememberNotch(5.dp)).background(Color(0xFFFFC21A)).lit(Color(0x66FFFFFF), Color(0x33000000), 4.dp, 5.dp).padding(14.dp, 11.dp, 14.dp, 15.dp), Arrangement.spacedBy(13.dp), Alignment.CenterVertically) {
+                                    PixelIcon("courses", Modifier.size(34.dp)); Column(Modifier.weight(1f)) { Pixel("Pick your elective", 23.sp, Deep); Plain("It's missing from your timetable", 13.5.sp, Deep, 600) }; Pixel("\u203a", 30.sp, Deep) }
+                                else BlockButton(a) { go() }
                             }
                         }
                     }
