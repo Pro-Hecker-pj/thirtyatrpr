@@ -805,7 +805,7 @@ function walk(dt){
     P.vx = Math.sin(P.a) * v; P.vz = Math.cos(P.a) * v; P.jump = false;
   } else P.vx += ((c * P.mx - n * P.my) * top - P.vx) * k, P.vz += ((-n * P.mx - c * P.my) * top - P.vz) * k;
   if(P.jump && !P.air){ P.vy = 2.6; P.air = true; }
-  var go = Math.hypot(P.vx, P.vz) * s, parts = Math.max(1, Math.ceil(go / .05)), dx = P.vx * s / parts, dz = P.vz * s / parts, lift = P.air ? .06 : STEP;
+  var go = Math.hypot(P.vx, P.vz) * s, parts = Math.max(1, Math.ceil(go / .05)), dx = P.vx * s / parts, dz = P.vz * s / parts, lift = P.air ? .06 : P.ride ? .14 : STEP;   // a cycle takes a kerb, not a flight of steps
   if(meet(P.x, P.z, GIRTH, P.y + lift, P.y + TALL).hit) free: for(var r = .03; r < .6; r += .03) for(var w = 0; w < 6.28; w += .4) if(!meet(P.x + Math.cos(w) * r, P.z + Math.sin(w) * r, GIRTH, P.y + lift, P.y + TALL).hit){ P.x += Math.cos(w) * r; P.z += Math.sin(w) * r; break free; }   // caught on the edge of a bench: slip off it
   for(var i = 0; i < parts; i++){   // each way on its own, so you slide along a wall and don't stick to it
     if(!meet(P.x + dx, P.z, GIRTH, P.y + lift, P.y + TALL).hit) P.x += dx; else P.vx = 0;
@@ -1420,9 +1420,11 @@ function kick(){ if(!raf && ready && !held) raf = requestAnimationFrame(frame); 
 function touch(){ if(!dirty){ dirty = true; if(!fly && !run && ready) kick(); } }
 
 /* ---- the way there: roads and paths are quick, grass is slow, walls are walls ---- */
+// Granite steps up to a door: the way goes round them where there is level ground, a cycle can't take them.
+var steps_; function raised(){ if(!steps_){ steps_ = new Uint8Array(D.nx * D.ny); var d = D.decks; for(var k = 0; k < d.length; k += 7) if(d[k + 4] < 6 && /^(slate|audp)$/.test((D.kinds[d[k + 6]] || [])[0])) for(var j = Math.max(0, Math.floor(d[k + 1] / 4) - 2); j < d[k + 3] / 4 + 2 && j < D.ny; j++) for(var i = Math.max(0, Math.floor(d[k] / 4) - 2); i < d[k + 2] / 4 + 2 && i < D.nx; i++) steps_[j * D.nx + i] = 1; } return steps_; }
 var walls_; function fences(){ if(!walls_){ walls_ = Uint8Array.from(H0, function(v){ return v ? 1 : 0; }); (D.fenced || []).forEach(function(n){ walls_[n] = 1; }); } return walls_; }   // buildings and fences
 function route(a, b){
-  var nx = D.nx, N = nx * D.ny, cost = [5, 4, 2, 1, 1, 1.3, 3, 9], g = new Float32Array(N).fill(1e9), wall = fences(), from = new Int32Array(N).fill(-1), heap = [], bush = D.scrub ? unrle(D.scrub, N) : [];
+  var nx = D.nx, N = nx * D.ny, cost = [5, 4, 2, 1, 1, 1.3, 3, 9], g = new Float32Array(N).fill(1e9), wall = fences(), up = raised(), from = new Int32Array(N).fill(-1), heap = [], bush = D.scrub ? unrle(D.scrub, N) : [];
   var snap = function(p){ var x = Math.floor(p[0]), z = Math.floor(p[1]), best = -1, bd = 1e9; for(var j = -9; j <= 9; j++) for(var i = -9; i <= 9; i++){ var X = x + i, Z = z + j; if(X < 0 || Z < 0 || X >= nx || Z >= D.ny || H0[Z * nx + X]) continue; var d = i * i + j * j + (cost[M0[Z * nx + X]] || 1) * 1.5; if(d < bd){ bd = d; best = Z * nx + X; } } return best; };
   var s = snap(a), t = snap(b); if(s < 0 || t < 0) return null;
   var put = function(k, v){ var i = heap.length; heap.push([v, k]); while(i){ var p = (i - 1) >> 1; if(heap[p][0] <= v) break; heap[i] = heap[p]; i = p; heap[i] = [v, k]; } };
@@ -1434,7 +1436,7 @@ function route(a, b){
     for(var j = -1; j <= 1; j++) for(var i = -1; i <= 1; i++){
       var X = x + i, Z = z + j; if((!i && !j) || X < 0 || Z < 0 || X >= nx || Z >= D.ny) continue;
       var n = Z * nx + X; if(wall[n] || (i && j && (wall[z * nx + X] || wall[Z * nx + x]))) continue;
-      var v = g[k] + (bush[n] ? 60 : cost[M0[n]] || 1) * (i && j ? 1.414 : 1); if(v < g[n]){ g[n] = v; from[n] = k; put(n, v + Math.hypot(X - tx, Z - tz)); }
+      var v = g[k] + ((bush[n] ? 60 : cost[M0[n]] || 1) + up[n]) * (i && j ? 1.414 : 1); if(v < g[n]){ g[n] = v; from[n] = k; put(n, v + Math.hypot(X - tx, Z - tz)); }
     }
   }
   if(from[t] < 0 && t !== s) return null;
