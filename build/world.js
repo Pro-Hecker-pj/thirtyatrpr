@@ -92,7 +92,7 @@ var PAVE = 'float ln1(float x,float w,float f){return 1.-smoothstep(w,w+f*1.2,ab
 'vec3 brick(vec2 p,vec3 a,vec3 r2,float mixr){float f=max(length(fwidth(p)),.0004),nr=clamp(1.3-f*8.,0.,1.);vec2 g=p*vec2(7.5,15.);float row=floor(g.y);g.x+=mod(row,2.)*.5+.07*sin(g.y*3.14159);vec2 id=vec2(floor(g.x),row),fr=fract(g);float h=h1(vec3(id,5.));vec3 c=mix(a,r2,step(1.-mixr,h1(vec3(floor(id*.5),8.))));' +
 ' c*=mix(1.,.86+.26*h,nr);c*=1.-.24*nr*max(1.-smoothstep(.02,.02+f*5.,min(fr.x,1.-fr.x)*.5),1.-smoothstep(.04,.04+f*10.,min(fr.y,1.-fr.y)));return c*(.93+.09*ns(p*.31+8.)+.07*ns(p*1.4));}';
 var FS = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;\n#ifdef HI\nprecision highp sampler2DShadow;uniform sampler2DShadow uSh;uniform sampler2D uMi;uniform mat4 uLV;uniform vec4 uLp;uniform vec2 uPx;uniform int uMir;\n#endif\nin vec3 w;flat in vec3 vn;flat in int mm;in vec2 fq;int m;out vec4 o;' +
-'uniform sampler2D uH,uS,uGa,uGb;uniform vec3 uSun,uSunC,uAmb;uniform sampler2D uL;uniform vec2 uTent;uniform int uGlow,uMat;uniform float uNight,uTime;uniform vec3 uEye;uniform vec2 uDrift;uniform float uRoom;uniform sampler2D uLm;uniform vec2 uHall;uniform vec4 uMs[2];uniform vec2 uSl[5];uniform vec4 uWho[16];uniform vec4 uKey;' + SKYF + HAZE +
+'uniform vec4 uIn[8],uWm[6];uniform sampler2D uH,uS,uGa,uGb;uniform vec3 uSun,uSunC,uAmb;uniform sampler2D uL;uniform vec2 uTent;uniform int uGlow,uMat;uniform float uNight,uTime;uniform vec3 uEye;uniform vec2 uDrift;uniform float uRoom;uniform sampler2D uLm;uniform vec2 uHall;uniform vec4 uMs[2];uniform vec2 uSl[5];uniform vec4 uWho[16];uniform vec4 uKey;' + SKYF + HAZE +
 'float h1(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}' +
 '\n#ifdef HI\nfloat bmp(vec2 p){return ns(p)*.6+ns(p*2.3+5.)*.4;}\n#endif\n' +
 'float ht(ivec2 c){ivec2 s=textureSize(uH,0);if(c.x<0||c.y<0||c.x>=s.x||c.y>=s.y)return 0.;return texelFetch(uH,c,0).r*255.;}' +
@@ -177,8 +177,8 @@ NAT + PAVE + 'const vec3 SL=vec3(.29,.3,.32);int ST=0;float carved(vec2 g){float
 'else if(m==5){float ch=mod(float(c.x+c.y),2.);col=mix(vec3(.88,.78,.67),vec3(.94,.86,.76),ch)*(1.+r*.08);}else if(m==6)col=vec3(.78,.5,.38)*(1.+r*.08);' +
 'else if(m==7)col=mix(vec3(.7,.6,.38),vec3(.55,.66,.33),step(.55,h1(vec3(floor(w.xz/5.),4.))*.6+rb*.4))*(1.+r*.24);' +
 '\n#if PART==2\n' +
-'else if(m<14){float lv=far>.02?mix(h1(floor(q*7.)+3.),h1(floor(q*14.)+3.),.55):.5,cl2=h1(floor(q*1.9)+11.),tr=ns(w.xz*.21+13.),t2=m==12?ns(w.xz*.67+40.):0.;if(!dyn&&length(fwidth(w))<.45){float hl=h1(floor(q*7.)+vec3(17.,5.,29.));vec3 X=dFdx(w),Y=dFdy(w);vec2 fa=dFdx(fq),fb=dFdy(fq);float D=fa.x*fb.y-fa.y*fb.x;if(abs(D)>1e-12){vec3 U=(X*fb.y-Y*fa.y)/D,Vv=(Y*fa.x-X*fb.x)/D;vec2 sz=vec2(length(U),length(Vv)),e=(.5-abs(fq-.5))*sz;float mn=min(sz.x,sz.y),r0=min(.3*mn,.3),h9=h1(floor(q*11.)+vec3(3.,8.,1.));vec2 k=max(r0-e,0.);if(length(k)>r0*(.86+.3*hl)||min(e.x,e.y)<min(.09,.12*mn)*(h9*2.2-.8)*far)discard;nn=normalize(n+(U/max(sz.x,.001)*(fq.x-.5)+Vv/max(sz.y,.001)*(fq.y-.5))*1.5);}if(hl>1.-.06*far)discard;}' +   // gaps between the leaves, seen close up
-' vec3 a=m==8?vec3(.262,.37,.165):m==9?vec3(.315,.41,.18):m==10?vec3(.205,.315,.155):m==11?vec3(.36,.43,.26):m==12?vec3(.42,.43,.22):vec3(.4,.47,.2);a=mix(a,a*vec3(1.24,1.08,.9),smoothstep(.5,.78,tr)*.75);a=mix(a,a*vec3(.78,.9,.95),smoothstep(.55,.25,tr)*.7);if(m==12)a=mix(a,vec3(.53,.44,.26),smoothstep(.5,.72,t2)*.75);' +
+'else if(m<14){for(int i=0;i<8;i++)if(uIn[i].w>0.&&distance(w.xz,uIn[i].xy)<uIn[i].z&&h1(vec3(floor(gl_FragCoord.xy),float(i)))<uIn[i].w)discard;float lv=far>.02?mix(h1(floor(q*7.)+3.),h1(floor(q*14.)+3.),.55):.5,cl2=h1(floor(q*1.9)+11.),tr=ns(w.xz*.21+13.),t2=m==12?ns(w.xz*.67+40.):0.;if(!dyn&&length(fwidth(w))<.45){float hl=h1(floor(q*7.)+vec3(17.,5.,29.));vec3 X=dFdx(w),Y=dFdy(w);vec2 fa=dFdx(fq),fb=dFdy(fq);float D=fa.x*fb.y-fa.y*fb.x;if(abs(D)>1e-12){vec3 U=(X*fb.y-Y*fa.y)/D,Vv=(Y*fa.x-X*fb.x)/D;vec2 sz=vec2(length(U),length(Vv)),e=(.5-abs(fq-.5))*sz;float mn=min(sz.x,sz.y),r0=min(.3*mn,.3),h9=h1(floor(q*11.)+vec3(3.,8.,1.));vec2 k=max(r0-e,0.);if(length(k)>r0*(.86+.3*hl)||min(e.x,e.y)<min(.09,.12*mn)*(h9*2.2-.8)*far)discard;nn=normalize(n+(U/max(sz.x,.001)*(fq.x-.5)+Vv/max(sz.y,.001)*(fq.y-.5))*1.5);}if(hl>1.-.06*far)discard;}' +   // gaps between the leaves, seen close up
+' vec3 a=m==8?vec3(.262,.37,.165):m==9?vec3(.315,.41,.18):m==10?vec3(.205,.315,.155):m==11?vec3(.36,.43,.26):m==12?vec3(.39,.4,.235):vec3(.4,.47,.2);a=mix(a,a*vec3(1.24,1.08,.9),smoothstep(.5,.78,tr)*.75);a=mix(a,a*vec3(.78,.9,.95),smoothstep(.55,.25,tr)*.7);if(m==12)a=mix(a,vec3(.47,.405,.28),smoothstep(.5,.72,t2)*.75);' +
 ' col=a*(.78+.36*cl2)*mix(1.,.74+.52*lv,.35+.65*far);col=mix(col,vec3(.55,.53,.2),step(.955,lv)*.5*far);if(m==13&&h1(floor(q*5.)+7.)>.56)col=mix(vec3(.83,.34,.55),vec3(.93,.55,.7),lv);col*=mix(.72,1.12,clamp((w.y-.5)/2.8,0.,1.));if(m==12)col*=1.18;if(n.y>.5)col*=1.13;}' +
 '\n#else\nelse if(m<14)col=vec3(.3,.42,.17)*(1.+r*.3);\n#endif\n' +
 'else if(m==14)col=mix(vec3(.4,.32,.25),vec3(.53,.46,.38),ns(vec2((q.x+q.z)*9.,q.y*1.3)))*(1.+r*.3);else col=vec3(.62,.41,.25)*(1.+r*.3);' +
@@ -209,7 +209,7 @@ NAT + PAVE + 'const vec3 SL=vec3(.29,.3,.32);int ST=0;float carved(vec2 g){float
 '\n#endif\n' +
 // After dark the road lamps light the ground, walls and trees near them, and lit windows spill a little onto the grass outside.
 'if(uKey.w>0.)L=max(L,vec3(1.,.93,.84)*uKey.w*(.52+.5*max(dot(nn,uKey.xyz),0.)+(n.y>.5?.12:0.)));' +   // a soft lamp for people standing on the grass after dark
-'if(uRoom<.5&&uNight>0.){vec2 g=texture(uLm,(w.xz+n.xz*.4)*2./vec2(textureSize(uH,0))).rg;L+=uNight*(vec3(.95,.8,.6)*g.r*.3*clamp(1.25-w.y*.3,0.,1.)*side+vec3(1.,.76,.48)*g.g*.4*(n.y>.5?step(w.y,.4):.3*exp(-w.y*.6)));}' +
+'if(uRoom<.5&&uNight>0.){vec2 g=texture(uLm,(w.xz+n.xz*.4)*2./vec2(textureSize(uH,0))).rg;L+=uNight*(vec3(.95,.8,.6)*g.r*.3*clamp(1.25-w.y*.3,0.,1.)*side+vec3(1.,.76,.48)*g.g*.4*(n.y>.5?step(w.y,.4):.3*exp(-w.y*.6)));for(int i=0;i<6;i++){vec3 q=w-uWm[i].xyz;L+=uNight*uWm[i].w*(i==3?vec3(1.,.5,.4):vec3(1.,.84,.5))*exp(-dot(q,q)*1.1);}}' +   // and strings of light and lit signs warm what is close to them
 '\n#if PART==3\n'+'if(uNight>0.&&ST==10){float up=max(0.,w.y);L+=uNight*vec3(1.,.7,.27)*(.3+.42*exp(-up*.5)+1.25*exp(-pow(length(vec2(fract((abs(n.x)>.5?w.z:w.x)*.42+.37)-.5,up*.3-.12))*3.1,2.)))*(n.y>.5?.3:1.);gw0=.12*exp(-up*.6);}if(ST==40)L+=uNight*vec3(1.,.86,.62)*.95;'+'\n#endif\n'+'vec3 V=w-uEye;vec3 hz=base(normalize(vec3(V.x,0.,V.z)));vec3 c3=mix(mix(col*L,col,em),uS1*.5+uS2*.5,wet);float gw=max(em,gw0)*uNight;' +
 '\n#ifdef HI\n' +
 // Wet ground mirrors what stands on it: the same campus drawn upside down, shaken a little by the rain.
@@ -250,7 +250,7 @@ function lampMap(){
 var GV = '#version 300 es\nprecision highp float;layout(location=0) in vec3 p;layout(location=1) in vec2 t;layout(location=2) in vec3 n;uniform mat4 uVP;uniform vec2 uOff;out vec3 w;out vec2 v;out vec3 N;void main(){w=p;v=t;N=n;gl_Position=uVP*vec4(p,1);gl_Position.xy+=uOff*gl_Position.w;}';
 var GF = '#version 300 es\nprecision highp float;in vec3 w;in vec2 v;in vec3 N;out vec4 o;' + SKYF + HAZE + 'uniform sampler2D uT;uniform vec3 uSun,uSunC,uAmb,uEye;uniform float uNight;uniform vec2 uDrift;void main(){vec4 c=texture(uT,v);if(c.a<.5)discard;vec3 M=normalize(N),L=uAmb*.95+uSunC*max(dot(M,uSun),0.);vec3 V=w-uEye,k=c.rgb/c.a,K=k*mix(L,vec3(.9),uNight*.5);float hi=max(k.r,max(k.g,k.b)),lo=min(k.r,min(k.g,k.b));' +
   // polished steel: each letter mirrors the sky above and the ground below, and a glint slides along the name as the camera moves
-  'float gl=0.;if(dot(N,N)>6.){if(lo>.55){K=mix(vec3(1.)*min(L+.25,vec3(1.)),vec3(1.,.83,.3),smoothstep(.25,.7,uNight));gl=smoothstep(.25,.7,uNight);}}' +   // letters that are lamps: white by day, yellow after dark
+  'float gl=0.;if(dot(N,N)>12.){float t=smoothstep(.25,.7,uNight);K=mix(K,k*1.12+.03,t);gl=t*smoothstep(.3,.75,hi);}else if(dot(N,N)>6.){if(lo>.55){K=mix(vec3(1.)*min(L+.25,vec3(1.)),vec3(1.,.83,.3),smoothstep(.25,.7,uNight));gl=smoothstep(.25,.7,uNight);}}' +   // letters that are lamps: white by day, yellow after dark; before them, signs lit from within
   'else if(dot(N,N)>2.&&lo>.42&&hi-lo<.17){vec3 e=normalize(V),b=normalize(M+vec3(0.,(lo-.8)*1.1,0.)),R=reflect(e,b);vec3 en=mix(vec3(.3,.31,.27)*L,base(normalize(vec3(R.x,abs(R.y)+.04,R.z))),smoothstep(-.12,.1,R.y));en=mix(vec3(dot(en,vec3(.33))),en,.3)*1.12;float g=pow(.5+.5*sin(dot(w,vec3(.8,-.7,.8))+dot(e,vec3(11.,5.,11.))),26.),f=pow(1.-abs(dot(e,M)),3.);K=mix(K,en*(.55+.6*lo),.5+.35*f)+(uSunC*.55+uAmb*.35+uNight*.25)*g+uSunC*pow(max(dot(R,uSun),0.),40.)*1.6;}o=vec4(mix(K,base(normalize(vec3(V.x,0.,V.z))),haze(V,w,uDrift)),1);' +
   '\n#ifdef HI\no.a=1.-gl*.6;\n#endif\n}';
 // Burger House's printed front, painted by hand after a photo: the wall, the door beside its yellow poster, and the lit name board.
@@ -329,7 +329,7 @@ function signs(){
     });
     // left and up along the board, as its reader sees them
     var a = { n: [1, 0, 0, 0, 1, 0, 0, 0, -1], s: [-1, 0, 0, 0, 1, 0, 0, 0, 1], w: [0, 0, -1, 0, 1, 0, -1, 0, 0], e: [0, 0, 1, 0, 1, 0, 1, 0, 0], u: [1, 0, 0, 0, 0, 1, 0, 1, 0] }[s[3]] || [-s[3][1], 0, s[3][0], 0, 1, 0, s[3][0], 0, s[3][1]], o = P.length / 8;
-    var shine = s[8] === 'light' ? 3 : s[8] === 'silver' ? 2 : 1;   // a long normal marks metal letters, a longer one lamps, for the shader
+    var shine = /^(#crest|#nescafe|BAKE|BOM)/.test(s[6][0]) ? 4 : s[8] === 'light' ? 3 : s[8] === 'silver' ? 2 : 1;   // a long normal marks metal letters, a longer one lamps, for the shader
     [[1, 1], [1, -1], [-1, -1], [-1, 1]].forEach(function(q){ for(var k = 0; k < 3; k++) P.push([s[0], s[1], s[2]][k] + a[k] * q[0] * s[4] / 2 + a[3 + k] * q[1] * s[5] / 2 + a[6 + k] * .11); P.push((x + (q[0] > 0 ? 1 : 511)) / 2060, (t + (q[1] > 0 ? 1 : h - 1)) / (y || 1), a[6] * shine, a[7] * shine, a[8] * shine); });
     I.push(o, o + 1, o + 2, o, o + 2, o + 3);
   });
@@ -421,6 +421,17 @@ function brush(put, face){
     if((l = H[n + X] / 8) < h) face(3, m, [b,l,d, b,h,d, a,h,d, a,l,d]); if((l = H[n - X] / 8) < h) face(4, m, [a,l,c, a,h,c, b,h,c, b,l,c]);
   }
 }
+// A crown is hollow. Where the view begins inside one, or cuts through one just before the camera, its far walls would hang in the air like green
+// sheets. Those trees fade away, eight at most, and come back when the view has left them.
+var crowns = [], within = {}, withinAt = 0, inside = new Float32Array(32);
+function insideTrees(quiet){
+  var now = performance.now(), dt = withinAt ? (now - withinAt) / 220 : 9, i, k, C, n = 0, f = B.f, near = B.n, wide = near * Math.hypot(1 / B.fx, 1 / B.fy) + .1, at = [0, 1, 2].map(function(a){ return eye[a] + f[a] * near; }), going = false; if(quiet || calm) dt = 9; withinAt = quiet ? 0 : now; inside.fill(0);
+  for(k in within) within[k] -= dt;
+  if(!room && at[1] - wide < 6) for(i = 0; i < crowns.length; i++){ C = crowns[i]; var r = C[2] + wide; if(Math.abs(at[0] - C[0]) > r || Math.abs(at[2] - C[1]) > r) continue;
+    if(C[3].some(function(q){ var c = 0, h = .05, d = 0; for(var a = 0; a < 3; a++){ var m = (q[a] + q[a + 3]) / 2, e = (q[a + 3] - q[a]) / 2; c += (m - eye[a]) * f[a]; h += e * Math.abs(f[a]); d += Math.pow(Math.max(0, Math.abs(at[a] - m) - e), 2); } return Math.abs(c - near) < h && d < wide * wide; })) within[i] = Math.min(1, Math.max(0, within[i] || 0) + 2 * dt); }
+  for(k in within){ if(within[k] <= 0) delete within[k]; else if(n < 8){ going = going || within[k] < 1; C = crowns[k]; inside.set([C[0], C[1], C[2] * 1.42 + .1, within[k]], n++ * 4); } }
+  if(going) touch();   // a fade that has begun is drawn to its end
+}
 function crown(x, z, t){
   var n = 0, r = function(){ var v = Math.sin((x * 12.9898 + z * 78.233 + ++n * 37.719)) * 43758.5453; return v - Math.floor(v); }, out = [], s = t % 3, k = t / 3 | 0, i, a, q;
   var lump = function(cx, cz, w, y0, y1, d, low, hide){ out.push([cx - w, y0, cz - d, cx + w, y1, cz + d, hide || 0, low]); };
@@ -507,7 +518,7 @@ function mesh(){
   HR = HT.slice(); var roof = function(x0, z0, x1, z1, h){ h = Math.min(255, Math.round(h * 8)); for(var j = Math.max(0, Math.round(z0 * 2)); j < Math.min(ny, Math.round(z1 * 2)); j++) for(var i = Math.max(0, Math.round(x0 * 2)); i < Math.min(nx, Math.round(x1 * 2)); i++) if(h > HR[j * nx + i]) HR[j * nx + i] = h; };   // what keeps the rain off: everything but the trees
   for(k = 0; k < D.trees.length; k += 3){
     var tx = D.trees[k] / 2 + .25, tz = D.trees[k + 1] / 2 + .25, tk = D.trees[k + 2] / 3 | 0, C = crown(tx, tz, D.trees[k + 2]), lm = tk === 0 ? [8, 9, 10, 8][(D.trees[k] * 7 + D.trees[k + 1] * 13) % 4] : [8, 11, 12, 9, 13][tk];
-    if(C.stem){ box(tx - C.stem, 0, tz - C.stem, tx + C.stem, C.base + .5, tz + C.stem, 14); if(!tk && D.trees[k + 2] % 3){ box(tx - C.wide * .4, C.base - .02, tz - C.stem * .5, tx + C.wide * .34, C.base + .12, tz + C.stem * .5, 14); } }
+    crowns.push([tx, tz, C.c.reduce(function(m, q){ return Math.max(m, tx - q[0], q[3] - tx, tz - q[2], q[5] - tz); }, 0), C.c]); if(C.stem){ box(tx - C.stem, 0, tz - C.stem, tx + C.stem, C.base + .5, tz + C.stem, 14); if(!tk && D.trees[k + 2] % 3){ box(tx - C.wide * .4, C.base - .02, tz - C.stem * .5, tx + C.wide * .34, C.base + .12, tz + C.stem * .5, 14); } }
     C.c.forEach(function(q){ box(q[0], q[1], q[2], q[3], q[4], q[5], lm, q[6]); if(q[7]) under(q[0], q[1], q[2], q[3], q[5], lm); tall(q[0], q[2], q[3], q[5], q[4]); });
   }
   brush(function(x0, z0, x1, z1, h, l, m, tuft){ if(tuft) return box(x0, l, z0, x1, h, z1, m); face(0, m, [x0,h,z0, x0,h,z1, x1,h,z1, x1,h,z0]); tall(x0, z0, x1, z1, h); }, face);
@@ -1021,7 +1032,7 @@ function drawGrass(){
   gl.enable(gl.CULL_FACE); gl.useProgram(prog); gl.bindVertexArray(vao);
 }
 var SHN = 2048;
-function prime(prog, U){ gl.useProgram(prog); gl.uniform1i(gl.getUniformLocation(prog, 'uL'), 2); gl.uniform2fv(gl.getUniformLocation(prog, 'uTent'), D.tent); gl.uniform2fv(gl.getUniformLocation(prog, 'uHall'), D.hall || [0, 0]); gl.uniform2fv(gl.getUniformLocation(prog, 'uSl'), D.slant || new Array(10).fill(0)); gl.uniform4fv(gl.getUniformLocation(prog, 'uMs'), D.mess || [0, 0, 0, 0, 0, 0, 0, 0]); gl.uniform1i(U.uH, 0); gl.uniform1i(U.uS, 1); gl.uniform1i(U.uLm, 4); gl.uniform1i(U.uGa, 16); gl.uniform1i(U.uGb, 17); gl.uniform1i(U.uNz, 18); }
+function prime(prog, U){ gl.useProgram(prog); gl.uniform1i(gl.getUniformLocation(prog, 'uL'), 2); gl.uniform2fv(gl.getUniformLocation(prog, 'uTent'), D.tent); gl.uniform2fv(gl.getUniformLocation(prog, 'uHall'), D.hall || [0, 0]); gl.uniform2fv(gl.getUniformLocation(prog, 'uSl'), D.slant || new Array(10).fill(0)); gl.uniform4fv(gl.getUniformLocation(prog, 'uWm'), D.warm || new Array(24).fill(0)); gl.uniform4fv(gl.getUniformLocation(prog, 'uMs'), D.mess || [0, 0, 0, 0, 0, 0, 0, 0]); gl.uniform1i(U.uH, 0); gl.uniform1i(U.uS, 1); gl.uniform1i(U.uLm, 4); gl.uniform1i(U.uGa, 16); gl.uniform1i(U.uGb, 17); gl.uniform1i(U.uNz, 18); }
 function linker(v, f){ var p = gl.createProgram(), a = gl.createShader(gl.VERTEX_SHADER), b = gl.createShader(gl.FRAGMENT_SHADER); gl.shaderSource(a, v); gl.compileShader(a); gl.shaderSource(b, f); gl.compileShader(b); gl.attachShader(p, a); gl.attachShader(p, b); gl.linkProgram(p); return { p: p, a: a, b: b }; }
 // Shaders are compiled in the background where the browser can, so the picture doesn't stop for them.
 function hiBuild(){
@@ -1158,8 +1169,9 @@ function hiWatch(ms){
   if(hi.scale > .7){ hi.scale = hi.scale > .8 ? .8 : .65; return; } if(hi.want === 'on') return;   // asked for by hand: keep it, only smaller
   hi.ok = false; hiStore({ ok: false, at: Date.now() - 23 * 864e5 }); hiSwitch();
 }
+var quietly = false;   // a picture taken on its own, not one of a moving view
 function draw(quiet){
-  dirty = false; if(!ready || !light) return;
+  dirty = false; quietly = !!quiet; if(!ready || !light) return;
   if(room){ drawRoom(); if(!quiet) onframe(); return; }
   paint(hi.on && !hi.still); if(!quiet) onframe();
 }
@@ -1179,9 +1191,9 @@ function cover(){
 }
 function scene(){
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); cover();
-  drawSky(); drawStars(); drawLand(1, 3, lens(Math.max(3, Math.min(play ? 1e9 : B.foot, Math.max(6, eye[1] * .4))), 32000)); gl.clear(gl.DEPTH_BUFFER_BIT); cover(); drawLand(0, 1, VP); gl.bindVertexArray(vao); var near = who(), wear = function(L){ var u = L.u; gl.useProgram(L.p); if(hi.links && prog === hi.links.main.p) hiCampus(u);
+  drawSky(); drawStars(); drawLand(1, 3, lens(Math.max(3, Math.min(play ? 1e9 : B.foot, Math.max(6, eye[1] * .4))), 32000)); gl.clear(gl.DEPTH_BUFFER_BIT); cover(); drawLand(0, 1, VP); gl.bindVertexArray(vao); insideTrees(quietly); var near = who(), wear = function(L){ var u = L.u; gl.useProgram(L.p); if(hi.links && prog === hi.links.main.p) hiCampus(u);
     shared(L.p, u); gl.uniform3fv(u.uEye, eye); gl.uniform1f(u.uD, clearTo()); gl.uniform2f(u.uWind, blow[0], blow[1]); gl.uniform2f(u.uBlow, blown[0], blown[1]);
-    gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform1i(u.uGlow, glow); gl.uniform3fv(u.uSun, light.dir); gl.uniform4fv(u['uWho[0]'], near); gl.uniformMatrix4fv(u.uM, false, ONE); gl.uniform1i(u.uMat, -1); };
+    gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform1i(u.uGlow, glow); gl.uniform4fv(u['uIn[0]'], inside); gl.uniform3fv(u.uSun, light.dir); gl.uniform4fv(u['uWho[0]'], near); gl.uniformMatrix4fv(u.uM, false, ONE); gl.uniform1i(u.uMat, -1); };
   wear({ p: prog, u: U }); drawCampus(VP, eye, wear);
   var cs = Math.max(.24, Math.min(.42, cam.d * .004)); coins.forEach(function(c){ if(c.got) return; var P = place(c.x, .16, c.z, last / 260 + c.x, cs); boxAt(EX.coin, .8, 1, .22, 0, 0, 0, P); boxAt(EX.coin2, .3, .55, .26, 0, .22, 0, P); });
   if(onStage()) perform(performance.now()); else if(me.on || play) person();
