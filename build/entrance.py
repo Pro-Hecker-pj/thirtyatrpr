@@ -126,10 +126,10 @@ def ring(g):
 
 def flagpole(g):
     """The institute says 100 ft of pole and a flag of 30 by 20 ft (Royal Patiala). The cloth is drawn by world.js, moving with the wind."""
-    fine = g['fine']; fine(1549.6, 614.6, 1552.4, 617.4, 0, .1, 'slab')
-    for lo, hi, r in ((.1, 2.5, .42), (2.5, 5, .35), (5, 7.5, .28), (7.5, 9.7, .22)): fine(1551 - r, 616 - r, 1551 + r, 616 + r, lo, hi, 'lines')
-    for lo, hi, r in ((9.7, 9.76, .6), (9.76, 9.93, .45), (9.93, 10, .7), (10, 10.12, .3)): fine(1551 - r, 616 - r, 1551 + r, 616 + r, lo, hi, 'bronze')
-    return [(1551 - g['X0']) / g['C'], 9.66, (616 - g['Y0']) / g['C'], 2.98, 1.98]
+    fine = g['fine']; fine(1555.9, 612, 1558.7, 614.8, 0, .1, 'slab')
+    for lo, hi, r in ((.1, 2.5, .42), (2.5, 5, .35), (5, 7.5, .28), (7.5, 9.7, .22)): fine(1557.3 - r, 613.4 - r, 1557.3 + r, 613.4 + r, lo, hi, 'lines')
+    for lo, hi, r in ((9.7, 9.76, .6), (9.76, 9.93, .45), (9.93, 10, .7), (10, 10.12, .3)): fine(1557.3 - r, 613.4 - r, 1557.3 + r, 613.4 + r, lo, hi, 'bronze')
+    return [(1557.3 - g['X0']) / g['C'], 9.66, (613.4 - g['Y0']) / g['C'], 2.98, 1.98]
 
 def cafe(g):
     """Cafe Backyard: a beige house under a grey cross-gabled roof on a bank faced with river stones, brick steps down to the lawn behind it."""

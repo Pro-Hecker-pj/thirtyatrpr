@@ -9,7 +9,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W = ROOT + '/campus_map/work'
 sys.path[:0] = [W, ROOT + '/build']; os.chdir(W)
 import subprocess
-import geo, blocks, rooms, groundwork, entrance
+import geo, blocks, rooms, groundwork, entrance, yards
 from tiles import xy
 
 FINE = os.environ.get('FINE')   # the campus is laid out twice: 3 m cells for walking, trees and names, and 1.5 m cells for the shapes you see
@@ -48,7 +48,15 @@ DIRT = ('North-east track', 'Sports ground trail', 'South-east gate track', 'Scr
 geo.ROADS = [(n, k, w, [(898, 871.3), (1008, 871.3)]) if n == 'SAC to Lecture Halls lane' else (n, k, w, p) for n, k, w, p in geo.ROADS]
 AVENUE = [(85, 1245), (190, 1243), (320, 1240), (430, 1235.5), (540, 1233.4), (622, 1232.2), (803, 1230), (945, 1227.7), (1119, 1223.8), (1287, 1221), (1430, 1219), (1590, 1217)]   # the south avenue, its middle and its width (6 m) measured on Google's 2026 view
 geo.ROADS = [(n, k, 11.5, AVENUE + [q for q in p if q[0] > 1600]) if n == 'South avenue' else (n, k, w, p) for n, k, w, p in geo.ROADS if n != 'South avenue footpath'] + [('Avenue walk ' + s, 'path', 5.4, [(x, y + o) for x, y in AVENUE if 420 < x < 1300] + [(1335, 1220.3 + o)]) for s, o in (('N', -14), ('S', 14.2))]
-BRICKS = ('SAC to Lecture Halls lane', 'Bhatnagar west lane', 'Bhatnagar south lane', 'Bhatnagar-Dhawan lane', 'Dhawan north lane', 'Admin front lane', 'Admin front lane east', 'Admin back lane', 'Bose west lane', 'Bose north lane', 'Bose-Ramanujan lane', 'Ramanujan south lane', 'Ramanujan east lane')
+# The lanes round the department blocks and the ring before Admin: their middles and widths, measured on Google's 2026 view from 90 m.
+LANES = {'Bhatnagar-Dhawan parking': (11, [(1019, 627), (1182, 627), (1200, 624.8), (1340, 624.8), (1384, 622), (1397, 621)]), 'Parking north link': (11, [(1063, 562), (1063, 613)]),
+ 'Bhatnagar-Dhawan lane': (10.5, [(1180, 632), (1180, 655), (1172, 664), (1163, 671), (1162, 700), (1162, 832), (1172, 842), (1257, 842), (1355, 842), (1374, 838), (1384, 825), (1384.5, 729), (1384.5, 712), (1391, 694), (1401, 677)]),
+ 'Dhawan north lane': (10.5, [(1318, 709), (1384, 709)]), 'Bhatnagar south lane': (11.5, [(970, 799), (1162, 799)]), 'Bose west lane': (10, [(1740, 698), (1740.5, 815), (1746, 828), (1760, 832), (1845, 832), (1884, 821), (1936, 803), (1952, 793), (1958, 780)]),
+ 'Admin ring': (14, [(1393, 546), (1393, 605), (1397, 630), (1398, 650), (1402, 667), (1413, 676), (1440, 679), (1550, 681), (1675, 678), (1700, 669), (1711, 655), (1716, 640), (1715, 546)]),
+ 'Bose north lane': (9, [(1740, 698), (1937, 698)]), 'Bose-Ramanujan lane': (6, [(1937, 612), (1937, 776)]), 'Ramanujan south lane': (11.5, [(1950, 776), (2095, 776)]),
+ 'Bose-Ramanujan parking': (11, [(1721, 612.5), (1765, 611), (1911, 611), (1932, 608), (2097, 604)]), 'Bose forecourt loop': (10, [(1805, 611), (1805, 646), (1809, 664), (1820, 674.5), (1902, 674.5), (1910, 664), (1910, 611)])}
+geo.ROADS = [(n, 'lane' if n == 'Bose forecourt loop' else k, *LANES[n]) if n in LANES else (n, k, w, p) for n, k, w, p in geo.ROADS] + [(n, 'path', w, p) for n, w, p in yards.WALKS] + [('Dhawan front lane', 'lane', 10, [(1180, 684), (1300, 684), (1318, 698), (1334, 709)])]
+BRICKS = ('Dhawan front lane', 'SAC to Lecture Halls lane', 'Bhatnagar west lane', 'Bhatnagar south lane', 'Bhatnagar-Dhawan lane', 'Dhawan north lane', 'Admin front lane', 'Admin front lane east', 'Admin back lane', 'Bose west lane', 'Bose north lane', 'Bose-Ramanujan lane', 'Ramanujan south lane', 'Ramanujan east lane')
 def trees_kind(i, j, k):   # which kind a round tree is: layered ones by the department blocks, flat-topped feathery ones here and there on the lawns (campus tour of 2025)
     x, y = X0 + i / 2 * C, Y0 + j / 2 * C; h = (i * 7919 + j * 104729) % 100
     if k > 2: return i, j, k
@@ -879,9 +887,9 @@ for q in (-1, 1):
 # in standing letters on a two-step seat of black granite, and the bare flagpole behind it (its foot is on the satellite image, its height a guess).
 for q in range(6):
     for x in (1542.5, 1555.5): y = 503 + q * 7.2; [fine(x - r_, y - r_, x + r_, y + r_, lo_, hi_, 'hedge') for r_, lo_, hi_ in ((1.1, .02, .5), (.85, .5, .72), (.45, .72, .84))]
-fine(1542.5, 629.6, 1557, 633.4, 0, .145, 'kdark'); fine(1542.5, 629.6, 1556.2, 631.8, .145, .27, 'kdark'); fine(1548, 631.8, 1549.2, 631.95, .165, .25, 'bronze')
-fine(1542.9, 630.55, 1555.1, 630.85, .27, .285, 'kdark')
-for x, n in ((1546, 1), (1552, 2)): sign(x, 630.9, .41, 's', .98, .25, ['#love%d' % n], '', '#ffffff', to=32); sign(x, 630.7, .41, 'n', .98, .25, ['#evol%d' % n], '', '#ffffff', to=32)
+fine(1549.75, 629.6, 1564.25, 633.4, 0, .145, 'kdark'); fine(1549.75, 629.6, 1563.45, 631.8, .145, .27, 'kdark'); fine(1555.25, 631.8, 1556.45, 631.95, .165, .25, 'bronze')
+fine(1550.15, 630.55, 1562.35, 630.85, .27, .285, 'kdark')
+for x, n in ((1553.25, 1), (1559.25, 2)): sign(x, 630.9, .41, 's', .98, .25, ['#love%d' % n], '', '#ffffff', to=32); sign(x, 630.7, .41, 'n', .98, .25, ['#evol%d' % n], '', '#ffffff', to=32)
 FLAG = entrance.flagpole(globals())
 def corkscrew():   # a square section pushed along the path, cut on the slant at every corner so that each face stays flat
     side_, up_, thick, pts = 3.7, .98, 2.1, []; turn_ = math.radians(18)
@@ -1363,7 +1371,7 @@ for n, k, w, p in geo.ROADS:
            
         run -= L
 print('lamps', len(lamps))
-entrance.on_the_ground(globals()); yards.over_the_ground(globals()); bays()
+entrance.on_the_ground(globals()); yards.over_the_ground(globals()); yards.departments(globals()); bays()
 if FINE: np.savez_compressed(FINE, mat=mat, hgt=hgt, names=np.array(names, object)); sys.exit()
 entrance.before_the_gate(globals()); sports.on_the_grass(globals()); yards.on_the_grass(globals()); entrance.cafe(globals())
 # The lawns inside the four department blocks are closed off: a plastered wall across each gap between the wings, 1.5 m high under a coping,
@@ -1399,6 +1407,7 @@ for x0, y0, x1, y1, gap in groundwork.CUBES:
     for q in range(n + 1):
         x, y = x0 + (x1 - x0) * q / max(1, n), y0 + (y1 - y0) * q / max(1, n); w_ = .85 + (q * 7 % 4) * .1
         if grown(x, y) and (q * 13 % 17): fine(x - w_, y - w_, x + w_, y + w_, 0, .24 + (q * 5 % 4) * .03, 'clip')
+yards.dept_things(globals())
 trees = []
 block = np.zeros((NY, NX), bool); block[14:36, 392:405] = True   # no tree grows through a stall, a car or a pitch
 for d in decks:

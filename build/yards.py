@@ -36,7 +36,7 @@ def over_the_ground(g):   # laid last, over what the older pictures showed
     m = (cover(lines=[(p, 6) for p in FOOT]) > .3) & (hgt == 0) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'])); mat[m] = yard
     m = (cover(lines=[([(412, 1190), (411.5, 1179), (418, 1163), (474, 1103.4), (553.5, 1089), (647, 1097), (690, 1128), (703, 1163), (704, 1190), (412, 1190)], 13)]) > .5) & (hgt == 0) & ~np.isin(mat, (g['ROAD'], g['PLAZA'])); mat[m] = yard   # the lane round the big mess
     mat[on(R(390, 1080, 725, 1208)) & (mat == 16 + kind('pcross'))] = yard; mat[on(R(1555, 1224, 1765, 1252)) & np.isin(mat, [16 + kind(k) for k in ('pcream', 'pzig')])] = yard
-    m = on(R(1726, 596, 1912, 608), *[R(x + a, y0, x + b, y1) for x in (2103, 2221, 2332) for a, b, y0, y1 in ((11, 34, 1373, 1385), (37, 56, 1366, 1385), (61, 83, 1373, 1385))]) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'], g['ROAD'])); mat[m & (mat != g['ROAD'])] = yard   # cars by the Bose block; the yards in front of the south flats
+    m = on( *[R(x + a, y0, x + b, y1) for x in (2103, 2221, 2332) for a, b, y0, y1 in ((11, 34, 1373, 1385), (37, 56, 1366, 1385), (61, 83, 1373, 1385))]) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'], g['ROAD'])); mat[m & (mat != g['ROAD'])] = yard   # cars by the Bose block; the yards in front of the south flats
     m = on(R(834.8, 423.6, 885, 519), R(781.5, 485.5, 803, 516)) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'])); mat[m] = 16 + kind('yard')   # the AC Plant's yards
     m = on(R(1514, 267, 1580, 281)) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'])); mat[m] = yard   # behind the gate: a paved bay, and the footpaths beside the avenue
     m = on(*[R(*q) for q in FLATS('290,215,560,234 290,326,560,352 290,446,560,470 290,562,560,590 635,562,840,590')]) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'])); mat[m] = yard   # where the flats' cars stand
@@ -436,7 +436,7 @@ def barricades(g):   # the institute's yellow barricades, their shape and places
         for q in range(int((b - a) / 1.2)): f(a + q * 1.2, 693.2, min(b, a + q * 1.2 + 1.2), 693.6, 0, .09375, 'kdark' if q % 2 else 'lines')
         for q in range(int((b - a) * 2)):
             n += 7; u, v = a + .3 + (n * 37 % 100) / 100 * (b - a - .8), 689.3 + (n * 61 % 100) / 100 * 3.4; f(u, v, u + .3, v + .3, .0625, .125 + n % 3 * .03125, ('kyellow', 'kred', 'coral', 'kyellow')[n % 4])
-PLANTER = [*[(x, y, s, 11) for x, y, s in ((1075, 1242, 2), (1075, 1261, 1), (1087, 1231, 1), (1099, 1231, 2), (1124, 1231, 1), (1134, 1231, 2), (1174, 1231, 2), (1185, 1231, 1), (1217, 1231, 2), (1239, 1231, 0), (1277, 1231, 1), (1287, 1231, 1), (1299, 1231, 2), (1315, 1231, 1), (1323, 1231, 1))], (903.2, 911, 1, 6), (903, 946.6, 1, 6), (902.8, 1002, 1, 6), (903.2, 971.6, 1, 6), (904.8, 957.5, 1, 7), (904.8, 962, 1, 7), (891, 919.5, 1, 6), (883, 921.5, 0, 6), (885, 971, 0, 6), (892, 976, 1, 6), *[(892.5, y, 1 + (i % 2), 10) for i, y in enumerate((927.5, 932.5, 937.5, 942.5, 985, 990, 995))], (881.5, 911, 1, 10), (888, 967, 1, 10), *[(869.4, y, 1, 7) for y in (909, 915, 921, 927, 933, 939)], (1366.5, 699, 0, 5), (1366.5, 707, 0, 5), (1289, 699, 0, 5), (1748, 706, 0, 5), (1916, 706, 0, 5), (1530, 691, 1, 5), (1534, 691.3, 1, 7), (1538, 691, 0, 6), (1542.5, 691, 1, 5), (1573, 691, 0, 6), (1577, 691, 1, 7), (1581, 691, 1, 5), (1584.5, 691, 0, 7), (1587.5, 691, 1, 5)]   # cypress, clipped balls and small palms: x, y, size, kind
+PLANTER = [*[(x, y, s, 0) for x, y, s in ((1516, 654, 1), (1529, 658, 2), (1541, 653, 1), (1519, 669, 2), (1532, 670, 1), (1543, 667, 2), (1567, 654, 2), (1579, 657, 1), (1590, 653, 2), (1566, 668, 1), (1577, 670, 2), (1588, 667, 1))], *[(x, y, s, 11) for x, y, s in ((1075, 1242, 2), (1075, 1261, 1), (1087, 1231, 1), (1099, 1231, 2), (1124, 1231, 1), (1134, 1231, 2), (1174, 1231, 2), (1185, 1231, 1), (1217, 1231, 2), (1239, 1231, 0), (1277, 1231, 1), (1287, 1231, 1), (1299, 1231, 2), (1315, 1231, 1), (1323, 1231, 1))], (903.2, 911, 1, 6), (903, 946.6, 1, 6), (902.8, 1002, 1, 6), (903.2, 971.6, 1, 6), (904.8, 957.5, 1, 7), (904.8, 962, 1, 7), (891, 919.5, 1, 6), (883, 921.5, 0, 6), (885, 971, 0, 6), (892, 976, 1, 6), *[(892.5, y, 1 + (i % 2), 10) for i, y in enumerate((927.5, 932.5, 937.5, 942.5, 985, 990, 995))], (881.5, 911, 1, 10), (888, 967, 1, 10), *[(869.4, y, 1, 7) for y in (909, 915, 921, 927, 933, 939)], (1366.5, 699, 0, 5), (1366.5, 707, 0, 5), (1289, 699, 0, 5), (1748, 706, 0, 5), (1916, 706, 0, 5), (1530, 691, 1, 5), (1534, 691.3, 1, 7), (1538, 691, 0, 6), (1542.5, 691, 1, 5), (1573, 691, 0, 6), (1577, 691, 1, 7), (1581, 691, 1, 5), (1584.5, 691, 0, 7), (1587.5, 691, 1, 5)]   # cypress, clipped balls and small palms: x, y, size, kind
 def workshops(g):   # their fronts from the same tour: white piers and a flat white eave, tall strips of glass in green frames, a big shutter in the middle
     f = g['fine']
     for x0, y0, x1, y1, hip in ((1113, 1160, 1140, 1195, 0), (1147, 1152, 1188, 1194, 0), (1194, 1167, 1221, 1194, 1), (1229, 1111, 1258, 1195, 1), (1265, 1095, 1291, 1194, 1)):
@@ -567,6 +567,49 @@ def on_the_grass(g):
         for q in (.6, 3): fine(2073.2, y + q, 2075.6, y + q + 1.8, .8, .84, 'kdark')
     fine(1993.6, 1141.5, 1999.6, 1151, 0, .95, 'lines'); fine(1995, 1142.6, 1998.4, 1149.8, .95, .99, 'kdark')
     for x0, y0, x1, y1, z in ((2002, 1155, 2006, 1158, 3), (2012, 1156, 2014, 1161, 3), (2046, 1168, 2049, 1171, 3), (2030, 1134, 2033, 1137, 5), (2018, 1130, 2024, 1133, 5)): fine(x0, y0, x1, y1, z, z + .3, 'lines')
+
+WALKS = [('Dept walk %d' % n, w, p) for n, (w, p) in enumerate(((5, [(1107, 603), (1350, 603)]), (5, [(1348, 603), (1348, 611)]), (5, [(1348, 611), (1376, 611)]), (5, [(1381, 566), (1381, 609)]), (5, [(1378, 636), (1382, 645), (1385, 666)]), (5, [(1413.5, 562), (1413.5, 664)]), (4.6, [(1328.5, 664), (1328.5, 703)]),
+    (5, [(1700.5, 556), (1700.5, 641)]), (5, [(1731.5, 559), (1731.5, 600)]), (5, [(1731.5, 600), (1767, 600)]), (5, [(1764.5, 588.6), (1764.5, 600)]), (5, [(1764.5, 588.6), (1908, 588.6)]), (5, [(1732.5, 622), (1732.5, 651), (1729, 668), (1721, 681)]), (5, [(1721, 681), (1702, 690.5), (1670, 693)]),
+    (5, [(1072, 568.8), (1384, 568.3)]), (5, [(1724, 558.6), (2000, 557.4)])))]
+def departments(g):   # the car parks, striped walks, box hedges and small things north of the department blocks (Google's 2026 view from 90 m, and the campus tour of 2025)
+    R, mat, hgt, cover, kind, np, f = g['R'], g['mat'], g['hgt'], g['cover'], g['kind'], g['np'], g['fine']; X0, Y0, C = g['X0'], g['Y0'], g['C']
+    LAWN, ROAD = g['LAWN'], g['ROAD']; yard, sv, sh = 16 + kind('yard'), 16 + kind('stripsv'), 16 + kind('strips')
+    def lay(k, *q): m = (cover(polys=list(q)) > .5) & (hgt == 0); mat[m & (mat != ROAD) if k != ROAD else m] = k
+    def walk(k, w, *p): m = (cover(lines=[(list(p), w)]) > .5) & (hgt == 0) & (mat != ROAD) & (mat != g['PATH']); mat[m] = k
+    lay(ROAD, R(1013, 613.2, 1185, 642), R(1194, 609.6, 1341, 622), R(1775.5, 596.4, 1912, 608), [(1291, 628), (1306, 628), (1305, 648), (1317, 650), (1317, 680), (1294, 680), (1294, 648)])
+    lay(yard, R(1790, 642, 1802, 670))   # where the motorbikes stand
+    for x0, x1, y0, y1 in ((1016, 1183, 613.8, 622.4), (1197, 1339, 610, 619.4), (1778, 1910, 596.8, 605)):   # white lines between the cars
+        L = [(x, y0, x + .32, y1) for x in np.arange(x0, x1, 5.2) if not (x1 < 1190 and 1055 < x < 1070)] + [(x0, y1, x1, y1 + .3)]
+        for a, b, c, d in L: g['facet']('lines', [((x - X0) / C, .03125, (y - Y0) / C) for x, y in ((a, b), (c, b), (c, d), (a, d))], (0, 1, 0))
+    lay(LAWN, R(1050, 566, 1076, 612)); walk(sh, 11, (1063, 566), (1063, 612))
+    for n, w, p in WALKS:   # laid as paths, so that their edges are smooth; here they get their stripes, across the way one walks
+        up = abs(p[-1][1] - p[0][1]) > abs(p[-1][0] - p[0][0]); m = (cover(lines=[(p, w + 5)]) > .25) & (hgt == 0) & np.isin(mat, (g['PATH'], 16 + kind('pband'), 16 + kind('pzig'), 16 + kind('pmix') if 'pmix' in g['LOOKS'] else 0)); mat[m] = sh if up else sv
+    m = (cover(lines=[(g['bend'](g['LANES'][n][1]), g['LANES'][n][0]) for n in ('Admin ring', 'Bose-Ramanujan parking', 'Bhatnagar-Dhawan parking')]) > .12) & (hgt == 0) & np.isin(mat, (sh, sv)); mat[m] = ROAD   # no stripes on the roads' edges
+def dept_things(g):   # and what stands there, set down once the grass is known
+    f, np = g['fine'], g['np']
+    # Box hedges: square-cut lengths with a gap a person can slip through, hard against the avenue's kerbs, and as a fence for the walks
+    clear = lambda x, y: g['mat'][int((y - g['Y0']) // g['C']), int((x - g['X0']) // g['C'])] in (g['GRASS'], g['LAWN'], g['DRY'], g['ROAD'], *((16 + g['kind']('stripsv'), g['PATH']) if y > 540 and (1084 < x < 1372 or 1740 < x < 1998) else ())) and not g['hgt'][int((y - g['Y0']) // g['C']), int((x - g['X0']) // g['C'])]
+    y_ = lambda x: np.interp(x, [480, 540, 700, 840, 950, 1300, 1386, 1550, 1711, 1980, 2120], [569, 566, 564, 563, 559, 556, 549, 547, 546, 544, 539])
+    for x in np.arange(560, 2075, 5.6):
+        for o in (-9, 9):
+            a, b, y = x, x + 4.9, float(y_(x + 2.4)) + o; n = int(x * 7 + o)
+            if n % 23 == 0 or not all(g['offroad'](u, y + o / 9 * .2) and clear(u, y + o / 9 * 1.1) for u in (a, (a + b) / 2, b)): continue
+            f(a, y - 1.05, b, y + 1.05, 0, .27 + n % 3 * .02, 'clip')
+    # on the lawn before Admin, a low hedge in a scalloped ring on the west and one in an S on the east
+    ring = [(1480.6 + (9.6 + .9 * abs(np.sin(t * 4))) * np.cos(t), 621.5 + (9.6 + .9 * abs(np.sin(t * 4))) * np.sin(t)) for t in np.arange(0, 6.28, .07)]
+    s = [(1642, 600.4), (1637, 603.9), (1629.5, 606), (1627, 611), (1628.5, 616.3), (1636, 620), (1642, 623.6), (1644, 628.8), (1641, 633)]; s = [((1 - t) * a[0] + t * b[0], (1 - t) * a[1] + t * b[1]) for a, b in zip(s, s[1:]) for t in np.arange(0, 1, .11)]
+    for x, y in ring + s: f(x - .45, y - .45, x + .45, y + .45, 0, .11, 'clip')
+    f(1550.5, 659, 1557.5, 670.5, 0, .02, 'slab')   # the paved gap between the trees
+    for x, y, k in ((1050, 611, 2), (1070.6, 611, 0), (1100.6, 612, 0), (1239, 608, 0), (1281.4, 607, 1), (1292, 607.6, 0), (1306.4, 607, 0)): g['car'](x, y, ('lines', 'slab', 'steel')[k])
+    def bike(x, y, k):   # a motorbike, parked square to the lane: wheels, engine, tank, seat, bars and a lamp
+        f(x, y - .18, x + 1, y + .18, 0, .19, 'kdark'); f(x + 2.6, y - .18, x + 3.6, y + .18, 0, .19, 'kdark'); f(x + 1, y - .3, x + 2.6, y + .3, .06, .2, 'steel'); f(x + .9, y - .32, x + 1.9, y + .32, .2, .31, k); f(x + 1.9, y - .28, x + 3.3, y + .28, .2, .27, 'kdark'); f(x + .7, y - .75, x + .95, y + .75, .31, .345, 'kdark'); f(x + .5, y - .22, x + .75, y + .22, .25, .33, 'lines')
+    KS = ('kdark', 'kred', 'kdark', 'kblue', 'kdark', 'steel')
+    for n in range(14):
+        if n % 6 != 4: bike(1796.4, 645.4 + n * 1.65, KS[n % 6])
+        if n % 5 != 2: bike(1791, 646 + n * 1.65, KS[(n * 5 + 2) % 6])
+    for x, y in ((1194, 676.4), (1300, 690.8), (1846, 690.6), (1168.5, 760)):   # a fire hose in a red box on two posts
+        for a in (0, 2.2): f(x + a, y, x + a + .25, y + .25, 0, .34, 'kred')
+        f(x - .3, y - .5, x + 2.8, y + .8, .34, .66, 'kred'); f(x + .1, y + .8, x + 1.1, y + .85, .4, .6, 'kdark'); f(x + 1.4, y + .8, x + 2.4, y + .85, .4, .6, 'kdark')
 
 def plaza(g):   # From the Lecture Halls to SAC, traced from Google at 90 m: one paved square striped north to south, a planted bed in it, lawns cut out of its edges for benches, plain walks, and open concrete round the Lecture Halls
     R, mat, hgt, cover, kind, np = g['R'], g['mat'], g['hgt'], g['cover'], g['kind'], g['np']; LAWN = g['LAWN']; yard, sv = 16 + kind('yard'), 16 + kind('stripsv')

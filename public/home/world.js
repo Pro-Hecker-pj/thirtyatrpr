@@ -163,7 +163,7 @@ function load(done){
 }
 return { light: light, stars: stars, place: place, days: days, at: at, load: load, bodies: bodies, next: function(){ tried = (tried + 1) % TRY.length; }, live: function(){ tried = 0; } };
 })();
-/* The block world on /home-draft-1: the campus as cubes, drawn with plain WebGL2. The data is public/home/campus.json?v=1faa5526f9,
+/* The block world on /home-draft-1: the campus as cubes, drawn with plain WebGL2. The data is public/home/campus.json?v=a4cd0c95d4,
    made by build/blockworld.py from the team's campus map. At rest it draws the weather at about 25 frames a second,
    and not at all when the page is hidden or the visitor asks for less motion. */
 var WORLD = (function(){
@@ -826,7 +826,7 @@ function groundMap(face){
   var hardArea = area(function(k){ return hard[k] === 1 && (cls[k] === 3 || cls[k] === 254 ? roadArea[k] : PD[k] > 1.7); }, function(k){ return hard[k] === 1; }), line = function(d){ return Math.max(0, Math.min(1, .5 - d * .34)); };
   // Where a yard runs up to a road the true edge divides them: cells of road beyond it take after the yard, cells of yard within it after the road.
   var turned = []; for(k = 0; k < N; k++) if(hard[k] === 1 && RD[k] > -2 && RD[k] < 2.5){ var isR = cls[k] === 3 || cls[k] === 254; if(isR !== RD[k] > 0) continue; if(isR && roadArea[k]) continue;
-    for(b = 1; b < 4; b++){ var to = [k - b, k + b, k - b * nx, k + b * nx].filter(function(c){ return c >= 0 && c < N && hard[c] === 1 && (cls[c] === 3 || cls[c] === 254) !== isR; }); if(to.length){ turned.push(k, cls[to[0]]); break; } } }
+    for(b = 1; b < 4; b++){ var to = [k - b, k + b, k - b * nx, k + b * nx].filter(function(c){ return c >= 0 && c < N && hard[c] === 1 && (cls[c] === 3 || cls[c] === 254) !== isR && (b < 2 || hard[k + (c - k) / b] === 1 && (b < 3 || hard[k + (c - k) / b * 2] === 1)); }); if(to.length){ turned.push(k, cls[to[0]]); break; } } }
   for(k = 0; k < turned.length; k += 2) cls[turned[k]] = turned[k + 1];
   // Softened with a small bell curve over the cells that count, so a staircase of cells becomes a curve; the paving under the soft edge is its neighbour's.
   var soft = function(src, one){ var A = new Float32Array(N), W = new Float32Array(N), B = [1, 4, 6, 4, 1], T; for(k = 0; k < N; k++){ if(hard[k] !== 2){ A[k] = src[k] === one ? 1 : 0; W[k] = 1; } } [1, nx].forEach(function(s){ [A, W].forEach(function(X){ T = X.slice(); for(k = 2 * s; k < N - 2 * s; k++) if(edge[k]) X[k] = (T[k - 2 * s] + T[k + 2 * s] + 4 * (T[k - s] + T[k + s]) + 6 * T[k]) / 16; }); }); for(k = 0; k < N; k++) A[k] = W[k] > .02 ? A[k] / W[k] : 0; return A; };
