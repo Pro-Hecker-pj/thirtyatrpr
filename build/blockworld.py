@@ -1396,6 +1396,8 @@ for x, y in ((730.6, 1019.6), (745, 1019.6)):   # swung inward, clear of the wal
     for q in range(10): fine(x, y + q * .64, x + .3, y + q * .64 + .18, .05, .8, 'kdark')
 m = (cover(polys=[R(721, 963, 736, 976)]) > .4) & (hgt == 0); mat[m] = 16 + kind('slab')
 # Road lamps: a post every 30 m or so, on alternate sides. Map 1 doesn't mark lamps, so the spacing is ours, not surveyed.
+FIELD = [(147, 918), (147, 965), (154, 984), (154, 1003), (147, 1031), (140, 1064), (236, 1069), (245.5, 1058), (304.5, 960), (309, 953.6), (317, 948.8), (325.5, 948), (339, 954), (425, 1006), (441, 994), (477, 912), (469, 895), (437, 891), (398, 900), (352, 912), (219, 905)]; LOOP = bend(next(p for n, k, w, p in geo.ROADS if n == 'Brahmaputra north path'))   # the sunken field: its bank falls away right beside this road, so nothing tall stands on it
+BANK = (cover(polys=[FIELD]) > .2) & (cover(lines=[(LOOP, 46)]) > .3); at_bank = lambda x, y: BANK[int((y - Y0) / C), int((x - X0) / C)]
 lamps, Z = [], 1; WAYS = ((1054, 640, 1082, 680), (1236, 690, 1257, 728), (1818, 690, 1847, 719), (1975, 612, 1996, 665))   # the ways in to the four department blocks: no lamp or tree stands in them
 for n, k, w, p in geo.ROADS:
     if k not in ('road', 'lane'): continue
@@ -1403,7 +1405,9 @@ for n, k, w, p in geo.ROADS:
     for (x0, y0), (x1, y1) in zip(p, p[1:]):
         L = math.hypot(x1 - x0, y1 - y0) or 1; u, v = (x1 - x0) / L, (y1 - y0) / L
         while run < L:
-            x, y = x0 + u * run - v * side * (w / 2 + 3), y0 + v * run + u * side * (w / 2 + 3); run += 60; side = -side; i, j = int((x - X0) / C), int((y - Y0) / C)
+            x, y = x0 + u * run - v * side * (w / 2 + 3), y0 + v * run + u * side * (w / 2 + 3)
+            if 100 < x < 500 and 880 < y < 1090 and at_bank(x, y): x, y = x + 2 * v * side * (w / 2 + 3), y - 2 * u * side * (w / 2 + 3)
+            run += 60; side = -side; i, j = int((x - X0) / C), int((y - Y0) / C)
             if not (2 < i < NX - 3 and 2 < j < NY - 3) or hgt[j - 1:j + 2, i - 1:i + 2].max() or mat[j, i] in (ROAD, PATH) or any(math.hypot(x - a, y - b) < 38 for a, b in lamps) or any(q[0] < x < q[2] and q[1] < y < q[3] for q in WAYS) or any(math.hypot((x - X0) / C - q[0], (y - Y0) / C - q[2]) < 8 for q in SIGNS): continue   # never in front of a sign
             lamps.append((x, y)); fine(x - .2, y - .2, x + .2, y + .2, 0, 2.2, 'lines'); fine(x - 1.15, y - .55, x + 1.15, y + .55, 2.2, 2.27, 'glow'); fine(x - .55, y - 1.15, x + .55, y + 1.15, 2.2, 2.27, 'glow'); fine(x - .85, y - .85, x + .85, y + .85, 2.19, 2.29, 'glow'); fine(x - .5, y - .5, x + .5, y + .5, 2.29, 2.34, 'slab')   # a white post under a bright round head, as in the photos of the gate
            
@@ -1483,6 +1487,9 @@ for x, y, r in yards.edge_trees()[1]: plant(x, y, 1 if r < 9 else 2, 1, 8, None)
 for x, y, a, b in entrance.TREES + yards.PLANTER: stood.setdefault((int((x - X0) // C), int((y - Y0) // C)), []).append((x, y, 7)); trees.append((round((x - X0) / C * 2), round((y - Y0) / C * 2), b * 3 + a))
 lawn = lambda t: 1745 < t[0] < 2080 and 466 < t[1] < 517 or 238 < t[0] < 300 and 652 < t[1] < 795 or 555 < t[0] < 905 and 862 < t[1] < 1100 or any(a < t[0] < c and b < t[1] < d for a, b, c, d in yards.PENS + yards.BYHAND) or yards.in_yard(t[0], t[1])   # the open strip north of the Bose block, planted tree by tree in yards.trees
 for t in [t for t in planted.every() if not lawn(t)] + [(x, y, 0 if r < 6 else 1, 0, 9, None) for x, y, r in stand] + [t for t in old if not lawn(t)]: plant(*t)
+def in_field(t):   # no tree stands down in the sunken field (Yatharth)
+    x, y = t[0] * C / 2 + X0, t[1] * C / 2 + Y0; return cv2.pointPolygonTest(np.array(FIELD, np.float32), (float(x), float(y)), True) > -3
+print('trees out of the field', sum(map(in_field, trees))); trees[:] = [t for t in trees if not in_field(t)]
 def rle(a):
     out = []; a = a.ravel()
     for v in a:
