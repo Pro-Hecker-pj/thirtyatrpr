@@ -37,6 +37,7 @@ Everyone whose idea, design, data or code is in THIRTY@RPR. Written by `build/sp
 - Suggested private notes on each class, and links to course material such as lecture slides on Drive. Both are in the Timetable app on the home page draft.
 - Found and sent the institute's bus timings.
 - Suggested keeping track of your marks.
+- Sent the menus of Sohil Juice Corner and Kerala Canteen.
 
 ## Arshdeep Singh
 
@@ -56,6 +57,7 @@ Everyone whose idea, design, data or code is in THIRTY@RPR. Written by `build/sp
 - Spotted that the round porch of the Lecture Halls was missing its roof.
 - Suggested a place that tells you what's new in the app.
 - Made the first reveal videos.
+- Sent the menu of CSB ki Chai.
 
 ## Varad
 
