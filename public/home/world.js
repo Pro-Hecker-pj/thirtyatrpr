@@ -163,7 +163,7 @@ function load(done){
 }
 return { light: light, stars: stars, place: place, days: days, at: at, load: load, bodies: bodies, next: function(){ tried = (tried + 1) % TRY.length; }, live: function(){ tried = 0; } };
 })();
-/* The block world on /home-draft-1: the campus as cubes, drawn with plain WebGL2. The data is public/home/campus.json?v=d4f2447f43,
+/* The block world on /home-draft-1: the campus as cubes, drawn with plain WebGL2. The data is public/home/campus.json?v=3cd358acde,
    made by build/blockworld.py from the team's campus map. At rest it draws the weather at about 25 frames a second,
    and not at all when the page is hidden or the visitor asks for less motion. */
 var WORLD = (function(){
@@ -960,6 +960,7 @@ function solidGrid(){   // every wall, rail, step and trunk, listed under the bl
   for(k = 0; k < (D.skew || []).length; k += 13){ var s = D.skew.slice(k + 1, k + 13); if(Math.min(s[1], s[4], s[7], s[10]) < 3) patches(s, .15, function(b){ add.apply(null, b); }); }   // nobody gets up to the higher ones
   slants().forEach(function(s){ if(s.wall[1] < 1) patches(s.wall, .15, function(b){ add.apply(null, b); }); });
   for(k = 0; k < (D.ring || []).length; k += 4){ var q = D.ring; patches([q[k], 0, q[k + 1], q[k], 3, q[k + 1], q[k + 2], 3, q[k + 3], q[k + 2], 0, q[k + 3]], .12, function(b){ add.apply(null, b); }); }   // the campus wall can't be climbed: people come in by the Main Gate
+  for(k = 0; k < (D.wire || []).length; k += 4){ q = D.wire; patches([q[k], 0, q[k + 1], q[k], 1.2, q[k + 1], q[k + 2], 1.2, q[k + 3], q[k + 2], 0, q[k + 3]], .12, function(b){ add.apply(null, b); }); }   // barbed wire: nobody slips through or hops over
   if(D.scrub){ var on = unrle(D.scrub, D.nx * D.ny); for(k = 0; k < on.length; k++) if(on[k]){ var bx = k % D.nx, bz = k / D.nx | 0; for(; on[k + 1] && (k + 1) % D.nx; ) k++; add(bx + .1, bz + .1, k % D.nx + .9, bz + .9, 0, 1.2); } }   // too thick to walk through
   var g = D.clear || []; for(k = 0; k < g.length; k += 6) add(g[k], g[k + 1], g[k + 2], g[k + 3], g[k + 4], g[k + 5]);
   return solids;
@@ -1605,8 +1606,13 @@ function touch(){ if(!dirty){ dirty = true; if(!fly && !run && ready) kick(); } 
 // Granite steps up to a door: the way goes round them where there is level ground, a cycle can't take them.
 var steps_; function raised(){ if(!steps_){ steps_ = new Uint8Array(D.nx * D.ny); var d = D.decks; for(var k = 0; k < d.length; k += 7) if(d[k + 4] < 6 && /^(slate|audp)$/.test((D.kinds[d[k + 6]] || [])[0])) for(var j = Math.max(0, Math.floor(d[k + 1] / 4) - 2); j < d[k + 3] / 4 + 2 && j < D.ny; j++) for(var i = Math.max(0, Math.floor(d[k] / 4) - 2); i < d[k + 2] / 4 + 2 && i < D.nx; i++) steps_[j * D.nx + i] = 1; } return steps_; }
 var walls_; function fences(){ if(!walls_){ walls_ = Uint8Array.from(H0, function(v){ return v ? 1 : 0; }); (D.fenced || []).forEach(function(n){ walls_[n] = 1; }); } return walls_; }   // buildings and fences
-function route(a, b){
-  var nx = D.nx, N = nx * D.ny, cost = [5, 4, 2, 1, 1, 1.3, 3, 9], g = new Float32Array(N).fill(1e9), wall = fences(), up = raised(), from = new Int32Array(N).fill(-1), heap = [], bush = D.scrub ? unrle(D.scrub, N) : [];
+// The ways that are worked out for somebody keep out of the girls' hostels unless they live in one; whoever walks by hand goes anywhere.
+var barred = true; function groundsOf(p){ return (D.girls || []).filter(function(q){ return q.r.some(function(r){ return p[0] > r[0] && p[0] < r[2] && p[1] > r[1] && p[1] < r[3]; }); })[0]; }
+function atGate(a, p){ var q = barred && groundsOf(p); return q ? q.g.slice().sort(function(m, n){ return Math.hypot(m[0] - a[0], m[1] - a[1]) + Math.hypot(m[0] - p[0], m[1] - p[1]) - Math.hypot(n[0] - a[0], n[1] - a[1]) - Math.hypot(n[0] - p[0], n[1] - p[1]); })[0] : p; }
+var closed_; function closed(){ if(!closed_){ closed_ = fences().slice(); (D.girls || []).forEach(function(q){ q.r.forEach(function(r){ for(var j = Math.ceil(r[1] - .5); j + .5 < r[3]; j++) for(var i = Math.ceil(r[0] - .5); i + .5 < r[2]; i++) closed_[j * D.nx + i] = 1; }); }); } return closed_; }
+function route(a, b, hand){
+  if(barred && !hand){ var a0 = a; a = atGate(b, a); b = atGate(a0, b); }
+  var nx = D.nx, N = nx * D.ny, cost = [5, 4, 2, 1, 1, 1.3, 3, 9], g = new Float32Array(N).fill(1e9), wall = barred && !hand ? closed() : fences(), up = raised(), from = new Int32Array(N).fill(-1), heap = [], bush = D.scrub ? unrle(D.scrub, N) : [];
   var snap = function(p){ var x = Math.floor(p[0]), z = Math.floor(p[1]), best = -1, bd = 1e9; for(var j = -9; j <= 9; j++) for(var i = -9; i <= 9; i++){ var X = x + i, Z = z + j; if(X < 0 || Z < 0 || X >= nx || Z >= D.ny || H0[Z * nx + X]) continue; var d = i * i + j * j + (cost[M0[Z * nx + X]] || 1) * 1.5; if(d < bd){ bd = d; best = Z * nx + X; } } return best; };
   var s = snap(a), t = snap(b); if(s < 0 || t < 0) return null;
   var put = function(k, v){ var i = heap.length; heap.push([v, k]); while(i){ var p = (i - 1) >> 1; if(heap[p][0] <= v) break; heap[i] = heap[p]; i = p; heap[i] = [v, k]; } };
@@ -1618,7 +1624,7 @@ function route(a, b){
     for(var j = -1; j <= 1; j++) for(var i = -1; i <= 1; i++){
       var X = x + i, Z = z + j; if((!i && !j) || X < 0 || Z < 0 || X >= nx || Z >= D.ny) continue;
       var n = Z * nx + X; if(wall[n] || (i && j && (wall[z * nx + X] || wall[Z * nx + x]))) continue;
-      var v = g[k] + ((bush[n] ? 60 : cost[M0[n]] || 1) + up[n]) * (i && j ? 1.414 : 1); if(v < g[n]){ g[n] = v; from[n] = k; put(n, v + Math.hypot(X - tx, Z - tz)); }
+      var v = Math.fround(g[k] + ((bush[n] ? 60 : cost[M0[n]] || 1) + up[n]) * (i && j ? 1.414 : 1)); if(v < g[n]){ g[n] = v; from[n] = k; put(n, v + Math.hypot(X - tx, Z - tz)); }
     }
   }
   if(from[t] < 0 && t !== s) return null;
@@ -1704,6 +1710,7 @@ var API = {
     if(room){ var c = D.rooms[id].cam; cam.x = c[0]; cam.z = c[1]; cam.d = c[2] * k; cam.yaw = c[3]; cam.pitch = pitch || c[4]; off.x = o.x; off.y = o.y; } else Object.assign(cam, outside);
     touch(); return true;
   },
+  bar: function(on){ barred = !!on; },
   stand: function(x, z){ var p = route([x, z], [x, z]); run = null; coins = []; me.on = true; me.x = p ? p[0][0] : x; me.z = p ? p[0][1] : z; me.a = cam.yaw; touch(); },
   go: function(x, z, done, still, slow){   // still: the camera stays where it is; slow: an easy pace that someone can follow turn by turn
     var p = me.on && route([me.x, me.z], [x, z]); if(!p || p.length < 3 || calm){ this.stand(x, z); if(done) done(); return false; }
@@ -1732,7 +1739,7 @@ var API = {
   // On foot from (x, z), or back with null. What it returns is steered from outside: mx, my, run, jump, yaw, pitch, dist, first.
   play: function(x, z, yaw, y0){   // y0: stand exactly there, at that height, if nothing is in the way
     if(x == null){ if(play){ Object.assign(cam, play.was.cam); Object.assign(off, play.was.off); glow = play.was.glow; play = null; room = null; touch(); } return null; }
-    if(!ready || room) return null; fly = null; run = null; coins = []; var same = y0 != null && !meet(x, z, GIRTH, y0 + STEP, y0 + TALL).hit, lift = same ? y0 + STEP : STEP, p = same ? null : route([x, z], [x, z]), g = p ? p[0] : [x, z];
+    if(!ready || room) return null; fly = null; run = null; coins = []; var same = y0 != null && !meet(x, z, GIRTH, y0 + STEP, y0 + TALL).hit, lift = same ? y0 + STEP : STEP, p = same ? null : route([x, z], [x, z], true), g = p ? p[0] : [x, z];
     if(!same) for(var r = 0; r < 12 && meet(g[0], g[1], GIRTH, STEP, TALL).hit; r += .25) for(var a = 0; a < 6.28; a += .5){ var q = [g[0] + Math.cos(a) * r, g[1] + Math.sin(a) * r]; if(!meet(q[0], q[1], GIRTH, STEP, TALL).hit){ g = q; break; } }
     var y = meet(g[0], g[1], GIRTH, lift, lift + TALL - STEP).floor;
     play = { x: g[0], y: y, z: g[1], eyeY: y, vx: 0, vy: 0, vz: 0, a: yaw + Math.PI, yaw: yaw, pitch: .14, dist: 1.7, gap: 1.7, step: 0, pace: 0, wide: 0, air: false, ride: false, bike: null, room: null, out: null, mx: 0, my: 0, run: false, jump: false, first: false, was: { cam: Object.assign({}, cam), off: Object.assign({}, off), glow: glow } };

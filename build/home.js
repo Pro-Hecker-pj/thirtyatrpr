@@ -214,10 +214,10 @@ var HOSTEL_VIEW = { satluj: [680, 704, 58, 195, .42], beas: [391, 722, 58, 165, 
 var MESSES = ['mess1', 'mess2'], setup = null;   // { q: the questions, i: the one on screen, k: the skin being made, tab, at: the place being looked at }
 function begin(q, photo_){
   if(!map3 || !me || GAME.on() || !q.length) return; var back = openId === 'settings' || openId === 'person' ? location.hash : ''; if(openId) location.hash = ''; if(indoors) leaveRoom(); if(down) setDown(false); mine = false; skyward = false;
-  setup = { back: back, q: q, i: 0, tab: 0, k: mySkin() || fresh(me.entry), f: mySit(), n: 0 }; if(photo_) setup.tab = PARTS.length - 1; ask();
+  setup = { back: back, q: q, i: 0, tab: 0, k: mySkin() || fresh(me.entry, hers()), f: mySit(), n: 0 }; if(photo_) setup.tab = PARTS.length - 1; ask();
 }
 function ask(){
-  var id = setup.q[setup.i]; setup.at = id === 'hostel' ? hostel() || HOSTELS[0] : id === 'mess' ? mess() : ''; document.documentElement.classList.add('setup'); $('home').inert = true; $('names').hidden = $('pin').hidden = true;
+  var id = setup.q[setup.i]; if(id === 'skin' && !mySkin() && !setup.n) setup.k = roll(); setup.at = id === 'hostel' ? hostel() || HOSTELS[0] : id === 'mess' ? mess() : ''; document.documentElement.classList.add('setup'); $('home').inert = true; $('names').hidden = $('pin').hidden = true;
   drawSetup(true); dressStage(); lookAt(null, 1500); PHONE.push();
 }
 function drawSetup(anew){ if(PHONE.on && PHONE.setup) return; var el = $('setup'); el.hidden = false; el.innerHTML = setupHtml(question()); if(anew){ el.querySelector('h1').focus({ preventScroll: true }); el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); } framed = null; }
@@ -247,11 +247,11 @@ function setSetup(what, a, b){
   if(what === 'in') return comeIn();
   if(!setup || setup.hello) return; var id = setup.q[setup.i], put = function(at, v){ setup.n++; if(at >= 20){ at -= 20; if(+at === 5 && what === 'part') setup.f = setup.f.slice(0, 4) + '1' + setup.f.slice(5); setup.f = setup.f.slice(0, at) + (+v).toString(36) + setup.f.slice(+at + 1); return; } setup.k = setup.k.slice(0, at) + (+v).toString(36) + setup.k.slice(+at + 1); };
   if(what === 'part' && +a === 25 && PHONE.on){ put(25, b); clearTimeout(slid); slid = setTimeout(function(){ if(setup) PHONE.push(); }, 60); return; }   // under a finger only the hour it rests on is drawn
-  if(what === 'tab') setup.tab = +a; else if(what === 'part') put(+a, b); else if(what === 'dice') PARTS.forEach(function(t){ t.parts.forEach(function(p){ if(p.at) put(p.at, Math.floor(Math.random() * (p.slide || (p.words || p.colours).length))); }); }); else if(what === 'face') setup.tab = PARTS.length - 1;   // never the colour of your skin
+  if(what === 'tab') setup.tab = +a; else if(what === 'part') put(+a, b); else if(what === 'dice'){ PARTS.forEach(function(t){ t.parts.forEach(function(p){ if(p.at) put(p.at, Math.floor(Math.random() * (p.slide || (p.words || p.colours).length))); }); }); suits().forEach(function(p){ put(p[0], p[1][Math.floor(Math.random() * p[1].length)]); }); } else if(what === 'face') setup.tab = PARTS.length - 1;   // never the colour of your skin
   else if(what === 'see' && places[a]){ setup.at = a; lookAt(null, 1300); }
   else if(what === 'go' || what === 'skip'){
     if(id === 'skin'){ if(what === 'go') saveSkin(setup.k, setup.f); else if(!mySkin()) noSkin(); }
-    else if(id === 'hostel'){ if(what === 'go' || !live_){ liveAt(what === 'go' ? setup.at : 'away', live_ && live_.m || ''); leaving = !!hostel(); if(what === 'go' && setup.q.indexOf('mess') < 0) setup.q.push('mess'); if(what !== 'go') setup.q = setup.q.filter(function(x){ return x !== 'mess'; }); } }
+    else if(id === 'hostel'){ if(what === 'go' || !live_){ liveAt(what === 'go' ? setup.at : 'away', live_ && live_.m || ''); leaving = !!hostel(); if(what === 'go' && setup.q.indexOf('mess') < 0) setup.q.splice(setup.i + 1, 0, 'mess'); if(what !== 'go') setup.q = setup.q.filter(function(x){ return x !== 'mess'; }); } }
     else { liveAt(live_ ? live_.h : 'away', what === 'go' ? setup.at : live_ && live_.m || 'near'); }
     if(++setup.i < setup.q.length) return ask(); return settled();
   }
@@ -295,8 +295,10 @@ var askedSkin = false, asked1 = false;   // asked1: it is known whether there is
 function firstAsk(){
   if(!me || !map3 || openId || setup || GAME.on()) return; var e = me.entry;
   if(!askedSkin && (!skinKept(e) || !live_) && NATIVE.account() === e) return void foundSkin(e).then(firstAsk);
-  var q = []; if(!skinKept(e) && !(PHONE.on && !PHONE.skins)) q.push('skin');   // apps before 3.2 can't show the skin maker
-   if(!live_) q.push('hostel', 'mess'); else if(hostel() && !live_.m) q.push('mess'); begin(q); asked1 = true; PHONE.push();
+  var q = [];
+   if(!live_) q.push('hostel', 'mess'); else if(hostel() && !live_.m) q.push('mess');
+  if(!skinKept(e) && !(PHONE.on && !PHONE.skins)) q.push('skin');   // after the hostel, which says how the first one looks; apps before 3.2 can't show the skin maker
+  begin(q); asked1 = true; PHONE.push();
 }
 // The day card and the apps slide down to a strip, so the campus has the whole screen.
 var down = false, PEEK = 54;
@@ -395,7 +397,7 @@ function startMap(){
     places = d.places; map3 = WORLD; if(PHONE.on) WORLD.lean();
     if(!WORLD.init($('world'), d, { calm: calm, onframe: onFrame })){ map3 = null; noCampus = true; faces(); return; }
     WORLD.graphics(load(GFX, 'auto'), function(){ var n = $('gfxNote'); if(n) n.textContent = gfxNote(); }); starNames(); WORLD.stars(starSet); WORLD.size(innerWidth, innerHeight); moveTime(); if(PHONE.on){ $('world').style.transition = 'none'; setTimeout(function(){ $('world').style.transition = ''; }, 900); } $('world').classList.add('in'); goTo(true);   // the app fades its own picture out over it
-     if(setup){ shown = ''; dressStage(); lookAt(null, 0); } else { showNames(); if(openId) lookAt(openPlace(), 0); } wearMine(); faces(); setTimeout(syncSkin, 4000); setTimeout(syncHome, 5000); setTimeout(firstAsk, 900);
+     if(setup){ shown = ''; dressStage(); lookAt(null, 0); } else { showNames(); if(openId) lookAt(openPlace(), 0); } suit(); faces(); setTimeout(syncSkin, 4000); setTimeout(syncHome, 5000); setTimeout(firstAsk, 900);
     setTimeout(function(){ fetch('/home/around.json').then(function(r){ return r.ok ? r.json() : null; }).then(function(l){ if(l) WORLD.land(l); }).catch(function(){}); }, PHONE.on ? 1100 : 0);   // in the app, after the opening has cleared
   }).catch(function(e){ map3 = null; noCampus = true; if(e) console.warn(e); faces(); });
   // Fingers work as in Google Maps: one moves the map; two pinch, twist to turn it, and slide up or down together to tilt it. A finger that
@@ -866,14 +868,19 @@ function keepSkin(e, k, up, f){ store(MY_SKIN, { e: e, k: k, up: !!up, f: f || '
 function noSkin(){ keepSkin(me.entry, '', true); }
 function saveSkin(k, f){ keepSkin(me.entry, k, false, f); syncSkin(); faces(); }
 // Where you live and eat follows your account to every device. What was chosen here goes up; once a day this looks whether another device changed it.
-function liveAt(h, m){ live_ = { h: h, m: m, e: me.entry }; store(LIVE_AT, live_); syncHome(); }
-function homeIs(e, l){ live_ = { h: l.h, m: l.m, e: e, up: true, at: Date.now() }; store(LIVE_AT, live_); }
+function liveAt(h, m){ live_ = { h: h, m: m, e: me.entry }; store(LIVE_AT, live_); syncHome(); suit(); }
+function homeIs(e, l){ live_ = { h: l.h, m: l.m, e: e, up: true, at: Date.now() }; store(LIVE_AT, live_); suit(); }
 function syncHome(){
   var l = live_, e = me && me.entry; if(!l || !e || NATIVE.account() !== e) return;
   if(!l.up) NATIVE.setHome(e, { h: l.h, m: l.m }).then(function(){ if(live_ === l) homeIs(e, l); }).catch(function(x){ console.warn('home', x.code || x); });
   else if(Date.now() - l.at > 864e5) NATIVE.homeOf(e).then(function(o){ if(live_ !== l) return; var same = !o || o.h === l.h && o.m === l.m; homeIs(e, o || l); if(!same && started){ if(map3) goTo(false); renderAll(); } }).catch(function(){});
 }
-function myHome(){ if(live_ && live_.e && !(me && live_.e === me.entry)) live_ = null; }   // somebody else used this device before
+function myHome(){ if(live_ && live_.e && !(me && live_.e === me.entry)) live_ = null; suit(); }   // somebody else used this device before
+// Raavi and Chintpurni are the girls' hostels (Yatharth). The hostel says which ways are open to you and how a skin nobody has made by hand looks.
+function hers(){ return /^(raavi|chint)$/.test(hostel() || ''); }
+function suit(){ if(map3) map3.bar(!hers()); wearMine(); }
+function suits(){ return hers() ? [[1, [5, 6, 7, 5, 6, 2]], [3, [0]], [8, [0, 0, 2]]] : [[1, [0, 1, 2, 3, 4, 8]], [3, [0, 0, 0, 1, 2]], [8, [0, 0, 1]]]; }   // hair, beard, bottom
+function roll(){ return fresh(me.entry + Math.random(), hers()); }
 // Sends what changed: a skin made here, and the Google photo when it is a new one (looked at once a day). Tried again the next time the page opens.
 var MY_PHOTO = 'thirtyatrpr_photo';
 function myFace(){ var f = load(MY_PHOTO, null); return f && me && f.e === me.entry ? f : null; }
@@ -938,12 +945,12 @@ document.addEventListener('error', function(ev){ var i = ev.target; if(i && i.da
 function faces(){ if(openId === 'person' || openId === 'squads' || openId === 'settings' || openId === 'news') renderApp(); PHONE.push(); }
 function wearMine(){ PHONE.dressed(); if(map3) map3.wear(me ? lookOf(me.entry, dressed(me.entry)) : null); }
 function hash_(key){ var h = 2166136261; String(key).split('').forEach(function(x){ h = Math.imul(h ^ x.charCodeAt(0), 16777619) >>> 0; }); return function(l){ h = Math.imul(h ^ h >>> 13, 16777619) >>> 0; return l[(h >>> 7) % l.length]; }; }
-function fresh(key){ var p = hash_(key), at = p([0, 1, 2, 3, 4, 8]), d = [2, at, p([0, 1, 2]), 0, p([0, 0, 1, 3, 0]), p([0, 1, 2, 3, 4, 0]), 0, 0, 0, p([0, 1, 2, 3, 4]), p([0, 1, 2, 3]), p([0, 0, 1, 2, 3, 4])]; return d.map(function(v){ return v.toString(36); }).join(''); }
+function fresh(key, her){ var p = hash_(key), at = p([0, 1, 2, 3, 4, 8]), d = [2, at, p([0, 1, 2]), 0, p([0, 0, 1, 3, 0]), p([0, 1, 2, 3, 4, 0]), 0, 0, 0, p([0, 1, 2, 3, 4]), p([0, 1, 2, 3]), p([0, 0, 1, 2, 3, 4])]; if(her) d[1] = p([5, 6, 7, 5, 6, 2]), d[5] = p([0, 1, 2, 3, 4, 5]), d[8] = p([0, 0, 2]); return d.map(function(v){ return v.toString(36); }).join(''); }
 function wear(k, key, c){
   var v = k.split('').map(function(x){ return parseInt(x, 36); }), of = function(l, i){ return l[v[i]] == null ? l[0] : l[v[i]]; }, p = hash_(key + 'tall');
   return { skin: of(TONES, 0), cut: of(CUTS, 1), hair: of(HAIR, 2), face: of(FACES, 3), extra: of(EXTRAS, 4), wear: of(WEAR, 5), top: v[6] && CLOTH[v[6] - 1] || hex6(c.shirt), trim: v[7] && CLOTH[v[7] - 1] || hex6(c.cap), low: of(LOWS, 8), legs: of(LEGS, 9), shoe: of(SHOES, 10), bag: of(BAGS, 11), tall: p([.95, .98, 1, 1.02, 1.05]) };
 }
-function lookOf(e, c){ var k = me && e === me.entry ? mySkin() : skins[e] && skins[e][0]; return wear(k && SKIN_OK.test(k) ? k : fresh(e), e, c); }
+function lookOf(e, c){ var k = me && e === me.entry ? mySkin() : skins[e] && skins[e][0]; return wear(k && SKIN_OK.test(k) ? k : fresh(e, me && e === me.entry && hers()), e, c); }
 var askingFor = {};
 function needSkins(l){   // everyone about to stand on the grass: their own skins, if this device may ask
   if(!NATIVE.account()) return; l = l.filter(function(e){ return D.roster[e] && !(me && e === me.entry) && !askingFor[e] && !(skins[e] && skins[e].length > 3 && Date.now() - skins[e][1] < 864e5); }).slice(0, 40); if(!l.length) return; var got = 0;

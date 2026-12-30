@@ -1157,6 +1157,7 @@ for x, y in ((1962, 847), (1997, 847), (1997, 810), (1968, 810)): fine(x, y, x +
 # White four-panel roofs on posts: where Google's 2026 imagery shows them. The hostels' own cycles stand in the open (Yatharth), in long
 # rows by the entrances. Chintpurni's rows, on its north and east, are a guess.
 # Each stands on a concrete floor a little above the grass; the one by Burger House is much higher, with a ramp up to it (Yatharth).
+BARS = []   # the sheds' barred sides, for the directions to lead round
 def shelter(x, y, up=False, lift=.04, ramp=False, size=None, back=''):   # sides of level metal bars, open between, on cream posts and beams (Yatharth's pictures): the ends closed, a way in left open in the middle of the long sides, or one long side shut and the other open
     w, h = size or ((15, 26) if up else (26, 15)); a, b = x - w / 2, y - h / 2; fine(a - .6, b - .6, a + w + .6, b + h + .6, 0, lift, 'misc2')
     if ramp:
@@ -1164,7 +1165,7 @@ def shelter(x, y, up=False, lift=.04, ramp=False, size=None, back=''):   # sides
     for p in (0, 1):
         for q in (0, 1): fine(a + p * (w / 2 + .75), b + q * (h / 2 + .75), a + w / 2 - .75 + p * (w / 2 + .75), b + h / 2 - .75 + q * (h / 2 + .75), .96 + lift, 1.035 + lift, 'lines')
         for q in (0, 1): fine(a + p * (w - .5), b + q * (h - .5), a + p * (w - .5) + .5, b + q * (h - .5) + .5, lift, .96 + lift, 'cream2')
-    n = 3; wall = lambda x0, y0, x1, y1: fine(x0, y0, x1, y1, lift + .03, .84 + lift, 'bars')
+    n = 3; wall = lambda x0, y0, x1, y1: (BARS.append((x0, y0, x1, y1)), fine(x0, y0, x1, y1, lift + .03, .84 + lift, 'bars'))
     for q in (0, 1):
         if up:
             X_ = a + .15 + q * (w - .5)
@@ -1350,6 +1351,7 @@ def along(pts, step):   # points every so often along a line, with the direction
 def clear(x, y, pad=0):
     i, j = col(x), row(y)
     return pad < i < NX - 1 - pad and pad < j < NY - 1 - pad and not hgt[j, i] and mat[j, i] not in (ROAD, PATH)
+WIRE = []   # wire fences, solid for whoever walks in the game
 FENCED = set()   # cells a fence stands on, so that walks go round by the gate
 def barrier(pts, lo, hi, k, w, post=None, gaps=()):
     off = 0; n_ = 0; shut = []
@@ -1379,7 +1381,7 @@ for q in range(n):
     x0, y0, x1, y1 = ax + (bx - ax) * q / n, ay + (by - ay) * q / n, ax + (bx - ax) * (q + 1) / n, ay + (by - ay) * (q + 1) / n
     fine(x1 - .35, y0, x0 + .35, y1, 0, 2, 'misc2'); fine(x1 - .55, y0, x0 + .55, y1, 2, 2.0625, 'slab'); FENCED.add(row((y0 + y1) / 2) * NX + col((x0 + x1) / 2))
 for q in range(42): FENCED.add(row(1093 + q * .5) * NX + col(293))   # the jaali behind the tin
-barrier([(611, 909.8), (801.5, 909.8), (801.5, 1025), (611, 1025), (611, 909.8)], (.18, .36, .54), (.21, .39, .57), 'kdark', .1, (6, .2, .62, 'kdark'), ((738, 1026, 7),))
+barrier([(611, 909.8), (801.5, 909.8), (801.5, 1025), (611, 1025), (611, 909.8)], (.18, .36, .54), (.21, .39, .57), 'kdark', .1, (6, .2, .62, 'kdark'), ((738, 1026, 8.4),))
 # Satluj's tennis courts stand in a green net fence: yards.satluj
 barrier([(28, 935), (27, 1040), (22, 1100), (20, 1250), (17, 1350)], (0,), (.42,), 'slab', .5)   # an old wall west of the hostels
 # Chintpurni's big gate, at the foot of the lane between the hostel and its courts, facing the Cafeteria; the girls come out of the
@@ -1389,7 +1391,7 @@ for x in (730, 745.3): fine(x, 1025.8, x + .6, 1026.4, 0, .86, 'kdark')
 for a, b in ((719.5, 730), (745.9, 756)):
     for h in (.08, .72): fine(a, 1026, b, 1026.2, h, h + .04, 'kdark')
     for q in range(int((b - a) / .7)): fine(a + q * .7, 1026, a + q * .7 + .18, 1026.2, .03, .8, 'kdark')
-for x, y in ((731, 1026.6), (744.6, 1026.6)):
+for x, y in ((730.6, 1019.6), (745, 1019.6)):   # swung inward, clear of the walk outside (Yatharth)
     for h in (.08, .4, .72): fine(x, y, x + .3, y + 6, h, h + .05, 'kdark')
     for q in range(10): fine(x, y + q * .64, x + .3, y + q * .64 + .18, .05, .8, 'kdark')
 m = (cover(polys=[R(721, 963, 736, 976)]) > .4) & (hgt == 0); mat[m] = 16 + kind('slab')
@@ -1599,7 +1601,11 @@ tone = np.clip(np.round(base_ * 31), 0, 31).astype(int) + 32 * np.clip(np.round(
 roads_ = [round(v, 2) for n, k, w, p in geo.ROADS if k in ROWS and n not in DIRT for p in [bend(p)] for (x0, y0), (x1, y1) in zip(p, p[1:]) for v in ((x0 - X0) / C, (y0 - Y0) / C, (x1 - X0) / C, (y1 - Y0) / C, (23 if k == 'public' and 'Ropar Road' in n else max(w, 6.5 if k in ('path', 'trail') else 9)) / C / 2, 2 if k == 'public' and 'Ropar Road' in n else 4 if n in BRICKS else 3 if n.startswith(('Main Gate', 'Spiral ring', 'North avenue')) else 1 if k in ('road', 'lane', 'public') else 0)]
 roads_ += [round(v, 2) for p in yards.FOOT for (x0, y0), (x1, y1) in zip(p, p[1:]) for v in ((x0 - X0) / C, (y0 - Y0) / C, (x1 - X0) / C, (y1 - Y0) / C, 5 / C / 2, 0)]
 trees = [trees_kind(*t) for t in trees]
-out = dict(milky=[round(v, 3) for v in ((1547 - X0) / C, (692 - Y0) / C, (1567.5 - X0) / C, (778 - Y0) / C)], scrub=rle(thicket), ring=RINGED, emblem=[round((entrance.E['x'] - X0) / C, 4), entrance.E['h'], round((entrance.E['y'] - Y0) / C, 4), entrance.E['r'], entrance.E['tilt'], open(ROOT + '/build/emblem.txt').read()], flag=[round(v, 4) for v in FLAG], tone=rle(tone), ways=roads_, skew=[v for t in SKEW for v in t], cycles=[round(v, 2) for x, y, a in CYCLES for v in ((x - X0) / C, (y - Y0) / C, a)], flight=[round(v, 3) for v in FLIGHT], warm=[round(v, 2) for x, y, h, b in ((1148, 856.1, .35, .95), (1148, 862.9, .35, .95), (1146.4, 856.4, 1.2, .4), (835, 906, 1.35, .6), (651.4, 873.8, .72, .55), (1918.2, 841.6, .67, .6)) for v in ((x - X0) / C, h, (y - Y0) / C, b)], lamps=[round(v, 1) for x, y in lamps for v in ((x - X0) / C, (y - Y0) / C)], mat2=rle(mat2), hgt2=rle(hgt2), rooms=inside, nx=NX, ny=NY, kinds=names, mat=rle(mat), hgt=rle(hgt), decks=[v for t in decks for v in t], trees=[v for t in trees for v in t], places=places, tent=cell(1802, 1040), hall=cell(1549, 964), mess=[round(v, 4) for v in MESS], rise=RISE, fenced=sorted(FENCED), clear=[round(v, 3) for a, b, c, d, lo, hi in CLEAR for v in ((a - X0) / C, (b - Y0) / C, (c - X0) / C, (d - Y0) / C, lo, hi)], slant=SLANT, signs=SIGNS)
+for a, b, c, d in BARS: FENCED.update(row(b + (d - b) * q / 8) * NX + col(a + (c - a) * q / 8) for q in range(9))
+# The grounds of the two girls' hostels, as rectangles in blocks, and the spots outside their gates: nobody else is ever sent through them (Yatharth)
+GIRLS = [dict(r=[[round(v, 2) for v in ((a - X0) / C, (b - Y0) / C, (c - X0) / C, (d - Y0) / C)] for a, b, c, d in r], g=[[round((x - X0) / C, 2), round((y - Y0) / C, 2)] for x, y in p]) for r, p in (
+    (((611, 910, 801, 1025.5),), ((738, 1031), (740, 904))), (((810, 1038, 1058, 1210), (904, 1032, 1050, 1038)), ((817, 1216), (1050, 1216), (898, 1027), (980, 1026))))]
+out = dict(wire=WIRE, girls=GIRLS, milky=[round(v, 3) for v in ((1547 - X0) / C, (692 - Y0) / C, (1567.5 - X0) / C, (778 - Y0) / C)], scrub=rle(thicket), ring=RINGED, emblem=[round((entrance.E['x'] - X0) / C, 4), entrance.E['h'], round((entrance.E['y'] - Y0) / C, 4), entrance.E['r'], entrance.E['tilt'], open(ROOT + '/build/emblem.txt').read()], flag=[round(v, 4) for v in FLAG], tone=rle(tone), ways=roads_, skew=[v for t in SKEW for v in t], cycles=[round(v, 2) for x, y, a in CYCLES for v in ((x - X0) / C, (y - Y0) / C, a)], flight=[round(v, 3) for v in FLIGHT], warm=[round(v, 2) for x, y, h, b in ((1148, 856.1, .35, .95), (1148, 862.9, .35, .95), (1146.4, 856.4, 1.2, .4), (835, 906, 1.35, .6), (651.4, 873.8, .72, .55), (1918.2, 841.6, .67, .6)) for v in ((x - X0) / C, h, (y - Y0) / C, b)], lamps=[round(v, 1) for x, y in lamps for v in ((x - X0) / C, (y - Y0) / C)], mat2=rle(mat2), hgt2=rle(hgt2), rooms=inside, nx=NX, ny=NY, kinds=names, mat=rle(mat), hgt=rle(hgt), decks=[v for t in decks for v in t], trees=[v for t in trees for v in t], places=places, tent=cell(1802, 1040), hall=cell(1549, 964), mess=[round(v, 4) for v in MESS], rise=RISE, fenced=sorted(FENCED), clear=[round(v, 3) for a, b, c, d, lo, hi in CLEAR for v in ((a - X0) / C, (b - Y0) / C, (c - X0) / C, (d - Y0) / C, lo, hi)], slant=SLANT, signs=SIGNS)
 missing = [p[0] for p in geo.PL if p[0] not in places]; print('places', len(places), 'of', len(geo.PL), 'missing', missing); assert not missing
 os.makedirs(ROOT + '/public/home', exist_ok=True)
 json.dump(out, open(ROOT + '/public/home/campus.json', 'w'), separators=(',', ':'), ensure_ascii=False)

@@ -4,6 +4,7 @@ src = src.replace("API.graphics.state = function", "API.test = function(d){ D = 
 global.performance = global.performance || { now: Date.now }; global.requestAnimationFrame = function(){}; global.window = global; global.document = {};
 var WORLD = new Function(src + '\nreturn WORLD;')(), T = WORLD.test(D), bad = [], names = Object.keys(D.places), high = 0;
 module.exports = function(){
+  WORLD.bar(false);
   names.forEach(function(id){
     var p = D.places[id], g = D.places.gate, r = T.route([g[3], g[4]], [p[3], p[4]]); if(!r) return bad.push(id + ': no path');
     var P = WORLD.play(r[0][0], r[0][1], 0), i = 0, still = 0, n = 0; P.my = 1; P.run = true;
@@ -51,6 +52,15 @@ module.exports = function(){
   var loose = Object.keys(ends).filter(function(e){ var v = e.split(',').map(Number); return ends[e] === 1 && v[1] < D.ny - 1.5 && v[0] < D.nx - 1.5 && !(Math.abs(v[1] - 62.8667) < .01); }); if(loose.length) bad.push('the campus wall stops at ' + loose.join(' | ')); WORLD.play(null);
   // And someone coming from the cafe across the highway walks in by the gate.
   var out = [(1300 + 1100) / 6, (60 + 160) / 6], inn = T.route(out, [D.places.lhc[3], D.places.lhc[4]]), through = inn && inn.some(function(q){ var x = q[0] * 6 - 1100, y = q[1] * 6 - 160; return y > 205 && y < 230 && (x > 1494 && x < 1522 || x > 1566 && x < 1592); }); if(!through) bad.push('the way in from the highway misses the Main Gate');
+  // The girls' hostels: ways worked out for boys stop at a gate and never cut through; girls are led to the door; the wire holds and the gates let people by, for everyone who walks by hand.
+  var within = function(p){ return D.girls.some(function(q){ return q.r.some(function(r){ return p[0] > r[0] && p[0] < r[2] && p[1] > r[1] && p[1] < r[3]; }); }); };
+  if((D.girls || []).length !== 2) bad.push('no girls\' hostels');
+  names.forEach(function(a, i){ [names[(i + 7) % names.length], names[(i + 23) % names.length], i % 2 ? 'raavi' : 'chint', ['mess1', 'mess2', 'util', 'cafe'][i % 4]].forEach(function(b){ if(a === b) return; var p = D.places[a], q = D.places[b];
+    WORLD.bar(true); var r = T.route([p[3], p[4]], [q[3], q[4]]); WORLD.bar(false); if(!r) return bad.push('boys: no way ' + a + ' to ' + b); if(r.some(within)) bad.push('boys go through a girls\' hostel from ' + a + ' to ' + b); }); });
+  ['raavi', 'chint'].forEach(function(id){ var p = D.places[id], g = D.places.lhc, r = T.route([g[3], g[4]], [p[3], p[4]]); if(!r || !r.some(within)) bad.push('girls cannot get in to ' + id); });
+  var slip = 0, W = D.wire || []; if(W.length < 32) bad.push('no wire fence');
+  for(k = 0; k < W.length; k += 4){ var wl = Math.hypot(W[k + 2] - W[k], W[k + 3] - W[k + 1]), wu = (W[k + 2] - W[k]) / wl, wv = (W[k + 3] - W[k + 1]) / wl; for(n = .5; n < wl - .4; n += 1) [1, -1].forEach(function(o){ var X = W[k] + wu * n - wv * o * .7, Z = W[k + 1] + wv * n + wu * o * .7, P = WORLD.play(X, Z, Math.atan2(-wv * o, wu * o)), from_ = (P.x - W[k]) * -wv + (P.z - W[k + 1]) * wu, along_ = (P.x - W[k]) * wu + (P.z - W[k + 1]) * wv; if(along_ < .3 || along_ > wl - .3){ WORLD.play(null); return; } P.my = 1; P.run = true; P.jump = true; for(var m = 0; m < 40; m++) T.walk(33); if(((P.x - W[k]) * -wv + (P.z - W[k + 1]) * wu) * from_ < 0 && Math.abs((P.x - W[k]) * wu + (P.z - W[k + 1]) * wv - along_) < .4) slip++; WORLD.play(null); }); }
+  if(slip) bad.push('slipped through the wire ' + slip + ' times');
   if(stuck.length) bad.push('caught at ' + stuck.join(' '));
   return { places: names.length, bad: bad, high: high };
 };
