@@ -412,7 +412,7 @@ def tube(g, p, q, r, k):   # a square bar between any two places, r half its thi
     for a, b in ((u, v), (-u, v), (v, u), (-v, u)): g['facet'](k, [p + a - b, p + a + b, q + a + b, q + a - b], a)
 def barricades(g):   # the institute's yellow barricades, their shape and places traced from a campus tour filmed in 2025: 1.9 m wide, 1.25 m tall
     f, sign, X, Y, C = g['fine'], g['sign'], g['X0'], g['Y0'], g['C']
-    for x, y, turn in ((1673.5, 96, 28), (1660.5, 113, 32), (1711.4, 536.5, 0), (1571.5, 698, 0), (1438, 869.5, 90), (347, 1240, 90)):
+    for x, y, turn in ((1673.5, 96, 28), (1660.5, 113, 32), (1711.4, 536.5, 0), (1571.5, 698, 0), (1438, 869.5, 90), (347, 1240, 90), (1003.5, 875.6, 90)):
         c, d = math.cos(math.radians(turn)), math.sin(math.radians(turn)); u, v = (x - X) / C, (y - Y) / C
         P = lambda a, h, b: (u + a * c - b * d, h, v + a * d + b * c)   # along, up, across, in blocks
         L, B, H, T = .31, .09, .325, .405; t = lambda a, b, r=.008, k='barri': tube(g, P(*a), P(*b), r, k)
@@ -435,7 +435,7 @@ def barricades(g):   # the institute's yellow barricades, their shape and places
         for q in range(int((b - a) / 1.2)): f(a + q * 1.2, 693.2, min(b, a + q * 1.2 + 1.2), 693.6, 0, .09375, 'kdark' if q % 2 else 'lines')
         for q in range(int((b - a) * 2)):
             n += 7; u, v = a + .3 + (n * 37 % 100) / 100 * (b - a - .8), 689.3 + (n * 61 % 100) / 100 * 3.4; f(u, v, u + .3, v + .3, .0625, .125 + n % 3 * .03125, ('kyellow', 'kred', 'coral', 'kyellow')[n % 4])
-PLANTER = [(1366.5, 699, 0, 5), (1366.5, 707, 0, 5), (1289, 699, 0, 5), (1748, 706, 0, 5), (1916, 706, 0, 5), (1530, 691, 1, 5), (1534, 691.3, 1, 7), (1538, 691, 0, 6), (1542.5, 691, 1, 5), (1573, 691, 0, 6), (1577, 691, 1, 7), (1581, 691, 1, 5), (1584.5, 691, 0, 7), (1587.5, 691, 1, 5)]   # cypress, clipped balls and small palms: x, y, size, kind
+PLANTER = [(903.2, 911, 1, 6), (903, 946.6, 1, 6), (902.8, 1002, 1, 6), (903.2, 971.6, 1, 6), (904.8, 957.5, 1, 7), (904.8, 962, 1, 7), (891, 919.5, 1, 6), (883, 921.5, 0, 6), (885, 971, 0, 6), (892, 976, 1, 6), *[(892.5, y, 1 + (i % 2), 10) for i, y in enumerate((927.5, 932.5, 937.5, 942.5, 985, 990, 995))], (881.5, 911, 1, 10), (888, 967, 1, 10), *[(869.4, y, 1, 7) for y in (909, 915, 921, 927, 933, 939)], (1366.5, 699, 0, 5), (1366.5, 707, 0, 5), (1289, 699, 0, 5), (1748, 706, 0, 5), (1916, 706, 0, 5), (1530, 691, 1, 5), (1534, 691.3, 1, 7), (1538, 691, 0, 6), (1542.5, 691, 1, 5), (1573, 691, 0, 6), (1577, 691, 1, 7), (1581, 691, 1, 5), (1584.5, 691, 0, 7), (1587.5, 691, 1, 5)]   # cypress, clipped balls and small palms: x, y, size, kind
 def workshops(g):   # their fronts from the same tour: white piers and a flat white eave, tall strips of glass in green frames, a big shutter in the middle
     f = g['fine']
     for x0, y0, x1, y1, hip in ((1113, 1160, 1140, 1195, 0), (1147, 1152, 1188, 1194, 0), (1194, 1167, 1221, 1194, 1), (1229, 1111, 1258, 1195, 1), (1265, 1095, 1291, 1194, 1)):
@@ -448,15 +448,20 @@ def workshops(g):   # their fronts from the same tour: white piers and a flat wh
             for q in range(int((y1 - y0 - 8) / 11) + 1):
                 y = y0 + 5 + q * 11; a, b = sorted((x, x + o * .4)); f(a, y, b, y + 3.6, .45, 1.6, 'wgreen'); a, b = sorted((x + o * .4, x + o * .55)); f(a, y + .7, b, y + 2.9, .55, 1.5, 'glassy')
 def ambulance(g):   # it waits across from the Medical Centre, its nose to the road (Yatharth)
-    f, sign = g['fine'], g['sign']; x, y = 880, 956
-    f(x, y, x + 8.4, y + 4.1, .13, .78, 'lines'); f(x + .2, y + .2, x + 7.6, y + 3.9, .78, .83, 'lines'); f(x + 8.4, y + .1, x + 10.4, y + 4, .13, .44, 'lines')
-    f(x + 8.4, y + .35, x + 9.1, y + 3.75, .44, .72, 'kdark'); f(x + 10.4, y + .3, x + 10.6, y + 3.8, .11, .22, 'kdark'); f(x - .2, y + .2, x, y + 3.9, .11, .2, 'kdark')
-    for q in (y - .06, y + 4.1): f(x, q, x + 8.4, q + .06, .32, .4, 'kred'); f(x + 8.4, q, x + 10.4, q + .06, .32, .4, 'kred'); f(x + 6.6, q, x + 8.2, q + .06, .48, .7, 'kdark'); f(x + 5.35, q, x + 5.6, q + .06, .46, .74, 'kred'); f(x + 4.9, q, x + 6.05, q + .06, .57, .63, 'kred')
-    f(x - .06, y + 1.8, x, y + 2.3, .42, .72, 'kred'); f(x - .06, y + 1.2, x, y + 2.9, .53, .61, 'kred'); f(x + 10.4, y + .3, x + 10.46, y + .9, .27, .35, 'bulb'); f(x + 10.4, y + 3.2, x + 10.46, y + 3.8, .27, .35, 'bulb')
-    f(x + 6.8, y + .7, x + 7.4, y + 1.9, .83, .92, 'kred'); f(x + 6.8, y + 2.2, x + 7.4, y + 3.4, .83, .92, 'kblue')
-    for u in (x + 1.3, x + 7.9):
-        for v in (y - .1, y + 3.5): f(u, v, u + 1.5, v + .7, 0, .24, 'kdark'); f(u + .45, v - .04 if v < y else v + .66, u + 1.05, v + .04 if v < y else v + .74, .08, .16, 'steel')
-    for face, v in (('n', y - .02), ('s', y + 4.12)): sign(x + 2.5, v, .59, face, .78, .15, ['AMBULANCE'], '#ffffff', '#c8201c', to=32)
+    f, sign = g['fine'], g['sign']
+    for x, y, lift in ((880, 955.2, 0), (879.6, 960.4, .12)):   # two of them side by side, the farther one taller (campus tour of 2025, and Google's view)
+        f(x, y, x + 8.4, y + 4.1, .13, .78, 'lines'); f(x + .2, y + .2, x + 7.6, y + 3.9, .78, .83 + lift, 'lines'); f(x + 8.4, y + .1, x + 10.4, y + 4, .13, .44, 'lines')
+        f(x + 8.4, y + .35, x + 9.1, y + 3.75, .44, .72, 'kdark'); f(x + 10.4, y + .3, x + 10.6, y + 3.8, .11, .22, 'kdark'); f(x - .2, y + .2, x, y + 3.9, .11, .2, 'kdark')
+        for q in (y - .06, y + 4.1): f(x, q, x + 8.4, q + .06, .32, .4, 'kred'); f(x + 8.4, q, x + 10.4, q + .06, .32, .4, 'kred'); f(x + 6.6, q, x + 8.2, q + .06, .48, .7, 'kdark'); f(x + 5.35, q, x + 5.6, q + .06, .46, .74, 'kred'); f(x + 4.9, q, x + 6.05, q + .06, .57, .63, 'kred')
+        f(x - .06, y + 1.8, x, y + 2.3, .42, .72, 'kred'); f(x - .06, y + 1.2, x, y + 2.9, .53, .61, 'kred'); f(x + 10.4, y + .3, x + 10.46, y + .9, .27, .35, 'bulb'); f(x + 10.4, y + 3.2, x + 10.46, y + 3.8, .27, .35, 'bulb')
+        f(x + 6.8, y + .7, x + 7.4, y + 1.9, .83 + lift, .92 + lift, 'kred'); f(x + 6.8, y + 2.2, x + 7.4, y + 3.4, .83 + lift, .92 + lift, 'kblue')
+        for u in (x + 1.3, x + 7.9):
+            for v in (y - .1, y + 3.5): f(u, v, u + 1.5, v + .7, 0, .24, 'kdark'); f(u + .45, v - .04 if v < y else v + .66, u + 1.05, v + .04 if v < y else v + .74, .08, .16, 'steel')
+        for face, v in (('n', y - .02), ('s', y + 4.12)): sign(x + 2.5, v, .59, face, .78, .15, ['AMBULANCE'], '#ffffff', '#c8201c', to=32)
+    f(890, 911.6, 893.4, 912.6, 0, .34, 'lines'); f(890, 911.7, 893.4, 912.5, .34, 1.02, 'sacgreen')   # the green board on its white foot, on the lawn
+    for face, v in (('n', 911.66), ('s', 912.54)): sign(891.7, v, .7, face, 1.6 / 3, .56, ['छात्र गतिविधि', 'केन्द्र', "STUDENT'S", 'ACTIVITY', 'CENTER'], '#13614c', '#ffffff', to=24)
+    for bx, by in ((867.6, 911.5), (873.2, 972)):   # blue dustbins on their frames
+        f(bx, by, bx + 1.1, by + .9, .16, .46, 'kblue'); f(bx - .05, by - .05, bx + 1.15, by + .95, .46, .5, 'kblue'); [f(bx + a, by + .35, bx + a + .19, by + .55, 0, .16, 'kdark') for a in (0, .9)]
 
 def visitors(g):   # the red roofs over the Visitors' Hostel's galleries, its flat concrete porch on the drive, and hedges by the Director's walk
     fine = g['fine']; h = float(g['hgt'][int((170 - g['Y0']) // g['C']), int((2220 - g['X0']) // g['C'])]) or 2
@@ -560,7 +565,7 @@ def plaza(g):   # From the Lecture Halls to SAC, traced from Google at 90 m: one
     def lay(k, *q): mat[(cover(polys=list(q)) > .5) & (hgt == 0)] = k
     m = (cover(polys=[R(985, 812, 1152, 904), R(1152, 850, 1262, 904), R(890, 838.5, 985, 849)]) > .5) & (hgt == 0) & (mat != g['ROAD']); mat[m] = LAWN
     lay(yard, R(985, 820.6, 1154, 827.4), [(1055, 838.6), (1070, 835), (1100, 834.4), (1158, 836), (1158, 839), (1100, 837.6), (1072, 838.2), (1057, 842)], R(1145.6, 834.5, 1156.5, 866), R(1212, 866, 1251, 872.5), [(1246, 872), (1251, 872), (1246.5, 899), (1240, 900)], R(1243, 854, 1252.5, 862))
-    m = (cover(polys=[R(962, 867, 1008, 875.4)]) > .5) & (hgt == 0) & (mat != g['ROAD']); mat[m] = yard   # the lane past SAC goes straight on into the square as a walk (Yatharth)
+    m = (cover(polys=[R(962, 867, 1008, 875.4)]) > .5) & (hgt == 0) & (mat != g['ROAD']); mat[m] = g['PATH']   # the lane past SAC goes straight on into the square as a walk (Yatharth)
     lay(sv, R(1007, 840, 1072, 895.7), [(1021, 807.6), (1048, 807.6), (1048, 841), (1010, 841), (1021, 830)], R(1072, 865.6, 1214, 894.7), R(890, 840.8, 1008, 847), *[R(a, 815, b, 829) for a, b in ((964, 976), (1001, 1019), (1051, 1070), (1093.5, 1108.6), (1134.5, 1152))])
     lay(LAWN, [(1034, 879), (1036, 874.6), (1099, 874.6), (1099, 883.7), (1037, 883.7)], *[R(a, 891, b, 896) for a, b in ((1026.5, 1033), (1046, 1052.6), (1066, 1072), (1087, 1093), (1106.5, 1112), (1126, 1133))], R(1159.5, 889, 1172, 896))
     lay(16 + kind('maroon'), R(1145, 857.6, 1151, 861.4))
@@ -568,7 +573,7 @@ def plaza(g):   # From the Lecture Halls to SAC, traced from Google at 90 m: one
     m = (cover(polys=[R(1225, 905, 1422, 1034)]) > .5) & (hgt == 0) & np.isin(mat, (g['PATH'], g['PLAZA'], 16 + kind('pcream'), 16 + kind('pzig'))); mat[m] = yard
     # the food court before SAC: the slab in front of Burger House, its lawn between two striped walks, planted beds between the bays along the road
     keep = lambda k, *q: mat.__setitem__((cover(polys=list(q)) > .5) & (hgt == 0) & (mat != g['ROAD']), k)
-    keep(LAWN, R(814, 969, 855, 1026), R(863, 966, 877, 1026)); keep(sv, R(804, 949, 855, 970), R(804, 969, 814.4, 1026.5), R(854.6, 966, 862.6, 1018)); keep(LAWN, R(880, 907, 895, 926), R(880, 964, 895.6, 981))
+    keep(LAWN, R(814, 969, 855, 1026), R(863, 966, 877, 1026)); keep(sv, R(804, 949, 855, 970), R(804, 969, 814.4, 1026.5), R(854.6, 966, 862.6, 1018)); keep(LAWN, R(863, 906, 875.4, 950), R(879, 907, 895, 925), R(880, 964, 895.6, 981), R(889.4, 925, 895.6, 947.5), R(889.4, 981, 895.6, 998), R(889.4, 889, 895.6, 909.5)); keep(sv, R(872, 889.6, 889.4, 905.6))
     # before the Administration Block: the broad walk down to the Auditorium in low steps, the plain walks beside it with their striped bays
     pz = (cover(polys=[R(1385, 812, 1760, 864)]) > .5) & (hgt == 0) & (mat == 16 + kind('pzig')); mat[pz] = yard
     keep(16 + kind('strips'), [(1548, 808), (1574, 808), (1574.5, 880), (1549.5, 880)]); keep(16 + kind('stripsv'), R(1410, 688.5, 1470, 694), R(1646, 688.5, 1700, 694)); keep(sv, *[R(a, 817, b, 837) for a, b in ((1433, 1450), (1471, 1492), (1509, 1532), (1633, 1649), (1669.6, 1682), (1702, 1714))], R(1479, 870, 1490.6, 883), R(1504, 870, 1516, 883), R(1590.6, 869, 1613, 880))
@@ -579,4 +584,6 @@ def plaza_things(g):
     for a, b in ((966, 975), (1003, 1010), (1053, 1066), (1096, 1105), (1137, 1149)): bench += [(a, b, 815.8), (a, b, 827.4)] if a > 1090 else [(a, b, 815.8)]
     for a, b, y in bench:   # low concrete benches
         f(a, y - .7, b, y + .7, .13, .17, 'concrete'); [f(x - .3, y - .55, x + .3, y + .55, 0, .13, 'kdark') for x in (a + .8, (a + b) / 2, b - .8)]
-    f(925, 848.6, 972, 850.6, 0, .26, 'hedge')
+    f(925, 848.6, 972, 850.6, 0, .26, 'hedge'); f(1003, 878, 1005, 889, 0, .34, 'hedge'); f(1003, 856, 1005, 866, 0, .34, 'hedge')
+    for y in (929.6, 936.9, 983.4, 990.7):   # red stone seats in facing rows across the striped bays, one towards SAC, one away from it, on both sides of the ambulance (Yatharth and his picture)
+        for x in (887.2, 876): f(x, y, x + 1.6, y + 4.4, 0, .16, 'sandred'); f(x - .1, y - .1, x + 1.7, y + 4.5, .16, .19, 'sandtop')

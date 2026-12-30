@@ -45,7 +45,8 @@ ground(PLAZA, polys=[R(1905, 870, 2085, 1100), L('1668,884 1920,884 1920,935 166
 ROWS = {'path': PATH, 'trail': PATH, 'lane': ROAD, 'road': ROAD, 'public': ROAD}
 DIRT = ('North-east track', 'Sports ground trail', 'South-east gate track', 'Scrub trail A', 'Scrub trail B', 'Old farm trail', 'Utility-LHC trail', 'Nescafe track', 'Nescafe short cut')   # bare earth, never paved: groundwork.BARE
 # Between the department blocks and round them the lanes are laid in red and grey bricks, without a striped kerb (campus tour of 2025, Google's view at 40 m).
-BRICKS = ('Bhatnagar west lane', 'Bhatnagar south lane', 'Bhatnagar-Dhawan lane', 'Dhawan north lane', 'Admin front lane', 'Admin front lane east', 'Admin back lane', 'Bose west lane', 'Bose north lane', 'Bose-Ramanujan lane', 'Ramanujan south lane', 'Ramanujan east lane')
+geo.ROADS = [(n, k, w, [(898, 871.3), (1008, 871.3)]) if n == 'SAC to Lecture Halls lane' else (n, k, w, p) for n, k, w, p in geo.ROADS]
+BRICKS = ('SAC to Lecture Halls lane', 'Bhatnagar west lane', 'Bhatnagar south lane', 'Bhatnagar-Dhawan lane', 'Dhawan north lane', 'Admin front lane', 'Admin front lane east', 'Admin back lane', 'Bose west lane', 'Bose north lane', 'Bose-Ramanujan lane', 'Ramanujan south lane', 'Ramanujan east lane')
 def trees_kind(i, j, k):   # which kind a round tree is: layered ones by the department blocks, flat-topped feathery ones here and there on the lawns (campus tour of 2025)
     x, y = X0 + i / 2 * C, Y0 + j / 2 * C; h = (i * 7919 + j * 104729) % 100
     if k > 2: return i, j, k
@@ -94,13 +95,13 @@ LOOKS = {k: [k] + v for k, v in dict(
   t4=['Faculty Residences', '#a9685a', '#d9d4c9', 7, '#8d4d42', '#dcd7cc'], t5=['Faculty Residences', '#f0e6c4', '#ddd8cc', 7, '#e2cf96', '#ffffff'], t6=['Faculty Residences', '#f3efe6', '#ddd8cc', 7, '#cf4a30', '#ecd56b'],
   visitor=['Guest House', '#e0b594', '#d2bd9f', 0, '#8a6a58', '#8a6a58'], director=["Director's Residence", '#cfa566', '#d9c49a', 0, '#6d5a44', '#6d5a44'], shop=['Shops', '#e9e4d9', '#d0554a', 0, '#7f9cb0', '#7f9cb0'], misc=['', '#eae6da', '#d6cfc0', 0, '#8aa0ad', '#8aa0ad'],
   gate=['Main Gate', '#dfc6aa', '#dcc4a9', 10, '#a48d62', '#fff'], cubic=['Main Gate', '#b9bfc6', '#d3d8dd', 40, '#fff', '#fff'], gstone=['', '#80868d', '#858b92', 1, '#fff', '#fff'], cobble=['Cafe Backyard', '#9c978f', '#a6a199', 41, '#fff', '#fff'], cafeb=['Cafe Backyard', '#cdb497', '#cdb497', 1, '#fff', '#fff'], ridge=['', '#5b6238', '#5b6238', 1, '#fff', '#fff'], solar=['', '#363d50', '#363d50', 1, '#fff', '#fff'], sheetgrey=['', '#97a2b4', '#97a2b4', 1, '#fff', '#fff'], fan=['', '#dfe6df', '#dfe6df', 1, '#fff', '#fff'], pavroof=['Sports Pavilion', '#93a0b4', '#9aa7ba', 1, '#fff', '#fff'], sheetg=['Cafe Backyard', '#77797f', '#7d8086', 1, '#fff', '#fff'], pmix=['', '#aba59f', '#aba59f', 42, '#a87a70', '#fff'], steel=['', '#aeb6bf', '#c9d0d8', 1, '#fff', '#fff'], bronze=['', '#8c7a66', '#b7a58c', 1, '#fff', '#fff'], slat=['Chai Sutta Bar', '#6e4526', '#6e4526', 1, '#fff', '#fff'], mandir=['Shiv Mandir', '#e9e6e4', '#e9e6e4', 1, '#fff', '#fff'], tinroof=['Shiv Mandir', '#8d9298', '#a9aeb4', 1, '#fff', '#fff'], pink=['', '#e4568f', '#ee6ba0', 1, '#fff', '#fff'], lilac=['', '#8f72c4', '#8f72c4', 1, '#fff', '#fff'],
-  deck=['Admin Block', '#f2f1ec', '#d6d3ca', 1, '#fff', '#fff'], glass=['Admin Block', '#7fa9c0', '#7fa9c0', 1, '#fff', '#fff'], walk=['', '#7fa9a0', '#7fa9a0', 1, '#fff', '#fff'], brick=['', '#c06a50', '#c06a50', 1, '#fff', '#fff'], bmesh=['', '#e79a22', '#e79a22', 49, '#fff', '#fff'], shutter=['', '#d5c7ad', '#d5c7ad', 1, '#fff', '#fff'], wgreen=['', '#2b8450', '#2b8450', 1, '#fff', '#fff'], barri=['', '#ffae22', '#ffae22', 1, '#fff', '#fff'], rosep=['', '#b99c8e', '#b99c8e', 1, '#fff', '#fff'], lines=['', '#fbf8ea', '#fbf8ea', 1, '#fff', '#fff'], turfg=['', '#3f6b46', '#476f4b', 1, '#fff', '#fff'], turf=['', '#6fa84a', '#6fa84a', 1, '#fff', '#fff'], turf2=['', '#639a43', '#639a43', 1, '#fff', '#fff'], track=['', '#96a066', '#96a066', 1, '#fff', '#fff'], pitch=['', '#bfa787', '#bfa787', 1, '#fff', '#fff'],
+  deck=['Admin Block', '#f2f1ec', '#d6d3ca', 1, '#fff', '#fff'], glass=['Admin Block', '#7fa9c0', '#7fa9c0', 1, '#fff', '#fff'], walk=['', '#7fa9a0', '#7fa9a0', 1, '#fff', '#fff'], brick=['', '#c06a50', '#c06a50', 1, '#fff', '#fff'], cream2=['', '#d9d2c0', '#d9d2c0', 1, '#fff', '#fff'], bars=['', '#ccc4b0', '#ccc4b0', 50, '#fff', '#fff'], bmesh=['', '#e79a22', '#e79a22', 49, '#fff', '#fff'], shutter=['', '#d5c7ad', '#d5c7ad', 1, '#fff', '#fff'], wgreen=['', '#2b8450', '#2b8450', 1, '#fff', '#fff'], barri=['', '#ffae22', '#ffae22', 1, '#fff', '#fff'], rosep=['', '#b99c8e', '#b99c8e', 1, '#fff', '#fff'], lines=['', '#fbf8ea', '#fbf8ea', 1, '#fff', '#fff'], turfg=['', '#3f6b46', '#476f4b', 1, '#fff', '#fff'], turf=['', '#6fa84a', '#6fa84a', 1, '#fff', '#fff'], turf2=['', '#639a43', '#639a43', 1, '#fff', '#fff'], track=['', '#96a066', '#96a066', 1, '#fff', '#fff'], pitch=['', '#bfa787', '#bfa787', 1, '#fff', '#fff'],
   cocoa=['Nescafe / Maggi Point', '#6b4632', '#4a3024', 22, '#e8502a', '#2c3138'], canteen=['Cafeteria', '#ece6d8', '#7f93ab', 22, '#f0c12c', '#3a4a58'], cabin=['Chai Sutta Bar', '#c98848', '#c9433a', 22, '#8a5428', '#f7dfae'], bakery=['Bake-o-Mocha', '#a9adb0', '#efe8d6', 22, '#23262c', '#d9b27a'],
   gshed=['', '#86a3a8', '#93b0b4', 1, '#fff', '#fff'], roofblue=['', '#8f9ab2', '#99a4ba', 1, '#fff', '#fff'], dstone=['', '#7d7973', '#8b8780', 1, '#fff', '#fff'], bay=['', '#dfcc8d', '#dfcc8d', 1, '#fff', '#fff'], concrete=['', '#c9bfad', '#c9bfad', 1, '#fff', '#fff'], eave=['', '#2f7fe0', '#4a93ea', 1, '#fff', '#fff'], maroon=['', '#8c2f2c', '#8c2f2c', 1, '#fff', '#fff'], tiles=['Super Academic Block', '#efeeea', '#e4e1d9', 21, '#cfc6b6', '#cf3b31'], glow=['', '#fff4dc', '#fff4dc', 23, '#fff', '#fff'], bulb=['', '#ffd98a', '#ffd98a', 23, '#fff', '#fff'], cream=['', '#efe3c6', '#efe3c6', 1, '#fff', '#fff'],
   pstone=['', '#a49d96', '#a49d96', 33, '#c6beb1', '#fff'], pstoneh=['', '#a49d96', '#a49d96', 34, '#c6beb1', '#fff'],
   pzig=['', '#bdb3a4', '#bdb3a4', 25, '#a5786a', '#fff'], pband=['', '#d8d0bf', '#d8d0bf', 26, '#b0604f', '#fff'], pcross=['', '#c3beb4', '#c3beb4', 27, '#b0604f', '#fff'], pcream=['', '#eadfc8', '#eadfc8', 25, '#c06a50', '#fff'], strips=['', '#cdbca5', '#cdbca5', 28, '#b3a08a', '#fff'], stripsv=['', '#c4b6a4', '#c4b6a4', 47, '#a4978a', '#fff'],
   clay=['', '#bb977b', '#bb977b', 1, '#fff', '#fff'], hard=['', '#7b7ca0', '#7b7ca0', 1, '#fff', '#fff'], teal=['', '#1f5f59', '#1f5f59', 1, '#fff', '#fff'], hardg=['', '#8b9468', '#8b9468', 1, '#fff', '#fff'], slab=['', '#b9b3a6', '#b9b3a6', 1, '#fff', '#fff'],
-  kred=['', '#d8322c', '#d8322c', 1, '#fff', '#fff'], kyellow=['', '#f2bd1d', '#f2bd1d', 1, '#fff', '#fff'], kdark=['', '#3a3d44', '#3a3d44', 1, '#fff', '#fff'], hedge=['', '#4f8a3a', '#4f8a3a', 1, '#fff', '#fff'], kgreen=['', '#2f8f57', '#2f8f57', 1, '#fff', '#fff'], kblue=['', '#3b7fc4', '#3b7fc4', 1, '#fff', '#fff'], wood=['', '#a8754a', '#a8754a', 1, '#fff', '#fff'], stone=['', '#ddd8ca', '#e6e2d6', 1, '#fff', '#fff'], shed=['', '#a39c90', '#7d7a74', 0, '#6a7076', '#6a7076'],
+  sacgreen=['', '#13614c', '#13614c', 1, '#fff', '#fff'], sandred=['', '#a8564a', '#a8564a', 1, '#fff', '#fff'], sandtop=['', '#8f463c', '#8f463c', 1, '#fff', '#fff'], kred=['', '#d8322c', '#d8322c', 1, '#fff', '#fff'], kyellow=['', '#f2bd1d', '#f2bd1d', 1, '#fff', '#fff'], kdark=['', '#3a3d44', '#3a3d44', 1, '#fff', '#fff'], hedge=['', '#4f8a3a', '#4f8a3a', 39, '#fff', '#fff'], kgreen=['', '#2f8f57', '#2f8f57', 1, '#fff', '#fff'], kblue=['', '#3b7fc4', '#3b7fc4', 1, '#fff', '#fff'], wood=['', '#a8754a', '#a8754a', 1, '#fff', '#fff'], stone=['', '#ddd8ca', '#e6e2d6', 1, '#fff', '#fff'], shed=['', '#a39c90', '#7d7a74', 0, '#6a7076', '#6a7076'],
   cocoa1=['Chai Sutta Bar', '#4a2c1c', '#4a2c1c', 1, '#fff', '#fff'], korange=['', '#ee6a3c', '#ee6a3c', 1, '#fff', '#fff'], leaf=['', '#6f9f3a', '#7fae44', 1, '#fff', '#fff'], vine=['', '#8fa543', '#a0b54f', 1, '#fff', '#fff'], coral=['', '#e0604a', '#e0604a', 1, '#fff', '#fff'], plaster=['Super Academic Block', '#ece3d2', '#d9cfbc', 1, '#fff', '#fff'],
   amber=['', '#cf7f1c', '#cf7f1c', 1, '#fff', '#fff'], bomroof=['', '#66473f', '#66473f', 1, '#fff', '#fff'], netg=['', '#3f9a86', '#3f9a86', 1, '#fff', '#fff'], dirt=['', '#a88a64', '#a88a64', 1, '#fff', '#fff'], glassy=['', '#43525c', '#43525c', 48, '#fff', '#fff'],
   sand=['', '#dcc7a8', '#d3bfa2', 1, '#fff', '#fff'],
@@ -360,15 +361,8 @@ for y in (898, 909.5, 916.4, 927.4, 939.5, 947, 954, 960, 969, 975.2, 981, 986.8
     e = 919.4 if 944 < y < 976 else 922
     fine(909.2, y - .5, 910.6, y + .5, 1.4, 2.02, 'lines'); fine(909.2, y - .5, e, y + .5, 1.9, 2.02, 'lines'); fine(e - 1.2, y - .5, e, y + .5, 1.4, 2.02, 'lines')
 fine(908.4, 941, 909.2, 977, 1.64, 1.98, 'lines'); sign(908.4, 959, 1.81, 'w', 5.6, .34, ['STUDENTS ACTIVITY CENTRE'], '', 'light', '#59616b', to=32)
-fine(908.4, 917, 909, 931, 1.44, 1.86, 'teal'); sign(908.4, 924, 1.65, 'w', 2.25, .38, ['SBI'], '#2b939b', '#ffffff', to=32)
+fine(908.4, 917, 909, 931, 1.44, 1.86, 'teal'); sign(908.4, 924, 1.65, 'w', 2.25, .38, ['SBI'], '#2478b4', '#ffffff', to=32)
 fine(908.4, 926, 909, 931, 1.26, 1.43, 'kred'); sign(908.4, 928.5, 1.345, 'w', .78, .15, ['India Post'], '#c8202c', '#ffd23c', to=32)
-for x, y, h in ((903.2, 911, 1.4), (903, 946.6, 1), (902.8, 1002, 1.6), (903.2, 971.6, 1)):   # palms
-    fine(x - .35, y - .35, x + .35, y + .35, 0, h, 'concrete'); fine(x - .5, y - .5, x + .5, y + .5, h, h + .2, 'hedge')
-    for q in range(8):
-        c_, s_ = math.cos(q * math.pi / 4 + .3), math.sin(q * math.pi / 4 + .3)
-        for t in range(4): u, v = x + c_ * (t + .7) * 1.1, y + s_ * (t + .7) * 1.1; fine(u - .5, v - .5, u + .5, v + .5, h + (.2, .24, .16, .02)[t], h + (.28, .32, .24, .12)[t], 'hedge')
-for x, y in ((905, 957.5), (904.6, 961.5)):   # the small round trees under the name
-    fine(x - .2, y - .2, x + .2, y + .2, 0, .5, 'wood'); fine(x - 1.5, y - 1.5, x + 1.5, y + 1.5, .45, .85, 'hedge'); fine(x - 1, y - 1, x + 1, y + 1, .85, 1.05, 'hedge')
 fine, sign, stand, R = fine_s, sign_s, stand_s, R_s
 for q in ((918, 899.6, 963, 941.4), (917.5, 941.4, 968.6, 973.4), (918, 973.4, 964, 997.6), (924.2, 997.6, 964, 1012.4), (924.2, 1012.4, 942.6, 1027)): fine(*q, 1, 1.42, 'lines')   # the flat roofs, with a pale rim
 for a, b, c, d in ((931, 899.6, 963, 900.4), (962.2, 900.4, 963, 941), (930.6, 900.4, 931.4, 930), (963.2, 974, 964, 1012), (943, 1011.6, 963.2, 1012.4), (924.2, 1026.2, 942.6, 1027), (924.2, 999, 925, 1026.2), (941.8, 1012.4, 942.6, 1026.2)): fine(a, b, c, d, 1.42, 1.54, 'lines')
@@ -1137,23 +1131,44 @@ for x, y in ((1962, 847), (1997, 847), (1997, 810), (1968, 810)): fine(x, y, x +
 # White four-panel roofs on posts: where Google's 2026 imagery shows them. The hostels' own cycles stand in the open (Yatharth), in long
 # rows by the entrances. Chintpurni's rows, on its north and east, are a guess.
 # Each stands on a concrete floor a little above the grass; the one by Burger House is much higher, with a ramp up to it (Yatharth).
-def shelter(x, y, up=False, lift=.1, ramp=False, size=None):
+def shelter(x, y, up=False, lift=.04, ramp=False, size=None, back=''):   # sides of level metal bars, open between, on cream posts and beams (Yatharth's pictures): the ends closed, a way in left open in the middle of the long sides, or one long side shut and the other open
     w, h = size or ((15, 26) if up else (26, 15)); a, b = x - w / 2, y - h / 2; fine(a - .6, b - .6, a + w + .6, b + h + .6, 0, lift, 'misc2')
     if ramp:
         for q in range(16): fine(x - 2.4, b + h + .6 + q * .75, x + 2.4, b + h + 1.35 + q * .75, 0, lift * (1 - (q + .5) / 16), 'misc2')
     for p in (0, 1):
-        for q in (0, 1): fine(a + p * (w / 2 + .75), b + q * (h / 2 + .75), a + w / 2 - .75 + p * (w / 2 + .75), b + h / 2 - .75 + q * (h / 2 + .75), .9 + lift, 1 + lift, 'lines')
-        for q in (0, 1): fine(a + p * (w - .5), b + q * (h - .5), a + p * (w - .5) + .5, b + q * (h - .5) + .5, lift, .9 + lift, 'kdark')
-for x, y, up in ((721.5, 884.5, 0), (649.5, 901, 0), (598, 1023, 0), (845, 934, 1), (1147.5, 890.5, 0), (1194, 890, 0)): shelter(x, y, up, *((.36, True) if x == 845 else ()))
+        for q in (0, 1): fine(a + p * (w / 2 + .75), b + q * (h / 2 + .75), a + w / 2 - .75 + p * (w / 2 + .75), b + h / 2 - .75 + q * (h / 2 + .75), .96 + lift, 1 + lift, 'lines')
+        for q in (0, 1): fine(a + p * (w - .5), b + q * (h - .5), a + p * (w - .5) + .5, b + q * (h - .5) + .5, lift, .96 + lift, 'cream2')
+    n = 3; wall = lambda x0, y0, x1, y1: fine(x0, y0, x1, y1, lift + .03, .84 + lift, 'bars')
+    for q in (0, 1):
+        if up:
+            X_ = a + .15 + q * (w - .5)
+            for t in range(1, n): fine(a + q * (w - .5), b + h * t / n - .25, a + q * (w - .5) + .5, b + h * t / n + .25, lift, .96 + lift, 'cream2')
+            for t in range(n):
+                if t != 1: wall(X_, b + h * t / n + .3, X_ + .2, b + h * (t + 1) / n - .3)
+            if not (ramp and q): wall(a + .5, b + .15 + q * (h - .5), a + w - .5, b + .35 + q * (h - .5))
+        else:
+            Y_ = b + .15 + q * (h - .5)
+            for t in range(1, n): fine(a + w * t / n - .25, b + q * (h - .5), a + w * t / n + .25, b + q * (h - .5) + .5, lift, .96 + lift, 'cream2')
+            for t in range(n):
+                if (t != 1 if not back else back == 'ns'[q]): wall(a + w * t / n + .3, Y_, a + w * (t + 1) / n - .3, Y_ + .2)
+            wall(a + .15 + q * (w - .5), b + .5, a + .35 + q * (w - .5), b + h - .5)
+    for q in (0, 1): fine(a, b + q * (h - .5), a + w, b + q * (h - .5) + .5, .88 + lift, .96 + lift, 'cream2'); fine(a + q * (w - .5), b, a + q * (w - .5) + .5, b + h, .88 + lift, .96 + lift, 'cream2')
+    if up: return
+    for v in (b + 1.2, b + h - 4.8):   # two rows of cycles at steel hoops
+        for q in range(int((w - 3) // 3)): u = a + 2.2 + q * 3; fine(u, v + .9, u + .2, v + 1.1, lift, .25, 'steel'); fine(u, v + 2.3, u + .2, v + 2.5, lift, .25, 'steel'); fine(u, v + .9, u + .2, v + 2.5, .25, .285, 'steel')
+        SHEDS.append((a + 1.4, v, a + w - 1.4, v))
+SHEDS = []
+for x, y, up in ((721.5, 884.5, 0), (649.5, 901, 0), (598, 1023, 0), (845, 934, 1), (1147.5, 890.5, 0), (1194, 890, 0)): shelter(x, y, up, *((.36, True) if x == 845 else ()), back='s' if x > 1100 else '')
 for x in (2042.5, 2063.5): shelter(x, 833.5, size=(21, 14))   # south of the CS Block, from Google's 2026 view
 CYCLES = []   # where each stands, and which way it points
-def cycles(x0, y0, x1, y1):   # a row of parked cycles from one end to the other: two wheels, a frame and a seat each
+def cycles(x0, y0, x1, y1, lift=0):   # a row of parked cycles from one end to the other: two wheels, a frame and a seat each
     up = y1 - y0 > x1 - x0; n = int(max(x1 - x0, y1 - y0) // 1.5)
     for q in range(n):   # 1.7 m long, 1 m tall
+        if lift and (q * 7 + int(x0 + y0)) % 5 == 0: continue   # a few gaps
         x, y = (x0, y0 + q * 1.5) if up else (x0 + q * 1.5, y0); k = ('kblue', 'kdark', 'kred', 'kdark', 'steel', 'kgreen', 'kdark', 'kyellow')[(q * 5 + int(x0)) % 8]
         if hgt[int((y - Y0) // C), int((x - X0) // C)] or hgt[int((y + (1 if up else 3) - Y0) // C), int((x + (3 if up else 1) - X0) // C)]: continue
         CYCLES.append((x + 1.7, y, math.pi / 2) if up else (x, y + 1.7, 0))
-        f = (lambda a, b, w, lo, hi, k: fine(x + a, y - w, x + b, y + w, lo, hi, k)) if up else (lambda a, b, w, lo, hi, k: fine(x - w, y + a, x + w, y + b, lo, hi, k))
+        f = (lambda a, b, w, lo, hi, k: fine(x + a, y - w, x + b, y + w, lo + lift, hi + lift, k)) if up else (lambda a, b, w, lo, hi, k: fine(x - w, y + a, x + w, y + b, lo + lift, hi + lift, k))
         f(0, 1.25, .1, 0, .2, 'kdark'); f(2.1, 3.35, .1, 0, .2, 'kdark'); f(.8, 2.6, .1, .16, .26, k); f(.9, 1.4, .2, .26, .32, 'kdark'); f(2.4, 2.65, .45, .28, .34, 'kdark')
 surface('slab', polys=[R(546, 1096, 566, 1122)]); surface('slab', polys=[[(352, 1101), (408, 1107), (406, 1121), (352, 1120)]])
 # Satluj, Beas and Chenab keep theirs across the road: a long paved strip each, two rows deep (Yatharth, and Google's 2026 imagery).
@@ -1161,7 +1176,8 @@ for x0, x1, y in ((586, 702, 542), (270, 376, 599), (105, 247, 599)):
     surface('slab', polys=[R(x0, y, x1, y + 13)])
     for r_ in (0, 1):
         for g in range(int(x0) + 2, int(x1) - 12, 14): cycles(g, y + 1.4 + r_ * 6.2, g + (9 if (g * 7 + r_ * 5) % 3 else 5), y + 1.4 + r_ * 6.2)
-for q in ((640, 911, 704, 911), (721, 926, 721, 958), (721, 981, 721, 1012)): cycles(*q)
+for q in SHEDS: cycles(*q, .04)
+for q in ((885.4, 890, 885.4, 905), (876, 944.5, 876, 951), (640, 911, 704, 911), (721, 926, 721, 958), (721, 981, 721, 1012)): cycles(*q)
 # Brahmaputra's rows run along its slanting east walls (Yatharth), each cycle square to the wall and drawn in short steps.
 def slant(p0, p1, away):   # p0 to p1 is the wall; the row stands that far out from it
     p0, p1 = np.array(p0, float), np.array(p1, float); L_ = np.linalg.norm(p1 - p0); u = (p1 - p0) / L_; o = np.array([-u[1], u[0]]); o = o if o[0] > 0 else -o
