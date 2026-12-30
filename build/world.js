@@ -61,18 +61,24 @@ var RV = '#version 300 es\nprecision highp float;uniform mat4 uVP,uVQ;uniform ve
 'float ln=.032+.02*z;vec4 A=uVP*vec4(p,1),E=uVP*vec4(p+d*ln,1);vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1);ivec2 rc=ivec2(floor(p.xz*2.)),rs=textureSize(uGb,0);bool cov=rc.x>=0&&rc.y>=0&&rc.x<rs.x&&rc.y<rs.y&&texelFetch(uGb,rc,0).a*31.875>p.y;if(cov||A.w<3.||E.w<3.){gl_Position=vec4(2,2,2,1);return;}vec2 P=A.xy/A.w,Q=E.xy/E.w,t=(Q-P)*uPx;float L=max(length(t),.001);vec2 nn=vec2(-t.y,t.x)/L;' +
 'float wd=clamp(46./A.w,.9,2.6);vec2 S=mix(P,Q,q.y)+nn*(q.x-.5)*2.*wd/uPx*1.6;v=vec2(q.x*2.-1.,q.y);a=smoothstep(3.,12.,A.w)*(1.-smoothstep(46.,74.,A.w))*(.35+.65*z)*min(1.,L/6.);vec4 Z=uVQ*vec4(p,1);gl_Position=vec4(S+uOff,clamp(Z.z/Z.w,-1.,1.),1);}';
 var RF = '#version 300 es\nprecision highp float;in vec2 v;in float a;out vec4 o;uniform vec3 uS1,uS2;uniform float uNight,uRain;void main(){float e=(1.-v.x*v.x)*smoothstep(0.,.55,v.y)*(1.-smoothstep(.86,1.,v.y));o=vec4(mix(uS1*.4+uS2*.6,vec3(.93,.97,1.),.62-.3*uNight),1.)*e*a*(.2+.22*uRain)*(1.-.35*uNight);}';
-// The field north of Brahmaputra lies lower than the roads about it (Yatharth, who drew its edge). The land is worked out as if it were level, and the
-// hollow is only pressed in when it is drawn, so shadows, light and walking need not know of it. How deep it is, is a guess: a little under 3 m.
-var DIP = { p: [[207.83,179.67],[207.83,187.5],[209.0,190.67],[209.0,193.83],[207.83,198.5],[206.83,202.17],[209.17,202.67],[219.83,201.0],[222.5,200.0],[225.33,195.83],[226.83,192.0],[231.5,186.67],[234.33,184.67],[236.67,184.17],[240.0,184.17],[244.17,185.83],[249.17,188.83],[253.5,189.67],[256.67,192.83],[262.83,178.67],[261.5,175.83],[256.17,175.17],[249.67,176.67],[242.0,178.67],[219.83,177.5]], d: .9, b: 2.6 };
-DIP.lo = [0, 1].map(function(i){ return Math.min.apply(0, DIP.p.map(function(q){ return q[i]; })); }); DIP.hi = [0, 1].map(function(i){ return Math.max.apply(0, DIP.p.map(function(q){ return q[i]; })); });
+// Two places lie far lower than the roads about them, so deep that crossing one is almost a trek (Yatharth): the field north of Brahmaputra, whose edge
+// they drew, and the rose garden. The land is worked out as if it were level, and the hollows are only pressed in when it is drawn, so shadows, light and
+// walking need not know of them. d is how deep, in blocks of 3 m, and a guess; b is how wide the bank is, r how rough the bottom: both are flat for the most part, the garden's for events, the field's as if made ready to build on.
+var DIPS = [{ p: [[207.83,179.67],[207.83,187.5],[209.0,190.67],[209.0,193.83],[207.83,198.5],[206.83,202.17],[209.17,202.67],[219.83,201.0],[222.5,200.0],[225.33,195.83],[226.83,192.0],[231.5,186.67],[234.33,184.67],[236.67,184.17],[240.0,184.17],[244.17,185.83],[249.17,188.83],[253.5,189.67],[256.67,192.83],[262.83,178.67],[261.5,175.83],[256.17,175.17],[249.67,176.67],[242.0,178.67],[219.83,177.5]], d: 1.55, b: 2.8, r: .03 },
+  { p: [[348.33,182.17],[366.67,182.00],[387.33,182.00],[388.17,184.17],[389.00,188.67],[393.33,194.33],[396.83,198.33],[397.17,204.67],[364.00,205.67],[360.33,200.67],[358.33,197.33],[348.33,197.33]], d: 1.3, b: 2.6, r: 0 }];
+DIPS.forEach(function(D){ D.lo = [0, 1].map(function(i){ return Math.min.apply(0, D.p.map(function(q){ return q[i]; })); }); D.hi = [0, 1].map(function(i){ return Math.max.apply(0, D.p.map(function(q){ return q[i]; })); }); });
 function dip(x, z){
-  if(x <= DIP.lo[0] || z <= DIP.lo[1] || x >= DIP.hi[0] || z >= DIP.hi[1]) return 0;
-  for(var i = 0, n = DIP.p.length, d = 1e9, on = false; i < n; i++){ var a = DIP.p[i], b = DIP.p[(i + 1) % n], ex = b[0] - a[0], ez = b[1] - a[1], wx = x - a[0], wz = z - a[1], t = Math.max(0, Math.min(1, (wx * ex + wz * ez) / (ex * ex + ez * ez)));
-    d = Math.min(d, Math.hypot(wx - ex * t, wz - ez * t)); if((a[1] > z) !== (b[1] > z) && x < ex * (z - a[1]) / ez + a[0]) on = !on; }
-  var s = on ? Math.min(1, d / DIP.b) : 0; return DIP.d * s * s * (3 - 2 * s);
+  for(var k = 0; k < DIPS.length; k++){
+    var D = DIPS[k]; if(x <= D.lo[0] || z <= D.lo[1] || x >= D.hi[0] || z >= D.hi[1]) continue;
+    for(var i = 0, n = D.p.length, d = 1e9, on = false; i < n; i++){ var a = D.p[i], b = D.p[(i + 1) % n], ex = b[0] - a[0], ez = b[1] - a[1], wx = x - a[0], wz = z - a[1], t = Math.max(0, Math.min(1, (wx * ex + wz * ez) / (ex * ex + ez * ez)));
+      d = Math.min(d, Math.hypot(wx - ex * t, wz - ez * t)); if((a[1] > z) !== (b[1] > z) && x < ex * (z - a[1]) / ez + a[0]) on = !on; }
+    var s = on ? Math.min(1, d / D.b) : 0; return D.d * s * s * (3 - 2 * s) * (1 - D.r + D.r * Math.sin(x * .83 + z * .41) * Math.sin(z * .97 - x * .29));
+  }
+  return 0;
 }
-var DIPG = (function(){ var f = function(v){ return v.toFixed(2); }, v2 = function(q){ return 'vec2(' + f(q[0]) + ',' + f(q[1]) + ')'; }, n = DIP.p.length;
-  return 'const vec2 DP[' + n + ']=vec2[' + n + '](' + DIP.p.map(v2).join(',') + ');float dip(vec2 p){if(any(lessThanEqual(p,' + v2(DIP.lo) + '))||any(greaterThanEqual(p,' + v2(DIP.hi) + ')))return 0.;float d=1e9;bool on=false;for(int i=0;i<' + n + ';i++){vec2 a=DP[i],b=DP[(i+1)%' + n + '],e=b-a,w=p-a,g=w-e*clamp(dot(w,e)/dot(e,e),0.,1.);d=min(d,dot(g,g));if((a.y>p.y)!=(b.y>p.y)&&p.x<e.x*w.y/e.y+a.x)on=!on;}return on?' + f(DIP.d) + '*smoothstep(0.,' + f(DIP.b) + ',sqrt(d)):0.;}'; })();
+var DIPG = (function(){ var f = function(v){ return v.toFixed(2); }, v2 = function(q){ return 'vec2(' + f(q[0]) + ',' + f(q[1]) + ')'; };
+  return DIPS.map(function(D, k){ var n = D.p.length; return 'const vec2 DP' + k + '[' + n + ']=vec2[' + n + '](' + D.p.map(v2).join(',') + ');'; }).join('') + 'float dip(vec2 p){' + DIPS.map(function(D, k){ var n = D.p.length, P = 'DP' + k;
+    return 'if(all(greaterThan(p,' + v2(D.lo) + '))&&all(lessThan(p,' + v2(D.hi) + '))){float d=1e9;bool on=false;for(int i=0;i<' + n + ';i++){vec2 a=' + P + '[i],b=' + P + '[(i+1)%' + n + '],e=b-a,w=p-a,g=w-e*clamp(dot(w,e)/dot(e,e),0.,1.);d=min(d,dot(g,g));if((a.y>p.y)!=(b.y>p.y)&&p.x<e.x*w.y/e.y+a.x)on=!on;}return on?' + f(D.d) + '*smoothstep(0.,' + f(D.b) + ',sqrt(d))*(' + f(1 - D.r) + '+' + f(D.r) + '*sin(p.x*.83+p.y*.41)*sin(p.y*.97-p.x*.29)):0.;}'; }).join('') + 'return 0.;}'; })();
 var VS = '#version 300 es\nprecision highp float;layout(location=0) in vec3 p;layout(location=1) in uvec2 k;invariant gl_Position;\n#ifdef HI\nuniform int uMir;\n#endif\nuniform mat4 uVP,uM;uniform int uMat;uniform vec2 uOff,uWind,uBlow;uniform float uTime;out vec3 w;flat out vec3 vn;flat out int mm;flat out int tr0;out vec2 fq;int m;' +
 DIPG + 'const vec3 N[8]=vec3[8](vec3(0,1,0),vec3(1,0,0),vec3(-1,0,0),vec3(0,0,1),vec3(0,0,-1),vec3(0,-1,0),vec3(0),vec3(0));' +
 'void main(){vec4 q=uM*vec4((p+vec3(22000.,0.,22000.))*.015625,1);w=q.xyz;uint kx=k.x&7u;tr0=int(k.x>>3);vn=kx==6u?vec3(0):kx==7u?vec3(9):normalize(mat3(uM)*N[kx]);m=uMat<0?int(k.y):uMat;mm=m;{int id=gl_VertexID&3;fq=vec2(id==1||id==2?1.:0.,id>=2?1.:0.);}if(m>=8&&m<15){float a=length(uWind),L=min(.4,.008*a+.001*a*a);vec2 dr=uWind/max(a,.01),g=q.xz-uBlow;float ph=q.x*.1+q.z*.07;q.xz+=(dr*(.5+.32*sin(dot(g,dr)*.09)+.22*sin(uTime*1.7+ph))+vec2(dr.y,-dr.x)*.3*sin(uTime*2.3+ph*1.3))*L*q.y;}\n#ifndef LEVEL\nfloat dp=dip(q.xz);q.y-=dp;\n#endif\ngl_Position=uVP*q;gl_Position.xy+=uOff*gl_Position.w;\n#ifdef HI\nif(uMir>0&&kx==0u&&q.y<.3)gl_Position=vec4(2.,2.,2.,1.);\n#endif\n}';
@@ -603,7 +609,7 @@ function mesh(){
   }
   var flat = function(n, m, a){ for(var q = 0; q < 12; q += 3){ a[q] /= 2; a[q + 2] /= 2; } face(n, m, a); };   // two cells to a block
   var done = new Uint8Array(nx * ny), i, j, k, a, b, bank = new Uint8Array(nx * ny);   // the banks of the hollow are drawn cell by cell
-  for(j = Math.floor(DIP.lo[1] * 2) - 1; j <= DIP.hi[1] * 2 + 1; j++) for(i = Math.floor(DIP.lo[0] * 2) - 1; i <= DIP.hi[0] * 2 + 1; i++){ var c0 = dip(i / 2, j / 2), c1 = dip(i / 2 + .5, j / 2), c2 = dip(i / 2, j / 2 + .5), c3 = dip(i / 2 + .5, j / 2 + .5); if(Math.max(c0, c1, c2, c3) - Math.min(c0, c1, c2, c3) > .002) bank[j * nx + i] = 1; }
+  DIPS.forEach(function(D){ for(j = Math.floor(D.lo[1] * 2) - 1; j <= D.hi[1] * 2 + 1; j++) for(i = Math.floor(D.lo[0] * 2) - 1; i <= D.hi[0] * 2 + 1; i++){ var c0 = dip(i / 2, j / 2), c1 = dip(i / 2 + .5, j / 2), c2 = dip(i / 2, j / 2 + .5), c3 = dip(i / 2 + .5, j / 2 + .5); if(Math.max(c0, c1, c2, c3) - Math.min(c0, c1, c2, c3) > .002) bank[j * nx + i] = 1; } });
   for(j = 0; j < ny; j++) for(i = 0; i < nx; i++){
     k = j * nx + i; if(done[k]) continue;
     var m = M2[k], h = H2[k]; a = b = 1; if(bank[k]){ flat(0, m, [i,h,j, i,h,j + 1, i + 1,h,j + 1, i + 1,h,j]); continue; } while(i + a < nx && !bank[k + a] && !done[k + a] && M2[k + a] === m && H2[k + a] === h) a++;

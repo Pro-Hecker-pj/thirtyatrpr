@@ -1274,7 +1274,7 @@ for x0, x1, y, end, m in ((130, 188, 664, 698, 160), (346, 414, 666, 698, 393), 
         for q in (a, b - .5): fine(q, t + .6, q + .5, e - .6, 1.26, 1.33, 'steel')
         for q in range(0, n + 1, 2): v = t + (e - t - .8) * q / n; g = b - .8 if a < m - 8 else a; fine(g, v, g + .8, v + .8, 0, 1.26, 'steel')
 # Rose Garden benches, the Fest Ground stage, the Kids Play Area
-for x, y in ((1035, 938), (1105, 938), (1175, 938), (1220, 958), (1246, 1004), (1268, 1050), (1200, 1070), (1130, 1072), (1088, 1020), (1000, 1022)): (fine(x - 3.6, y - 1.6, x + 3.6, y + 3.4, 0, .0625, 'slab'), fine(x - 1.8, y, x + 1.8, y + .9, .12, .16, 'wood'), fine(x - 1.8, y - .2, x + 1.8, y, .12, .3, 'wood'), fine(x - 1.5, y, x - 1.2, y + .9, 0, .12, 'kdark'), fine(x + 1.2, y, x + 1.5, y + .9, 0, .12, 'kdark'))
+for x, y in ((1204, 962), (1222, 1004), (1252, 1040), (1200, 1044), (1130, 1046), (1088, 1000), (1018, 996)): (fine(x - 3.6, y - 1.6, x + 3.6, y + 3.4, 0, .0625, 'slab'), fine(x - 1.8, y, x + 1.8, y + .9, .12, .16, 'wood'), fine(x - 1.8, y - .2, x + 1.8, y, .12, .3, 'wood'), fine(x - 1.5, y, x - 1.2, y + .9, 0, .12, 'kdark'), fine(x + 1.2, y, x + 1.5, y + .9, 0, .12, 'kdark'))
 # The stage is a permanent concrete one on the east side of the ground, facing west. Place and size (17 by 10.5 m) are from Google's picture of
 # 2026, taken while it was being built: a ledge along its south, a low wall on the north, two little rooms' walls on the east, rubble about. Its
 # height is from videos of the November 2026 fest; the panels, steps and ramp are guesses. Lights, flags and screens are hired for the fest.
@@ -1430,6 +1430,7 @@ def offroad(x, y):   # clear of every road's real edge, not only of its coarse p
     return (np.hypot(SEG[:, 0] + d[:, 0] * t - x, SEG[:, 1] + d[:, 1] * t - y) > SEG[:, 4]).all()
 grown = lambda x, y: 0 < (x - X0) // C < NX - 1 and 0 < (y - Y0) // C < NY - 1 and mat[int((y - Y0) // C), int((x - X0) // C)] in (GRASS, LAWN, DRY) and hgt[int((y - Y0) // C), int((x - X0) // C)] == 0 and offroad(x, y)
 for x0, y0, x1, y1, h in groundwork.HEDGES:
+    if 985 < min(x0, x1) and max(x0, x1) < 1260 and 916 < y0 < 936 and abs(y1 - y0) < 6: continue   # the walk beside the rose garden has its own
     n = math.hypot(x1 - x0, y1 - y0); u, v = (x1 - x0) / n, (y1 - y0) / n; q = 0; start = None; flat_ = abs(u) > abs(v)
     while q <= n + 6:   # one long block while the line runs straight and the grass lasts
         x, y = x0 + u * q, y0 + v * q; ok = q <= n and grown(x, y) and all(grown(x + a, y + b) for a, b in ((v * 1.4, u * 1.4), (-v * 1.4, -u * 1.4)))
@@ -1443,7 +1444,9 @@ for x0, y0, x1, y1, h in groundwork.HEDGES:
 for x0, y0, x1, y1, gap in groundwork.CUBES:
     n = int(math.hypot(x1 - x0, y1 - y0) // gap)
     for q in range(n + 1):
-        x, y = x0 + (x1 - x0) * q / max(1, n), y0 + (y1 - y0) * q / max(1, n); w_ = .85 + (q * 7 % 4) * .1
+        x, y = x0 + (x1 - x0) * q / max(1, n), y0 + (y1 - y0) * q / max(1, n)
+        if 990 < x < 1236 and 918 < y < 936: continue   # the long hedges of the walk beside the rose garden stand here
+        w_ = .85 + (q * 7 % 4) * .1
         if grown(x, y) and (q * 13 % 17): fine(x - w_, y - w_, x + w_, y + w_, 0, .24 + (q * 5 % 4) * .03, 'clip')
 yards.dept_things(globals())
 trees = []
