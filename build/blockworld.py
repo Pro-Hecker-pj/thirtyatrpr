@@ -91,7 +91,7 @@ LOOKS = {k: [k] + v for k, v in dict(
   cocoa=['Nescafe / Maggi Point', '#6b4632', '#4a3024', 22, '#e8502a', '#2c3138'], canteen=['Cafeteria', '#ece6d8', '#7f93ab', 22, '#f0c12c', '#3a4a58'], cabin=['Chai Sutta Bar', '#c98848', '#c9433a', 22, '#8a5428', '#f7dfae'], bakery=['Bake-o-Mocha', '#a9adb0', '#efe8d6', 22, '#23262c', '#d9b27a'],
   gshed=['', '#86a3a8', '#93b0b4', 1, '#fff', '#fff'], roofblue=['', '#8f9ab2', '#99a4ba', 1, '#fff', '#fff'], dstone=['', '#7d7973', '#8b8780', 1, '#fff', '#fff'], bay=['', '#dfcc8d', '#dfcc8d', 1, '#fff', '#fff'], concrete=['', '#c9bfad', '#c9bfad', 1, '#fff', '#fff'], eave=['', '#2f7fe0', '#4a93ea', 1, '#fff', '#fff'], maroon=['', '#8c2f2c', '#8c2f2c', 1, '#fff', '#fff'], tiles=['Super Academic Block', '#efeeea', '#e4e1d9', 21, '#cfc6b6', '#cf3b31'], glow=['', '#fff4dc', '#fff4dc', 23, '#fff', '#fff'], bulb=['', '#ffd98a', '#ffd98a', 23, '#fff', '#fff'], cream=['', '#efe3c6', '#efe3c6', 1, '#fff', '#fff'],
   pstone=['', '#a49d96', '#a49d96', 33, '#c6beb1', '#fff'], pstoneh=['', '#a49d96', '#a49d96', 34, '#c6beb1', '#fff'],
-  pzig=['', '#bdb3a4', '#bdb3a4', 25, '#a5786a', '#fff'], pband=['', '#d8d0bf', '#d8d0bf', 26, '#b0604f', '#fff'], pcross=['', '#c3beb4', '#c3beb4', 27, '#b0604f', '#fff'], pcream=['', '#eadfc8', '#eadfc8', 25, '#c06a50', '#fff'], strips=['', '#cdbca5', '#cdbca5', 28, '#b3a08a', '#fff'],
+  pzig=['', '#bdb3a4', '#bdb3a4', 25, '#a5786a', '#fff'], pband=['', '#d8d0bf', '#d8d0bf', 26, '#b0604f', '#fff'], pcross=['', '#c3beb4', '#c3beb4', 27, '#b0604f', '#fff'], pcream=['', '#eadfc8', '#eadfc8', 25, '#c06a50', '#fff'], strips=['', '#cdbca5', '#cdbca5', 28, '#b3a08a', '#fff'], stripsv=['', '#c4b6a4', '#c4b6a4', 47, '#a4978a', '#fff'],
   clay=['', '#bb977b', '#bb977b', 1, '#fff', '#fff'], hard=['', '#7b7ca0', '#7b7ca0', 1, '#fff', '#fff'], teal=['', '#1f5f59', '#1f5f59', 1, '#fff', '#fff'], hardg=['', '#8b9468', '#8b9468', 1, '#fff', '#fff'], slab=['', '#b9b3a6', '#b9b3a6', 1, '#fff', '#fff'],
   kred=['', '#d8322c', '#d8322c', 1, '#fff', '#fff'], kyellow=['', '#f2bd1d', '#f2bd1d', 1, '#fff', '#fff'], kdark=['', '#3a3d44', '#3a3d44', 1, '#fff', '#fff'], hedge=['', '#4f8a3a', '#4f8a3a', 1, '#fff', '#fff'], kgreen=['', '#2f8f57', '#2f8f57', 1, '#fff', '#fff'], kblue=['', '#3b7fc4', '#3b7fc4', 1, '#fff', '#fff'], wood=['', '#a8754a', '#a8754a', 1, '#fff', '#fff'], stone=['', '#ddd8ca', '#e6e2d6', 1, '#fff', '#fff'], shed=['', '#a39c90', '#7d7a74', 0, '#6a7076', '#6a7076'],
   cocoa1=['Chai Sutta Bar', '#4a2c1c', '#4a2c1c', 1, '#fff', '#fff'], korange=['', '#ee6a3c', '#ee6a3c', 1, '#fff', '#fff'], leaf=['', '#6f9f3a', '#7fae44', 1, '#fff', '#fff'], vine=['', '#8fa543', '#a0b54f', 1, '#fff', '#fff'], coral=['', '#e0604a', '#e0604a', 1, '#fff', '#fff'], plaster=['Super Academic Block', '#ece3d2', '#d9cfbc', 1, '#fff', '#fff'],
@@ -126,10 +126,15 @@ def deck(x0, y0, x1, y1, lo, hi, k): decks.append([round((v - o) / C * 4) for v,
 def fine(x0, y0, x1, y1, lo, hi, k):   # like deck, but down to a tenth of a metre, for things of human size
     decks.append([round((v - o) / C * 32) / 8 for v, o in ((x0, X0), (y0, Y0), (x1, X0), (y1, Y0))] + [round(lo * 32) / 8, round(hi * 32) / 8, kind(k)])
 
+SKEW = []   # flat faces at any slant: a look, then four corners in blocks, seen from the side they turn to
+def facet(k, q, out, steel=False):
+    q = [np.array(p, float) for p in q]; q = q if np.dot(np.cross(q[1] - q[0], q[2] - q[0]) + np.cross(q[2] - q[0], q[3] - q[0]), out) > 0 else q[::-1]
+    SKEW.append([2016 + k if not isinstance(k, str) and k < 0 else (kind(k) if isinstance(k, str) else k) + (0 if steel else 1000)] + [round(float(v), 4) for p in q for v in p])
+
 ox, oy = xy(30.9735, 76.4590, 18); OX, OY = int(ox * 256) + 1100, int(oy * 256) + 300
 def P(q): x, y = xy(q['lat'], q['lon'], 18); return x * 256 - OX, y * 256 - OY
 pl = {p[0]: p for p in geo.PL}
-AT = dict(util=(930, 968, 905.5, 980), sac=(925, 925, 905.5, 938), sbi=(938, 945, 905.5, 938), badm=(332, 1053, 362, 1109), mandir=(2146, 1003, 2157, 1003), lib=(1553, 1062, 1553, 1108), bake=(1126.5, 856, 1152, 856), chai=(1921, 833, 1921, 848), amul=(718.5, 1194, 718.5, 1184), bom=(643.5, 867, 643.5, 857), burger=(812, 943, 812, 956), maggi=(815, 906, 836, 906), kerala=(770, 1083.5, 746, 1083.5), juice=(770, 1095, 746, 1095), cafe=(770, 1106.5, 746, 1106.5), lhc=(1320, 955, 1267, 906))
+AT = dict(util=(937, 965, 912.5, 977), sac=(932, 922, 912.5, 935), sbi=(945, 942, 912.5, 935), badm=(332, 1053, 362, 1109), mandir=(2146, 1003, 2157, 1003), lib=(1553, 1062, 1553, 1108), bake=(1126.5, 856, 1152, 856), chai=(1921, 833, 1921, 848), amul=(718.5, 1194, 718.5, 1184), bom=(643.5, 867, 643.5, 857), burger=(812, 943, 812, 956), maggi=(815, 906, 836, 906), kerala=(770, 1083.5, 746, 1083.5), juice=(770, 1095, 746, 1095), cafe=(770, 1106.5, 746, 1106.5), lhc=(1320, 955, 1267, 906))
 for i, q in AT.items(): pl[i] = pl[i][:4] + type(pl[i])(q) + pl[i][8:]
 def near(poly, ids):
     x = sum(p[0] for p in poly) / len(poly); y = sum(p[1] for p in poly) / len(poly)
@@ -160,6 +165,7 @@ for e in json.load(open('osm.json'))['elements']:
     t = geo.OSM_B.get(e.get('id'))
     if not t: continue
     p = [P(q) for q in e['geometry']]
+    if e.get('id') == 1349204069: continue   # SAC, traced from Google below
     if t == 'hostel': hostel(p)
     elif t == 'dining': pass
     else: build('util', 1, [p])
@@ -307,12 +313,15 @@ Z = 1
 # and has no door of its own. The gates' places are the two dark patches on the satellite view. The floor that was being built on top then is there now.
 STAND = []   # where a walker stands higher: x0, y0, x1, y1 and the height, in blocks
 def stand(x0, y0, x1, y1, h): STAND.append((x0, y0, x1, y1, h))
+# Its outline is Google's of 2026 at 60 m: a round tower at the north-west end with a taller box beside it, the front wall, the wide middle.
+build('util', 1, [[(919, 899), (964, 899), (964, 941), (970, 941), (970, 974), (964, 974), (964, 1013), (943, 1013), (943, 1028), (925, 1028), (925, 998), (919, 998)], [(921 + 10.4 * math.cos(q / 4), 888.6 + 10.4 * math.sin(q / 4)) for q in range(25)], R(928, 884, 937, 902)])
+fine_s, sign_s, stand_s, R_s = fine, sign, stand, R   # the front was first drawn after an older outline: 7 east, 3 north of there now
+fine = lambda a, b, c, d, *k: fine_s(a + 7, b - 3, c + 7, d - 3, *k); sign = lambda x, y, *k, **o: sign_s(x + 7, y - 3, *k, **o); stand = lambda a, b, c, d, h: stand_s(a + 7, b - 3, c + 7, d - 3, h); R = lambda a, b, c, d: R_s(a + 7, b - 3, c + 7, d - 3)
 SACH = .1875; GATES = ((932, 944, -1), (974, 986, 1)); hole([R(910, a, 916, b) for a, b, d in GATES])
-for a, b, top in ((905.6, 932, 1.5), (944, 974, 1.56), (986, 1008, 1.5)):   # the three slotted walls
+for a, b, top in ((905.6, 932, 1.5), (944, 974, 1.56), (986, 1001, 1.5)):   # the three slotted walls
     fine(909, a, 911.5, b, 0, top, 'lines')
     for q in range(int((b - a - 5) / 1.3)):
         if a + 2.8 + q * 1.3 > 916.5: fine(908.8, a + 2.8 + q * 1.3, 909, a + 3.35 + q * 1.3, .56, 1.06, 'kdark')
-fine(911, 905.6, 929, 1008, 1, 1.42, 'lines')
 for a, b, d in GATES:
     fine(909, a, 916.4, b, 1.08, 1.5, 'lines'); ground(16 + kind('slab'), polys=[R(898, a - 1, 916, b + 1)])
     for y in (a, b - .4): fine(909.4, y, 916, y + .4, 0, 1.1, 'cream')
@@ -333,12 +342,13 @@ for a, b, d in GATES:
 for y in (907, 912): fine(908.7, y, 909, y + 3.8, .45, .95, 'lines'); fine(908.55, y + .25, 908.7, y + 1.8, .5, .9, 'door'); fine(908.55, y + 2, 908.7, y + 3.55, .5, .9, 'door')   # two plain white windows north of SBI, no slots there
 # The new floor (Yatharth; seen from the north-west in a picture of autumn 2026): it starts right of SBI's board and runs south behind the name, a
 # plain cream storey with a parapet on short posts and white windows. How far back and south it goes is a guess.
-fine(912.5, 936, 936, 1006, 1.42, 2.5, 'lines'); fine(913.3, 936.8, 935.2, 1005.2, 2.5, 2.52, 'slab')
-for a, b, c, d in ((912.5, 936, 936, 936.8), (912.5, 1005.2, 936, 1006), (912.5, 936.8, 913.3, 1005.2), (935.2, 936.8, 936, 1005.2)): fine(a, b, c, d, 2.5, 2.62, 'lines')
-for q in range(8): fine(912.3, 936 + q * 9.85, 913.4, 937.1 + q * 9.85, 2.5, 2.74, 'lines')
-for q in range(6): fine(912.2, 939 + q * 11, 912.5, 943.6 + q * 11, 1.92, 2.3, 'lines'); fine(912.05, 939.3 + q * 11, 912.2, 941.2 + q * 11, 1.96, 2.26, 'door'); fine(912.05, 941.5 + q * 11, 912.2, 943.3 + q * 11, 1.96, 2.26, 'door')
-for y in (900, 915):   # the frames over the roof: a post on the wall, a beam running back, a post behind
-    fine(909.2, y, 911, y + 1.5, 1.4, 2.02, 'lines'); fine(909.2, y, 929, y + 1.5, 1.88, 2.02, 'lines'); fine(927.2, y, 929, y + 1.5, 1.4, 2.02, 'lines')
+fine(920, 945, 961.6, 975.6, 1.42, 2.5, 'lines'); fine(920.8, 945.8, 960.8, 974.8, 2.5, 2.52, 'slab')
+for a, b, c, d in ((920, 945, 961.6, 945.8), (920, 974.8, 961.6, 975.6), (920, 945.8, 920.8, 974.8), (960.8, 945.8, 961.6, 974.8)): fine(a, b, c, d, 2.5, 2.62, 'lines')
+for q in range(4): fine(919.8, 945 + q * 9.85, 920.9, 946.1 + q * 9.85, 2.5, 2.74, 'lines')
+for q in range(3): y = 947.2 + q * 9.6; fine(919.7, y, 920, y + 4.6, 1.92, 2.3, 'lines'); fine(919.55, y + .3, 919.7, y + 2.2, 1.96, 2.26, 'door'); fine(919.55, y + 2.5, 919.7, y + 4.3, 1.96, 2.26, 'door')
+for y in (898, 909.5, 916.4, 927.4, 939.5, 947, 954, 960, 969, 975.2, 981, 986.8, 992, 999.2):   # the frames over the roof, all along the front: a post on the wall, a beam running back, a post behind
+    e = 919.4 if 944 < y < 976 else 922
+    fine(909.2, y - .5, 910.6, y + .5, 1.4, 2.02, 'lines'); fine(909.2, y - .5, e, y + .5, 1.9, 2.02, 'lines'); fine(e - 1.2, y - .5, e, y + .5, 1.4, 2.02, 'lines')
 fine(908.4, 941, 909.2, 977, 1.64, 1.98, 'lines'); sign(908.4, 959, 1.81, 'w', 5.6, .34, ['STUDENTS ACTIVITY CENTRE'], '', 'light', '#59616b', to=32)
 fine(908.4, 917, 909, 931, 1.44, 1.86, 'teal'); sign(908.4, 924, 1.65, 'w', 2.25, .38, ['SBI'], '#2b939b', '#ffffff', to=32)
 fine(908.4, 926, 909, 931, 1.26, 1.43, 'kred'); sign(908.4, 928.5, 1.345, 'w', .78, .15, ['India Post'], '#c8202c', '#ffd23c', to=32)
@@ -349,6 +359,26 @@ for x, y, h in ((903.2, 911, 1.4), (903, 946.6, 1), (902.8, 1002, 1.6), (903.2, 
         for t in range(4): u, v = x + c_ * (t + .7) * 1.1, y + s_ * (t + .7) * 1.1; fine(u - .5, v - .5, u + .5, v + .5, h + (.2, .24, .16, .02)[t], h + (.28, .32, .24, .12)[t], 'hedge')
 for x, y in ((905, 957.5), (904.6, 961.5)):   # the small round trees under the name
     fine(x - .2, y - .2, x + .2, y + .2, 0, .5, 'wood'); fine(x - 1.5, y - 1.5, x + 1.5, y + 1.5, .45, .85, 'hedge'); fine(x - 1, y - 1, x + 1, y + 1, .85, 1.05, 'hedge')
+fine, sign, stand, R = fine_s, sign_s, stand_s, R_s
+for q in ((918, 899.6, 963, 941.4), (917.5, 941.4, 968.6, 973.4), (918, 973.4, 964, 997.6), (924.2, 997.6, 964, 1012.4), (924.2, 1012.4, 942.6, 1027)): fine(*q, 1, 1.42, 'lines')   # the flat roofs, with a pale rim
+for a, b, c, d in ((931, 899.6, 963, 900.4), (962.2, 900.4, 963, 941), (930.6, 900.4, 931.4, 930), (963.2, 974, 964, 1012), (943, 1011.6, 963.2, 1012.4), (924.2, 1026.2, 942.6, 1027), (924.2, 999, 925, 1026.2), (941.8, 1012.4, 942.6, 1026.2)): fine(a, b, c, d, 1.42, 1.54, 'lines')
+fine(952.4, 921.5, 960.5, 934.8, 1.42, 1.98, 'lines'); fine(928.8, 884, 938, 900.8, 0, 2.3, 'lines'); fine(929.6, 884.8, 937.2, 900, 2.3, 2.32, 'slab')
+for a, b, c, d in ((928.8, 884, 938, 884.8), (928.8, 900, 938, 900.8), (937.2, 884.8, 938, 900), (928.8, 884.8, 929.6, 900)): fine(a, b, c, d, 2.32, 2.42, 'lines')
+def round_tower(cx, cy, r, h, n=48):   # SAC's round end: a smooth wall with very wide windows, a rim, a sunken circle in its roof
+    at = lambda q, r_, z: ((cx + r_ * math.cos(q) - X0) / C, z, (cy + r_ * math.sin(q) - Y0) / C); S = 2 * math.pi / n
+    for q in range(n):
+        a, b = q * S, (q + 1) * S; o = (math.cos(a + S / 2), 0, math.sin(a + S / 2)); i_ = (-o[0], 0, -o[2]); up = (0, 1, 0)
+        win = cy + r * o[2] < 898.6 and cx + r * o[0] < 927 and q % 5 < 4
+        for lo, hi in ((0, .4375), (1.09375, h + .12)) if win else ((0, h + .12),): facet('lines', [at(a, r, lo), at(b, r, lo), at(b, r, hi), at(a, r, hi)], o)
+        facet('lines', [at(a, r, h + .12), at(b, r, h + .12), at(b, r - .8, h + .12), at(a, r - .8, h + .12)], up); facet('lines', [at(a, r - .8, h), at(b, r - .8, h), at(b, r - .8, h + .12), at(a, r - .8, h + .12)], i_)
+        facet('concrete', [at(a, r - .8, h), at(b, r - .8, h), at(b, 6, h), at(a, 6, h)], up); facet('slab', [at(a, 6, h), at(b, 6, h), at(b, 6, h - .3), at(a, 6, h - .3)], i_)
+        if q % 2 == 0: facet('slab', [at(0, 0, h - .3), at(a, 6, h - .3), at(b, 6, h - .3), at(b + S, 6, h - .3)], up)
+        t = q % 5
+        if win:   # very wide windows (Yatharth): four sides of the round to a window, a thin pier between
+            facet('glassy', [at(a, r, .4375), at(b, r, .4375), at(b, r, 1.09375), at(a, r, 1.09375)], o)
+            for lo, hi in ((.40625, .46875), (1.0625, 1.125)): facet('kyellow', [at(a, r + .2, lo), at(b, r + .2, lo), at(b, r + .2, hi), at(a, r + .2, hi)], o)   # in yellow frames, like the gates
+            for m, w, k in (((a + .2 / r, .2, 'kyellow'),) if t == 0 else ((a, .12, 'kdark'),) if t == 2 else ((b - .2 / r, .2, 'kyellow'),) if t == 3 else ()): w /= r; facet(k, [at(m - w, r + .2, .46875), at(m + w, r + .2, .46875), at(m + w, r + .2, 1.0625), at(m - w, r + .2, 1.0625)], o)
+round_tower(921, 888.6, 12.1, 1.5); fine(923.6, 887.4, 925.4, 889.2, 1.2, 1.55, 'lines')
 # The Lecture Hall Complex (S. Radhakrishnan Complex), read off Google's 2026 imagery: five blue-grey pitched roofs with bright blue
 # eaves, all running north-west to south-east, over plain walls. Its porch is on the north-west end of the longest one and carries the
 # name; the circle stands to the left of it: a low wall, a long opening and a white band, all bending round a small open court.
@@ -357,10 +387,6 @@ def quad(q): return [lp(*p) for p in q]
 HALLS = [([(537, 330), (433, 392), (682, 655), (772, 600)], 2.25, 3), ([(540, 315), (600, 265), (700, 385), (640, 420)][::-1], 2.25, 2.8), ([(655, 440), (752, 378), (910, 555), (795, 635)], 2.25, 2.95), ([(420, 540), (487, 497), (548, 545), (480, 603)], 2.25, 2.75), ([(497, 625), (567, 562), (635, 628), (553, 688)], 2.25, 2.75)]
 for q, lo, hi in HALLS: m = (cover(polys=[quad(q)]) > .55) & (hgt < 3); mat[m] = 16 + kind('lhc'); hgt[m] = np.maximum(hgt[m], int(lo))
 build('misc2', 1, [(lambda q: [tuple(np.mean(q, 0) + (np.array(p) - np.mean(q, 0)) * .8) for p in q])(quad([(380, 430), (432, 393), (487, 480), (420, 505)]))], .99, pid='lhc', name='Lecture Hall Complex'); build('misc2', 2, [quad([(690, 640), (745, 597), (775, 622), (718, 678)])], pid='lhc', name='Lecture Hall Complex')
-SKEW = []   # flat faces at any slant: a look, then four corners in blocks, seen from the side they turn to
-def facet(k, q, out, steel=False):
-    q = [np.array(p, float) for p in q]; q = q if np.dot(np.cross(q[1] - q[0], q[2] - q[0]) + np.cross(q[2] - q[0], q[3] - q[0]), out) > 0 else q[::-1]
-    SKEW.append([2016 + k if not isinstance(k, str) and k < 0 else (kind(k) if isinstance(k, str) else k) + (0 if steel else 1000)] + [round(float(v), 4) for p in q for v in p])
 def beam(p, r, w, lo, hi, k):   # a straight beam at any slant, between two places on the map, w wide
     p, r = [np.array([(x - X0) / C, (y - Y0) / C]) for x, y in (p, r)]; d = (r - p) / (np.linalg.norm(r - p) or 1); band(p, r, np.array([-d[1], d[0]]) * w / C / 2, np.array([-d[1], d[0]]) * w / C / 2, lo, hi, k)
 def band(p, r, n0, n1, lo, hi, k):
