@@ -525,6 +525,12 @@ def plaza(g):   # From the Lecture Halls to SAC, traced from Google at 90 m: one
     lay(16 + kind('maroon'), R(1145, 857.6, 1151, 861.4))
     lay(yard, [(1263, 847), (1302, 847), (1303, 862), (1318, 876), (1374, 909), (1386, 946), (1238, 950), (1235, 929), (1249, 909), (1261, 893)]); lay(LAWN, [(1266.5, 849), (1292, 849), (1297, 859), (1283, 866), (1272, 865)])
     m = (cover(polys=[R(1225, 905, 1422, 1034)]) > .5) & (hgt == 0) & np.isin(mat, (g['PATH'], g['PLAZA'], 16 + kind('pcream'), 16 + kind('pzig'))); mat[m] = yard
+    # the food court before SAC: the slab in front of Burger House, its lawn between two striped walks, planted beds between the bays along the road
+    keep = lambda k, *q: mat.__setitem__((cover(polys=list(q)) > .5) & (hgt == 0) & (mat != g['ROAD']), k)
+    keep(LAWN, R(814, 969, 855, 1026), R(863, 966, 877, 1026)); keep(sv, R(804, 949, 855, 970), R(804, 969, 814.4, 1026.5), R(854.6, 966, 862.6, 1018)); keep(LAWN, R(880, 907, 895, 926), R(880, 964, 895.6, 981))
+    # before the Administration Block: the broad walk down to the Auditorium in low steps, the plain walks beside it with their striped bays
+    pz = (cover(polys=[R(1385, 812, 1760, 864)]) > .5) & (hgt == 0) & (mat == 16 + kind('pzig')); mat[pz] = yard
+    keep(16 + kind('strips'), R(1546, 783, 1573.6, 880)); keep(sv, *[R(a, 817, b, 837) for a, b in ((1433, 1450), (1471, 1492), (1509, 1532), (1633, 1649), (1669.6, 1682), (1702, 1714))], R(1479, 870, 1490.6, 883), R(1504, 870, 1516, 883), R(1590.6, 869, 1613, 880))
 
 def plaza_things(g):
     f, bench = g['fine'], []

@@ -95,7 +95,7 @@ LOOKS = {k: [k] + v for k, v in dict(
   clay=['', '#bb977b', '#bb977b', 1, '#fff', '#fff'], hard=['', '#7b7ca0', '#7b7ca0', 1, '#fff', '#fff'], teal=['', '#1f5f59', '#1f5f59', 1, '#fff', '#fff'], hardg=['', '#8b9468', '#8b9468', 1, '#fff', '#fff'], slab=['', '#b9b3a6', '#b9b3a6', 1, '#fff', '#fff'],
   kred=['', '#d8322c', '#d8322c', 1, '#fff', '#fff'], kyellow=['', '#f2bd1d', '#f2bd1d', 1, '#fff', '#fff'], kdark=['', '#3a3d44', '#3a3d44', 1, '#fff', '#fff'], hedge=['', '#4f8a3a', '#4f8a3a', 1, '#fff', '#fff'], kgreen=['', '#2f8f57', '#2f8f57', 1, '#fff', '#fff'], kblue=['', '#3b7fc4', '#3b7fc4', 1, '#fff', '#fff'], wood=['', '#a8754a', '#a8754a', 1, '#fff', '#fff'], stone=['', '#ddd8ca', '#e6e2d6', 1, '#fff', '#fff'], shed=['', '#a39c90', '#7d7a74', 0, '#6a7076', '#6a7076'],
   cocoa1=['Chai Sutta Bar', '#4a2c1c', '#4a2c1c', 1, '#fff', '#fff'], korange=['', '#ee6a3c', '#ee6a3c', 1, '#fff', '#fff'], leaf=['', '#6f9f3a', '#7fae44', 1, '#fff', '#fff'], vine=['', '#8fa543', '#a0b54f', 1, '#fff', '#fff'], coral=['', '#e0604a', '#e0604a', 1, '#fff', '#fff'], plaster=['Super Academic Block', '#ece3d2', '#d9cfbc', 1, '#fff', '#fff'],
-  amber=['', '#cf7f1c', '#cf7f1c', 1, '#fff', '#fff'], bomroof=['', '#66473f', '#66473f', 1, '#fff', '#fff'], netg=['', '#3f9a86', '#3f9a86', 1, '#fff', '#fff'], dirt=['', '#a88a64', '#a88a64', 1, '#fff', '#fff'], glassy=['', '#1d2a33', '#1d2a33', 1, '#fff', '#fff'],
+  amber=['', '#cf7f1c', '#cf7f1c', 1, '#fff', '#fff'], bomroof=['', '#66473f', '#66473f', 1, '#fff', '#fff'], netg=['', '#3f9a86', '#3f9a86', 1, '#fff', '#fff'], dirt=['', '#a88a64', '#a88a64', 1, '#fff', '#fff'], glassy=['', '#43525c', '#43525c', 48, '#fff', '#fff'],
   sand=['', '#dcc7a8', '#d3bfa2', 1, '#fff', '#fff'],
   lattice=['', '#a98f86', '#b59c92', 1, '#fff', '#fff'], slats=['', '#c6beb1', '#d3cbbe', 1, '#fff', '#fff'], eeslats=['', '#5b3a2a', '#472c1f', 1, '#fff', '#fff'],
   crop0=['', '#4f8f3c', '#4f8f3c', 11, '#fff', '#fff'], crop1=['', '#67a548', '#67a548', 11, '#fff', '#fff'], crop2=['', '#8fb85a', '#8fb85a', 11, '#fff', '#fff'], earth=['', '#c4a377', '#c4a377', 11, '#fff', '#fff'], straw=['', '#c9b183', '#c9b183', 11, '#fff', '#fff'], clip=['', '#3f6328', '#48702d', 39, '#fff', '#fff'], river=['', '#dfcda6', '#dfcda6', 1, '#fff', '#fff'], wild=['', '#5b8240', '#5b8240', 1, '#fff', '#fff'],
@@ -230,12 +230,13 @@ for y in (744, 759, 774): deck(1505, y, 1592, y + 1.5, 7.75, 8, 'deck')
 for x in range(1506, 1592, 3): deck(x, 742.5, x + 1.5, 777, 8, 8.25, 'deck')
 for x in (1523, 1547.5, 1572):
     for y in (744, 774): deck(x, y, x + 1.5, y + 1.5, 0, 7.75, 'misc2')
-deck(1528, 712, 1570, 736, 3, 3.25, 'walk'); 
-for x in range(1528, 1570, 6): deck(x, 712, x + 1.5, 736, 3.25, 3.5, 'misc2')
+# the porch's glass roof carries on south at the same width, under the bridge, and stops just before the road (Yatharth's marked picture); the glass itself is in CLEAR
+for x in range(1528, 1572, 6): deck(x, 712, x + 1.5, 794, 3.25, 3.5, 'misc2')
+for y in (736, 755, 774, 792.5): deck(1528, y, 1571.5, y + 1.5, 3, 3.1875, 'misc2')
 deck(1526.5, 710.5, 1571.5, 712, 2.75, 3.75, 'misc2'); deck(1531, 709, 1567, 710.5, 2.75, 4.25, 'sign')
 sign(1549, 709, 3.5, 'n', 5.9, 1.4, ['एम. विश्वेश्वरय्या ब्लॉक', 'M. VISVESVARAYA BLOCK'], BROWN, 'silver')
 for x in (1530, 1565):
-    for y in (713, 731): deck(x, y, x + 3, y + 3, 0, 3, 'misc2')
+    for y in (713, 731, 755, 789): deck(x, y, x + 3, y + 3, 0, 3, 'misc2')
 Z = 1; LOOKS.update({k: [k] + v for k, v in rooms.NEW.items()})
 # The Auditorium and Nalanda Library are one long building in silver-beige metal panels on a slate plinth, widest at the north.
 # From the front: a low block in the middle, a leaning porch on each side of it with the blue glass doors set far back, the tall
@@ -1182,7 +1183,7 @@ def way_in(x, y, w, road, h=1.25, out=9):
 for x, y, w, road in ((1070, 679, 26, 664), (1240, 724, 26, 710), (1826, 717, 26, 702), (2010, 666, 26, 650)): way_in(x, y, w, road)      # Chemistry, Mechanical, Electrical, CS
 hole([R(652, 632, 704, 676)], PLAZA)
 hole([R(346, 664, 412, 698), R(130, 662, 186, 698)], PLAZA)
-CLEAR = []   # see-through sheets, drawn after everything solid
+CLEAR = [[1528, 712, 1571.5, 794, 2.40625, 2.4375]]   # see-through sheets, drawn after everything solid. First the milky, faintly blue glass under the Senate bridge (Yatharth): no rain below it, and the sun comes through blurred
 # Chenab, Beas and Satluj: a gate between the two wings on the north, then a paved forecourt up to the round common block.
 # The front is a plain white wall one storey high with a doorway and barred windows, after the 2024 campus tour (YouTube HvesOdK6T34, 5:15 and
 # 5:38). The doorway and the round block's own door stand on the middle of that block (Yatharth: the entrances line up).
@@ -1517,7 +1518,7 @@ thicket = cv2.morphologyEx(thicket.astype(np.uint8), cv2.MORPH_OPEN, np.ones((2,
 tone = np.clip(np.round(base_ * 31), 0, 31).astype(int) + 32 * np.clip(np.round(rough * 3), 0, 3).astype(int)
 roads_ = [round(v, 2) for n, k, w, p in geo.ROADS if k in ROWS and n not in DIRT for p in [bend(p)] for (x0, y0), (x1, y1) in zip(p, p[1:]) for v in ((x0 - X0) / C, (y0 - Y0) / C, (x1 - X0) / C, (y1 - Y0) / C, (23 if k == 'public' and 'Ropar Road' in n else max(w, 6.5 if k in ('path', 'trail') else 9)) / C / 2, 2 if k == 'public' and 'Ropar Road' in n else 1 if k in ('road', 'lane', 'public') else 0)]
 roads_ += [round(v, 2) for p in yards.FOOT for (x0, y0), (x1, y1) in zip(p, p[1:]) for v in ((x0 - X0) / C, (y0 - Y0) / C, (x1 - X0) / C, (y1 - Y0) / C, 5 / C / 2, 0)]
-out = dict(scrub=rle(thicket), ring=RINGED, emblem=[round((entrance.E['x'] - X0) / C, 4), entrance.E['h'], round((entrance.E['y'] - Y0) / C, 4), entrance.E['r'], entrance.E['tilt'], open(ROOT + '/build/emblem.txt').read()], flag=[round(v, 4) for v in FLAG], tone=rle(tone), ways=roads_, skew=[v for t in SKEW for v in t], cycles=[round(v, 2) for x, y, a in CYCLES for v in ((x - X0) / C, (y - Y0) / C, a)], flight=[round(v, 3) for v in FLIGHT], warm=[round(v, 2) for x, y, h, b in ((1148, 856.1, .35, .95), (1148, 862.9, .35, .95), (1146.4, 856.4, 1.2, .4), (835, 906, 1.35, .6), (651.4, 873.8, .72, .55), (1918.2, 841.6, .67, .6)) for v in ((x - X0) / C, h, (y - Y0) / C, b)], lamps=[round(v, 1) for x, y in lamps for v in ((x - X0) / C, (y - Y0) / C)], mat2=rle(mat2), hgt2=rle(hgt2), rooms=inside, nx=NX, ny=NY, kinds=names, mat=rle(mat), hgt=rle(hgt), decks=[v for t in decks for v in t], trees=[v for t in trees for v in t], places=places, tent=cell(1802, 1040), hall=cell(1549, 964), mess=[round(v, 4) for v in MESS], rise=RISE, fenced=sorted(FENCED), clear=[round(v, 3) for a, b, c, d, lo, hi in CLEAR for v in ((a - X0) / C, (b - Y0) / C, (c - X0) / C, (d - Y0) / C, lo, hi)], slant=SLANT, signs=SIGNS)
+out = dict(milky=[round(v, 3) for v in ((1528 - X0) / C, (712 - Y0) / C, (1571.5 - X0) / C, (794 - Y0) / C)], scrub=rle(thicket), ring=RINGED, emblem=[round((entrance.E['x'] - X0) / C, 4), entrance.E['h'], round((entrance.E['y'] - Y0) / C, 4), entrance.E['r'], entrance.E['tilt'], open(ROOT + '/build/emblem.txt').read()], flag=[round(v, 4) for v in FLAG], tone=rle(tone), ways=roads_, skew=[v for t in SKEW for v in t], cycles=[round(v, 2) for x, y, a in CYCLES for v in ((x - X0) / C, (y - Y0) / C, a)], flight=[round(v, 3) for v in FLIGHT], warm=[round(v, 2) for x, y, h, b in ((1148, 856.1, .35, .95), (1148, 862.9, .35, .95), (1146.4, 856.4, 1.2, .4), (835, 906, 1.35, .6), (651.4, 873.8, .72, .55), (1918.2, 841.6, .67, .6)) for v in ((x - X0) / C, h, (y - Y0) / C, b)], lamps=[round(v, 1) for x, y in lamps for v in ((x - X0) / C, (y - Y0) / C)], mat2=rle(mat2), hgt2=rle(hgt2), rooms=inside, nx=NX, ny=NY, kinds=names, mat=rle(mat), hgt=rle(hgt), decks=[v for t in decks for v in t], trees=[v for t in trees for v in t], places=places, tent=cell(1802, 1040), hall=cell(1549, 964), mess=[round(v, 4) for v in MESS], rise=RISE, fenced=sorted(FENCED), clear=[round(v, 3) for a, b, c, d, lo, hi in CLEAR for v in ((a - X0) / C, (b - Y0) / C, (c - X0) / C, (d - Y0) / C, lo, hi)], slant=SLANT, signs=SIGNS)
 missing = [p[0] for p in geo.PL if p[0] not in places]; print('places', len(places), 'of', len(geo.PL), 'missing', missing); assert not missing
 os.makedirs(ROOT + '/public/home', exist_ok=True)
 json.dump(out, open(ROOT + '/public/home/campus.json', 'w'), separators=(',', ':'), ensure_ascii=False)
