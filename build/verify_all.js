@@ -1948,6 +1948,19 @@ allPass &= (function(){
   } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 800)); return false; }
 })();
 
+// Nobody has to give a phone number. Apps up to 3.9 wait until the page sends one, so it always sends something once Google is connected; newer ones ask once.
+allPass &= (function(){
+  const name = 'Phone number: optional in every version of the app, asked once, and never again after Skip';
+  try {
+    const fs = require('fs'), path = require('path'), src = fs.readFileSync(path.join(__dirname, 'phone.js'), 'utf8'), nat = fs.readFileSync(path.join(__dirname, 'native.js'), 'utf8'), kept = {};
+    const part = src.match(/phone: (NATIVE\.phoneOut[^,]*), askTel: ([^,]*),/), ask = (N) => new Function('NATIVE', 'return [' + part[1] + ', ' + part[2] + ']')(N);
+    const same = (a, b, w) => assert(JSON.stringify(a) === JSON.stringify(b), w + ': ' + JSON.stringify(a)), no = new Function('localStorage', 'kept', nat.match(/var NOTEL[^\n]*\nfunction noPhone[^\n]*/)[0] + ' return noPhone;'), at = (e) => no({ getItem: (k) => k in kept ? kept[k] : null, setItem: (k, v) => { kept[k] = v; } }, () => e);
+    const N = (e, tel) => ({ account: () => e, phone: () => tel, phoneOut: (n) => n, noPhone: at(e) });
+    same(ask(N('', '')), ['', false], 'before Google'); same(ask(N('A', '')), ['Not added', true], 'signed in, no number'); same(ask(N('A', '+91')), ['+91', false], 'a number given');
+    at('A')(true); same(ask(N('A', '')), ['Not added', false], 'after Skip'); same(ask(N('B', '')), ['Not added', true], 'someone else on the same phone');
+    console.log('PASS', name); return true;
+  } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 800)); return false; }
+})();
 // The home page fetches only what changed: a small page, and big parts a phone keeps until their fingerprint changes.
 allPass &= (function(){
   const name = 'Home page: small on every opening, with parts a phone keeps until they change';

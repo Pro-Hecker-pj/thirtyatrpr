@@ -96,7 +96,7 @@ private val NEEDS_ME = listOf("timetable", "attendance", "exams", "squads")
             LaunchedEffect(act.fly) { act.fly?.let { at -> if (act.day.screen != "map") { act.js("open('map')"); while (act.day.screen != "map") delay(60); delay(1400) }; act.js("place('$at')"); act.fly = null } }
             LaunchedEffect(day.told, lifted) { if (day.told && lifted) { delay(900); if (act.day.screen == "home") act.connect() } }
             // The bars are back as soon as a screen starts to close, so it has its tile to shrink into.
-            val gate = lifted && day.told && !BuildConfig.SEM1 && (day.google.isEmpty() || day.phone.isEmpty()); var hold by remember { mutableStateOf(false) }
+            val gate = lifted && day.told && !BuildConfig.SEM1 && (day.google.isEmpty() || day.askTel); var hold by remember { mutableStateOf(false) }
             // After the last sign-in screen the page looks up what to ask first; nothing else shows until it knows.
             LaunchedEffect(gate) { if (gate) hold = true else if (hold) { delay(500); while (act.day.settling) delay(50); hold = false } }
             val heads = !act.offered && lifted && !gate && !hold && day.done && day.me.isNotEmpty() && day.screen == "home" && opened == null && act.asksFor == null

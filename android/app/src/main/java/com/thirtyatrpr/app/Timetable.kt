@@ -231,12 +231,12 @@ fun Modifier.clickableTile(touch: MutableInteractionSource, onClick: () -> Unit)
     Spacer(Modifier.height(16.dp)); BlockButton("Continue", Modifier.fillMaxWidth(), Grass, Deep) { send() }
 }
 
-/** The app is for people we can put a name to: first the Google account, then the phone number. Neither can be skipped; Back leaves the app. */
+/** The app is for people we can put a name to: first the Google account, which can't be skipped (Back leaves the app), then the phone number, which can. */
 @Composable fun Gate(act: MainActivity, day: Day) {
     val out = { act.moveTaskToBack(true); Unit }
     if (day.google.isEmpty()) Front(act, "Welcome to campus", "Use your institute account, the one that ends in @iitrpr.ac.in", 0, 2, out) {
         BlockButton(if (act.signing) "Connecting\u2026" else "Continue with Google", Modifier.fillMaxWidth(), Color(0xFF25234D), Color.White, icon = R.drawable.google) { act.google() }
-    } else Front(act, "Your phone number", "So others can reach you", 1, 2, out) { PhoneForm(act, "", false) {} }
+    } else Front(act, "Your phone number", "So others can reach you", 1, 2, out) { PhoneForm(act, "", false, { act.js("skipNumber()") }) {} }
 }
 
 /** A block arrow pointing left with a cross in it. */
@@ -246,7 +246,7 @@ fun Modifier.clickableTile(touch: MutableInteractionSource, onClick: () -> Unit)
 }
 
 /** Asks for the number, or changes it: ten boxes and our own keys, so the phone's keyboard never opens. Indian numbers only. */
-@Composable fun ColumnScope.PhoneForm(act: MainActivity, now: String, titled: Boolean = true, done: () -> Unit) {
+@Composable fun ColumnScope.PhoneForm(act: MainActivity, now: String, titled: Boolean = true, skip: (() -> Unit)? = null, done: () -> Unit) {
     var text by remember { mutableStateOf(now.filter { it.isDigit() }.takeLast(10)) }; val look = LocalLook.current; val say = act.numberSay
     val good = text.length == 10 && text[0] in '6'..'9'; val wrong = text.isNotEmpty() && text[0] !in '6'..'9'
     fun send() { if (good) act.number(text) }
@@ -259,11 +259,11 @@ fun Modifier.clickableTile(touch: MutableInteractionSource, onClick: () -> Unit)
             Box(Modifier.weight(1f).aspectRatio(1f).clip(rememberNotch(3.dp)).background(if (here) Gold else if (n < text.length) look.btn else look.well), Alignment.Center) { if (n < text.length) Pixel(text[n].toString(), 22.sp, Color.White) } }
     }
     AnimatedVisibility(wrong || !say.isNullOrEmpty()) { Plain(if (wrong) "Mobile numbers start with 6, 7, 8 or 9." else say.orEmpty(), 13.sp, look.rose, 600, Modifier.fillMaxWidth().padding(top = 8.dp), align = TextAlign.Center) }
-    Column(Modifier.padding(top = 22.dp).align(Alignment.CenterHorizontally), Arrangement.spacedBy(12.dp)) { listOf("123", "456", "789", " 0 ").forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { row.forEach { c -> val k = c.toString()
-        if (c == ' ') Spacer(Modifier.size(62.dp)) else Box(Modifier.press(label = k) { key(k) }.size(62.dp).clip(rememberNotch(4.dp)).background(look.well).lit(Color.Transparent, Color(0x33000000), 0.dp, 4.dp).padding(bottom = 4.dp), Alignment.Center) { Pixel(k, 28.sp) } } } } }
-    Row(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 4.dp).height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {   // the delete key stands apart from the numbers, next to Save
+    Column(Modifier.padding(top = 22.dp).align(Alignment.CenterHorizontally), Arrangement.spacedBy(12.dp)) { listOf("123", "456", "789", " 0<").forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { row.forEach { c -> val k = if (c == '<') "\u232B" else c.toString()
+        if (c == ' ') Spacer(Modifier.size(62.dp)) else Box(Modifier.press(label = if (c == '<') "Delete the last digit" else k) { key(k) }.size(62.dp).clip(rememberNotch(4.dp)).background(look.well).lit(Color.Transparent, Color(0x33000000), 0.dp, 4.dp).padding(bottom = 4.dp), Alignment.Center) { if (c == '<') Backspace(look.ink, look.well) else Pixel(k, 28.sp) } } } } }
+    Row(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 4.dp), Arrangement.spacedBy(12.dp)) {
+        if (skip != null) BlockButton("Skip", Modifier, look.well, look.ink) { if (!act.saving) skip() }
         BlockButton(if (act.saving) "Saving\u2026" else "Save", Modifier.weight(1f).graphicsLayer { alpha = if (good) 1f else .45f }, Grass, Deep) { send() }
-        Box(Modifier.fillMaxHeight().aspectRatio(1f, true).press(label = "Delete the last digit") { key("\u232B") }.clip(rememberNotch(4.dp)).background(look.well).lit(Color.Transparent, Color(0x33000000), 0.dp, 4.dp).padding(bottom = 4.dp), Alignment.Center) { Backspace(look.ink, look.well) }
     }
 }
 
