@@ -124,11 +124,11 @@ import org.json.JSONObject
 
 /* ================= one person ================= */
 @Composable fun Person(act: MainActivity, link: NestedScrollConnection, box: ColumnScope) = with(box) {
-    val d = act.panes["person"]?.d; val look = LocalLook.current; val list = rememberLazyListState(); val e = d?.optString("e").orEmpty(); LaunchedEffect(e) { list.scrollToItem(0) }
+    val d = act.panes["person"]?.d; val look = LocalLook.current; val list = rememberLazyListState(); var num by remember { mutableStateOf(false) }; var drop by remember { mutableStateOf(false) }; val e = d?.optString("e").orEmpty(); LaunchedEffect(e) { list.scrollToItem(0) }
     fun open(x: JSONObject) = act.js("open('person/${x.getString("e")}')")
     SheetList(act, link, list) {
         if (d == null) return@SheetList
-        d.optJSONObject("card")?.let { card(act, it, d.words("fig"), e); return@SheetList }
+        d.optJSONObject("card")?.let { card(act, it, d.words("fig"), e, { num = true }) { act.numberSay = null; drop = true }; return@SheetList }
         item { if (d.getString("name").isNotEmpty()) Pixel(d.getString("name"), 32.sp); if (d.getString("say").isNotEmpty()) Plain(d.getString("say"), color = look.soft, modifier = Modifier.padding(top = 3.dp)); Spacer(Modifier.height(14.dp)) }
         if (d.getString("see").isNotEmpty()) item { BlockButton("See ${d.getString("see")} timetable") { act.js("tap({see:'$e'})") }; Spacer(Modifier.height(14.dp)) }
         itemsIndexed(d.list("facts")) { _, f -> val tel = f.optString("tel"); Column(Modifier.fillMaxWidth().padding(bottom = 7.dp).then(if (tel.isEmpty()) Modifier else Modifier.press(label = "Call them") { runCatching { act.startActivity(android.content.Intent(android.content.Intent.ACTION_DIAL, android.net.Uri.parse("tel:$tel"))) } }).clip(rememberNotch(5.dp)).background(look.well2).padding(14.dp, 9.dp, 14.dp, 11.dp)) {
@@ -137,9 +137,18 @@ import org.json.JSONObject
             Box(Modifier.semantics { selected = on }.press(label = if (on) "Take them out" else "Add them") { act.js("tap({join:${JSONObject.quote(x.getString("id"))},e:'$e'})") }.clip(rememberNotch(4.dp)).background(if (on) Color(0xFFF0559B) else look.well).lit(Color.Transparent, Color(0x33000000), 0.dp, 4.dp).padding(13.dp, 8.dp, 13.dp, 12.dp)) { Pixel((if (on) "" else "+ ") + x.getString("name"), 20.sp, if (on) Deep else look.ink, maxLines = 1) } } } }
         val l = d.list("people"); if (l.isNotEmpty()) item { Heading("Students"); People(l, ::open) }
     }
+    Over(act, num) { Window({ num = false }) { PhoneForm(act, d?.optJSONObject("card")?.optString("telOut").orEmpty()) { num = false } } }
+    Over(act, drop) { DropNumber(act) { drop = false } }
+}
+/** Your own number, taken off your profile. */
+@Composable private fun DropNumber(act: MainActivity, done: () -> Unit) = Window({ if (!act.saving) done() }) { val look = LocalLook.current; val say = act.numberSay
+    LaunchedEffect(say) { if (say == "") { act.numberSay = null; done() } }
+    Pixel("Remove your number?", 28.sp); Plain("It goes from your profile for everyone. You can add it again any time.", color = look.soft, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp))
+    if (!say.isNullOrEmpty()) Plain(say, 13.sp, look.rose, 600, Modifier.padding(bottom = 12.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { BlockButton(if (act.saving) "Removing\u2026" else "Remove", fill = Color(0xFFC02414)) { act.noNumber() }; BlockButton("Keep it", fill = look.trayFrame) { if (!act.saving) done() } }
 }
 /* A student: a block person on the grass in front of where they are now. The page works out every word (personCard in build/home.js). */
-private fun androidx.compose.foundation.lazy.LazyListScope.card(act: MainActivity, c: JSONObject, fig: List<String>, e: String) {
+private fun androidx.compose.foundation.lazy.LazyListScope.card(act: MainActivity, c: JSONObject, fig: List<String>, e: String, change: () -> Unit, remove: () -> Unit) {
     val self = c.getBoolean("self"); val tel = c.getString("tel"); val first = c.getString("first"); val days = c.list("days"); val same = c.words("same")
     item(key = "scene$e") { val look = LocalLook.current
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) { Face(act, c.optString("face"), 84); Pixel(c.getString("name"), 33.sp, modifier = Modifier.weight(1f)) }; Spacer(Modifier.height(11.dp))
@@ -147,11 +156,12 @@ private fun androidx.compose.foundation.lazy.LazyListScope.card(act: MainActivit
         if (c.getString("did").isNotEmpty()) Plain(c.getString("did"), modifier = Modifier.padding(top = 9.dp)); Spacer(Modifier.height(14.dp)) }
     item(key = "acts$e") { val look = LocalLook.current
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-            if (tel.isNotEmpty()) { BlockButton("Call", Modifier.weight(1f), Grass, Deep) { runCatching { act.startActivity(android.content.Intent(android.content.Intent.ACTION_DIAL, android.net.Uri.parse("tel:$tel"))) } }; BlockButton("WhatsApp", Modifier.weight(1.25f), Grass, Deep) { act.visit("https://wa.me/" + tel.drop(1)) } }
+            if (tel.isNotEmpty() && !self) { BlockButton("Call", Modifier.weight(1f), Grass, Deep) { runCatching { act.startActivity(android.content.Intent(android.content.Intent.ACTION_DIAL, android.net.Uri.parse("tel:$tel"))) } }; BlockButton("WhatsApp", Modifier.weight(1.25f), Grass, Deep) { act.visit("https://wa.me/" + tel.drop(1)) } }
             BlockButton("Timetable", Modifier.weight(1.25f)) { act.js("tap({see:'$e'})") } }
-        if (self) Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(8.dp)) { BlockButton("Change your skin", Modifier.weight(1f)) { act.js("tap({act:'skin'})") }; BlockButton("Change your photo", Modifier.weight(1.1f)) { act.js("tap({act:'face'})") } }
-        if (tel.isNotEmpty()) Row(Modifier.padding(top = 9.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Plain(c.getString("telOut"), 15.sp, weight = 700); Plain(if (self) "Not verified" else "Typed by them, not verified", 13.sp, look.soft) }
-        else if (c.optString("telSay").isNotEmpty()) Plain(c.getString("telSay").let { if (it == "Not added yet") "$first hasn't added a phone number yet" else it }, 13.5.sp, look.soft, modifier = Modifier.padding(top = 9.dp)) }
+        if (self) Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(8.dp)) { BlockButton("Edit your character", Modifier.weight(1f), Grass, Deep) { act.js("tap({act:'skin'})") } }
+        if (tel.isNotEmpty() && !self) Row(Modifier.padding(top = 9.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Plain(c.getString("telOut"), 15.sp, weight = 700); Plain("Typed by them, not verified", 13.sp, look.soft) }
+        else if (c.optString("telSay").isNotEmpty() && !(self && (tel.isNotEmpty() || c.getString("telSay") == "Not added yet"))) Plain(c.getString("telSay").let { if (it == "Not added yet") "$first hasn't added a phone number yet" else it }, 13.5.sp, look.soft, modifier = Modifier.padding(top = 9.dp)) }
+    if (self && (tel.isNotEmpty() || c.optString("telSay") == "Not added yet")) item(key = "tel$e") { val none = tel.isEmpty(); Spacer(Modifier.height(10.dp)); Setting("Phone number", if (none) "Not added. You don't have to" else c.getString("telOut") + ". Anyone signed in with an IIT Ropar account can see it", !none) { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { BlockButton(if (none) "Add" else "Change", size = 18.sp, onClick = change); if (!none) BlockButton("Remove", fill = LocalLook.current.trayFrame, size = 18.sp, onClick = remove) } } }
     if (same.isNotEmpty() || days.isNotEmpty()) item(key = "both$e") { Heading(if (self) "Your day" else "You and $first")
         if (same.isNotEmpty()) FlowRow(Modifier.padding(bottom = 10.dp), Arrangement.spacedBy(6.dp), Arrangement.spacedBy(6.dp)) { same.forEach { Tag("\u2713 $it", Grass, Deep) } }
         if (days.isNotEmpty()) { TwoDays(days, c.getInt("now")); if (c.getString("free").isNotEmpty()) Plain(c.getString("free"), modifier = Modifier.padding(top = 6.dp)) } }
@@ -183,18 +193,21 @@ private fun androidx.compose.foundation.lazy.LazyListScope.card(act: MainActivit
     SheetList(act, link, list) {
         if (d == null) return@SheetList
         if (at == "draft") { d.optJSONObject("draft")?.let { clashes(it) }; return@SheetList }
-        val all = d.list("people"); val fig = d.words("fig"); val p = all.getOrNull(pick)
-        if (p != null) item(key = "one") { Pixel(p.getString("name"), 33.sp, modifier = Modifier.padding(top = 12.dp)); val tag = p.words("tag")
-            if (tag.size == 2) Row(Modifier.padding(top = 7.dp), Arrangement.spacedBy(6.dp)) { Tag(tag[0], hex(p.getString("shirt")), Color.White); Tag(tag[1], hex(p.getString("cap")), if (p.getString("capInk") == "#fff") Color.White else Deep) }
-            Column(Modifier.padding(top = 9.dp), Arrangement.spacedBy(6.dp)) { p.words("did").forEach { Plain(it) } }
-            FlowRow(Modifier.padding(top = 11.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) { p.list("links").forEach { x -> BlockButton(x.getString("name"), size = 17.sp) { act.visit(x.getString("url")) } }
-                if (p.getString("e").isNotEmpty()) BlockButton("Their profile", size = 17.sp) { act.js("open('person/${p.getString("e")}')") } } }
-        item(key = "names") { Heading("Everyone"); FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) { all.forEachIndexed { i, x -> val on = i == pick
-            Box(Modifier.semantics { selected = on }.press { act.js("tap({mate:$i})") }.clip(rememberNotch(4.dp)).background(if (on) Gold else look.well).padding(11.dp, 7.dp, 11.dp, 9.dp)) { Plain(x.getString("name"), 14.sp, if (on) Deep else look.ink, 700, maxLines = 1) } } } }
-        item(key = "data") { Heading("Timetable data"); Plain("These students shared or checked their branch's schedule.", color = look.soft, modifier = Modifier.padding(bottom = 10.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { d.list("data").forEach { x -> val e = x.getString("e")
-                Column(Modifier.then(if (e.isEmpty()) Modifier else Modifier.press(label = x.getString("name")) { act.js("open('person/$e')") }).clip(rememberNotch(4.dp)).background(look.well2).widthIn(min = 94.dp).padding(11.dp, 10.dp, 11.dp, 11.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (e.isEmpty()) Figure(fig, x.getString("shirt"), x.getString("cap"), Modifier.size(32.dp, 48.dp)) else Face(act, x.optString("face"), 50); Spacer(Modifier.height(5.dp)); Plain(x.getString("name"), 14.sp, weight = 700, maxLines = 1); Plain(x.getString("branch"), 12.5.sp, look.soft, maxLines = 1) } } } }
+        val all = d.list("people"); val fig = d.words("fig")
+        // Everyone the same size and all in view. What someone did opens under their row, the same way for each of them.
+        @Composable fun Tile(x: JSONObject, on: Boolean, modifier: Modifier, tap: () -> Unit) = Column(modifier.semantics { selected = on }.press(sink = 2.dp, label = x.getString("name"), onClick = tap).clip(rememberNotch(4.dp)).background(if (on) Gold else androidx.compose.ui.graphics.lerp(hex(x.getString("shirt")), Color(0xFF14132E), .28f))) {
+            BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f).background(Color(0xFFB9D3F3)), Alignment.BottomCenter) { if (x.optString("face").isEmpty()) Figure(fig, x.getString("shirt"), x.getString("cap"), Modifier.size(maxWidth * .58f, maxWidth * .87f)) else Face(act, x.getString("face"), maxWidth.value.toInt() + 1, false) }
+            Plain(x.getString("name"), 12.5.sp, if (on) Deep else Color.White, 700, Modifier.padding(7.dp, 6.dp, 5.dp, 9.dp)) }
+        @Composable fun Line(l: List<JSONObject>, first: Int, tap: (Int, JSONObject) -> Unit) = Row(Modifier.fillMaxWidth().padding(bottom = 7.dp).height(IntrinsicSize.Max), Arrangement.spacedBy(7.dp)) { l.forEachIndexed { k, x -> Tile(x, first + k == pick, Modifier.weight(1f).fillMaxHeight()) { tap(first + k, x) } }; repeat(4 - l.size) { Spacer(Modifier.weight(1f)) } }
+        all.chunked(4).forEachIndexed { r, l -> item(key = "row$r") { Line(l, r * 4) { k, _ -> act.js("tap({mate:$k})") }
+            AnimatedVisibility(pick / 4 == r && pick >= 0) { val p = all.getOrNull(pick) ?: return@AnimatedVisibility; val me = hex(p.getString("shirt")); val e = p.getString("e"); val tag = p.words("tag")
+                Column(Modifier.fillMaxWidth().padding(bottom = 7.dp).clip(rememberNotch(5.dp)).background(look.well2).padding(16.dp, 12.dp, 16.dp, 15.dp)) { Pixel(p.getString("name"), 27.sp); if (tag.isNotEmpty()) Plain(tag.joinToString(", "), 13.5.sp, look.soft, 600)
+                    Column(Modifier.padding(top = 9.dp), Arrangement.spacedBy(8.dp)) { p.words("did").forEach { w -> Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) { Box(Modifier.padding(top = 6.dp).size(8.dp).background(me)); Plain(w, modifier = Modifier.weight(1f)) } } }
+                    FlowRow(Modifier.padding(top = 13.dp), Arrangement.spacedBy(7.dp), Arrangement.spacedBy(7.dp)) {
+                        @Composable fun link(t: String, go: () -> Unit) = Box(Modifier.press(sink = 2.dp, label = t, onClick = go).clip(rememberNotch(4.dp)).background(look.well).padding(12.dp, 7.dp, 12.dp, 9.dp)) { Plain(t, 13.5.sp, weight = 700, maxLines = 1) }
+                        if (e.isNotEmpty()) link("Profile") { act.js("open('person/$e')") }; p.list("links").forEach { q -> link(q.getString("name").removePrefix("Open the ").removePrefix("Open ")) { act.visit(q.getString("url")) } } } } } } }
+        item(key = "data") { Heading("Timetable data"); Plain("These students shared or checked their branch's schedule.", color = look.soft, modifier = Modifier.padding(bottom = 10.dp)) }
+        d.list("data").chunked(4).forEachIndexed { r, l -> item(key = "data$r") { Line(l, -99) { _, x -> x.getString("e").let { if (it.isNotEmpty()) act.js("open('person/$it')") } } } }
         item(key = "yours") { Heading("Your name here"); Plain("An idea, a sketch, a corrected room or a line of code all count. Send it in the 30@RPR Team group.", color = look.soft); Spacer(Modifier.height(11.dp)); BlockButton("How to contribute", size = 18.sp) { act.visit("https://github.com/yatharth1011/thirtyatrpr/blob/main/CONTRIBUTING.md") } }
         val dr = d.optJSONObject("draft"); if (d.optBoolean("can") || dr != null) item(key = "for") { Heading("For the team")
             if (dr != null) { Plain(dr.getString("team"), color = look.soft); Row(Modifier.padding(top = 11.dp), Arrangement.spacedBy(8.dp)) { BlockButton("What to check", size = 18.sp, fill = Grass, ink = Deep) { act.js("open('team/draft')") }; BlockButton("Stop showing it", size = 18.sp) { act.js("tap({act:'teamoff'})") } } }
@@ -248,5 +261,5 @@ private fun androidx.compose.foundation.lazy.LazyListScope.clashes(d: JSONObject
 }
 
 /** Someone's Google photo, or their block face until they have one. */
-@Composable fun Face(act: MainActivity, key: String, size: Int) = Box(Modifier.size(size.dp).clip(rememberNotch(if (size > 50) 6.dp else 3.dp)).background(LocalLook.current.well)) {
+@Composable fun Face(act: MainActivity, key: String, size: Int, cut: Boolean = true) = Box(Modifier.size(size.dp).clip(if (cut) rememberNotch(if (size > 50) 6.dp else 3.dp) else androidx.compose.ui.graphics.RectangleShape).background(LocalLook.current.well)) {
     act.pictures[key]?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }

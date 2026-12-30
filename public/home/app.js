@@ -1,3 +1,39 @@
+/* Cards side by side instead of a long page, for the block home page and the boxes inside it (Free rooms, Courses). Styles: build/deck.css.
+   A deck is a row of cards you swipe, with names above it to jump to one. */
+var DECK = (function(){
+'use strict';
+function calm(){ return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion:reduce)').matches; }
+function turns(id){ return '<span class="deck-turn"><button data-turn="' + id + '|-1" aria-label="Back" hidden>&#8249;</button><button data-turn="' + id + '|1" aria-label="More" hidden>&#8250;</button></span>'; }
+function html(id, title, cards, more){ more = more || {};   // more: cls, at (the card to start on), quiet (no title)
+  return '<div class="deck-head">' + (title ? '<h2>' + title + '</h2>' : '<span></span>') + turns(id) + '</div><div class="deck' + (more.cls ? ' ' + more.cls : '') + '" data-deck="' + id + '" data-at="' + (more.at || 0) + '" tabindex="0" role="group" aria-label="' + (title || 'Cards') + '">' + cards.join('') + '</div>'; }
+function all(root){ return Array.prototype.slice.call(root.querySelectorAll('[data-deck]')); }
+function named(root, id){ return all(root).filter(function(d){ return d.getAttribute('data-deck') === id; })[0]; }
+function edge(d, c){ return c.offsetLeft - d.firstElementChild.offsetLeft; }
+function where(d){ var best = 0, far = 1e9; Array.prototype.forEach.call(d.children, function(c, i){ var x = Math.abs(edge(d, c) - d.scrollLeft); if(x < far){ far = x; best = i; } }); return best; }
+function go(d, i){ var c = d.children[Math.max(0, Math.min(d.children.length - 1, i))]; if(c) d.scrollTo({ left: edge(d, c), behavior: calm() ? 'auto' : 'smooth' }); }
+function fit(root, d){
+  var id = d.getAttribute('data-deck'), room = d.scrollWidth - d.clientWidth, h = 0; d.previousElementSibling.classList.toggle('still', room < 6);
+  Array.prototype.forEach.call(root.querySelectorAll('[data-turn]'), function(b){ var t = b.getAttribute('data-turn').split('|'); if(t[0] !== id) return; b.hidden = room < 6; b.disabled = t[1] < 0 ? d.scrollLeft < 6 : d.scrollLeft > room - 6; });
+  // As tall as the cards in view, so a long one further along leaves no gap here.
+  if(d.clientWidth) Array.prototype.forEach.call(d.children, function(c){ var x = edge(d, c) - d.scrollLeft; if(x > -c.offsetWidth * .5 && x < d.clientWidth - c.offsetWidth * .5) h = Math.max(h, c.offsetHeight); }); if(h) d.style.height = h + 'px';
+}
+function fitAll(root){ all(root).forEach(function(d){ fit(root, d); }); }
+// Repaints a page and leaves every deck where it was; a new one starts on its own card.
+function keep(root, paint){
+  var at = {}; all(root).forEach(function(d){ at[d.getAttribute('data-deck')] = d.scrollLeft; }); paint();
+  all(root).forEach(function(d){ var id = d.getAttribute('data-deck'), c = d.children[+d.getAttribute('data-at')], x = id in at ? at[id] : c ? edge(d, c) : 0; if(Math.abs(d.scrollLeft - x) > 1) d.scrollLeft = x; fit(root, d); });
+}
+function watch(root){
+  root.addEventListener('scroll', function(e){ var d = e.target; if(d.getAttribute && d.getAttribute('data-deck') && !d.__f) d.__f = requestAnimationFrame(function(){ d.__f = 0; fit(root, d); }); }, true);
+  root.addEventListener('click', function(e){
+    var b = e.target.closest('[data-turn], [data-card]'); if(!b) return; var turn = b.getAttribute('data-turn'), t = (turn || b.getAttribute('data-card')).split('|'), d = named(root, t[0]); if(!d) return;
+    if(!turn) return go(d, +t[1]);
+    var w = d.children[1] ? edge(d, d.children[1]) : d.clientWidth, n = Math.max(1, Math.floor((d.clientWidth + 12) / w)); go(d, where(d) + n * t[1]);
+  });
+  addEventListener('resize', function(){ fitAll(root); });
+}
+return { html: html, keep: keep, fit: fitAll, watch: watch };
+})();
 /* What the new home page needs to run the older pages' features itself: Spectate and BR Tools in a box of their own
    (their real code, see share.py), and the shared Resources list. Firebase loads only when one of these needs it. */
 var NATIVE = (function(){
@@ -42,13 +78,14 @@ function google(token){
    /phones/{entry} = { n: '+919876543210', t }: typed by its owner, not checked by a code. Anyone signed in with an institute account can look up one person;
    nobody can fetch the list (firestore.rules). Nobody has to give one: the app asks once and takes no for an answer. */
 var MINE = 'thirtyatrpr_phone', nums = {}, going = {};
-function mine(e, n){ try { if(n) localStorage.setItem(MINE, e + ' ' + n); var l = (localStorage.getItem(MINE) || '').split(' '); return l[0] === kept() ? l[1] || '' : ''; } catch(x){ return n || ''; } }
+// n '': there is none any more, so a number kept here goes too, and the app doesn't ask for a new one.
+function mine(e, n){ try { if(n) localStorage.setItem(MINE, e + ' ' + n); else if(n === '' && (localStorage.getItem(MINE) || '').indexOf(e + ' ') === 0){ localStorage.removeItem(MINE); noPhone(true); } var l = (localStorage.getItem(MINE) || '').split(' '); return l[0] === kept() ? l[1] || '' : ''; } catch(x){ return n || ''; } }
 var NOTEL = 'thirtyatrpr_nophone';
 function noPhone(yes){ try { if(yes) localStorage.setItem(NOTEL, kept()); return localStorage.getItem(NOTEL) === kept(); } catch(x){ return !!yes; } }
 function base(){ return firebase().then(function(m){ var app = appOf(m.app, m.auth, m.firestore), auth = m.auth.getAuth(app); return auth.authStateReady().then(function(){ return { F: m.firestore, db: m.firestore.getFirestore(app), A: m.auth, auth: auth, who: known(entryOf(auth.currentUser)) }; }); }); }
 function known(e){ if(!APP) try { if(e) localStorage.setItem(KEEP, e); else localStorage.removeItem(KEEP); } catch(x){} return e; }   // in a browser too, so a page needn't load Firebase to learn that nobody is signed in
 // '' when they haven't given one; fails with code 'sign-in' for someone not signed in.
-function phoneOf(e){ if(nums[e] != null) return Promise.resolve(nums[e]); if(going[e]) return going[e]; going[e] = base().then(function(b){ if(!b.who) throw { code: 'sign-in' }; return b.F.getDoc(b.F.doc(b.db, 'phones', e)); }).then(function(d){ return (nums[e] = d.exists() ? d.data().n : ''); });
+function phoneOf(e){ if(nums[e] != null) return Promise.resolve(nums[e]); if(going[e]) return going[e]; going[e] = base().then(function(b){ if(!b.who) throw { code: 'sign-in' }; return b.F.getDoc(b.F.doc(b.db, 'phones', e)); }).then(function(d){ nums[e] = d.exists() ? d.data().n : ''; if(e === kept()) mine(e, nums[e]); return nums[e]; });
   going[e].catch(function(){}).then(function(){ delete going[e]; }); return going[e]; }
 var atHand = null;   // asked for early, so Google's window opens in the same moment as the press
 function who(){ return base().then(function(b){ atHand = b; return b.who; }); }
@@ -69,6 +106,19 @@ function setSkin(e, l){ return base().then(function(b){ if(b.who !== e) throw { 
 // Where someone lives and eats: /homes/{entry} = { h, m, t }. Only they can read it.
 function homeOf(e){ return base().then(function(b){ if(b.who !== e) throw { code: 'sign-in' }; return b.F.getDoc(b.F.doc(b.db, 'homes', e)); }).then(function(d){ d = d.exists() ? d.data() : null; return d && { h: d.h, m: d.m }; }); }
 function setHome(e, l){ return base().then(function(b){ if(b.who !== e) throw { code: 'sign-in' }; return b.F.setDoc(b.F.doc(b.db, 'homes', e), { h: l.h, m: l.m, t: b.F.serverTimestamp() }); }); }
+// Takes your own number off your profile.
+function dropPhone(){
+  return Promise.race([base().then(function(b){ if(!b.who) throw { code: 'sign-in' }; return b.F.deleteDoc(b.F.doc(b.db, 'phones', b.who)).then(function(){ nums[b.who] = ''; mine(b.who, ''); noPhone(true); }); }), new Promise(function(y, no){ setTimeout(function(){ no({ code: 'slow' }); }, 15000); })]);
+}
+// Someone's squads: /squads/{entry} = { s: text, t }. Only they can read it.
+function squadsOf(e){ return base().then(function(b){ if(b.who !== e) throw { code: 'sign-in' }; return b.F.getDoc(b.F.doc(b.db, 'squads', e)); }).then(function(d){ return d.exists() ? d.data().s : ''; }); }
+function setSquads(e, s){ return base().then(function(b){ if(b.who !== e) throw { code: 'sign-in' }; return b.F.setDoc(b.F.doc(b.db, 'squads', e), { s: s, t: b.F.serverTimestamp() }); }); }
+// Squads everyone in them has: /sharedSquads/{id} = { name, members, by, t }.
+function inSquads(f){ return base().then(function(b){ if(!b.who) throw { code: 'sign-in' }; return f(b.F, b.db, function(id){ return b.F.doc(b.db, 'sharedSquads', id); }); }); }
+function squadsWith(e){ return inSquads(function(F, db){ return F.getDocs(F.query(F.collection(db, 'sharedSquads'), F.where('members', 'array-contains', e), F.limit(60))); }).then(function(s){ return s.docs.map(function(d){ return Object.assign({ id: d.id }, d.data()); }); }); }
+function putSquad(id, g){ return inSquads(function(F, db, at){ return F.setDoc(at(id), Object.assign({ t: F.serverTimestamp() }, g)); }); }
+function dropSquad(id){ return inSquads(function(F, db, at){ return F.deleteDoc(at(id)); }); }
+function leaveSquad(id, e){ return inSquads(function(F, db, at){ return F.updateDoc(at(id), { members: F.arrayRemove(e), t: F.serverTimestamp() }); }); }
 // The newest version of the app, in the slices the database keeps it in (firestore.rules decides who may have it). part(sha, i, of, base64) for each, in order.
 function appFile(part){ return base().then(async function(b){ if(!b.who) throw { code: 'sign-in' }; var at = function(id){ return b.F.getDoc(b.F.doc(b.db, 'appFiles', id)); }, d = await at('now'); if(!d.exists()) return; d = d.data(); for(var i = 0; i < d.parts.length; i++){ var x = await at(d.parts[i]); if(!x.exists()) return; part(d.sha, i, d.parts.length, x.data().b.toBase64()); } }); }
 function myPhoto(){ return base().then(function(b){ var u = b.auth.currentUser; return photo(u && u.photoURL); }); }
@@ -121,7 +171,7 @@ function box(kind, at, moved){
   root.innerHTML = '<style>' + EMBED.css[kind] + '</style>' + EMBED.html[kind];
   var doc = {
     getElementById: function(id){ return root.getElementById(id); }, querySelector: function(q){ return root.querySelector(q); }, querySelectorAll: function(q){ return root.querySelectorAll(q); },
-    createElement: function(t){ return document.createElement(t); }, get activeElement(){ return root.activeElement; },
+    createElement: function(t){ return document.createElement(t); }, dispatchEvent: function(e){ return document.dispatchEvent(e); }, get activeElement(){ return root.activeElement; },
     addEventListener: function(n, f, o){ if(n === 'DOMContentLoaded') ready.push(f); else (/^thirty:/.test(n) ? document : root).addEventListener(n, f, o); }
   };
   var win = {
@@ -172,7 +222,7 @@ function live(){
 }
 return {
   role: role, news: news, newsKept: function(){ return newsHas; }, announce: announce, unannounce: function(id){ return newsPut(id, null); },
-  team: team, teamOff: function(){ teamOff(); stamp('off'); }, live: live, google: google, leave: leave, account: function(){ var k = kept(); return k === 'out' ? '' : k; }, phoneOf: phoneOf, noPhone: noPhone, enter: enter, who: who, comeIn: comeIn, skinOf: skinOf, setSkin: setSkin, myPhoto: myPhoto, appFile: appFile, homeOf: homeOf, setHome: setHome, setPhone: setPhone, phoneOut: phoneOut, phone: function(){ return mine(); }, numberOf: function(e){ return nums[e]; }, box: box, res: res, open: open, link: function(u){ u = String(u || '').trim(); return GOOD_LINK.test(u) ? u : ''; },
+  team: team, teamOff: function(){ teamOff(); stamp('off'); }, live: live, google: google, leave: leave, account: function(){ var k = kept(); return k === 'out' ? '' : k; }, phoneOf: phoneOf, noPhone: noPhone, enter: enter, who: who, comeIn: comeIn, skinOf: skinOf, setSkin: setSkin, myPhoto: myPhoto, appFile: appFile, homeOf: homeOf, setHome: setHome, squadsOf: squadsOf, setSquads: setSquads, squadsWith: squadsWith, putSquad: putSquad, dropSquad: dropSquad, leaveSquad: leaveSquad, setPhone: setPhone, dropPhone: dropPhone, phoneOut: phoneOut, phone: function(){ return mine(); }, numberOf: function(e){ return nums[e]; }, box: box, res: res, open: open, link: function(u){ u = String(u || '').trim(); return GOOD_LINK.test(u) ? u : ''; },
   signIn: function(){ var a = need(), p = new a.A.GoogleAuthProvider(); p.setCustomParameters({ hd: 'iitrpr.ac.in', prompt: 'select_account' }); return a.A.signInWithPopup(a.auth, p); },
   signOut: function(){ var a = need(); return a.A.signOut(a.auth); },
   add: function(d){ var a = need(), s = ENGINE.DATA.roster[res.user]; return a.F.addDoc(a.F.collection(a.db, 'resources'), { title: d.title.trim(), url: d.url.trim(), course: d.course || '', note: (d.note || '').trim(), createdBy: res.user, createdByName: s ? ENGINE.titleCase(s.name) : res.user, createdAt: a.F.serverTimestamp() }); },
@@ -833,7 +883,8 @@ function restView(){ return { id: hostel() || 'sac', t: view.iso === E.todayISO(
 function viewKey(id, t, iso){ iso = iso || view.iso; var sky = SKY.at(iso, t, iso === E.todayISO() && isLive() && Math.abs(t - nowT()) < 30); return { sky: sky, k: [id, iso, t, sky.name, Math.round(sky.cloud * 5), !!map3 && map3.graphics.state() === 'on'].join() }; }
 function fillViews(){
   if(!map3) return; var need = [], high = map3.graphics.state() === 'on';
-  $('appBody').querySelectorAll('[data-view]').forEach(function(e){
+  var box = $('appBody').querySelector('.embed'), all = [].slice.call($('appBody').querySelectorAll('[data-view]')).concat(box && box.shadowRoot ? [].slice.call(box.shadowRoot.querySelectorAll('[data-view]')) : []);
+  all.forEach(function(e){
     var x = e.getAttribute('data-view').split('|'), v = viewKey(x[0], +x[1]), k = v.k; if(!places[x[0]] && !VIEWS[x[0]]) return;
     if(k in seen){ e.style.backgroundImage = seen[k]; e.classList.add('in'); } else if(need.length < 2 && !need.some(function(n){ return n.k === k; })) need.push({ k: k, id: x[0], t: +x[1], sky: v.sky });
   });
@@ -874,7 +925,7 @@ var APPS = [
       return dayBar() + (m ? m.assumed && m.note ? '<p class="quiet">' + m.note + '</p>' : '' : '<p>There is no menu for this day yet, so these are only the timings. ' + (last && view.iso > last.validTo ? 'The last menu ran until ' + E.isoToDate(last.validTo).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) + '. If you have the new one, send it in the group.' : last ? '' : 'If you have the new menu, send it in the group.') + '</p>') +
         E.mealWindows(view.iso).map(function(w){ return '<div class="meal"><b>' + w.label[0].toUpperCase() + w.label.slice(1) + '</b><span>' + T(w.s) + ' to ' + T(w.e) + '</span>' + (m ? '<div>' + esc((m[w.label][wd] || []).join(', ')) + '</div>' : '') + '</div>'; }).join('') +
         (me ? '<div class="set"><div><b>Show meals in my timetable</b><small>Fits 30 min to eat and 15 to wind down between your classes</small></div>' + toggle('mess', S.messItemsOn(), 'Show meals in my timetable') + '</div>' : '') +
-        (map3 ? '<h2>Around campus</h2><div class="eats">' + eats().map(function(x){ return '<button data-place="' + x.id + '"><span class="pic" data-view="' + x.id + '|' + Math.floor(nowT() / 15) * 15 + '"></span><b>' + esc(x.name) + '</b><small>' + esc(x.near) + '</small></button>'; }).join('') + '</div>' : ''); } },
+        (map3 ? DECK.html('eats', 'Around campus', eats().map(function(x){ return '<button data-place="' + x.id + '"><span class="pic" data-view="' + x.id + '|' + Math.floor(nowT() / 15) * 15 + '"></span><b>' + esc(x.name) + '</b><small>' + esc(x.near) + '</small></button>'; }), { cls: 'small eats' }) : ''); } },
   { id: 'exams', c: '#ea3f2e', badge: function(){ var n = exams().filter(function(x){ return x.iso >= view.iso; })[0]; if(!n) return ''; var d = Math.round((E.isoToDate(n.iso) - E.isoToDate(view.iso)) / 864e5); return d > 30 ? '' : d > 1 ? d + ' days' : d ? 'Tomorrow' : 'Today'; }, hint: 'Dates, halls and your seat', name: 'Exams', me: true, words: 'exam seat seating hall midsem endsem quiz date datesheet',
     body: function(){
       var all = exams(), today = E.todayISO(), up = all.filter(function(x){ return x.iso >= today; }), past = all.filter(function(x){ return x.iso < today; }).reverse();
@@ -882,8 +933,9 @@ var APPS = [
       return '<h2>Coming up</h2>' + (up.map(row).join('') || (D.dates ? datesHtml(true) + '<p class="quiet">The datesheet and seating aren\'t out yet.</p>' : '<p>Nothing scheduled yet.</p>')) + (past.length ? '<h2>Done</h2>' + past.map(row).join('') : ''); } },
   { id: 'squads', c: '#f0559b', badge: function(){ var g = squads(); if(!TT || !g.length || needsLive(view.iso)) return ''; return squadNow(g[0]).filter(function(x){ return !x.on; }).length + ' free'; }, hint: 'When your friends are free', name: 'Squads', me: true, words: 'squad friends group free together',
     body: squadBody },
+  { id: 'buses', c: '#8a54d6', badge: function(){ var n = nextBus(E.todayISO(), E.nowMinutes(), '', false); return n && !n.d ? T(n.r.s) : ''; }, name: 'Buses', words: 'bus buses transport schedule station railway bela chowk police lines surjit hospital hmt town ropar', body: busBody },
   { id: 'rooms', c: '#12a5a0', name: 'Free rooms', tab: 'rooms', badge: function(){ var n = hallsOpen(); return n ? n + ' open' : ''; }, words: 'room empty classroom self study hall spectate venue src free' },
-  { id: 'findtime', c: '#8a54d6', name: 'Find a time', tab: 'time', words: 'ta tutorial schedule slot common free time meeting spectate extra class' },
+  { id: 'findtime', c: '#8a54d6', name: 'Find a time', off: true, tab: 'time', words: 'ta tutorial schedule slot common free time meeting spectate extra class' },
   { id: 'spectate', c: '#38aef0', name: 'Spectate', tab: 'day', words: 'spectate branch division group any guest' },
   { id: 'resources', c: '#46558f', name: 'Resources', words: 'resources material notes drive link pdf slides books share upload', body: resBody },
   { id: 'br', c: '#46558f', name: 'BR Tools', off: true, rep: true, words: 'br branch rep representative cancel move change class' },
@@ -912,6 +964,83 @@ function foundHtml(q){
     var face = '<span class="mini" style="--c:' + x.c + '">' + ICONS(x.icon) + '</span><span>' + esc(x.name) + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + '</span>';
     return x.place ? '<button class="hit" data-place="' + x.place + '">' + face + '</button>' : '<a class="hit" href="#' + x.go + '">' + face + '</a>'; }).join('') || '<p>Nothing here by that name.</p>';
 }
+/* ================= the institute bus =================
+   The timings are the Facilities notice "Revised Bus Schedule", in force from 27 July 2026, checked line by line against it. A trip is
+   [leaves campus, 'stop when-you-can time, ...', back on campus, note]. d: only to get down, p: only to get on, b: both.
+   Where the notice contradicts itself the note says so, and the time is the only one that fits the rest. */
+var BUS = { since: '2026-07-27',
+  stops: { nbs: 'New bus stand', obs: 'Old bus stand and railway station', pol: 'Police Lines', sur: 'Surjit Hospital light point', ovr: 'Near the overbridge', bela: 'Bela Chowk', gs: 'G S Resort, near HMT', gso: 'Opposite G S Resort, near HMT' },
+  short: { nbs: 'New bus stand', obs: 'Railway station', pol: 'Police Lines', sur: 'Surjit Hospital', ovr: 'Overbridge', bela: 'Bela Chowk', gs: 'G S Resort' },
+  days: (function(){
+    var morning = ['8:15', 'nbs b 8:27, obs b 8:30, pol b 8:37, sur p 8:42, ovr p 8:45', '8:50'],
+      second = ['9:05', 'nbs b 9:17, obs b 9:20, pol b 9:27, bela b 9:37, sur p 9:42, ovr p 9:45', '9:50'],
+      five = ['17:00', 'sur d 17:10, gs d 17:12, bela d 17:15, bela p 17:18, gso p 17:21, sur p 17:23', '17:31'],
+      am = 'The notice says PM for the way back. A bus that leaves at 10:30 AM can only mean AM.',
+      long = 'The notice allows 13 minutes from Bela Chowk to G S Resort here, and 3 on every other trip. Be at Bela Chowk by 1:25 PM.',
+      sunday = [
+        ['10:30', 'sur d 10:40, gs d 10:42, bela b 10:45, gso p 10:48, sur p 10:50', '10:58', am],
+        ['11:10', 'sur d 11:20, gs d 11:22, bela d 11:25, bela p 13:25, gso p 13:38, sur p 13:40', '13:48', long],
+        ['15:00', 'sur d 15:10, gs d 15:12, bela b 15:15, gso p 15:18, sur p 15:20', '15:28'],
+        ['16:00', 'sur d 16:10, gs d 16:12, bela d 16:15, bela p 16:17, gso p 16:20, sur p 16:22', '16:30'],
+        ['17:30', 'sur d 17:40, gso d 17:42, bela b 17:45, gso p 17:48, pol p 17:55, sur p 18:00', '18:08'],
+        ['18:40', 'nbs b 18:52, obs b 18:55, pol b 19:02, sur p 19:07, bela b 19:12, gso p 19:15, sur p 19:17', '19:25']],
+      week = [morning, second,
+        ['15:10', 'sur d 15:20, gs d 15:22, bela d 15:25, bela p 16:30, gso p 16:33, sur p 16:35', '16:43'],
+        five,
+        ['17:50', 'ovr d 17:55, nbs b 18:02, obs b 18:05, pol b 18:12, sur p 18:17', '18:25'],
+        ['19:00', 'sur d 19:10, pol b 19:20, bela b 19:30, gs p 19:33, sur p 19:35', '19:43']];
+    return {
+      monday: [['5:05', 'nbs b 5:17, obs b 5:20', '5:40', 'It waits for the train: it leaves the station 10 minutes after the train arrives, if that is later than 5:20 AM.']].concat(week), week: week,
+      friday: [morning, second,
+        ['14:30', 'nbs b 14:42, obs b 14:45, pol b 14:52, bela d 15:02, bela p 16:30, sur p 16:33, ovr p 16:38', '16:43', 'The notice prints these times one line too low. Each is with the stop it belongs to here.'],
+        five,
+        ['17:30', 'sur d 17:38, gs d 17:40, bela d 17:43, bela p 17:44, gso p 17:47, sur p 17:49', '17:57'],
+        ['17:50', 'ovr d 17:55, nbs b 18:02, obs b 18:05, pol b 18:12, sur b 18:17', '18:25'],
+        ['18:15', 'sur d 18:25, gs d 18:27, bela d 18:29, bela p 19:15, gso p 19:18, sur p 19:21', '19:28'],
+        ['19:10', 'sur d 19:20, pol d 19:30, bela p 19:40, gso p 19:43, sur p 19:45', '19:53', 'The notice leaves out the name of the 7:45 PM stop. Surjit Hospital fits, as on other days.'],
+        ['22:00', 'ovr d 22:05, nbs b 22:12, obs b 22:15, nbs p 22:18', '22:30', 'First come, first served. If the seats are full, you find your own way.']],
+      saturday: [['8:30', 'nbs b 8:42, obs b 8:45, pol b 8:52, sur b 8:57', '9:05']].concat(sunday), sunday: sunday };
+  })() };
+Object.keys(BUS.days).forEach(function(k){ var m = function(x){ x = x.split(':'); return x[0] * 60 + +x[1]; };
+  BUS.days[k] = BUS.days[k].map(function(r){ return r.s ? r : { s: m(r[0]), e: m(r[2]), note: r[3] || '', stops: r[1].split(', ').map(function(x){ x = x.split(' '); return { id: x[0], how: x[1], t: m(x[2]) }; }) }; }); });
+var bus = { to: '', open: null };   // the stop you care about, and the trip whose stops are on show
+function busDay(iso){
+  var wd = E.isoToDate(iso).getDay(), hol = (D.calendar.holidays || {})[iso];
+  if(wd !== 0 && hol && !/convocation|activity/i.test(hol)) return { say: 'Holiday timings', trips: BUS.days.saturday };
+  return wd === 0 ? { say: 'Sunday timings', trips: BUS.days.sunday } : wd === 6 ? { say: 'Saturday timings', trips: BUS.days.saturday } : wd === 5 ? { say: 'Friday timings', trips: BUS.days.friday } : { say: wd === 1 ? 'Monday timings' : 'Monday to Thursday timings', trips: wd === 1 ? BUS.days.monday : BUS.days.week };
+}
+function atStop(x, to){ return !to || x.id === to || to === 'gs' && x.id === 'gso'; }
+// The first bus from campus that lets you down at a stop, or the first one back that picks you up there, today or on a later day.
+function nextBus(iso, t, to, back){
+  for(var d = 0; d < 8; d++, t = 0){
+    var day = E.addDaysISO(iso, d), l = busDay(day).trips, best = null;
+    l.forEach(function(r){ var x = r.stops.filter(function(x){ return atStop(x, to) && x.how !== (back ? 'd' : 'p') && (!back || x.t >= t); })[0]; if(x && (back || r.s >= t) && (!best || (back ? x.t < best.x.t : r.s < best.r.s))) best = { r: r, x: x, iso: day, d: d }; });
+    if(best) return best;
+  }
+  return null;
+}
+function busTo(r){ var has = function(k){ return r.stops.some(function(x){ return x.id === k; }); }; return [has('obs') && 'Railway station', has('pol') && 'Police Lines', has('bela') && 'Bela Chowk'].filter(Boolean).join(', '); }
+function busPane(){
+  var iso = view.iso, today = iso === E.todayISO(), on = today || view.t != null, t = on ? nowT() : 0, day = busDay(iso), to = BUS.short[bus.to] ? bus.to : '';
+  var say = function(n, at){ var w = at - t; return n.d ? (n.d === 1 && today ? 'Tomorrow' : shortDay(n.iso)) : !on ? '' : w < 1 ? 'Now' : w < 60 ? 'In ' + w + ' min' : 'In ' + Math.floor(w / 60) + ' h' + (w % 60 ? ' ' + w % 60 + ' min' : ''); };
+  var out = nextBus(iso, t, to, false), back = nextBus(iso, t, to, true), cards = [], open = bus.open && bus.open.iso === iso ? bus.open.s : out && !out.d ? out.r.s : -1;
+  if(out) cards.push({ head: 'Next from campus', at: T(out.r.s), say: say(out, out.r.s), text: to ? 'Reaches ' + BUS.short[to] + ' at ' + T(out.x.t) : 'To ' + busTo(out.r) });
+  if(back) cards.push({ head: 'Next back to campus', at: T(back.x.t), say: say(back, back.x.t), text: 'From ' + (to ? BUS.short[to] : BUS.stops[back.x.id]) + ', on campus at ' + T(back.r.e) });
+  return { iso: iso, day: day.say, to: to, stops: [{ id: '', name: 'Any stop' }].concat(Object.keys(BUS.short).map(function(k){ return { id: k, name: BUS.short[k] }; })), cards: cards,
+    trips: day.trips.filter(function(r){ return !to || r.stops.some(function(x){ return atStop(x, to); }); }).map(function(r){ return { s: r.s, from: T(r.s), till: T(r.e), to: busTo(r), st: !on ? '' : r.e < t ? 'past' : r.s <= t ? 'on' : out && !out.d && out.r === r ? 'next' : '', open: r.s === open, note: r.note,
+      stops: [{ name: 'Leaves campus', at: T(r.s), how: '', me: false, gone: on && r.s < t }].concat(r.stops.map(function(x){ return { name: BUS.stops[x.id], at: T(x.t), how: x.how === 'd' ? 'Drop-off only' : x.how === 'p' ? 'Pick-up only' : '', me: !!to && atStop(x, to), gone: on && x.t < t }; }), [{ name: 'Back on campus', at: T(r.e), how: '', me: false, gone: on && r.e < t }]) }; }),
+    foot: ['These are the institute\'s timings from ' + E.isoToDate(BUS.since).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) + '. They may have changed since.', 'Carry your institute ID card. Buses stop only at these stops.'] };
+}
+function busBody(){
+  var o = busPane();
+  return dayBar() + '<div class="chips busto">' + o.stops.map(function(x){ return '<button class="chip" data-busto="' + x.id + '" aria-pressed="' + (x.id === o.to) + '">' + esc(x.name) + '</button>'; }).join('') + '</div>' +
+    '<div class="busnext">' + o.cards.map(function(c){ return '<div><b>' + c.head + '</b><strong>' + c.at + '</strong>' + (c.say ? '<em>' + c.say + '</em>' : '') + '<p>' + esc(c.text) + '</p></div>'; }).join('') + '</div>' +
+    '<h2>' + o.day + '</h2>' + (o.trips.map(function(r){
+      return '<div class="trip ' + r.st + '"><button data-bus="' + r.s + '" aria-expanded="' + r.open + '"><b>' + r.from + '</b><span>' + esc(r.to) + '<small>Back at ' + r.till + '</small></span>' + (r.st === 'on' ? '<em>On its way</em>' : r.st === 'next' ? '<em>Next</em>' : '') + '</button>' +
+        (r.open ? '<ol>' + r.stops.map(function(x){ return '<li class="' + (x.gone ? 'gone' : '') + (x.me ? ' me' : '') + '"><time>' + x.at + '</time><span>' + esc(x.name) + (x.how ? '<small>' + x.how + '</small>' : '') + '</span></li>'; }).join('') + '</ol>' + (r.note ? '<p class="quiet">' + esc(r.note) + '</p>' : '') : '') + '</div>'; }).join('') || '<p>No bus goes there on this day.</p>') +
+    '<p class="quiet busfoot">' + o.foot.map(esc).join('<br>') + '</p>';
+}
+
 /* ================= the timetable app ================= */
 var calOpen = false, calMonth = null, altOn = false;
 function toggle(id, on, label){ return '<button class="switch' + (on ? ' on' : '') + '" data-flip="' + id + '" role="switch" aria-checked="' + on + '" aria-label="' + esc(label) + '"><i></i></button>'; }
@@ -1053,7 +1182,7 @@ function personCard(e){
   }
   var peep = function(x, name, role){ return Object.assign(dressed(x), { e: x, name: name, role: role }); };
   o.peeps = S.brsForStudent(s).map(function(b){ return peep(b.entry, D.roster[b.entry] ? callName(D.roster[b.entry].name) : b.entry, 'Branch rep'); }).concat(s.mentorEntry ? [peep(s.mentorEntry, callName(s.mentor), 'Mentor')] : [], v ? [peep(v, D.roster[v] ? callName(D.roster[v].name) : v, 'Checked timetable')] : []).filter(function(p){ return p.e !== e; });
-  o.squads = S.loadGroups().map(function(q){ return { id: q.id, name: q.name, on: q.members.indexOf(e) >= 0 }; });
+  o.squads = S.loadGroups().filter(function(q){ return ownSquad(q) && !(q.sh && q.by === e); }).map(function(q){ return { id: q.id, name: q.name, on: q.members.indexOf(e) >= 0 }; });
   return o;
 }
 var landed = '';
@@ -1064,6 +1193,16 @@ function showTel(e, enter){
   var end = function(x){ telSay[e] = x; if(openId === 'person') renderApp(); }; if(!enter) end('wait');
   (enter ? NATIVE.enter() : Promise.resolve()).then(function(){ return NATIVE.phoneOf(e); }).then(function(){ end(''); }, function(x){ console.warn('phone', x.code || x); end(x.code === 'sign-in' || /popup|cancelled/.test(x.code) ? 'in' : 'fail'); });
 }
+// Your own number: added, changed or taken off here (Piyush Tiwari's idea).
+var telEdit = '', telErr = '';   // '' | 'form' | 'drop' | 'busy'
+function myTel(e, n){
+  var see = 'Anyone signed in with an IIT Ropar account can see it.', busy = telEdit === 'busy', err = telErr ? '<p class="bad">' + telErr + '</p>' : '';
+  if(n == null) return telSay[e] === 'fail' ? '<p class="numb">Couldn\'t load your phone number. Check your connection</p>' : '';
+  if(telEdit === 'form') return '<h2>Your phone number</h2><form class="login telform" id="telForm"><input class="input" id="telIn" type="tel" inputmode="numeric" maxlength="16" autocomplete="tel" placeholder="10 digits" aria-label="Your phone number" value="' + esc(n.slice(3)) + '"><button class="btn go">Save</button><button class="btn" type="button" data-act="telno">Cancel</button></form>' + err + '<p class="quiet">' + see + '</p>';
+  if(telEdit === 'drop') return '<h2>Remove your number?</h2><p>It goes from your profile for everyone. You can add it again any time.</p>' + err + '<div class="acts"><button class="btn red" data-act="teldrop">Remove</button><button class="btn" data-act="telno">Keep it</button></div>';
+  return '<div class="telrow"><div><b>Phone number</b><small>' + (busy ? 'Saving\u2026' : n ? esc(NATIVE.phoneOut(n)) + '. ' + see : 'Not added. You don\'t have to') + '</small></div>' + (busy ? '' : '<span><button class="btn" data-act="tel">' + (n ? 'Change' : 'Add') + '</button>' + (n ? '<button class="btn" data-act="telask">Remove</button>' : '') + '</span>') + '</div>';
+}
+function saveTel(p, back, say){ telEdit = 'busy'; telErr = ''; renderApp(); p.then(function(){ telEdit = ''; renderApp(); PHONE.push(); }, function(x){ console.warn('phone', x.code || x); telEdit = back; telErr = x.code === 'number' ? 'Type a 10-digit Indian mobile number.' : say; renderApp(); }); }
 function personBody(){
   var e = openArg.toUpperCase(), s = D.roster[e], fact = function(k, v){ return v ? '<div class="fact"><span>' + k + '</span><b>' + v + '</b></div>' : ''; };
   if(!s){   // mentors are 2025-batch seniors, known only by name and entry number
@@ -1072,11 +1211,12 @@ function personBody(){
     return '<h2>' + esc(E.titleCase(of[0].mentor)) + '</h2><p>Mentor of ' + of.length + (of.length === 1 ? ' student' : ' students') + ' in the 2026 batch</p>' + fact('Entry number', esc(e)) + fact('Branch', esc(S.branchNameFromEntry(e) || '')) + '<h2>Students</h2><p>' + of.map(function(x){ return person(x.entry, nameOf(x)); }).join(', ') + '</p>';
   }
   var c = personCard(e), n = NATIVE.numberOf(e), say = telSay[e], who = callName(s.name), x = function(m){ return Math.max(0, Math.min(100, (m - 480) / 7.8)); };
+  if(c.self && n == null && !say && NATIVE.account() === e) setTimeout(function(){ if(!telSay[e]) showTel(e); });
   var ask = function(t, in_){ return '<button class="btn go" data-tel="' + e + '"' + (in_ ? ' data-in' : '') + '>' + t + '</button>'; };
   return (map3 ? '' : '<div class="scene"><span class="bg" data-view="' + c.view + '|' + c.t + '"></span>' + (c.bubble ? '<p class="says">' + esc(c.bubble) + '</p>' : '') + '<span class="guy">' + figure(c) + '</span></div>') +
-    '<div class="idcard">' + faceImg(e, true) + '<div><h2 class="who">' + esc(c.name) + '</h2><p class="tags"><b style="background:' + c.shirt + ';color:#fff">' + esc(c.branch) + '</b>' + (c.group ? '<b style="background:' + c.cap + ';color:' + c.capInk + '">' + esc(c.group) + '</b>' : '') + c.tags.map(function(t){ return '<b>' + esc(t) + '</b>'; }).join('') + '</p></div></div>' + (c.did ? '<p>' + esc(c.did) + '</p>' : '') +
-    '<div class="acts">' + (n ? '<a class="btn go" href="tel:' + esc(n) + '">Call</a><a class="btn go" target="_blank" rel="noopener" href="https://wa.me/' + esc(n.slice(1)) + '">WhatsApp</a>' : n === '' ? '' : say === 'wait' ? '<button class="btn go" disabled>Looking\u2026</button>' : say === 'in' ? ask('Sign in with Google to see the number', true) : ask(say === 'fail' ? 'Try the number again' : 'Phone number')) + '<button class="btn" data-see="' + e + '">' + (c.self ? 'Your timetable' : 'Timetable') + '</button>' + (c.self && map3 ? '<button class="btn" data-act="face">Change your photo</button><button class="btn" data-act="skin">Change your skin</button>' : '') + '</div>' +
-    '<p class="numb">' + (n ? '<b>' + esc(NATIVE.phoneOut(n)) + '</b> Typed by them, not verified' : n === '' ? who + ' hasn\'t added a phone number yet' : say === 'fail' ? 'Couldn\'t load it. Check your connection' : '') + '</p>' +
+    '<div class="idcard">' + (c.self ? faceBtn() : faceImg(e, true)) + '<div><h2 class="who">' + esc(c.name) + '</h2><p class="tags"><b style="background:' + c.shirt + ';color:#fff">' + esc(c.branch) + '</b>' + (c.group ? '<b style="background:' + c.cap + ';color:' + c.capInk + '">' + esc(c.group) + '</b>' : '') + c.tags.map(function(t){ return '<b>' + esc(t) + '</b>'; }).join('') + '</p></div></div>' + (c.did ? '<p>' + esc(c.did) + '</p>' : '') +
+    '<div class="acts">' + (c.self ? '' : n ? '<a class="btn go" href="tel:' + esc(n) + '">Call</a><a class="btn go" target="_blank" rel="noopener" href="https://wa.me/' + esc(n.slice(1)) + '">WhatsApp</a>' : n === '' ? '' : say === 'wait' ? '<button class="btn go" disabled>Looking\u2026</button>' : say === 'in' ? ask('Sign in with Google to see the number', true) : ask(say === 'fail' ? 'Try the number again' : 'Phone number')) + (c.self && map3 ? '<button class="btn go pic" data-act="skin">' + ICONS('squads') + 'Edit your character</button>' : '') + '<button class="btn' + (c.self ? ' pic' : '') + '" data-see="' + e + '">' + (c.self ? ICONS('timetable') + 'Your timetable' : 'Timetable') + '</button>' + '</div>' +
+    (c.self ? myTel(e, n) : '<p class="numb">' + (n ? '<b>' + esc(NATIVE.phoneOut(n)) + '</b> Typed by them, not verified' : n === '' ? who + ' hasn\'t added a phone number yet' : say === 'fail' ? 'Couldn\'t load it. Check your connection' : '') + '</p>') +
     (c.days.length ? '<h2>' + (c.self ? 'Your day' : 'You and ' + esc(who)) + '</h2>' : c.same.length ? '<h2>You and ' + esc(who) + '</h2>' : '') + (c.same.length ? '<p class="tags same">' + c.same.map(function(t){ return '<b>\u2713 ' + esc(t) + '</b>'; }).join('') + '</p>' : '') +
     (c.days.length ? '<div class="twodays">' + c.days.map(function(d){ return '<span>' + esc(d.name) + '</span><i>' + d.b.map(function(q){ return '<u style="left:' + x(q.s) + '%;width:' + (x(q.e) - x(q.s)) + '%;background:' + esc(q.c) + '" title="' + esc(q.title) + '"></u>'; }).join('') + (c.now >= 480 && c.now <= 1260 ? '<s style="left:' + x(c.now) + '%"></s>' : '') + '</i>'; }).join('') + '<span></span><em>' + [8, 11, 14, 17, 20].map(function(h){ return '<small style="left:' + x(h * 60) + '%">' + T(h * 60).replace(':00', '') + '</small>'; }).join('') + '</em></div>' + (c.free ? '<p>' + esc(c.free) + '</p>' : '') : '') +
     (c.peeps.length ? '<h2>' + (c.self ? 'Your people' : 'Who looks after them') + '</h2><div class="peeps">' + c.peeps.map(function(p){ return '<a href="#person/' + p.e + '">' + faceImg(p.e) + '<b>' + esc(p.name) + '</b><small>' + p.role + '</small></a>'; }).join('') + '</div>' : '') +
@@ -1093,10 +1233,10 @@ function dataCrew(){ var by = {}; Object.keys(D.roster).forEach(function(e){ by[
 function teamBody(){
   if(openArg === 'draft') return draftHtml();
   var l = crew(), p = l[mate];   // nobody is in front until someone is tapped, and a second tap sends them back
-  return (!p ? '' : '<h2 class="who">' + esc(p.name) + '</h2>' + (p.tag.length ? '<p class="tags"><b style="background:' + p.shirt + ';color:#fff">' + esc(p.tag[0]) + '</b><b style="background:' + p.cap + ';color:' + p.capInk + '">' + esc(p.tag[1]) + '</b></p>' : '') + p.did.map(function(d){ return '<p>' + esc(d) + '</p>'; }).join('') +
-    (p.links.length || p.e ? '<div class="acts">' + p.links.map(function(x){ return '<a class="btn" href="' + esc(x.url) + '">' + esc(x.name) + '</a>'; }).join('') + (p.e ? '<a class="btn" href="#person/' + p.e + '">Their profile</a>' : '') + '</div>' : '')) +
-    '<h2>Everyone</h2><div class="chips">' + l.map(function(x, i){ return '<button class="chip" data-mate="' + i + '" aria-pressed="' + (x === p) + '">' + esc(x.name) + '</button>'; }).join('') + '</div>' +
-    '<h2>Timetable data</h2><p>These students shared or checked their branch\'s schedule.</p><div class="peeps small">' + dataCrew().map(function(x){ return (x.e ? '<a href="#person/' + x.e + '">' : '<a>') + (x.e ? faceImg(x.e) : figure(x)) + '<b>' + esc(x.name) + '</b><small>' + esc(x.branch) + '</small></a>'; }).join('') + '</div>' +
+  // Everyone the same size and all in view. What someone did opens under their row, the same way for each of them.
+  return '<div class="faces">' + l.map(function(x, i){ return '<button style="--me:' + x.shirt + '" data-mate="' + i + '" aria-pressed="' + (x === p) + '">' + (x.e ? faceImg(x.e, true) : '<span class="shot">' + figure(x) + '</span>') + '<b>' + esc(x.name) + '</b></button>' + (x !== p ? '' :
+      '<div class="deeds" style="--me:' + x.shirt + '"><h2>' + esc(x.name) + '</h2>' + (x.tag.length ? '<small>' + esc(x.tag.join(', ')) + '</small>' : '') + '<ul>' + x.did.map(function(d){ return '<li>' + esc(d) + '</li>'; }).join('') + '</ul>' + (x.links.length || x.e ? '<div class="links">' + (x.e ? '<a href="#person/' + x.e + '">Profile</a>' : '') + x.links.map(function(k){ return '<a href="' + esc(k.url) + '">' + esc(k.name.replace(/^Open (the )?/, '')) + '</a>'; }).join('') + '</div>' : '') + '</div>'); }).join('') + '</div>' +
+    '<h2>Timetable data</h2><p>These students shared or checked their branch\'s schedule.</p><div class="faces">' + dataCrew().map(function(x){ return (x.e ? '<a href="#person/' + x.e + '"' : '<a') + ' style="--me:' + x.shirt + '">' + (x.e ? faceImg(x.e, true) : '<span class="shot">' + figure(x) + '</span>') + '<b>' + esc(x.name) + '</b></a>'; }).join('') + '</div>' +
     '<h2>Your name here</h2><p>An idea, a sketch, a corrected room or a line of code all count. Send it in the 30@RPR Team group or read <a href="https://github.com/yatharth1011/thirtyatrpr/blob/main/CONTRIBUTING.md">how to contribute</a>.</p>' +
     '<h2>For the team</h2>' + (D.draft ? '<p>' + esc(D.draft.team) + '</p><div class="acts"><a class="btn go" href="#team/draft">What to check</a><button class="btn" data-act="teamoff">Stop showing it</button></div>' :
       '<p>' + (teamSay || 'Some things here are only for the team. Sign in with your institute Google account to see them.') + '</p><div class="acts"><button class="btn go" data-act="teamin">Team sign-in</button></div>');
@@ -1204,7 +1344,9 @@ function blockFace(e){
 }
 function faceImg(e, big){ var p = photoOf(e), b = portrait(e); return '<img class="pfp' + (big ? ' big' : '') + '" alt="" referrerpolicy="no-referrer" src="' + esc(p || b) + '"' + (p ? ' data-else="' + b + '"' : '') + '>'; }
 document.addEventListener('error', function(ev){ var i = ev.target; if(i && i.dataset && i.dataset.else){ i.src = i.dataset.else; delete i.dataset.else; } }, true);   // the photo is gone, or there is no connection
-function faces(){ if(openId === 'person' || openId === 'squads' || openId === 'settings' || openId === 'news') renderApp(); PHONE.push(); }
+// Your own picture opens the photo part of the maker; the rest of your character has a button.
+function faceBtn(){ var f = faceImg(me.entry, true); return map3 ? '<button class="retake" data-act="face" aria-label="Change your photo" title="Change your photo">' + f + '<i>Edit</i></button>' : f; }
+function faces(){ if(openId === 'person' || openId === 'squads' || openId === 'settings' || openId === 'news' || openId === 'team') renderApp(); PHONE.push(); }
 function wearMine(){ PHONE.dressed(); if(map3) map3.wear(me ? lookOf(me.entry, dressed(me.entry)) : null); }
 function hash_(key){ var h = 2166136261; String(key).split('').forEach(function(x){ h = Math.imul(h ^ x.charCodeAt(0), 16777619) >>> 0; }); return function(l){ h = Math.imul(h ^ h >>> 13, 16777619) >>> 0; return l[(h >>> 7) % l.length]; }; }
 function fresh(key, her){ var p = hash_(key), at = p([0, 1, 2, 3, 4, 8]), d = [2, at, p([0, 1, 2]), 0, p([0, 0, 1, 3, 0]), p([0, 1, 2, 3, 4, 0]), 0, 0, 0, p([0, 1, 2, 3, 4]), p([0, 1, 2, 3]), p([0, 0, 1, 2, 3, 4])]; if(her) d[1] = p([5, 6, 7, 5, 6, 2]), d[5] = p([0, 1, 2, 3, 4, 5]), d[8] = p([0, 0, 2]); return d.map(function(v){ return v.toString(36); }).join(''); }
@@ -1269,7 +1411,8 @@ function drawTags(){
     if(ok) used.push(q); t.el.style.visibility = ok ? '' : 'hidden'; if(ok) t.el.style.transform = 'translate(' + q[0].toFixed(1) + 'px,' + q[1].toFixed(1) + 'px)'; });
 }
 function whoAt(x, y){ var best = null, bd = 1e9; if($('crew').hidden) return null; map3.heads().forEach(function(q){ if(!q.top || !q.foot) return; var h = q.foot.y - q.top.y, w = Math.max(16, h * .3), d = Math.abs(x - q.top.x); if(d < w && y > q.top.y - 26 && y < q.foot.y + 8 && d - q.foot.y * .2 < bd){ bd = d - q.foot.y * .2; best = q.id; } }); return best; }
-function touchStage(x, y){ var id = whoAt(x, y), t = id && tagEls[id]; if(!t) return; if(t.mate != null){ mate = mate === t.mate ? -1 : t.mate; renderAll(); } else if(t.e) location.hash = 'person/' + t.e; }
+function deedsIn(){ var d = $('appBody').querySelector('.deeds'); if(d) d.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); }
+function touchStage(x, y){ var id = whoAt(x, y), t = id && tagEls[id]; if(!t) return; if(t.mate != null){ mate = mate === t.mate ? -1 : t.mate; renderAll(); deedsIn(); } else if(t.e) location.hash = 'person/' + t.e; }
 function teamIn(){
   teamSay = 'Signing in\u2026'; renderAll();
   NATIVE.team(true).then(function(){ location.hash = 'timetable'; location.reload(); }, function(e){ console.warn('team', e.code || e); teamSay = e.code === 'permission-denied' ? 'This account isn\'t on the team list. If you are on the team, ask Yatharth to add you.' : e.code === 'nothing' ? 'There is nothing here for the team right now.' : e.code === 'not-institute' ? 'That isn\'t an institute account.' : /popup|cancelled/.test(e.code) ? '' : 'Couldn\'t load it. Check your connection and try again.'; renderAll(); });
@@ -1287,16 +1430,66 @@ function draftNote(s){ if(!D.draft) return ''; var n = clashesOf(s).length; retu
 
 /* ================= squads ================= */
 var sq = { id: null, make: false, edit: false };
+/* A squad belongs to whoever made it, and everyone in it has it on their devices too (Piyush Tiwari's idea): /sharedSquads/{id} = { name, members, by, t }.
+   Its maker adds and removes people or deletes it, and anyone else in it can leave. Here such a squad has sh: true and by.
+   Squads made before that were promised to stay private, so they stay so until their owner shares them. They follow their owner's account in
+   /squads/{entry} = { s: [squads, deleted ones] as text, t }, which nobody else can read. Each carries when it last changed (at), and a deleted one is
+   remembered by id, so whichever device spoke last about a squad decides, and one changed offline is not lost. */
+var SQ_AT = 'thirtyatrpr_squads', sqAt = load(SQ_AT, null) || {}, sqEdits = 0, sqWait = 0, sqBusy = false;   // { e: whose squads are here, gone: { id: when }, out: { id: 'drop' | 'leave' } still to be told, up: all saved, at: when looked }
+function ownSquad(g){ return !g.sh || !!me && g.by === me.entry; }
+function newSquad(name, members, away){   // away: the private one it takes the place of
+  var g = { id: 'g' + Date.now().toString(36) + (Math.random().toString(36) + '00000000').slice(2, 10), name: name.slice(0, 30), members: members, sh: true, by: me.entry }; sq.id = g.id; sq.make = sq.edit = false;
+  saveSquads(S.loadGroups().filter(function(x){ return x.id !== away; }).concat([g])); return g;
+}
+function saveSquads(l){
+  var old = {}, now = Date.now(); S.loadGroups().forEach(function(g){ old[g.id] = g; }); sqAt.gone = sqAt.gone || {}; sqAt.out = sqAt.out || {};
+  l.forEach(function(g){ var o = old[g.id]; delete old[g.id]; if(o && o.name === g.name && o.members.join() === g.members.join()) return; if(g.sh) g.dirty = true; else g.at = now; });
+  Object.keys(old).forEach(function(id){ if(old[id].sh) sqAt.out[id] = ownSquad(old[id]) ? 'drop' : 'leave'; else sqAt.gone[id] = now; });
+  S.saveGroups(l); sqAt.up = false; sqEdits++; store(SQ_AT, sqAt); clearTimeout(sqWait); sqWait = setTimeout(syncSquads, 1200);
+}
+function joinSquads(a, b){   // the private ones. Each: [squads, { deleted id: when }]
+  var gone = {}, by = {}, out = {}; [a, b].forEach(function(x){ Object.keys(x[1] || {}).forEach(function(id){ gone[id] = Math.max(gone[id] || 0, +x[1][id] || 0); }); });
+  [a, b].forEach(function(x){ (x[0] || []).forEach(function(g){ if(g && g.id && Array.isArray(g.members) && (!by[g.id] || (g.at || 0) > (by[g.id].at || 0))) by[g.id] = g; }); });
+  Object.keys(gone).sort().forEach(function(id){ if(by[id] && (by[id].at || 0) > gone[id]) return; delete by[id]; if(Date.now() - gone[id] < 3e10) out[id] = gone[id]; });
+  return [Object.keys(by).sort().map(function(id){ var g = by[id]; return { id: g.id, name: String(g.name), members: g.members, at: g.at || 0 }; }), out];
+}
+// now: the squads are open, so look again even if it was looked a little while ago.
+function syncSquads(now){
+  var e = me && me.entry, n = sqEdits; if(!e || sqBusy || PHONE.planning || sqAt.e !== e || NATIVE.account() !== e || sqAt.up && Date.now() - (sqAt.at || 0) < (now === true ? 1e3 : 3e5)) return; sqBusy = true;
+  var here = function(){ if(!me || me.entry !== e) throw { code: 'someone-else' }; }, mine = function(sh){ return S.loadGroups().filter(function(g){ return !!g.sh === sh; }); };
+  var put = function(l){ if(JSON.stringify(l) === JSON.stringify(S.loadGroups())) return; S.saveGroups(l); if(started) renderAll(); };
+  // What was changed here goes first. A refusal means it is no longer ours to change, so what is online wins.
+  var tell = function(p){ return p.catch(function(x){ if(x.code !== 'permission-denied' && x.code !== 'not-found') throw x; }); };
+  NATIVE.squadsOf(e).then(function(raw){
+    here(); var there = [[], {}]; try { there = JSON.parse(raw) || there; } catch(x){}
+    var all = joinSquads([mine(false), sqAt.gone], there), text = JSON.stringify(all); sqAt.gone = all[1]; store(SQ_AT, sqAt); put(all[0].concat(mine(true)));
+    if(text !== raw && (raw || all[0].length || Object.keys(all[1]).length)) return NATIVE.setSquads(e, text);
+  }).then(function(){
+    here(); var out = Object.assign({}, sqAt.out);
+    return Promise.all(mine(true).filter(function(g){ return g.dirty && g.by === e; }).map(function(g){ return tell(NATIVE.putSquad(g.id, { name: g.name, members: g.members, by: e })); }).concat(Object.keys(out).map(function(id){ return tell(out[id] === 'drop' ? NATIVE.dropSquad(id) : NATIVE.leaveSquad(id, e)).then(function(){ if(sqAt.out) delete sqAt.out[id]; }); })));
+  }).then(function(){ here(); return NATIVE.squadsWith(e); }).then(function(l){
+    here(); sqBusy = false; store(SQ_AT, sqAt); if(n !== sqEdits) return void (sqWait = setTimeout(syncSquads, 1200));   // changed meanwhile: once more
+    sqAt.up = true; sqAt.at = Date.now(); store(SQ_AT, sqAt);
+    put(mine(false).concat(l.sort(function(a, b){ return a.id < b.id ? -1 : 1; }).map(function(g){ return { id: g.id, name: g.name, members: g.members, sh: true, by: g.by }; })));
+  }).catch(function(x){ sqBusy = false; console.warn('squads', x.code || x); });
+}
+// Somebody else used this device before: their squads are put aside for them.
+function mySquads(){
+  if(!me || sqAt.e === me.entry) return; var k; if(sqAt.e){ store(SQ_AT + '_' + sqAt.e, { l: S.loadGroups(), s: sqAt }); k = load(SQ_AT + '_' + me.entry, null); S.saveGroups(k ? k.l : []); sqAt = k ? k.s : {}; }
+  sqAt.e = me.entry; sqAt.up = false; sq.id = null; store(SQ_AT, sqAt);
+}
 function squad(){ var g = S.loadGroups(); return g.filter(function(x){ return x.id === sq.id; })[0] || g[0] || null; }
-function editSquad(id, fn){ var g = S.loadGroups(); g.forEach(function(x){ if(x.id === id) fn(x); }); S.saveGroups(g); }
+function editSquad(id, fn){ var g = S.loadGroups(); g.forEach(function(x){ if(x.id === id) fn(x); }); saveSquads(g); }
 function codeOf(i){ return String(i.code || i.subject || i.title).split(/-| \u2014 /)[0]; }
 // One board: the time on top with its slider, and under it everybody's day in the same scale. The words follow the slider (squadTick).
 function squadBody(){
   var all = S.loadGroups(), g = sq.make ? null : squad(), few = g && g.members.length < 2, h = '<div class="sqs"><div class="chips">' + all.map(function(x){ return '<button class="chip" data-sq="' + esc(x.id) + '" aria-pressed="' + !!(g && g.id === x.id) + '">' + esc(x.name) + ' <small>' + x.members.length + '</small></button>'; }).join('') + '<button class="chip" data-act="newsquad" aria-pressed="' + sq.make + '">+ New</button></div>' + (g && !few ? '<button class="btn" data-act="sqedit">' + (sq.edit ? 'Done' : 'Edit') + '</button>' : '') + '</div>';
-  if(sq.make || !g) return h + (all.length ? '' : '<p>A squad is a group of friends whose timetables you see together. Squads stay on this device.</p>') + '<form class="login" id="squadForm"><input class="input" id="squadName" maxlength="30" autocomplete="off" placeholder="Squad name" aria-label="Squad name"><button class="btn">Create</button></form>';
+  if(sq.make || !g) return h + (all.length ? '' : '<p>A squad is a group of friends whose timetables you see together. Everyone you add has the squad too.</p>') + '<form class="login" id="squadForm"><input class="input" id="squadName" maxlength="30" autocomplete="off" placeholder="Squad name" aria-label="Squad name"><button class="btn">Create</button></form>';
   var P = squadPlan(g), tl = P.tl, at = function(t){ return (Math.max(0, Math.min(1, (t - FROM) / (TO - FROM))) * 100).toFixed(2); }, band = function(a, b, c){ return '<i style="left:' + at(a) + '%;width:' + (at(b) - at(a)).toFixed(2) + '%' + (c ? ';--c:' + c : '') + '"></i>'; };
-  if(sq.edit || few) h += '<input class="input" id="sqAdd" type="search" autocomplete="off" placeholder="Add someone by name or entry number" aria-label="Add someone by name or entry number"><div id="sqRes"></div><div class="chips sqmates">' + P.people.map(function(p){ return '<span class="member">' + faceImg(p.e) + person(p.e, p.name) + '<button data-kick="' + p.e + '" aria-label="Remove ' + esc(p.name) + '">&times;</button></span>'; }).join('') + '</div>';
-  if(sq.edit) return h + delSquad();
+  var own = ownSquad(g);
+  if(sq.edit || few) h += (own ? '<input class="input" id="sqAdd" type="search" autocomplete="off" placeholder="Add someone by name or entry number" aria-label="Add someone by name or entry number"><div id="sqRes"></div>' : '') +
+    '<div class="crew">' + P.people.map(function(p){ var s = D.roster[p.e], made = g.sh && p.e === g.by; return '<div>' + faceImg(p.e) + '<a href="#person/' + p.e + '"><b>' + esc(s ? nameOf(s) : p.name) + '</b><small>' + (made ? 'Made this squad' : s ? esc(s.branch + (s.academicGroup ? ', ' + s.academicGroup : '')) : p.e) + '</small></a>' + (own && !made ? '<button class="btn" data-kick="' + p.e + '" aria-label="Remove ' + esc(p.name) + '">Remove</button>' : '') + '</div>'; }).join('') + '</div>';
+  if(sq.edit) return h + (own && !g.sh ? '<div class="sharebox"><h2>Only you see this squad</h2><p>Share it, and everyone in it has it too.</p><button class="btn go" data-act="sqshare">Share with them</button></div>' : own ? '' : '<p class="quiet">Only ' + esc(madeBy(g)) + ' can add or remove people.</p>') + delSquad();
   h += dayBar(); if(!TT) return h + '<p>' + NO_TT + ' The squad\'s day shows here once it is.</p>' + (few ? delSquad() : ''); if(!tl) return h + waiting(); if(!g.members.length) return h + '<p>Add people to see the squad\'s day.</p>' + delSquad();
   return h + '<section class="board" data-n="' + P.n + '"><div class="sqhead"><h2 id="sqT"></h2><b id="sqN"></b><button class="btn" data-act="sqnow" id="sqNow" hidden>Now</button></div><div id="sqAll"></div>' +
     '<div class="day"><div class="track free">' + (g.members.length > 1 ? tl.together.map(function(w){ return band(w[0], w[1]); }).join('') : '') + '</div><span class="thumb" id="sqThumb"></span><input type="range" id="sqScrub" step="5" min="' + FROM + '" max="' + TO + '" aria-label="Time of day"></div>' +
@@ -1323,7 +1516,8 @@ function squadTick(){
   var s = $('sqScrub'); if(!glide) s.value = t; s.setAttribute('aria-valuetext', T(t)); $('sqThumb').style.left = (glide ? (glide.to - FROM) / (TO - FROM) * 100 : x) + '%'; setHtml($('sqThumb'), ICONS(lit && lit.up ? 'sun' : 'moon'));
   var k = P.k + P.people.map(function(p){ return busyAt(p, t) ? 1 : 0; }).join(''); if(k !== satAt){ satAt = k; dressStage(); }
 }
-function delSquad(){ return '<div class="acts"><button class="link bad" data-act="delsquad">Delete this squad</button></div>'; }
+function delSquad(){ return '<div class="acts squadend"><button class="btn red" data-act="delsquad">' + (ownSquad(squad()) ? 'Delete this squad' : 'Leave this squad') + '</button></div>'; }
+function madeBy(g){ var by = D.roster[g.by]; return ownSquad(g) ? '' : by ? nameOf(by) : g.by; }
 function addList(q, skip, attr){ return q.trim() ? S.searchRoster(q).filter(function(s){ return skip.indexOf(s.entry) === -1; }).slice(0, 6).map(function(s){ return '<button class="hit" ' + attr + '="' + s.entry + '"><span>' + esc(nameOf(s)) + '<small>' + s.entry + '</small></span></button>'; }).join('') || '<p class="quiet">Nobody by that name.</p>' : ''; }
 
 /* ================= self-study halls, above the free rooms while the college keeps some open ================= */
@@ -1457,8 +1651,8 @@ function homes(){   // the two buildings your day starts and stops at
 }
 function setBody(){
   var row = function(label, hint, control){ return '<div class="set"><div><b>' + label + '</b><small>' + hint + '</small></div>' + control + '</div>'; }, look = load(LOOK, 'sun');
-  return (me ? '<div class="idcard">' + faceImg(me.entry, true) + '<label class="callme"><span>What should we call you?</span><input class="input" id="alias" maxlength="30" autocomplete="off" spellcheck="false" placeholder="' + esc(S.titleCaseFirstName(me.name)) + '" value="' + esc(S.currentNameAliases[me.entry] || '') + '"></label></div>' +
-      '<div class="acts first">' + (map3 ? '<button class="btn go" data-act="skin">Change your skin</button><button class="btn" data-act="face">Change your photo</button>' : '') + '<a class="btn" href="#person/' + me.entry + '">Your profile</a></div>' + (map3 ? homes() : '') +
+  return (me ? '<div class="idcard">' + faceBtn() + '<label class="callme"><span>What should we call you?</span><input class="input" id="alias" maxlength="30" autocomplete="off" spellcheck="false" placeholder="' + esc(S.titleCaseFirstName(me.name)) + '" value="' + esc(S.currentNameAliases[me.entry] || '') + '"></label></div>' +
+      '<div class="acts first">' + (map3 ? '<button class="btn go pic" data-act="skin">' + ICONS('squads') + 'Edit your character</button>' : '') + '<a class="btn" href="#person/' + me.entry + '">Your profile</a></div>' + (map3 ? homes() : '') +
       (me.pickedElective ? row('My elective', 'You picked this. The college\'s list will replace it', '<select class="input" id="myElective" aria-label="My elective">' + D.electives.map(function(x){ return '<option' + (x.code === me.hsElective ? ' selected' : '') + ' value="' + esc(x.code) + '">' + esc(x.code) + '</option>'; }).join('') + '</select>') : '') +
       row('Meals in my timetable', '30 min to eat and 15 to wind down, fitted between classes', toggle('mess', S.messItemsOn(), 'Meals in my timetable')) : noMe()) +
     '<h2>How it looks</h2><div class="moods" id="look">' + [['light', 'Light'], ['dark', 'Dark'], ['sun', 'With the sun']].map(function(o){ return '<button data-look="' + o[0] + '" class="' + o[0] + '" aria-pressed="' + (look === o[0]) + '"><i class="scenic" aria-hidden="true"><i></i></i><b>' + o[1] + '</b></button>'; }).join('') + '</div>' +
@@ -1503,7 +1697,7 @@ function appClick(b, act){
   var v = function(n){ return b.getAttribute('data-' + n); }, has = function(n){ return b.hasAttribute('data-' + n); }, g;
   if(act === 'face') begin(['skin'], true); else if(act === 'hostel' || act === 'skin' || act === 'mess') begin([act]); else if(has('nudge')) nudge(v('nudge'), +v('by'));
   else if(has('gfx')){ store(GFX, v('gfx')); map3.graphics(v('gfx')); renderAll(); }
-  else if(has('mate')){ mate = mate === +v('mate') ? -1 : +v('mate'); renderAll(); }
+  else if(has('mate')){ mate = mate === +v('mate') ? -1 : +v('mate'); renderAll(); deedsIn(); }
   else if(act === 'teamin') teamIn(); else if(act === 'teamoff'){ NATIVE.teamOff(); location.reload(); }
   else if(has('elective')){ myElective(v('elective')); renderAll(); $('appTitle').focus({ preventScroll: true }); }
   else if(has('pick')) toDay(v('pick'));
@@ -1517,11 +1711,17 @@ function appClick(b, act){
   else if(act === 'sqedit'){ sq.edit = !sq.edit; renderApp(); }
   else if(act === 'sqnow'){ view.t = null; renderAll(); }
   else if(has('sqgo')){ view.t = +v('sqgo'); renderAll(); }
+  else if(act === 'tel'){ telEdit = 'form'; telErr = ''; renderApp(); $('telIn').focus(); }
+  else if(act === 'telask' || act === 'telno'){ telEdit = act === 'telask' ? 'drop' : ''; telErr = ''; document.activeElement.blur(); renderApp(); }
+  else if(act === 'teldrop') saveTel(NATIVE.dropPhone(), 'drop', 'Couldn\'t remove it. Check your connection and try again.');
+  else if(has('busto')){ bus.to = v('busto'); bus.open = null; renderApp(); PHONE.push(); var on_ = document.querySelector('.busto [aria-pressed="true"]'); if(on_) on_.scrollIntoView({ inline: 'center', block: 'nearest' }); }
+  else if(has('bus')){ g = +v('bus'); bus.open = { iso: view.iso, s: busPane().trips.some(function(r){ return r.s === g && r.open; }) ? -1 : g }; renderApp(); PHONE.push(); }
   else if(act === 'newsquad'){ sq.make = !sq.make; sq.edit = false; renderApp(); if(sq.make) $('squadName').focus(); }
   else if(has('kick')){ editSquad(squad().id, function(x){ x.members = x.members.filter(function(e){ return e !== v('kick'); }); }); renderAll(); }
-  else if(has('add')){ editSquad(squad().id, function(x){ if(x.members.indexOf(v('add')) === -1) x.members.push(v('add')); }); renderAll(); $('sqAdd').focus(); }
+  else if(has('add')){ editSquad(squad().id, function(x){ if(x.members.indexOf(v('add')) === -1) x.members.push(v('add')); }); renderAll(); if($('sqAdd')) $('sqAdd').focus(); }
   else if(has('join')){ editSquad(v('join'), function(x){ var e = v('e'), i = x.members.indexOf(e); if(i === -1) x.members.push(e); else x.members.splice(i, 1); }); renderAll(); }
-  else if(act === 'delsquad'){ g = squad(); if(g && confirm('Delete the squad "' + g.name + '"?')){ S.saveGroups(S.loadGroups().filter(function(x){ return x.id !== g.id; })); sq.id = null; sq.edit = false; renderAll(); } }
+  else if(act === 'sqshare'){ g = squad(); if(g && !g.sh) newSquad(g.name, g.members.indexOf(me.entry) < 0 ? [me.entry].concat(g.members) : g.members, g.id); renderAll(); }
+  else if(act === 'delsquad'){ g = squad(); if(g && confirm(!ownSquad(g) ? 'Leave the squad "' + g.name + '"?' : g.sh ? 'Delete the squad "' + g.name + '" for everyone in it?' : 'Delete the squad "' + g.name + '"?')){ saveSquads(S.loadGroups().filter(function(x){ return x.id !== g.id; })); sq.id = null; sq.edit = false; renderAll(); } }
   else if(has('hall')){ hallOpen = hallOpen === +v('hall') ? -1 : +v('hall'); halls(); }
   else if(has('tel')) showTel(v('tel'), has('in'));
   else if(act === 'resin'){ try { did(NATIVE.signIn()); } catch(e){ oops(e); } }
@@ -1548,7 +1748,8 @@ function flip(id){
   else if(id === 'extras'){ on = S.extrasShown(); try { localStorage.setItem(S.EXTRAS_KEY, on ? '0' : '1'); } catch(e){} renderApp(); }
 }
 function appSubmit(f){
-  if(f.id === 'squadForm'){ var n = $('squadName').value.trim(), g = S.loadGroups(); if(!n) return; sq.id = 'g' + Date.now().toString(36); g.push({ id: sq.id, name: n, members: me ? [me.entry] : [] }); S.saveGroups(g); sq.make = false; document.activeElement.blur(); renderAll(); $('sqAdd').focus(); }
+  if(f.id === 'squadForm'){ var n = $('squadName').value.trim(); if(!n) return; newSquad(n, [me.entry]); sq.edit = true; document.activeElement.blur(); renderAll(); $('sqAdd').focus(); }
+  else if(f.id === 'telForm'){ var tel = $('telIn').value; document.activeElement.blur(); saveTel(NATIVE.setPhone(tel), 'form', 'Couldn\'t save it. Check your connection and try again.'); }
   else if(f.id === 'sayForm'){
     document.activeElement.blur(); sayDone = ''; sayErr = myRole() === 'creator' && !say.to ? 'Choose who gets it.' : say.h.trim().length < 2 ? 'Write a headline first.' : ''; sayAsk = !sayErr; renderApp();
   }
@@ -1639,7 +1840,7 @@ function renderApp(){
   if(!TT && (a.tab || a.id === 'br')) return setHtml(el, noTT(a.tab ? WAITS[a.tab] : 'There are no classes to change until it is.'));
   if(a.tab || a.id === 'br') return showBox(a, el);
   if(a.id === 'squads' && glide) return squadTick();   // under a finger
-  setHtml(el, a.me && !me && !(a.id === 'timetable' && seeing) ? noMe() : a.body()); if(a.id === 'squads') squadTick();
+  DECK.keep(el, function(){ setHtml(el, a.me && !me && !(a.id === 'timetable' && seeing) ? noMe() : a.body()); }); if(a.id === 'squads') squadTick();
   if(a.id === 'timetable') dropIn(); if(a.id !== 'person') fillViews();
   if(a.id === 'person') landIn();
 }
@@ -1657,6 +1858,7 @@ function showBox(a, el){
     var all = b.root.querySelector('#' + (a.tab === 'rooms' ? 'roomFilter' : 'courseFilter') + ' [data-f="all"]'), i = b.root.getElementById(a.tab === 'rooms' ? 'roomSearch' : 'courseSearch');
     all.click(); i.value = openArg; i.dispatchEvent(new Event('input', { bubbles: true })); openArg = '';
   }
+  fillViews();
 }
 function halls(){ if($('halls')) setHtml($('halls'), openId === 'rooms' ? hallsHtml() : ''); }
 function heading(a){ $('app').style.setProperty('--c', a.c); $('appIcon').innerHTML = ICONS(a.id === 'person' ? 'squads' : a.id); $('appTitle').textContent = a.name; document.title = a.name + ' — THIRTY@RPR'; $('app').classList.toggle('roomy', !!a.tab || a.id === 'br'); $('app').classList.toggle('squads', a.id === 'squads'); }
@@ -1664,7 +1866,7 @@ function renderAll(){ repBtn(); hello(); newsBar(); drawDay(); renderTiles(); if
 // Opening an app turns the campus to the place it is about.
 function openPlace(){
   var b = busySpot(), x;
-  if(openId === 'timetable') return b.id; if(openId === 'mess') return mess(); if(openId === 'attendance') return 'lhc'; if(openId === 'squads') return 'sac'; if(openId === 'team') return 'spiral';
+  if(openId === 'timetable') return b.id; if(openId === 'mess') return mess(); if(openId === 'attendance') return 'lhc'; if(openId === 'squads') return 'sac'; if(openId === 'team') return 'spiral'; if(openId === 'buses') return 'bus';
   if(openId === 'exams' && me){ x = exams().filter(function(e){ return e.iso >= E.todayISO(); })[0]; return x && placeOf(x.it.venue) || 'aud'; }
   return null;
 }
@@ -1682,8 +1884,9 @@ function route(first){
   if(id && !from) homeY = scrollY;
   openId = id; if(id !== 'map') nameOnly = null; if(PHONE.on) document.documentElement.classList.toggle('own-screen', !!id && PHONE.own(id));   // before the page's own screen shows, or it flashes behind the app's
   $('home').hidden = !!id; $('app').hidden = !id; $('pin').hidden = !!id || !places[spot]; undo = null;
+  telEdit = telErr = ''; if(id === 'squads') setTimeout(function(){ syncSquads(true); }, first ? 1500 : 0);
   document.title = 'Home (draft) — THIRTY@RPR'; if(id === 'resources') NATIVE.open(function(){ if(openId === 'resources') tell(); });
-  if(id){ heading(BY_ID[id]); $('appBody').__h = null; }
+  if(id){ heading(BY_ID[id]); $('appBody').__h = null; $('appBody').innerHTML = ''; }
   renderAll(); showNames(); if(map3) map3.rest(!!openId); if(id) $('appBody').scrollTop = 0; scrollTo(0, id ? 0 : homeY);
   if(first) return;
   if(id) lookAt(openPlace(), 1000, id === 'map' && PHONE.on ? WHOLE : null);   // the app's map has the whole screen, so it starts with the whole campus
@@ -1703,7 +1906,7 @@ function go(days){ toDay(E.addDaysISO(view.iso, days)); }
 function login(v){
   v = v.trim().toUpperCase(); if(!D.roster[v]) return false;
   me = D.roster[v]; myElective(); stale = true; document.activeElement.blur(); renderTiles(); try { localStorage.setItem('thirtyatrpr_entry', v); } catch(err){}
-  myHome(); wearMine(); syncSkin(); syncHome(); daysOf(me); renderAll(); setTimeout(firstAsk, 400);
+  myHome(); mySquads(); wearMine(); syncSkin(); syncHome(); syncSquads(); daysOf(me); renderAll(); setTimeout(firstAsk, 400);
   return true;
 }
 function init(){
@@ -1762,6 +1965,7 @@ function init(){
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && openId && !$('calPop').open && !e.target.closest('.embed')) location.hash = ''; });
   var w = 0; addEventListener('resize', function(){ cancelAnimationFrame(w); w = requestAnimationFrame(function(){ if(!map3 || GAME.on()) return; map3.size(innerWidth, innerHeight); if(down) $('home').style.transform = 'translateY(' + dropBy() + 'px)'; reframe(0); }); });
   addEventListener('hashchange', function(){ route(); });
+  DECK.watch($('appBody')); document.addEventListener('thirty:views', fillViews);
   $('mark').addEventListener('click', function(e){ if(!location.hash){ e.preventDefault(); GAME.start(); } });   // in an app it still leads home
   $('finder').addEventListener('click', function(){ var m = map3.me; mine = false; lookAt(ownSpot(), 700, m.on ? { x: m.x, z: m.z, follow: map3.running(), d: innerWidth < innerHeight ? 150 : 120 } : null); });
   var sky_ = function(){ moveTime(); if(me) hello(); PHONE.push(); }; SKY.load(sky_); var beat = function(){ setTimeout(beat, 60050 - Date.now() % 60000); if(document.hidden) return; SKY.load(sky_); if(me) hello(); if(isLive()){ moveTime(); renderTiles(); } }; setTimeout(beat, 60050 - Date.now() % 60000);   // on the minute, so the clock agrees with the phone's
@@ -1769,8 +1973,8 @@ function init(){
   $('sizeBtn').addEventListener('click', function(){ var on = $('app').classList.toggle('wide'); store('thirtyatrpr_home_wide', on); sizeName(); });
   $('app').classList.toggle('wide', load('thirtyatrpr_home_wide', false)); sizeName();
   $('gear').innerHTML = ICONS('settings'); swipes(); if(D.debug) document.querySelector('.draft').textContent = 'Sem 1 data'; if(D.draft) document.querySelector('.draft').textContent = D.draft.badge; NATIVE.team().then(function(x){ if(x) location.reload(); else PHONE.checked(); }, function(){ PHONE.checked(); });
-  started = true; document.body.classList.add('ready'); newsBar(); setTimeout(lookForNews, 3000); document.addEventListener('visibilitychange', function(){ if(!document.hidden) lookForNews(); });
-  myElective(); myHome(); if(me){ daysOf(me); }
+  started = true; document.body.classList.add('ready'); newsBar(); setTimeout(lookForNews, 3000); setTimeout(syncSquads, 2000); document.addEventListener('visibilitychange', function(){ if(!document.hidden){ lookForNews(); syncSquads(); } });
+  myElective(); myHome(); mySquads(); if(me){ daysOf(me); }
   setInterval(function(){ if(!document.hidden && openId === 'rooms') halls(); }, 60000);
   route(true); if(!PHONE.on && !NATIVE.account()) gate(); startMap(); keepOffline();
   setTimeout(function(){ if(live === 'wait') noLive(); }, 12000);
@@ -2046,7 +2250,7 @@ var PHONE = (function(){
       whose: other ? nameOf(other) : '', deep: !!openId && trail.length > 0,
       items: l.map(function(i){ var r = row(i, t, today); if(other) r.note = ''; return r; }), week: w, wait: (me || other) && needsLive(view.iso) ? (live === 'fail' ? 'Can\'t check for live changes right now, so the timetable stays hidden. Check your connection.' : 'Checking for live changes\u2026') : '', saved: [D.draft && openId === 'timetable' ? D.draft.badge + ', only for the team.' + (clashesOf(other || me).length ? ' It has ' + clashesOf(other || me).length + ' of ' + (other ? 'their' : 'your') + ' classes clashing: see Team.' : '') : '', live === 'saved' ? savedLine() : ''].filter(Boolean).join(' '),
       rest: me && !other && !l.length ? viewKey(restView().id, restView().t).k : '', note: [ctx.note ? ctx.note.replace(/ \u2014 no class.*$/, '') : '', live === 'saved' && l.length ? savedLine() : ''].filter(Boolean).join('. '), empty: !TT ? NO_TT : x ? 'Next is ' + x.items[0].title + ', ' + longDay(x.iso) + ' at ' + T(x.items[0].sMin) + '.' : '', next: x ? x.iso : '', free: TT || !D.dates ? [] : D.dates.map(leaf), pane: openId && PANES[openId] && own(openId) ? { id: openId, d: PANES[openId]() } : null, ask: asking(),
-      tiles: APPS.filter(function(a){ return !a.off; }).map(function(a){ return { id: a.id, name: a.name, c: a.c, badge: a.badge && (me || !a.me) ? a.badge() : '' }; }), names: namesOn, rep: !!TT && isRep(), room: $('roomBtn').hidden ? '' : $('roomBtn').textContent };
+      tiles: APPS.filter(function(a){ return !a.off && (a.id !== 'buses' || can('buses')) || a.id === 'findtime' && !can('buses'); }).map(function(a){ return { id: a.id, name: a.name, c: a.c, badge: a.badge && (me || !a.me) ? a.badge() : '' }; }), names: namesOn, rep: !!TT && isRep(), room: $('roomBtn').hidden ? '' : $('roomBtn').textContent };
   }
   // Pictures of buildings the screens ask for, two at a time and never in the way of something moving.
   var need = {}, shooting = 0;
@@ -2068,6 +2272,7 @@ var PHONE = (function(){
       return { iso: view.iso, name: id && places[id] ? places[id][6] : '', text: m ? (m.assumed && m.note ? lines(Object.assign(document.createElement('p'), { innerHTML: m.note })) : '') : 'There is no menu for this day yet, so these are only the timings. ' + (last && view.iso > last.validTo ? 'The last menu ran until ' + longDay(last.validTo).replace(/^\w+,? /, '') + '. If you have the new one, send it in the group.' : 'If you have the new menu, send it in the group.'),
         meals: w.map(function(x){ var st = !today ? '' : t >= x.e ? 'past' : t >= x.s ? 'on' : next ? '' : (next = true, 'next'); return { name: x.label[0].toUpperCase() + x.label.slice(1), s: x.s, e: x.e, st: st, food: m ? m[x.label][wd] || [] : [], pic: id && st !== 'past' ? pic(id, st === 'on' ? Math.floor(t / 15) * 15 : Math.round((x.s + x.e) / 2)) : '' }; }), shown: !!me && S.messItemsOn(), eats: map3 ? eats().map(function(x){ return { id: x.id, name: x.name, near: x.near, pic: pic(x.id, Math.floor(t / 15) * 15) }; }) : [] };
     },
+    buses: busPane,
     exams: function(){
       var today = E.todayISO(), one = function(x){ var at = viewOf(x.it.venue); return { iso: x.iso, title: x.it.title, s: x.it.sMin == null ? -1 : x.it.sMin, e: x.it.eMin == null ? -1 : x.it.eMin, where: place(x.it.venue), note: /^Venue TBC/.test(x.it.venue || '') && x.iso >= today ? NO_HALL : '', c: hex(x.it.color || '#ea3f2e'), in: daysTo(x.iso), pic: x.iso >= today && at ? pic(at, x.it.sMin == null ? 720 : x.it.sMin, x.iso) : '' }; }, all = exams();
       return { up: all.filter(function(x){ return x.iso >= today; }).map(one), past: all.filter(function(x){ return x.iso < today; }).reverse().map(one), dates: (D.dates || []).filter(function(d){ return d.exam; }).map(leaf) };
@@ -2084,7 +2289,7 @@ var PHONE = (function(){
         courses: l.map(function(c){ var ok = c.canMiss >= 0; return { name: E.courseName(c.code) || c.code, c: colour[c.code], a: c.a, m: c.m, un: c.unmarked, ahead: c.ahead, total: c.total, ok: ok, say: !c.ahead ? (ok ? (c.unmarked ? 'Fine if you attended the rest' : 'Above 75%') : 'Below 75%') : ok ? (c.canMiss ? 'Can miss ' + Math.min(c.canMiss, c.ahead + c.unmarked) + ' more' : 'Can\'t miss any more') : '75% is out of reach' }; }) };
     },
     squads: function(){
-      var all = S.loadGroups(), g = squad(), o = { list: all.map(function(x){ return { id: x.id, name: x.name, n: x.members.length }; }), cur: g ? g.id : '', iso: view.iso, t: nowT(), text: '', members: [], notes: [], free: [], day: [] }; if(!g) return o;
+      var all = S.loadGroups(), g = squad(), o = { list: all.map(function(x){ return { id: x.id, name: x.name, n: x.members.length, own: ownSquad(x), shared: !!x.sh, by: madeBy(x) }; }), cur: g ? g.id : '', iso: view.iso, t: nowT(), text: '', members: [], notes: [], free: [], day: [] }; if(!g) return o;
       var names = S.groupShortNames(g.members), P = squadPlan(g), tl = P.tl, who = function(l){ return l.length === g.members.length && l.length > 1 ? 'Everyone' : l.map(function(e){ return names[e]; }).join(', '); };
       o.text = !TT ? NO_TT + ' The squad\'s day shows here once it is.' : tl ? '' : wait_(); o.members = P.people.map(function(p){ return { e: p.e, name: p.name, face: face(p.e), busy: p.busy.map(function(b){ return { s: b.s, e: b.e, c: hex(b.color), title: b.title.replace(/^[A-Z]{2,3}\d{3} \u2014 /, ''), code: codeOf(b), where: place(b.venue) }; }) }; });
       if(tl){ o.notes = tl.untimed.map(function(r){ return r.title + ' has no time yet'; }).concat(tl.notes); o.free = tl.together;
@@ -2148,7 +2353,7 @@ var PHONE = (function(){
   };
   PANES.rooms = function(){
     if(!TT) return { text: NO_TT + ' ' + WAITS.rooms }; var today = E.todayISO();
-    return { text: '', wait: needsLive(view.iso) ? wait_() : '', q: openArg, halls: !S.selfStudyIsActive() ? null : { till: shortDay(D.selfStudy.validTo), all: D.selfStudy.rooms.map(function(r){ var st = S.roomStatusNow(r); return { name: r.name, open: st.open, say: (st.open ? 'Open' : 'Closed') + (st.changeAt ? (st.open ? ' till ' : ', opens ') + st.changeAt : ''), week: [0, 1, 2, 3, 4, 5, 6].map(function(k){ var d = E.addDaysISO(today, k); return { day: k ? shortDay(d) : 'Today', say: S.formatDaySegments(S.dayWindowSegments(r, d)) }; }) }; }) },
+    return { text: '', wait: needsLive(view.iso) ? wait_() : '', q: openArg, pics: ['lhc', 'lhc1', 'sab', 'saba', 'cse', 'ee', 'me', 'chem', 'senate'].map(function(id){ return pic(id, Math.floor(nowT() / 15) * 15); }), halls: !S.selfStudyIsActive() ? null : { till: shortDay(D.selfStudy.validTo), all: D.selfStudy.rooms.map(function(r){ var st = S.roomStatusNow(r); return { name: r.name, open: st.open, say: (st.open ? 'Open' : 'Closed') + (st.changeAt ? (st.open ? ' till ' : ', opens ') + st.changeAt : ''), week: [0, 1, 2, 3, 4, 5, 6].map(function(k){ var d = E.addDaysISO(today, k); return { day: k ? shortDay(d) : 'Today', say: S.formatDaySegments(S.dayWindowSegments(r, d)) }; }) }; }) },
       all: once('rooms', view.iso, function(){ return E.ALL_VENUES.map(function(v){ var at = placeOf(v.name); return { k: v.key, name: v.name, sub: [hallName(v.name) && 'Also called ' + hallName(v.name), v.desc || place(v.name).slice(v.name.length).replace(/[()]/g, '').trim()].filter(Boolean).join(', '), at: at && places[at] ? at : '', b: blocks(v.key, view.iso) }; }).sort(function(a, b){ return a.name.localeCompare(b.name, 'en', { numeric: true }); }); }) };
   };
   function blocks(k, iso){ return E.venueBlocks(k, iso).map(function(b){ return { s: b.s, e: b.e, l: b.bookings.map(function(x){ return { s: x.s, e: x.e, code: x.code, title: x.title !== x.code ? x.title : '', who: x.who, moved: x.movedFrom || '' }; }) }; }); }
@@ -2183,7 +2388,7 @@ var PHONE = (function(){
     o.card = c; o.fig = FIG; o.squads = S.loadGroups().map(function(q){ return { id: q.id, name: q.name, on: q.members.indexOf(e) >= 0 }; }); return o;
   };
   PANES.team = function(){ var p = crew(), f = function(x){ return { e: x.e, name: x.name, shirt: x.shirt, cap: x.cap }; };
-    return { at: openArg, people: p.map(function(x){ return Object.assign(f(x), { first: x.first, did: x.did, links: x.links, tag: x.tag, capInk: x.capInk }); }), data: dataCrew().map(function(x){ return Object.assign(f(x), { branch: x.branch, face: x.e ? face(x.e) : '' }); }), fig: FIG, mate: mate, has: !!D.draft, can: !!A.google, say: teamSay,
+    return { at: openArg, people: p.map(function(x){ return Object.assign(f(x), { first: x.first, face: x.e ? face(x.e) : '', did: x.did, links: x.links, tag: x.tag, capInk: x.capInk }); }), data: dataCrew().map(function(x){ return Object.assign(f(x), { branch: x.branch, face: x.e ? face(x.e) : '' }); }), fig: FIG, mate: mate, has: !!D.draft, can: !!A.google, say: teamSay,
       draft: D.draft ? { lead: D.draft.lead, team: D.draft.team, title: D.draft.title, mine: clashesOf(me).map(function(c){ return c.text; }).concat(me && D.draft.noLab.indexOf(me.entry) >= 0 ? ['No CY101 lab lists your entry number'] : []), all: D.draft.clashes.map(function(c){ return { text: c.text, who: c.who.join(', ') }; }), ours: D.draft.rooms.filter(function(r){ return r.ours; }).map(function(r){ return r.text; }), rest: D.draft.rooms.filter(function(r){ return !r.ours; }).map(function(r){ return r.text; }), noLab: D.draft.noLab.map(function(e){ return D.roster[e] ? nameOf(D.roster[e]) : e; }).join(', '), notes: D.draft.notes } : null }; };
   PANES.resources = function(){
     var r = NATIVE.res, n = {}, codes = courseList().map(function(c){ return c.code; }), c_ = function(c){ return c ? hex(E.subjectColor(c)) : '#c9d0e4'; }; if(!r.list) return { text: r.fail ? 'Couldn\'t load the links. Check your connection and open this again.' : 'Loading the shared links\u2026', at: openArg };
@@ -2227,6 +2432,7 @@ var PHONE = (function(){
     act: function(i){ var b = buttons()[i]; if(b) b.click(); }, note: function(k, v){ saveNote('c', k, v); renderAll(); }, login: function(v){ return !!D.debug && login(v); }, sky: function(){ $('wx').click(); },
     skipNumber: function(){ NATIVE.noPhone(true); push(); },   // the number is optional. Apps before 3.10 wait for `phone` to be filled, so it always is once Google is connected
     number: function(v){ NATIVE.setPhone(v).then(function(){ push(); A.numbered(''); }, function(x){ console.warn('phone', x.code || x); A.numbered(x.code === 'number' ? 'That doesn\'t look like a phone number. Type its 10 digits.' : 'Couldn\'t save it. Check your connection and try again.'); }); },
+    noNumber: function(){ NATIVE.dropPhone().then(function(){ push(); A.numbered(''); }, function(x){ console.warn('phone', x.code || x); A.numbered('Couldn\'t remove it. Check your connection and try again.'); }); },
     // Google's proof from the app. The account decides whose schedule this is, so the app is always connected to the one you see.
     google: function(token){
       NATIVE.google(token).then(function(e){ if(!e) return; var known = !!D.roster[e]; if(known && !(me && me.entry === e)) login(e); push(); A.googled(JSON.stringify({ e: e, say: known ? '' : e + ' isn\'t in the 2026 batch list, so there is no timetable to show.' })); })
@@ -2240,8 +2446,9 @@ var PHONE = (function(){
       else if(k === 'gfx'){ change('gfx', v); setTimeout(push, 1500); setTimeout(push, 4000); } else if(k === 'arrive') change('', v, k); else change('', String(v), k, 0, 1e3);
     },
     find: function(q){ var g = squad(); return q.trim() && g ? S.searchRoster(q).filter(function(s){ return g.members.indexOf(s.entry) < 0; }).slice(0, 6).map(function(s){ return { e: s.entry, name: nameOf(s) }; }) : []; },
-    squad: function(n){ n = n.trim(); if(!n) return; var g = S.loadGroups(); sq.id = 'g' + Date.now().toString(36); sq.make = sq.edit = false; g.push({ id: sq.id, name: n.slice(0, 30), members: me ? [me.entry] : [] }); S.saveGroups(g); renderAll(); },
-    unsquad: function(){ var g = squad(); if(!g) return; S.saveGroups(S.loadGroups().filter(function(x){ return x.id !== g.id; })); sq.id = null; sq.edit = false; renderAll(); },
+    squad: function(n){ n = n.trim(); if(!n) return; newSquad(n, [me.entry]); renderAll(); },
+    shareSquad: function(){ tap({ act: 'sqshare' }); },
+    unsquad: function(){ var g = squad(); if(!g) return; saveSquads(S.loadGroups().filter(function(x){ return x.id !== g.id; })); sq.id = null; sq.edit = false; renderAll(); },
     change: function(k){ var x = k.split('|'); location.hash = 'br/' + encodeURIComponent([x[0], x[2], x[1]].join('|')); },   // a rep changes one class: BR Tools opens on it
     sets: sets, seek: foundList,
     who: function(op, id){ if(op === 'undo') ops = was.pop() || []; else { was.push(ops.slice()); if(op === 'clear') ops = []; else if(op === 'set') ops = [{ op: 'add', id: id }]; else ops.push({ op: op, id: id }); } push(); return true; },

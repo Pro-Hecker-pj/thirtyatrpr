@@ -42,7 +42,9 @@ if LAUNCH:
     data_js = 'var THIRTY_DATA = ' + _json.dumps(_all, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/') + ';\n'
 picker_js = open(BASE + '/build/picker.js', 'r', encoding='utf-8').read()
 dayblocks_js = open(BASE + '/build/dayblocks.js', 'r', encoding='utf-8').read()   # the day as blocks, for /spectate and /br
-day_css = open(BASE + '/build/dayblocks.css', 'r', encoding='utf-8').read()
+deck_js, deck_css = [open(BASE + '/build/deck.' + x, 'r', encoding='utf-8').read() for x in ('js', 'css')]   # rows of cards to swipe
+dayblocks_js = deck_js + dayblocks_js
+day_css = open(BASE + '/build/dayblocks.css', 'r', encoding='utf-8').read() + deck_css
 monthpick_js = open(BASE + '/build/monthpick.js', 'r', encoding='utf-8').read()
 monthpick_css = open(BASE + '/build/monthpick.css', 'r', encoding='utf-8').read()
 sub_theme_css = open(BASE + '/build/sub_theme.css', 'r', encoding='utf-8').read()
@@ -345,8 +347,8 @@ _keep['roster'] = {e: {k: v for k, v in s.items() if k not in ('hsElective', 'hs
 _keep['mess'] = dict(_old['mess'], menus=[m for m in _old['mess']['menus'] if m['validTo'] >= _new['calendar']['rangeStart']])
 for _e, _c in (_sem2.get('hsElectives') or {}).items(): _keep['roster'][_e]['hsElective'] = _c
 home_data_js = _js({**_keep, **_new})
-for _ph, _val in [('/*__HOME_CSS__*/', open(BASE + '/build/home.css', 'r', encoding='utf-8').read()),
-                  ('/*__THIRTY_DATA__*/', home_data_js), ('/*__ENGINE_JS__*/', engine_js), ('/*__HOME_JS__*/', _read('native.js') + _read('greet.js') + _read('home.js').replace('/*__GAME_JS__*/', _read('game.js')).replace('/*__PHONE_JS__*/', _read('phone.js').replace('/*__WHERE__*/{}', _read('where.json')))),
+for _ph, _val in [('/*__HOME_CSS__*/', open(BASE + '/build/home.css', 'r', encoding='utf-8').read() + deck_css),
+                  ('/*__THIRTY_DATA__*/', home_data_js), ('/*__ENGINE_JS__*/', engine_js), ('/*__HOME_JS__*/', deck_js + _read('native.js') + _read('greet.js') + _read('home.js').replace('/*__BUSES_JS__*/', _read('buses.js')).replace('/*__GAME_JS__*/', _read('game.js')).replace('/*__PHONE_JS__*/', _read('phone.js').replace('/*__WHERE__*/{}', _read('where.json')))),
                   ('/*__SHARED_JS__*/', share.home_shared(_read('app3.js'))), ('/*__EMBED_JS__*/', share.home_embed(_read, sub_theme_css)),
                   ('/*__ROLES__*/', share.dashboard_bit(_dash, 'var ROLES = {', '\n};')), ('/*__FAST_OVERLAY__*/', share.dashboard_bit(_dash, 'window.__overlayFast = (function(){', '\n})();')),
                   ('/*__WORLD_JS__*/', open(BASE + '/build/icons.js', 'r', encoding='utf-8').read() + open(BASE + '/build/stars.js', 'r', encoding='utf-8').read() + open(BASE + '/build/sky.js', 'r', encoding='utf-8').read() + open(BASE + '/build/world.js', 'r', encoding='utf-8').read()),

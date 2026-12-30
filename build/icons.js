@@ -8,6 +8,7 @@ attendance:['............','..........kk','.........kgk','kkkkkkkkkgkk','kwwwwww
 mess:      ['...s..s.....','..s..s..s...','...s..s..s..','..s..s..s...','............','kkkkkkkkkkkk','kroyrryorryk','.kkkkkkkkkk.','.kwwwwwwwsk.','..kwwwwwsk..','...kwwwsk...','....kkkk....'],
 exams:     ['.kkkkkkkkk..','.kwwwwwwwkk.','.kwrrrrwwwk.','.kwwwwwwwwk.','.kwkkkwwkkkk','.kwwwwwkyyok','.kwkkkkyyokk','.kwwwkyyokk.','.kwkkcyokwk.','.kwwwkckwwk.','.kwwwkkwwwk.','.kkkkkkkkkk.'],
 squads:    ['..kk....kk..','.knnk..kkkk.','.kttk..kttk.','.kttk..kttk.','.kkkk..kkkk.','kyyyykkbbbbk','kyyyykkbbbbk','ktyytkktbbtk','.kyyk..kbbk.','.kkkk..kkkk.','.kbbk..knnk.','.kkkk..kkkk.'],
+buses:     ['............','.kkkkkkkkkk.','kyyyyyyyyyyk','kllkllkllklk','kllkllkllklk','kyyyyyyyyklk','kyyyyyyyyyyk','krrrrrrrrrrk','kykkkyykkkyk','kkkskkkkskkk','..kkk..kkk..','............'],
 rooms:     ['..kkkkkkkkk.','..knnnnnnnk.','..knooooonk.','..knooooonk.','..knooooonk.','..knooooonk.','..knoooyonk.','..knoooyonk.','..knooooonk.','..knooooonk.','..knooooonk.','.kkkkkkkkkkk'],
 findtime:  ['...kkkkkk...','.kkwwwwwwkk.','.kwwwkkwwwk.','kwwwwkkwwwwk','kwwwwkkwwwwk','kwwwwkkwwwwk','kwwwwkrrrwwk','kwwwwwwwwwwk','kwwwwwwwwwwk','.kwwwwwwwwk.','.kkwwwwwwkk.','...kkkkkk...'],
 spectate:  ['............','kkkk....kkkk','kyyk....kyyk','kyykkkkkkyyk','kyyyykkyyyyk','kkkkkkkkkkkk','kllwkyykllwk','kllllkkllllk','kllllkkllllk','kbllk..kbllk','.kkkk..kkkk.','............'],

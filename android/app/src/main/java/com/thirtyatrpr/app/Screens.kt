@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalLayoutApi::class)
+@file:OptIn(ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 
 package com.thirtyatrpr.app
 
@@ -103,7 +103,7 @@ private val MEAL = mapOf("Breakfast" to Color(0xFFD9650B), "Lunch" to Color(0xFF
                 if (d.getString("text").isNotEmpty()) item { Plain(d.getString("text"), 13.sp, look.soft, modifier = Modifier.padding(bottom = 12.dp)) }
                 itemsIndexed(d.list("meals")) { i, m -> Drop(i) { Meal(act, day, m) } }
                 if (day.me.isNotEmpty()) item { Spacer(Modifier.height(6.dp)); Setting("Show meals in my timetable", "Fits 30 min to eat and 15 to wind down between your classes") { Flip(d.getBoolean("shown"), "Show meals in my timetable") { act.js("tap({flip:'mess'})") } } }
-                val eats = d.list("eats"); if (eats.isNotEmpty()) { item { Heading("Around campus") }; itemsIndexed(eats.chunked(2)) { i, r -> Drop(i) { Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), Arrangement.spacedBy(10.dp)) { r.forEach { x -> PlaceCard(act, x.getString("pic"), x.getString("name"), x.getString("near"), "Show ${x.getString("name")} on the map", Modifier.weight(1f)) { act.js("show('${x.getString("id")}')") } }; if (r.size == 1) Spacer(Modifier.weight(1f)) } } } }
+                val eats = d.list("eats"); if (eats.isNotEmpty()) { item { Heading("Around campus") }; item(key = "eats") { Drop(1) { Deck(eats.size, width = 158.dp) { i -> eats.getOrNull(i)?.let { x -> PlaceCard(act, x.getString("pic"), x.getString("name"), x.getString("near"), "Show ${x.getString("name")} on the map", Modifier.fillMaxWidth()) { act.js("show('${x.getString("id")}')") } } } } } }
             }
         }
     }

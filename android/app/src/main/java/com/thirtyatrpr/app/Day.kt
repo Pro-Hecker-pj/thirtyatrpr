@@ -22,8 +22,8 @@ import org.json.JSONObject
     val google: String = "", val phone: String = "", /** No number given yet, and not said no to. */ val askTel: Boolean = false, val settling: Boolean = false, val done: Boolean = false, /** An announcement not read yet, and who made it. */ val news: Pair<String, String>? = null, /** A branch rep, who may change classes. */ val rep: Boolean = false) {
     companion object {
         /** The tiles before the page has loaded. */
-        val STARTERS = listOf("timetable" to "Timetable", "map" to "Campus map", "attendance" to "Attendance", "mess" to "Food", "exams" to "Exams", "squads" to "Squads", "rooms" to "Free rooms", "findtime" to "Find a time", "spectate" to "Spectate", "resources" to "Resources", "team" to "Team", "find" to "Find")
-            .zip(listOf(0xFF2F86E0, 0xFF35B44A, 0xFFFFC21A, 0xFFFF8A1F, 0xFFEA3F2E, 0xFFF0559B, 0xFF12A5A0, 0xFF8A54D6, 0xFF38AEF0, 0xFF46558F, 0xFFC43FA8, 0xFFFFE9BD)) { a, c -> Tile(a.first, a.second, Color(c), "") }
+        val STARTERS = listOf("timetable" to "Timetable", "map" to "Campus map", "attendance" to "Attendance", "mess" to "Food", "exams" to "Exams", "squads" to "Squads", "buses" to "Buses", "rooms" to "Free rooms", "spectate" to "Spectate", "resources" to "Resources", "team" to "Team", "find" to "Find")
+            .zip(listOf(0xFF2F86E0, 0xFF35B44A, 0xFFFFC21A, 0xFFFF8A1F, 0xFFEA3F2E, 0xFFF0559B, 0xFF8A54D6, 0xFF12A5A0, 0xFF38AEF0, 0xFF46558F, 0xFFC43FA8, 0xFFFFE9BD)) { a, c -> Tile(a.first, a.second, Color(c), "") }
         private fun <T> JSONArray?.each(f: (JSONObject) -> T): List<T> = if (this == null) emptyList() else (0 until length()).map { f(getJSONObject(it)) }
         private fun JSONArray?.words(): List<String> = if (this == null) emptyList() else (0 until length()).map { getString(it) }
         fun of(o: JSONObject) = Day(

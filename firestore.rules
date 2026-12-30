@@ -311,6 +311,7 @@ service cloud.firestore {
       allow create, update: if viaGoogle() && entry == myEntry()
         && request.resource.data.keys().hasOnly(['n', 't']) && request.resource.data.t == request.time
         && request.resource.data.n is string && request.resource.data.n.matches('[+]91[6-9][0-9]{9}');
+      allow delete: if viaGoogle() && entry == myEntry();
     }
 
     // The hostel someone lives in and the mess they eat in, so their choice follows them to every device. Nobody else can read it, not even the creator.
@@ -319,6 +320,32 @@ service cloud.firestore {
       allow create, update: if viaGoogle() && entry == myEntry()
         && request.resource.data.keys().hasOnly(['h', 'm', 't']) && request.resource.data.t == request.time
         && request.resource.data.h in ['satluj', 'beas', 'chenab', 'brahma', 'raavi', 'chint', 'away'] && request.resource.data.m in ['mess1', 'mess2', 'near', ''];
+    }
+
+    // Squads everyone in them has. Whoever made one decides who is in it and can delete it; anyone else in it can only read it or take themselves out.
+    function goodSquad(g) {
+      return g.keys().hasOnly(['name', 'members', 'by', 't']) && g.t == request.time && g.by == myEntry()
+        && g.name is string && g.name.size() >= 1 && g.name.size() <= 30
+        && g.members is list && g.members.size() <= 60 && g.by in g.members
+        && g.members.join(',').matches('20[0-9]{2}[A-Z]{3}[0-9]{4}(,20[0-9]{2}[A-Z]{3}[0-9]{4})*');
+    }
+    match /sharedSquads/{id} {
+      allow get, list: if viaGoogle() && myEntry() in resource.data.members;
+      allow create: if viaGoogle() && id.matches('g[0-9a-z]{10,24}') && goodSquad(request.resource.data);
+      allow update: if viaGoogle() && (
+        (resource.data.by == myEntry() && goodSquad(request.resource.data))
+        || (resource.data.by != myEntry() && myEntry() in resource.data.members && request.resource.data.t == request.time
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 't'])
+          && request.resource.data.members == resource.data.members.removeAll([myEntry()])));
+      allow delete: if viaGoogle() && resource.data.by == myEntry();
+    }
+
+    // Someone's private squads, as one text: the squads and which were deleted when. Only its owner reads or writes it.
+    match /squads/{entry} {
+      allow get: if viaGoogle() && entry == myEntry();
+      allow create, update: if viaGoogle() && entry == myEntry()
+        && request.resource.data.keys().hasOnly(['s', 't']) && request.resource.data.t == request.time
+        && request.resource.data.s is string && request.resource.data.s.size() <= 60000;
     }
 
     // How someone looks here: k, their block figure in twelve letters, f, how it sits for its photo in six (five at first), and p, their Google profile photo. Written by its owner, seen by the same people as phone numbers.

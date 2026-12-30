@@ -106,10 +106,10 @@ def home_embed(read, sub_css):
     for k in ('spectate', 'br'):
         t = read(k + '_template.html'); page = re.search(r'<style>(.*?)</style>', t, flags=re.S).group(1)
         page, own = page.split('/*__DAY_CSS__*/')   # what comes after the mark is new and drawn for this page's sizes already
-        css = scoped_css(sub_css + '\n' + page) + '\n' + read('dayblocks.css') + own
+        css = scoped_css(sub_css + '\n' + page) + '\n' + read('dayblocks.css') + read('deck.css') + own
         css = re.sub(r'@media \((max|min)-width:\s*(\d+)px\)', r'@container (\1-width:\2px)', css)   # the box's width, not the screen's
         out['css'][k] = css + LOOK; out['html'][k] = body_html(t).replace('href="/#news"', 'href="#news"')
-        run.append(k + ': ' + embed("'use strict';", read('dayblocks.js'), read('picker.js'), read('monthpick.js'), 'var MonthPick = window.MonthPick;', read(k + '.js')))
+        run.append(k + ': ' + embed("'use strict';", read('deck.js'), read('dayblocks.js'), read('picker.js'), read('monthpick.js'), 'var MonthPick = window.MonthPick;', read(k + '.js')))
     cfg = re.search(r'const firebaseConfig = (\{.*?\n\});', read('br.js'), flags=re.S).group(1)
     return 'var EMBED = ' + json.dumps(out, ensure_ascii=False).replace('</', '<\\/')[:-1] + ', firebase: ' + cfg + ', run: {\n' + ',\n'.join(run) + '\n} };'
 

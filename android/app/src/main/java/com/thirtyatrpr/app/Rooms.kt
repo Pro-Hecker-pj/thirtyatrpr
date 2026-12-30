@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalLayoutApi::class)
+@file:OptIn(ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 
 package com.thirtyatrpr.app
 
@@ -29,6 +29,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -113,7 +114,7 @@ private class Hall(val o: JSONObject) { val k: String = o.getString("k"); val na
 /* ================= free rooms ================= */
 @Composable fun Rooms(act: MainActivity, day: Day, link: NestedScrollConnection, box: ColumnScope, calendar: () -> Unit) = with(box) {
     val p = act.panes["rooms"]; val d = p?.d; val look = LocalLook.current; val asked = d?.optString("q").orEmpty(); var q by remember(asked) { mutableStateOf(asked) }; var every by remember { mutableStateOf(asked.isNotEmpty()) }; var byName by remember { mutableStateOf(false) }; var open by remember { mutableStateOf("") }; var top by remember { mutableStateOf<List<JSONObject>?>(null) }
-    val rooms = remember(p) { d?.list("all").orEmpty().map(::Hall) }; val t = day.t
+    val rooms = remember(p) { d?.list("all").orEmpty().map(::Hall) }; val t = day.t; val pics = d?.optJSONArray("pics")?.let { a -> List(a.length()) { a.getString(it) } }.orEmpty()
     SheetList(act, link) {
         if (d == null) return@SheetList
         if (d.getString("text").isNotEmpty()) { item { Pixel("Not yet", 27.sp); Plain(d.getString("text"), color = look.soft) }; return@SheetList }
@@ -126,11 +127,22 @@ private class Hall(val o: JSONObject) { val k: String = o.getString("k"); val na
         var l = if (q.isNotBlank()) rooms.filter { flat(it.name + it.k + it.sub).contains(flat(q)) } else if (every) rooms else rooms.filter { it.now(t) == null }
         if (!byName) l = l.sortedWith(compareBy({ it.now(t) != null }, { r -> r.now(t)?.getInt("e") ?: -(r.next(t)?.getInt("s") ?: 9999) }))
         item(key = "count") { Plain(if (q.isNotBlank()) (if (l.isEmpty()) "No room matches that." else "") else "$free of ${rooms.size} rooms are free", 14.sp, look.soft, 600, Modifier.padding(top = 11.dp, bottom = 9.dp)) }
-        itemsIndexed(l, key = { _, r -> r.k }) { _, r -> Room(act, r, t, open == r.k || l.size == 1, day) { open = if (open == r.k) "" else r.k } }
+        val by = l.groupBy { blockOf(it.name) }.toList().let { x -> if (q.isBlank() && !byName && !every) x.sortedBy { it.first } else x }
+        if (by.isNotEmpty()) item(key = "deck") { val s = rememberPagerState { by.size }; if (by.size > 1) Jump(by.mapIndexed { i, x -> BLOCKS[x.first].second to i }, s) { vivid(TINT[by[it].first]) }
+            Deck(by.size, state = s) { i -> by.getOrNull(i)?.let { (b, c) -> Column(Modifier.fillMaxWidth().clip(rememberNotch(5.dp)).background(look.well2)) {
+                Box(Modifier.fillMaxWidth().height(IntrinsicSize.Min).background(vivid(TINT[b]))) { Side(act.pictures[pics.getOrNull(b).orEmpty()], .62f, 5.dp)
+                    Column(Modifier.fillMaxWidth(.64f).heightIn(min = 94.dp).padding(14.dp, 11.dp, 8.dp, 15.dp), Arrangement.Bottom) { Pixel(BLOCKS[b].first, 27.sp, Color.White); Spacer(Modifier.height(6.dp)); Tag("${c.count { it.now(t) == null }} free") }
+                    Box(Modifier.matchParentSize().lit(Color(0x55FFFFFF), Color(0x44000000), 4.dp, 5.dp)) }
+                Column(Modifier.padding(horizontal = 14.dp)) { c.forEachIndexed { j, r -> if (j > 0) Box(Modifier.fillMaxWidth().height(2.dp).background(look.well)); Room(act, r, t, open == r.k || l.size == 1, day) { open = if (open == r.k) "" else r.k } } } } } } }
         if (q.isBlank()) item(key = "busiest") { Spacer(Modifier.height(10.dp)); BlockButton(if (top == null) "Busiest rooms this week" else "Hide the busiest rooms", size = 18.sp, fill = look.trayFrame) { if (top == null) act.js("busiest()") { top = objects(it) } else top = null }
             top?.let { x -> Column(Modifier.padding(top = 12.dp), Arrangement.spacedBy(7.dp)) { val m = (x.maxOfOrNull { it.getInt("m") } ?: 1).toFloat(); x.forEach { r -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Plain(r.getString("name"), 13.5.sp, weight = 700, modifier = Modifier.width(92.dp), maxLines = 1); Box(Modifier.weight(1f).height(15.dp).clip(rememberNotch(3.dp)).background(look.rail)) { Box(Modifier.fillMaxHeight().fillMaxWidth(r.getInt("m") / m).background(Color(0xFFD1604C))) }; Plain(long(r.getInt("m")), 13.sp, look.soft, modifier = Modifier.width(74.dp)) } } } } }
     }
 }
+/** Where each room is, the same cards as on the website (build/spectate.js). The last one holds rooms the college hasn't placed. */
+private val BLOCKS = listOf("LHC, ground floor" to "LHC ground", "LHC, upstairs" to "LHC upstairs", "SAB, ground floor" to "SAB ground", "SAB, upstairs" to "SAB upstairs", "Computer Science" to "CS", "Electrical" to "Electrical", "Mechanical" to "Mechanical", "Chemistry" to "Chemistry", "Big halls" to "Big halls", "Elsewhere" to "Elsewhere")
+private val TINT = listOf(0xFF2F86E0, 0xFF1F9A6B, 0xFFD8432F, 0xFFE0458C, 0xFF7D4FD0, 0xFFD9650B, 0xFF0F8F8A, 0xFFB8389A, 0xFFB07A00, 0xFF46558F).map { Color(it) }
+private val WHICH = listOf(1 to "(SRC|LHC)[- ]?1\\d\\d", 0 to "SRC|LHC|^M-?[1-6]\\b", 8 to "SENATE|AUDI", 2 to "^S-?0|\\bB-?004\\b|KHORANA", 3 to "^S-?[1-9]|\\bSAB\\b", 4 to "^CS[- ]?(\\d|SH|LAB)", 5 to "^EE-?(\\d|SH)", 6 to "^ME-?(\\d|SH)", 7 to "^CY-?(\\d|SH)").map { it.first to Regex(it.second) }
+private fun blockOf(n: String) = WHICH.firstOrNull { it.second.containsMatchIn(n.uppercase()) }?.first ?: 9
 @Composable private fun StudyHall(h: JSONObject) { val look = LocalLook.current; var open by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(bottom = 7.dp).press(sink = 1.dp) { open = !open }.clip(rememberNotch(5.dp)).background(look.well2).padding(14.dp, 10.dp, 14.dp, 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { Pixel(h.getString("name"), 22.sp, modifier = Modifier.weight(1f)); Tag(h.getString("say"), if (h.getBoolean("open")) Color(0xFF2F9A44) else look.rail, if (h.getBoolean("open")) Color.White else look.ink) }
@@ -139,9 +151,9 @@ private class Hall(val o: JSONObject) { val k: String = o.getString("k"); val na
 @Composable private fun Room(act: MainActivity, r: Hall, t: Int, open: Boolean, day: Day, flip: () -> Unit) {
     val look = LocalLook.current; val on = r.now(t); var week by remember(r.k, day.iso) { mutableStateOf<List<JSONObject>>(emptyList()) }
     LaunchedEffect(open, day.iso) { if (open) act.js("week(${JSONObject.quote(r.k)})") { week = objects(it) } }
-    Column(Modifier.fillMaxWidth().padding(bottom = 9.dp).press(sink = 2.dp, label = if (open) "Close" else "See the room's day", onClick = flip).clip(rememberNotch(5.dp)).background(look.well2).padding(14.dp, 10.dp, 14.dp, 10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { Pixel(r.name, 23.sp, modifier = Modifier.weight(1f)); if (on == null) Tag("Free", Color(0xFF2F9A44), Color.White) else Tag("Busy", Color(0xFFC02414), Color.White) }
-        if (r.sub.isNotEmpty()) Plain(r.sub, 13.sp, look.soft, maxLines = if (open) 4 else 1); Plain(r.say(t), 14.sp, weight = 600, modifier = Modifier.padding(top = 2.dp, bottom = 7.dp)); RoomBar(r.bar, t); Hours()
+    Column(Modifier.fillMaxWidth().press(sink = 2.dp, label = if (open) "Close" else "See the room's day", onClick = flip).padding(top = 9.dp, bottom = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { Pixel(r.name, 21.sp, modifier = Modifier.weight(1f)); if (on == null) Tag("Free", Color(0xFF2F9A44), Color.White) else Tag("Busy", Color(0xFFC02414), Color.White) }
+        if (open && r.sub.isNotEmpty()) Plain(r.sub, 13.sp, look.soft); Plain(r.say(t), 13.5.sp, weight = 600, modifier = Modifier.padding(top = 1.dp, bottom = 6.dp)); RoomBar(r.bar, t, 13.dp); if (open) Hours()
         AnimatedVisibility(open) { Column(Modifier.padding(top = 10.dp)) {
             val l = r.b.flatMap { it.list("l") }; if (l.isEmpty()) Plain("Nothing booked this day.", color = look.soft)
             l.forEach { x -> Row(Modifier.padding(bottom = 7.dp), Arrangement.spacedBy(10.dp)) { Plain(time(x.getInt("s")) + "\n" + time(x.getInt("e")), 13.sp, look.soft, 600, Modifier.width(66.dp)); Column { Plain(listOf(x.getString("code"), x.getString("title")).filter { it.isNotEmpty() }.joinToString("  "), 14.5.sp, weight = 700); Plain(x.getString("who").replaceFirstChar { it.uppercase() } + if (x.getString("moved").isNotEmpty()) ", moved from " + x.getString("moved") else "", 13.sp, look.soft) } } }

@@ -120,7 +120,7 @@ import androidx.compose.ui.unit.IntOffset
         Box(Modifier.graphicsLayer { translationX = left; translationY = top }.size(with(d) { (right - left).coerceAtLeast(1f).toDp() }, with(d) { (bottom - top).coerceAtLeast(1f).toDp() }).clip(rememberNotch(6.dp)).background(lerp(o.tile.color, look.card, (k * 1.6f - .4f).coerceIn(0f, 1f)))) {
             Column(Modifier.fillMaxSize().graphicsLayer { alpha = ((k - .45f) / .55f).coerceIn(0f, 1f) }) {
                 val pull = rememberDraggableState { dy -> go.launch { y.snapTo((y.value + dy).coerceAtLeast(full)) } }
-                Row(Modifier.fillMaxWidth().background(look.bar).draggable(pull, Orientation.Vertical, onDragStopped = { settle(it) }).padding(14.dp, 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().background(lerp(look.card, o.tile.color, if (look.dark) .3f else .34f)).draggable(pull, Orientation.Vertical, onDragStopped = { settle(it) }).padding(14.dp, 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                     if (day.deep) CompositionLocalProvider(LocalLook provides look.copy(headBtn = look.trayFrame, headInk = Color.White)) { Step("\u2039", "Back") { act.js("back()") } }
                     else Box(Modifier.size(38.dp).clip(rememberNotch(4.dp)).background(o.tile.color).padding(6.dp)) { PixelIcon(iconOf(o.tile), Modifier.fillMaxSize()) }
                     Pixel(if (o.tile.id == "timetable" && day.whose.isNotEmpty()) day.whose else o.tile.name, 30.sp, modifier = Modifier.weight(1f), maxLines = 1); BlockButton("Close", fill = look.trayFrame) { close() }

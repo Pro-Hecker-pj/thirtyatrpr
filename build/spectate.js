@@ -183,6 +183,9 @@ function describeStatus(st, t){
   var rest = st.next ? ' · free ' + E.toHHMM(st.until) + '–' + E.toHHMM(st.next.s) : ' · free after';
   return { pill: 'busy', line: '<b>' + esc(cur.code) + '</b> ' + esc(cur.title !== cur.code ? cur.title : '') + ' <span class="muted">(' + esc(cur.who) + ')</span><br>till <b>' + E.toHHMM(st.until) + '</b>' + (st.next ? rest : '') };
 }
+// Where each room is, nearest to most first-year classes first. The last one holds rooms the college hasn't placed.
+var BLOCK = [['LHC, ground floor', 'LHC ground', '#2f86e0', 'lhc'], ['LHC, upstairs', 'LHC upstairs', '#1f9a6b', 'lhc1'], ['SAB, ground floor', 'SAB ground', '#d8432f', 'sab'], ['SAB, upstairs', 'SAB upstairs', '#e0458c', 'saba'], ['Computer Science', 'CS', '#7d4fd0', 'cse'], ['Electrical', 'Electrical', '#d9650b', 'ee'], ['Mechanical', 'Mechanical', '#0f8f8a', 'me'], ['Chemistry', 'Chemistry', '#b8389a', 'chem'], ['Big halls', 'Big halls', '#b07a00', 'senate'], ['Elsewhere', 'Elsewhere', '#46558f', '']];   // name, short name, colour, its picture on the campus
+function blockOf(v){ var n = v.name.toUpperCase(); return /(SRC|LHC)[- ]?1\d\d/.test(n) ? 1 : /SRC|LHC|^M-?[1-6]\b/.test(n) ? 0 : /SENATE|AUDI/.test(n) ? 8 : /^S-?0|\bB-?004\b|KHORANA/.test(n) ? 2 : /^S-?[1-9]|\bSAB\b/.test(n) ? 3 : /^CS[- ]?(\d|SH|LAB)/.test(n) ? 4 : /^EE-?(\d|SH)/.test(n) ? 5 : /^ME-?(\d|SH)/.test(n) ? 6 : /^CY-?(\d|SH)/.test(n) ? 7 : 9; }
 function renderRooms(){
   var at = roomTime();
   syncRoomInputs();
@@ -198,18 +201,23 @@ function renderRooms(){
   document.getElementById('roomsSummary').innerHTML = '<b>' + freeCount + '</b> of ' + rows.length + ' rooms free · ' +
     esc(E.dateLabel(at.iso)) + ', ' + E.toHHMM(at.t) + (state.room.live ? ' (now)' : '') + (q ? ' · ' + list.length + ' match' + (list.length === 1 ? '' : 'es') : '');
   var ticks = '<div class="tl-ticks"><span>8 AM</span><span>11</span><span>2 PM</span><span>5</span><span>9 PM</span></div>';
-  document.getElementById('roomGrid').innerHTML = list.length ? list.map(function(r){
-    var d = describeStatus(r.st, at.t);
-    var open = state.room.open === r.v.key;
-    var html = '<div class="room-card' + (open ? ' expanded' : '') + '" data-key="' + r.v.key + '">' +
-      '<div class="room-top"><span class="room-name">' + esc(r.v.name) + '</span><span class="pill ' + d.pill + '">' + d.pill + '</span></div>' +
-      (r.v.desc ? '<div class="room-desc">' + esc(r.v.desc) + '</div>' : '') +
-      '<div class="room-line">' + d.line + '</div>' +
-      E.timelineBar(r.st.blocks, { at: at.t, from: 480, to: 1260, blockClass: function(b){ return b.bookings.every(function(x){ return x.batch === 'other'; }) ? 'other' : ''; } }) + ticks;
-    if(open) html += '<div class="room-detail">' + roomDetail(r.v, at) + '</div>';
-    return html + '</div>';
-  }).join('') : '<div class="empty-hint">' + (q ? 'No room matches “' + esc(state.room.q) + '”.' : 'Every room is booked at this time.') + '</div>';
-  renderLeaderboard();
+  var card = function(r){
+    var d = describeStatus(r.st, at.t), open = state.room.open === r.v.key, about = r.v.desc.replace(/^S\. ?RadhaKrishnan Complex \(LHC\) \u2014 |^Classroom of /g, '').replace(/^Classroom of /, '').replace(/^(\d+) Capacity.*$/, '$1 seats');
+    return '<div class="room-card' + (open ? ' expanded' : '') + '" data-key="' + r.v.key + '"><div class="room-top"><span class="room-name">' + esc(r.v.name) + (/^\d+ seats$/.test(about) ? ' <small>' + about + '</small>' : '') + '</span><span class="pill ' + d.pill + '">' + d.pill + '</span></div>' +
+      '<div class="room-line">' + d.line + '</div>' + E.timelineBar(r.st.blocks, { at: at.t, from: 480, to: 1260, blockClass: function(b){ return b.bookings.every(function(x){ return x.batch === 'other'; }) ? 'other' : ''; } }) +
+      (open ? ticks + '<div class="room-detail">' + roomDetail(r.v, at) + '</div>' : '') + '</div>';
+  };
+  // One card for each building, so the rooms near you are together.
+  var by = {}, order = [], first = state.room.sort === 'free-long' || state.room.sort === 'name';
+  list.forEach(function(r){ var k = blockOf(r.v); if(!by[k]){ by[k] = []; order.push(k); } by[k].push(r); });
+  if(first) order.sort(function(a, b){ return a - b; });
+  var cards = order.map(function(k){ var f = by[k].filter(function(r){ return r.st.free; }).length; return '<section class="deck-card block" style="--b:' + BLOCK[k][2] + '"><header>' + (BLOCK[k][3] ? '<i data-view="' + BLOCK[k][3] + '|' + Math.floor(Math.max(0, at.t) / 15) * 15 + '"></i>' : '') + '<h3>' + BLOCK[k][0] + '</h3><b>' + f + ' free</b></header>' + by[k].map(card).join('') + '</section>'; });
+  DECK.keep(document.getElementById('view-rooms'), function(){
+    document.getElementById('roomGrid').innerHTML = !list.length ? '<div class="empty-hint">' + (q ? 'No room matches \u201c' + esc(state.room.q) + '\u201d.' : 'Every room is booked at this time.') + '</div>' :
+      (order.length > 1 ? '<div class="deck-tabs">' + order.map(function(k, i){ return '<button class="chip" style="--b:' + BLOCK[k][2] + '" data-card="rooms|' + i + '">' + BLOCK[k][1] + '</button>'; }).join('') + '</div>' : '') +
+      DECK.html('rooms', '', cards);
+  });
+  document.dispatchEvent(new CustomEvent('thirty:views')); renderLeaderboard();
 }
 function roomDetail(v, at){
   var bookings = E.venueOccupancy(at.iso)[v.key] || [];
@@ -413,6 +421,7 @@ function init(){
     var el = document.querySelector('.course-card.expanded');
     if(el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   });
+  DECK.watch(document.getElementById('view-rooms'));
   document.getElementById('roomSearch').addEventListener('input', function(e){ state.room.q = e.target.value; if(!e.target.value) state.room.open = null; renderRooms(); });
   document.getElementById('roomFilter').addEventListener('click', function(e){
     var b = e.target.closest('button'); if(!b) return;

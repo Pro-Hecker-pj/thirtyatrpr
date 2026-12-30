@@ -724,7 +724,7 @@ function runSpectateScenario(name, testFn){
   try {
     // spectate.js now runs on the shared engine (build/engine.js) + picker (build/picker.js),
     // spliced in ahead of it on the real page — load them in the same order here.
-    const spectateJs = ['engine.js', 'dayblocks.js', 'picker.js', 'monthpick.js', 'spectate.js'].map((f) => fs.readFileSync(path.join(BASE, f), 'utf8')).join('\n');
+    const spectateJs = ['engine.js', 'deck.js', 'dayblocks.js', 'picker.js', 'monthpick.js', 'spectate.js'].map((f) => fs.readFileSync(path.join(BASE, f), 'utf8')).join('\n');
     const sandbox = { console, Uint8Array, WeakMap };
     sandbox.window = sandbox;
     sandbox.document = { addEventListener(){} }; // init() only runs on DOMContentLoaded, never fired here
@@ -1959,6 +1959,51 @@ allPass &= (function(){
     same(ask(N('', '')), ['', false], 'before Google'); same(ask(N('A', '')), ['Not added', true], 'signed in, no number'); same(ask(N('A', '+91')), ['+91', false], 'a number given');
     at('A')(true); same(ask(N('A', '')), ['Not added', false], 'after Skip'); same(ask(N('B', '')), ['Not added', true], 'someone else on the same phone');
     console.log('PASS', name); return true;
+  } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 800)); return false; }
+})();
+// One header for every panel. The strips in Squads once shared its style name, and squashed it to 14 px on every page.
+allPass &= (function(){
+  const name = 'Panel header: nothing but its own rules styles it';
+  try {
+    const css = require('fs').readFileSync(require('path').join(__dirname, 'home.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), rules = [];
+    css.replace(/([^{}]+)\{([^{}]*)\}/g, (m, sel, body) => { sel.split(',').forEach((x) => { if (/^(:root\S* )?\.bar( i| u)?(\.\w+)?$/.test(x.trim())) rules.push([x.trim(), body]); }); });
+    assert(rules.some((r) => r[0] === '.bar'), 'the header has a rule'); const wrong = rules.filter((r) => r[0] !== '.bar' && !/^:root/.test(r[0]) || /(^|[; ])(height|position|clip-path):/.test(r[1]));
+    assert(!wrong.length, JSON.stringify(wrong)); console.log('PASS', name); return true;
+  } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 800)); return false; }
+})();
+// Free rooms are grouped by building, so every room must land in one, and in the right one.
+allPass &= (function(){
+  const name = 'Free rooms: every room is on its own building\'s card';
+  try {
+    const src = require('fs').readFileSync(require('path').join(__dirname, 'spectate.js'), 'utf8'), f = new Function(src.match(/var BLOCK = [\s\S]*?\nfunction blockOf[^\n]*\n/)[0] + 'return function(n){ return BLOCK[blockOf({ name: n })][0]; };')();
+    const want = { 'SRC-001': 'LHC, ground floor', 'SRC-107': 'LHC, upstairs', M5: 'LHC, ground floor', 'LHC 5/6 & LHC circle': 'LHC, ground floor', 'S-001': 'SAB, ground floor', 'B004, Har Gobind Khorana Block (SAB), ground floor': 'SAB, ground floor', 'S-107': 'SAB, upstairs', 'S-202': 'SAB, upstairs', 'CS-1': 'Computer Science', 'CS-SH': 'Computer Science', 'EE-3': 'Electrical', 'ME-SH': 'Mechanical', 'CY-2': 'Chemistry', 'Senate Hall': 'Big halls', Auditorium: 'Big halls', G12: 'Elsewhere', LAB: 'Elsewhere' };
+    Object.keys(want).forEach((n) => assert(f(n) === want[n], n + ' is in ' + f(n))); console.log('PASS', name); return true;
+  } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 800)); return false; }
+})();
+// Buses: every time in the notice of 27 July 2026, as printed there.
+allPass &= (function(){
+  const name = 'Buses: the notice\'s trips, in order and in time, and the right sheet and next bus for a day';
+  try {
+    const src = require('fs').readFileSync(require('path').join(__dirname, 'buses.js'), 'utf8'), iso = (d) => new Date(d + 'T00:00:00'), add = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+    const B = new Function('E', 'D', 'T', src + ';return { BUS: BUS, day: busDay, next: nextBus, to: busTo };')({ isoToDate: iso, addDaysISO: add }, { calendar: { holidays: { '2026-10-02': 'Mahatma Gandhi\'s Birthday', '2026-10-30': 'Student Activity Day', '2026-11-08': 'Diwali' } } }, String);
+    const same = (a, b, w) => assert(JSON.stringify(a) === JSON.stringify(b), w + ': ' + JSON.stringify(a)), n = (d) => B.day(d).trips.length;
+    same(Object.keys(B.BUS.days).map((k) => B.BUS.days[k].length), [7, 6, 9, 7, 6], 'trips a day');
+    Object.keys(B.BUS.days).forEach((k) => B.BUS.days[k].forEach((r) => { const all = [r.s].concat(r.stops.map((x) => x.t), r.e); assert(all.every((t, i) => Number.isInteger(t) && (!i || t > all[i - 1])), k + ' goes back in time: ' + all); assert(r.stops.every((x) => B.BUS.stops[x.id] && /^[dpb]$/.test(x.how)), k + ' has an unknown stop'); assert(B.to(r), 'goes nowhere'); }));
+    same([n('2026-10-05'), n('2026-10-06'), n('2026-10-09'), n('2026-10-10'), n('2026-10-11')], [7, 6, 9, 7, 6], 'Monday, Tuesday, Friday, Saturday, Sunday');
+    same([B.day('2026-10-02').say, B.day('2026-10-30').say, B.day('2026-11-08').say], ['Holiday timings', 'Friday timings', 'Sunday timings'], 'days off');
+    const at = (d, t, to, back) => { const x = B.next(d, t, to, back); return x && [x.iso, x.r.s, x.x.t]; };
+    same(at('2026-10-06', 900, '', false), ['2026-10-06', 910, 920], 'the next one out'); same(at('2026-10-06', 950, 'bela', true), ['2026-10-06', 910, 990], 'the one waiting at Bela Chowk'); same(at('2026-10-06', 1200, 'nbs', false), ['2026-10-07', 495, 507], 'tomorrow morning'); same(at('2026-10-06', 600, 'pol', false), ['2026-10-06', 1070, 1092], 'to Police Lines');
+    console.log('PASS', name); return true;
+  } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 800)); return false; }
+})();
+// Squads: what changed last on any device wins, and a deleted one stays deleted.
+allPass &= (function(){
+  const name = 'Squads: two devices agree, whichever changed what, and nothing deleted comes back';
+  try {
+    const src = require('fs').readFileSync(require('path').join(__dirname, 'home.js'), 'utf8'), join = new Function(src.match(/function joinSquads[\s\S]*?\n}\n/)[0] + 'return joinSquads;')(), g = (id, at, m) => ({ id, name: id, members: m || ['A'], at }), now = Date.now(), ids = (x) => x[0].map((q) => q.id + ':' + q.members.length).join();
+    const one = [[g('a', 5), g('b', 5)], {}], two = [[g('a', 9, ['A', 'B']), g('c', 1)], { b: now }];
+    assert(ids(join(one, two)) === 'a:2,c:1' && ids(join(two, one)) === 'a:2,c:1', 'joined: ' + ids(join(one, two))); assert(JSON.stringify(join(one, two)) === JSON.stringify(join(two, one)), 'both ways the same'); const j = join(one, two); assert(JSON.stringify(join(j, two)) === JSON.stringify(j), 'and again changes nothing');
+    assert(ids(join([[g('b', now + 5)], {}], two)) === 'a:2,b:1,c:1', 'changed after it was deleted'); assert(ids(join([[g('x', undefined)], undefined], [[], {}])) === 'x:1', 'squads from before'); console.log('PASS', name); return true;
   } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 800)); return false; }
 })();
 // The home page fetches only what changed: a small page, and big parts a phone keeps until their fingerprint changes.
