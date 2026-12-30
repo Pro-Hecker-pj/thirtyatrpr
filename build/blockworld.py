@@ -129,7 +129,7 @@ def fine(x0, y0, x1, y1, lo, hi, k):   # like deck, but down to a tenth of a met
 ox, oy = xy(30.9735, 76.4590, 18); OX, OY = int(ox * 256) + 1100, int(oy * 256) + 300
 def P(q): x, y = xy(q['lat'], q['lon'], 18); return x * 256 - OX, y * 256 - OY
 pl = {p[0]: p for p in geo.PL}
-AT = dict(util=(930, 968, 905.5, 980), sac=(925, 925, 905.5, 938), sbi=(938, 945, 905.5, 938), badm=(332, 1053, 362, 1109), mandir=(2146, 934, 2157, 934), lib=(1553, 1062, 1553, 1108), bake=(1126.5, 856, 1152, 856), chai=(1921, 833, 1921, 848), amul=(718.5, 1194, 718.5, 1184), bom=(643.5, 867, 643.5, 857), burger=(812, 943, 812, 956), maggi=(815, 906, 836, 906), kerala=(770, 1083.5, 746, 1083.5), juice=(770, 1095, 746, 1095), cafe=(770, 1106.5, 746, 1106.5), lhc=(1320, 955, 1267, 906))
+AT = dict(util=(930, 968, 905.5, 980), sac=(925, 925, 905.5, 938), sbi=(938, 945, 905.5, 938), badm=(332, 1053, 362, 1109), mandir=(2146, 1003, 2157, 1003), lib=(1553, 1062, 1553, 1108), bake=(1126.5, 856, 1152, 856), chai=(1921, 833, 1921, 848), amul=(718.5, 1194, 718.5, 1184), bom=(643.5, 867, 643.5, 857), burger=(812, 943, 812, 956), maggi=(815, 906, 836, 906), kerala=(770, 1083.5, 746, 1083.5), juice=(770, 1095, 746, 1095), cafe=(770, 1106.5, 746, 1106.5), lhc=(1320, 955, 1267, 906))
 for i, q in AT.items(): pl[i] = pl[i][:4] + type(pl[i])(q) + pl[i][8:]
 def near(poly, ids):
     x = sum(p[0] for p in poly) / len(poly); y = sum(p[1] for p in poly) / len(poly)
@@ -882,8 +882,8 @@ deck(1550, 1064.5, 1558, 1070, 0, 3, 'lines')
 # red on a steel table; to its right the shivling on its granite block, under a copper pot on a tall stand, with Nandi beside it.
 # It opens to the east (Yatharth). It is written down below as if it faced south, and `fine_` turns every piece a quarter round its middle.
 fine_ = fine
-def fine(x0, y0, x1, y1, lo, hi, k): fine_(y0 + 1212, 3080 - x1, y1 + 1212, 3080 - x0, lo, hi, k)
-hole([R(2130, 918, 2162, 950)]); ground(16 + kind('slab'), polys=[R(2153, 922, 2158, 946)])
+def fine(x0, y0, x1, y1, lo, hi, k): fine_(y0 + 1212, 3149 - x1, y1 + 1212, 3149 - x0, lo, hi, k)
+hole([R(2130, 918, 2153, 950), R(2130, 987, 2153, 1019)]); ground(16 + kind('slab'), polys=[R(2150, 991, 2155, 1015)])
 fine(2135, 926, 2157, 942, 0, .06, 'kdark')
 for q in (2141, 2147.4): fine(q, 928, q + .5, 941.6, .06, .075, 'slab')
 fine(2136, 927, 2156, 927.4, .06, .9, 'mandir'); fine(2155.6, 927.4, 2156, 940.6, .06, .5, 'mandir'); fine(2155.6, 927.4, 2156, 940.6, .7, .95, 'mandir')
@@ -892,7 +892,7 @@ for q in range(4): fine(2156, 927.4, 2156.2, 940.6, .1 + q * .1, .14 + q * .1, '
 for q in (2136, 2142.6, 2149.2, 2155.4): fine(q, 940.4, q + .5, 940.9, .06, 1.06, 'lines'); fine(q, 927.4, q + .4, 927.8, .06, .9, 'lines')
 for q in range(16): fine(2134.8, 925.8 + q, 2157.2, 926.8 + q, .9 + q * .012, .95 + q * .012, 'tinroof')
 for x in (2139, 2150.4): fine(x, 927.5, x + 2.1, 927.8, .42, .62, 'lines'); fine(x + .2, 927.8, x + 1.9, 927.9, .44, .6, 'kblue')
-sign(927.7 + 1212, 3080 - 2145, .7, 'e', .32, .36, ['#picture'], '#b8862e', '#ffffff', to=32)
+sign(927.7 + 1212, 3149 - 2145, .7, 'e', .32, .36, ['#picture'], '#b8862e', '#ffffff', to=32)
 fine(2143.8, 929.2, 2146.2, 931, .06, .3, 'steel'); fine(2143.6, 929, 2146.4, 931.2, .3, .33, 'kred')
 fine(2144.3, 929.4, 2145.7, 930.6, .33, .43, 'kred'); fine(2144.6, 929.6, 2145.4, 930.4, .43, .5, 'kred'); fine(2144.75, 929.7, 2145.25, 930.3, .5, .56, 'cream'); fine(2144.7, 929.7, 2145.3, 930.3, .56, .61, 'kyellow')
 fine(2141.8, 930.6, 2143.3, 931.8, .06, .13, 'maroon'); fine(2140, 933, 2143, 935.4, .06, .075, 'kred'); fine(2140.6, 933.5, 2142.4, 934.9, .075, .085, 'kyellow')
@@ -922,7 +922,7 @@ def court(k, x0, y0, x1, y1, net=True, vert=False, hoops=False):
         for y in (y0 + 5, y1 - 7): x = (x0 + x1) / 2; fine(x, y, x + .5, y + .5, 0, 1, 'kdark'); fine(x - 1.5, y + .5, x + 2, y + .8, .92, 1.28, 'lines'); fine(x - .2, y + .8, x + .7, y + 1.7, .96, 1, 'kred')
 surface('hardg', polys=[R(1387, 1902, 1437, 1977), R(1350, 1976, 1437, 2052)])   # green surrounds, blue courts
 court('clay', 1325, 1908, 1384, 1974); court('hard', 1390, 1908, 1431, 1974, False, hoops=True); court('hard', 1355, 1979, 1390, 2046); court('hard', 1395, 1979, 1430, 2046)
-surface('pitch', polys=[R(751, 912, 794, 1019)]); court('pitch', 753, 915, 789, 966); court('pitch', 753, 968, 789, 1017); court('courtd', 646, 778, 676, 846, False, hoops=True); court('courtd', 678, 778, 708, 846, False, hoops=True); court('pitch', 661, 741, 703, 772); court('clay', *geo.FCOURT)
+surface('pitch', polys=[R(751, 912, 794, 1019)]); court('pitch', 753, 915, 789, 966); court('pitch', 753, 968, 789, 1017); court('courtd', 646, 778, 676, 846, False, hoops=True); court('courtd', 678, 778, 708, 846, False, hoops=True); court('pitch', 661, 741, 703, 772); surface('pitch', polys=[[(2294, 590), (2308, 592), (2311, 606), (2309, 621), (2297, 625), (2291, 612)]]); fine(2293, 607, 2309, 607.3, .08, .34, 'lines'); fine(2292.6, 607, 2293, 607.4, 0, .38, 'kdark'); fine(2309, 607, 2309.4, 607.4, 0, .38, 'kdark')
 surface('slab', polys=[geo.BSLAB]); 
 # Brahmaputra's badminton court, tilted like the yard's wall (its place and tilt from the satellite view). world.js paints the slab and the
 # lines to real size; here are only the posts and the net, 1.55 m high.
@@ -994,7 +994,6 @@ lifted(n0, m0, .125); base(808.2, 935.7, 825.8, 949.8, .1875); fine(809, 949.8, 
 fine(826.2, 949.4, 828, 951.2, .22, .6, 'kblue'); fine(826, 949.2, 828.2, 951.4, .6, .66, 'kblue')
 for x in (826.4, 827.5): fine(x, 950, x + .3, 950.6, 0, .22, 'steel')
 fine(815.5, 951, 825, 954.5, 0, .035, 'maroon'); shifted(*t0, 6, 0)
-fine(880.5, 955, 890, 962, 0, .95, 'cream'); fine(880, 954.4, 890.5, 962.6, .95, 1.03, 'lines')   # a small white cabin by the walk to the east
 table(829.5, 963, 'maroon', 'steel')   # just the one
 # The Cafeteria: Kerala Canteen, Sohail Juice and the Cafeteria share one building and one big grey-blue roof. It looks west.
 deck(757, 1078.5, 786.5, 1110.5, 0, 1.75, 'canteen'); fine(755.9, 1078.6, 757, 1110.4, 0, 1.75, 'steel')
@@ -1212,13 +1211,16 @@ for n in range(46):   # what the builders left
     a_ = (n * 2.399) % 6.283; r_ = 17 + n % 9 * 1.9; x, y = 1300 + math.cos(a_) * r_ * .95, 404 + math.sin(a_) * r_ * 1.2; q = .25 + n % 4 * .16
     if x < 1290 or y < 386 or y > 429: fine(x, y, x + q * 2, y + q * 1.6, 0, .03 + n % 3 * .035, ('slab', 'concrete', 'dstone')[n % 3])
 Z = 1
-Z = .35; surface('pitch', circles=[(2185, 606, 28), (2215, 606, 28)])
-for x in (2168, 2189): deck(x, 604, x + 1.5, 606, 0, 3, 'kdark')
-deck(2168, 604, 2190, 606, 3, 3.25, 'kred')
-for x in (2174, 2183): deck(x, 604, x + 3, 606, .75, 1, 'kblue')
-deck(2204, 590, 2211, 597, 0, 2.5, 'kyellow')
-for n in range(5): deck(2211 + n * 3, 591, 2214 + n * 3, 596, 2 - n * .5, 2.5 - n * .5, 'kgreen')
-deck(2225, 614, 2235, 624, .25, .5, 'kred'); deck(2196, 621, 2214, 623, .5, .75, 'kblue')
+Z = .35; surface('pitch', circles=[(2342, 580, 10), (2349, 607, 5)])   # the play corner, by the lane's bend as Google shows it
+for x, y in ((2337, 575), (2341.6, 575), (2337, 579.6), (2341.6, 579.6)): fine(x, y, x + .4, y + .4, 0, .95, 'kblue')
+fine(2336.8, 574.8, 2342.2, 580.2, .46, .5, 'kyellow'); fine(2336.4, 574.4, 2342.6, 580.6, .95, 1.02, 'kred')
+for n in range(8): fine(2342 + n * .8, 576.2, 2342.9 + n * .8, 578.6, .42 - n * .055, .47 - n * .055, 'kgreen')
+for n in range(4): fine(2338.4, 580.2 + n * .7, 2340.6, 580.9 + n * .7, .32 - n * .1, .36 - n * .1, 'kyellow')
+for x in (2333, 2351): fine(x, 584.6, x + .4, 585, 0, .74, 'kred')
+fine(2333, 584.6, 2351.4, 585, .7, .76, 'kred')
+for x in (2337, 2344): fine(x, 584.4, x + 1.6, 585.2, .16, .19, 'kblue'); fine(x + .1, 584.7, x + .2, 584.8, .19, .7, 'kdark'); fine(x + 1.4, 584.7, x + 1.5, 584.8, .19, .7, 'kdark')
+for q in range(-3, 4): w = (12.2 - q * q) ** .5; fine(2349 - w, 607 + q - .5, 2349 + w, 607 + q + .5, .1, .15, 'kred' if q % 2 else 'kyellow')
+fine(2348.8, 606.8, 2349.2, 607.2, 0, .42, 'steel')
 
 Z = 1   # The round common blocks between the wings of the three boys' hostels,
 # the paved way into the Super Academic Block, and the bicycles by the cycle shop.
@@ -1388,7 +1390,7 @@ def plant(x, y, s, k, gap, side):
         stood.setdefault((i, j), []).append((px, py, gap)); trees.append((round((px - X0) / C * 2), round((py - Y0) / C * 2), k * 3 + s)); return
 for x, y, r in garden + walk_trees + yards.trees(): plant(x, y, 0 if r < 6 else 1 if r < 9 else 2, 3 if r < 6 else 0, 8, None)
 for x, y, a, b in entrance.TREES: stood.setdefault((int((x - X0) // C), int((y - Y0) // C)), []).append((x, y, 7)); trees.append((round((x - X0) / C * 2), round((y - Y0) / C * 2), b * 3 + a))
-lawn = lambda t: 1745 < t[0] < 2080 and 466 < t[1] < 517 or 238 < t[0] < 300 and 652 < t[1] < 795 or 555 < t[0] < 905 and 862 < t[1] < 1100 or any(a < t[0] < c and b < t[1] < d for a, b, c, d in yards.PENS)   # the open strip north of the Bose block, planted tree by tree in yards.trees
+lawn = lambda t: 1745 < t[0] < 2080 and 466 < t[1] < 517 or 238 < t[0] < 300 and 652 < t[1] < 795 or 555 < t[0] < 905 and 862 < t[1] < 1100 or any(a < t[0] < c and b < t[1] < d for a, b, c, d in yards.PENS + yards.BYHAND)   # the open strip north of the Bose block, planted tree by tree in yards.trees
 for t in [t for t in planted.every() if not lawn(t)] + [(x, y, 0 if r < 6 else 1, 0, 9, None) for x, y, r in stand] + [t for t in old if not lawn(t)]: plant(*t)
 def rle(a):
     out = []; a = a.ravel()

@@ -43,6 +43,7 @@ def over_the_ground(g):   # laid last, over what the older pictures showed
     m = on(R(841, 634, 944, 800)) & (mat == g['PLAZA']); mat[m] = yard
     for y in (662, 698, 734, 770): mat[on(R(848, y, 932, y + 6)) & (mat == yard)] = LAWN
     m = on(R(944, 713, 969, 723), *[R(*q) for q in ((1002, 817, 1018, 827), (1050, 815, 1066, 826), (1094, 815, 1110, 832), (1134, 815, 1149, 831), (2007, 792, 2023, 811), (2049, 791, 2062, 811))]) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'])); mat[m] = yard
+    grow = (g['GRASS'], LAWN, g['DRY'], 16 + kind('pcross'), 16 + kind('pzig'), g['PLAZA'], g['PATH']); strips = 16 + kind('strips'); lay = lambda k, *q: mat.__setitem__(on(*q) & np.isin(mat, grow), k)
     # Brahmaputra's cycles stand on concrete under the trees; rough green growth beyond the old wall to the west
     m = on([(348.7, 1114.6), (395.5, 1116), (387.4, 1147), (366.5, 1187), (340.6, 1187), (313, 1179), (337, 1137)]) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'])); mat[m] = yard
     m = on([(-66, 935), (26, 936), (20, 1250), (14, 1352), (-66, 1308)]) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'])); mat[m] = 16 + kind('wild')
@@ -51,9 +52,20 @@ def over_the_ground(g):   # laid last, over what the older pictures showed
     mat[on([(527.6 + 13 * np.cos(q), 938.4 + 8 * np.sin(q)) for q in np.arange(0, 6.28, .4)]) & (mat == yard)] = LAWN
     station_ground(g); mat[on(R(1090, 1194, 1346, 1207)) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'], g['PATH'], g['PLAZA']))] = yard   # and concrete in front of all the workshops
     for q in (R(1384, 895, 1400, 919), R(1408, 944, 1424, 962), R(1270, 1016, 1283, 1036)): mat[on(q) & np.isin(mat, (g['GRASS'], LAWN, g['DRY']))] = 16 + kind('strips')   # slabs on the Lecture Halls' lawns
+    # The Super Academic Block's south front (Google at 75 m): paving, three lawns with curved corners, one under the stair tower
+    m = on(R(1626, 1140, 1964, 1207)) & np.isin(mat, (g['GRASS'], LAWN, g['DRY'], g['PATH'], g['PLAZA'], 16 + kind('pcross'), 16 + kind('pzig'), 16 + kind('pstone'))); mat[m] = yard
+    mat[on([(1683.6, 1179), (1688, 1170), (1696.5, 1164.6), (1746.5, 1160.7), (1757, 1164), (1761, 1172), (1761, 1188.8), (1756.2, 1201.7), (1686.8, 1204.9), (1682.5, 1195)], [(1800.4, 1177), (1806.4, 1168.4), (1820.2, 1162.4), (1844.4, 1161.5), (1844.4, 1176), (1873.8, 1176.2), (1898, 1199.5), (1803, 1204.7)],
+        [(1906.6, 1171.9), (1910, 1161.5), (1925.6, 1149.4), (1949, 1148.6), (1962.8, 1162.4), (1963.3, 1198.7), (1960, 1203.9), (1929, 1204.7), (1922, 1197.8), (1911.8, 1184)]) & (mat != g['ROAD'])] = LAWN
+    for q in (R(2154, 840, 2160, 1062),): mat[on(q) & (mat != g['ROAD'])] = yard   # the plain lane west of the residences
+    lay2 = np.isin(mat, (g['GRASS'], LAWN, g['DRY'])); mat[on(R(2649, 878, 2666, 936)) & lay2] = 16 + kind('courtd')
+    # The Director's house: the forecourt with its round bed, the garden walk. The Visitors' Hostel's turning circle, the flats' car park.
+    ring_ = lambda x, y, r: [(x + r * np.cos(q), y + r * np.sin(q)) for q in np.arange(0, 6.28, .3)]
+    lay(yard, R(2110, 409, 2132, 494), R(2128, 407, 2191, 426), R(2130, 474, 2164, 494)); mat[on(ring_(2134, 455, 11), R(2125, 433, 2145, 455)) & (hgt == 0)] = LAWN
+    lay(yard, ring_(2157, 211, 16), R(2160, 205, 2246, 219), R(2174, 219, 2240, 236), R(2372, 204, 2520, 230), R(2247, 187, 2290, 204), R(2262, 204, 2275, 214)); mat[on(ring_(2157, 211, 4.6))] = LAWN
+    m = on(R(2372, 256, 2515, 276)) & (mat == yard); mat[m] = LAWN   # grass and a hedge where a car park was drawn on the wrong side
+    lay(g['DRY'], R(2470, 512, 2760, 850))
     # Round Chintpurni and its food places, from Google's 2026 pictures taken at 75 m: concrete right up to the hostel's walls with a few planted beds
     # on its east, one bare court, striped slabs in front of Burger House and down both sides of the lawn there, and dry ground to the south.
-    grow = (g['GRASS'], LAWN, g['DRY'], 16 + kind('pcross'), 16 + kind('pzig'), g['PLAZA'], g['PATH']); strips = 16 + kind('strips'); lay = lambda k, *q: mat.__setitem__(on(*q) & np.isin(mat, grow), k)
     lay(LAWN, R(560, 860, 910, 1034)); lay(g['DRY'], R(604, 862, 668, 892), R(660, 1032, 700, 1040))
     lay(yard, R(611, 909, 748, 1035), R(604, 892, 748, 909), R(667, 858, 707, 900), R(733, 1019, 806, 1027), R(802, 911, 806, 1027), R(847, 872, 895, 886), R(1335, 824, 1361, 837), [(408, 760), (423, 760), (424, 789), (409, 789)])
     mat[on(R(657, 950, 693, 990))] = LAWN; mat[on(R(794, 911, 803, 1020)) & (mat != g['ROAD'])] = LAWN
@@ -93,6 +105,14 @@ def trees():
     l += [V(*q) for q in [(640, 700, 8), (700, 750, 8), (780, 640, 9), (690, 640, 7), (740, 700, 8), (670, 810, 7), (790, 760, 8), (735, 800, 7), (1120, 90, 8), (1190, 130, 9), (1205, 70, 8), (1060, 200, 8), (975, 345, 8), (1065, 340, 9), (870, 440, 13), (930, 440, 11), (850, 560, 9), (870, 590, 8), (1000, 490, 12), (960, 590, 9), (900, 650, 8), (820, 800, 9), (1150, 610, 6), (1185, 515, 6), (1145, 660, 5), (1145, 700, 5), (1145, 740, 5), (1175, 240, 7), (1230, 435, 4), (245, 590, 7), (540, 380, 4), (490, 395, 4), (440, 370, 4), (680, 490, 5), (740, 530, 5), (240, 400, 4), (205, 460, 4), (185, 530, 4), (150, 590, 4), (110, 650, 4)]]
     W = lambda x, y, r: (1247.9 + .3226 * x, 845.6 + .3226 * y, r)
     l += [W(*q) for q in [(390, 560, 14), (340, 575, 12), (445, 565, 11), (480, 650, 14), (400, 760, 15), (445, 720, 12), (365, 730, 11), (200, 745, 9), (165, 680, 7), (300, 120, 5), (270, 100, 4), (335, 140, 4), (560, 235, 4), (590, 200, 4), (800, 430, 5), (775, 545, 6), (775, 615, 5), (1135, 560, 7), (1135, 640, 7), (1135, 700, 7)]]
+    E_ = lambda x, y, r: (1956.3 + .3226 * x, 802.2 + .3226 * y, r)
+    l += [E_(*q) for q in [(500, 175, 11), (590, 325, 13), (575, 345, 9), (525, 385, 9), (560, 495, 11), (552, 640, 11), (560, 590, 10), (545, 680, 9), (600, 180, 8), (610, 215, 6), (655, 425, 8), (585, 720, 6), (620, 715, 6), (560, 130, 8), (470, 135, 9)]] + [(2104, y, 3) for y in range(886, 1060, 8)]
+    F_ = lambda x, y, r: (2347.7 + .3226 * x, 802.2 + .3226 * y, r)
+    l += [F_(*q) for q in [(795, 240, 14), (780, 270, 10), (915, 365, 9), (1015, 270, 10), (1015, 310, 10), (1025, 350, 11), (1020, 395, 11), (1105, 445, 7), (1108, 475, 6), (1155, 165, 7), (660, 315, 4)]]
+    J_ = lambda x, y, r: (2235.9 + .3226 * x, 84.8 + .3226 * y, r); K_ = lambda x, y, r: (2093.8 + .2535 * x, 38.1 + .2535 * y, r); I_ = lambda x, y, r: (2347.7 + .3226 * x, 432.6 + .3226 * y, r)
+    l += [J_(*q) for q in [(425, 140, 8), (410, 190, 5), (415, 255, 9), (598, 205, 6), (600, 238, 6), (670, 160, 9), (675, 195, 8), (765, 185, 7), (820, 190, 6), (710, 245, 6), (787, 250, 6), (520, 270, 8), (985, 180, 15), (985, 235, 16), (1240, 270, 10), (1250, 185, 12), (240, 110, 10), (170, 120, 8), (220, 65, 5), (640, 200, 3), (637, 240, 3), (485, 158, 3), (370, 158, 3), (833, 95, 4), (1130, 60, 5), (1072, 335, 4), (1125, 333, 4), (1160, 333, 5), (1202, 550, 9), (875, 455, 6), (920, 455, 5)]] + [J_(x, 312, 8) for x in range(400, 970, 34)]
+    l += [K_(*q) for q in [(865, 330, 12), (790, 340, 9), (855, 262, 7), (985, 490, 7), (980, 560, 9), (1090, 520, 10), (1235, 530, 11), (1110, 370, 8), (1085, 425, 6), (885, 720, 11), (740, 715, 8), (585, 735, 9), (345, 750, 9), (335, 610, 7), (262, 470, 7), (520, 325, 5), (570, 345, 6), (720, 360, 6), (1200, 190, 5), (1095, 183, 5), (1090, 285, 5), (1218, 285, 6), (1187, 388, 4), (1037, 385, 4), (808, 235, 5), (760, 238, 4), (712, 240, 4), (668, 240, 4), (760, 185, 5), (563, 193, 4), (512, 193, 4), (465, 200, 3), (945, 235, 4), (185, 440, 4), (190, 490, 4), (192, 520, 5), (185, 575, 6), (220, 590, 5)]] + [K_(x, 325 + x % 3 * 6, 6) for x in range(150, 410, 24)]
+    l += [I_(*q) for q in [(465, 262, 4), (527, 262, 3), (567, 262, 4), (606, 258, 3), (645, 265, 4), (408, 300, 6), (408, 338, 4), (320, 435, 9), (285, 400, 9), (265, 465, 8), (240, 500, 7), (888, 368, 6), (1055, 785, 10), (235, 610, 13), (215, 700, 13), (200, 770, 12), (290, 665, 7), (300, 628, 5), (320, 595, 4), (283, 742, 6)]]
     l += [(2131, 1138, 9), (2174, 1160, 8), (2179, 1095, 7), (2250, 248, 10), (2256, 240, 10), (2264, 240, 9), (2248, 266, 10), (2256, 272, 10), (2261, 258, 9), (2280, 236, 6), (1378, 1140, 9), (1396, 1105, 8), (1398, 1198, 8), (1400, 1188, 7), (666, 1267, 5), (680, 1331, 8), (672, 1336, 9)]
     return a + b + c + l + d + e + f + h + i + j + k
 
@@ -149,6 +169,7 @@ def pipeline(g):   # south of Chenab and Beas a pipe runs under a low mound of e
 
 # The electricity substations, one compound each: where the ground is kept clear of trees
 PENS = [(1405, 1090, 1462, 1184), (1886, 1249, 1962, 1356), (644, 1240, 754, 1338), (2112, 1060, 2176, 1174), (2440, 1500, 2550, 1580), (2240, 232, 2304, 346)]
+BYHAND = [(2098, 832, 2153, 1062), (2600, 850, 2720, 1040)]   # trees here are only those listed below
 CLEAR = [[(a, b), (c, b), (c, d), (a, d)] for a, b, c, d in PENS]
 def station_ground(g):
     R, mat, hgt, cover, kind, np = g['R'], g['mat'], g['hgt'], g['cover'], g['kind'], g['np']; LAWN, DRY, yard, gravel = g['LAWN'], g['DRY'], 16 + kind('yard'), 16 + kind('courtd')
@@ -189,6 +210,61 @@ def stations(g):   # what stands in each compound, from Google's 2026 pictures t
     for y in (1131, 1141, 1160): transformer(g, 2156.5, y, 4, 5)
     pen(2465, 1552, 2523, 1566, (2523, 1559, 4)); genset(g, 2482, 1555, 14, 7); genset(g, 2503.5, 1555, 14, 7); transformer(g, 2471, 1555, 5, 7)
     pen(2264.5, 245, 2289, 277, (2289, 252, 5)); genset(g, 2270, 256.5, 14, 6.5); genset(g, 2270, 266.5, 14, 6.5)
+
+def sab_south(g):   # the round stair tower with its pinwheel top, the louvred ramp beside it, the plain annex at the corner and the rows of air conditioners by it. From Google's 2026 pictures; heights are guesses.
+    fine, beam, np = g['fine'], g['beam'], g['np']; cx, cy, r, h = 1858.8, 1166.4, 8.8, 2.4
+    for q in range(48):
+        a, b = q * np.pi / 24, (q + 1) * np.pi / 24; beam((cx + r * np.cos(a), cy + r * np.sin(a)), (cx + r * np.cos(b), cy + r * np.sin(b)), .7, 0, h + .16, 'lines')
+    for n in range(-11, 12):
+        y = cy + n * .75; w = (r * r - (n * .75) ** 2) ** .5 if abs(n * .75) < r else 0; x = cx - w
+        while x < cx + w - .1:   # a pinwheel of white and grey
+            f = lambda u: 'lines' if (np.arctan2(y - cy, u - cx) + np.hypot(u - cx, y - cy) * .09) % (np.pi / 1.5) < np.pi / 3.2 else 'concrete'
+            k = f(x + .3); e = x
+            while e < cx + w - .1 and f(e + .3) == k: e += .75
+            fine(x, y - .375, min(e, cx + w), y + .375, h, h + .1, k); x = e
+    fine(1845, 1155.5, 1846.2, 1171, 0, 1.5, 'lines'); beam((1842, 1172.6), (1850.5, 1175.4), 1, 0, 1.2, 'lines'); beam((1866, 1175.2), (1874.4, 1172), 1, 0, 1.2, 'lines'); fine(1867.6, 1155.5, 1873.6, 1172, 0, .06, 'slab')
+    A, B, C_, D = [np.array(q) for q in ((1879.3, 1156.4), (1896.3, 1155.1), (1898.9, 1165.3), (1882.4, 1171.9))]
+    for t in np.linspace(0, 1, 8): beam(A + (B - A) * t, D + (C_ - D) * t, .8, 1.02, 1.2, 'lines')
+    for p, q in ((A, B), (D, C_)): beam(p, q, 1, .96, 1.24, 'lines')
+    for x, y in (A, B, C_, D): fine(x - .5, y - .5, x + .5, y + .5, 0, 1, 'lines')
+    fine(1929.4, 1112, 1956, 1142.2, 0, 1.15, 'lines'); fine(1929.8, 1112.4, 1955.6, 1141.8, 1.15, 1.17, 'concrete')
+    for q in ((1929.4, 1112, 1956, 1112.5), (1929.4, 1141.7, 1956, 1142.2), (1929.4, 1112, 1929.9, 1142.2), (1955.5, 1112, 1956, 1142.2)): fine(*q, 1.15, 1.3, 'lines')
+    fine(1956, 1121, 1960, 1143, .82, .88, 'lines'); fine(1939, 1138, 1949, 1140.6, 1.17, 1.5, 'steel')
+    for x in (1930.5, 1938, 1946): fine(x, 1142.2, x + 4.5, 1142.4, .3, .85, 'kblue')
+    for y in np.arange(1066, 1110, 3.1):
+        for x in (1922.6, 1926): fine(x, y, x + 2.2, y + 1.7, .04, .42, 'lines'); fine(x + .5, y + 1.7, x + 1.7, y + 1.75, .1, .36, 'kdark')
+
+def ambulance(g):   # it waits across from the Medical Centre, its nose to the road (Yatharth)
+    f, sign = g['fine'], g['sign']; x, y = 880, 956
+    f(x, y, x + 8.4, y + 4.1, .13, .78, 'lines'); f(x + .2, y + .2, x + 7.6, y + 3.9, .78, .83, 'lines'); f(x + 8.4, y + .1, x + 10.4, y + 4, .13, .44, 'lines')
+    f(x + 8.4, y + .35, x + 9.1, y + 3.75, .44, .72, 'kdark'); f(x + 10.4, y + .3, x + 10.6, y + 3.8, .11, .22, 'kdark'); f(x - .2, y + .2, x, y + 3.9, .11, .2, 'kdark')
+    for q in (y - .06, y + 4.1): f(x, q, x + 8.4, q + .06, .32, .4, 'kred'); f(x + 8.4, q, x + 10.4, q + .06, .32, .4, 'kred'); f(x + 6.6, q, x + 8.2, q + .06, .48, .7, 'kdark'); f(x + 5.35, q, x + 5.6, q + .06, .46, .74, 'kred'); f(x + 4.9, q, x + 6.05, q + .06, .57, .63, 'kred')
+    f(x - .06, y + 1.8, x, y + 2.3, .42, .72, 'kred'); f(x - .06, y + 1.2, x, y + 2.9, .53, .61, 'kred'); f(x + 10.4, y + .3, x + 10.46, y + .9, .27, .35, 'bulb'); f(x + 10.4, y + 3.2, x + 10.46, y + 3.8, .27, .35, 'bulb')
+    f(x + 6.8, y + .7, x + 7.4, y + 1.9, .83, .92, 'kred'); f(x + 6.8, y + 2.2, x + 7.4, y + 3.4, .83, .92, 'kblue')
+    for u in (x + 1.3, x + 7.9):
+        for v in (y - .1, y + 3.5): f(u, v, u + 1.5, v + .7, 0, .24, 'kdark'); f(u + .45, v - .04 if v < y else v + .66, u + 1.05, v + .04 if v < y else v + .74, .08, .16, 'steel')
+    for face, v in (('n', y - .02), ('s', y + 4.12)): sign(x + 2.5, v, .59, face, .78, .15, ['AMBULANCE'], '#ffffff', '#c8201c', to=32)
+
+def visitors(g):   # the red roofs over the Visitors' Hostel's galleries, its flat concrete porch on the drive, and hedges by the Director's walk
+    fine = g['fine']; h = float(g['hgt'][int((170 - g['Y0']) // g['C']), int((2220 - g['X0']) // g['C'])]) or 2
+    for x0, x1, y0, y1 in ((2200, 2214.5, 183, 191), (2281, 2312, 180, 189)):
+        fine(x0, y0, x1, y1, h, h + .12, 'maroon'); [fine(x, y0, x + .3, y1, h + .12, h + .15, 'kred') for x in range(int(x0) + 1, int(x1), 3)]
+    for y in range(400, 470, 5): fine(2114.4, y, 2116.4, y + 3, 0, .3, 'hedge')
+    for a, b in ((2134, 2222),):
+        for x in range(a, b, 4): fine(x, 499, x + 4, 500.4, 0, .28, 'hedge')
+    fine(2131, 478, 2156, 492, .86, .95, 'concrete')   # the car porch
+    for x in (2131.4, 2143, 2155): fine(x, 478.4, x + .5, 478.9, 0, .86, 'steel'); fine(x, 491, x + .5, 491.5, 0, .86, 'steel')
+    fine(2112, 490.5, 2118.5, 497, 0, .9, 'cream'); fine(2111.6, 490.1, 2118.9, 497.4, .9, .97, 'concrete')   # the guard's cabin
+
+def nursery(g):   # north-east of the residences: the ribbed roof, the green sheet roof and the stakes of the kitchen garden (Google, 2026)
+    fine, hgt, X0, Y0, C = g['fine'], g['hgt'], g['X0'], g['Y0'], g['C']; up = lambda x, y: float(hgt[int((y - Y0) // C), int((x - X0) // C)])
+    z = up(2623, 880)
+    if z: fine(2607, 858, 2639, 905, z, z + .08, 'concrete'); [fine(2607, y, 2639, y + .8, z + .08, z + .2, 'slab') for y in range(862, 905, 8)]
+    z = up(2620, 925)
+    if z: fine(2599, 907, 2640, 945, z, z + .1, 'gshed'); [fine(2599, y, 2640, y + .4, z + .1, z + .14, 'steel') for y in range(909, 944, 4)]
+    for x in (2622, 2633, 2644.5):
+        for y in range(944, 1025, 5): fine(x, y, x + .3, y + .3, 0, .55, 'wood'); fine(x - .5, y + .3, x + .8, y + 3.6, .02, .2 + (y % 3) * .06, 'hedge')
+        fine(x + .1, 944, x + .2, 1024, .5, .52, 'steel')
 
 def ac_plant(g):   # Twelve big fans in three blocks on a steel frame along the west half of its roof, bare frames north of them, pipes between; beside it a yard and the transformers. From Google's 2026 picture; how high things stand is a guess.
     fine = g['fine']; Z = 1.
@@ -237,7 +313,7 @@ def on_the_grass(g):
     for q in ((1192, 1166, 1222, 1196), (1228, 1112, 1258, 1196), (1264, 1094, 1294, 1196)): hip(g, *q, 2.04, .62)
     for n in range(6):   # little round vents along the longest one
         for x in (1271.5, 1286): y = 1108 + n * 15; fine(x - .5, y - .5, x + .5, y + .5, 2.2, 2.62, 'steel')
-    pipeline(g); stations(g); ac_plant(g); z = 2.1   # on the big mess's roof: two sunk strips, two stair rooms, the joint across it
+    pipeline(g); stations(g); sab_south(g); nursery(g); visitors(g); ambulance(g); ac_plant(g); z = 2.1   # on the big mess's roof: two sunk strips, two stair rooms, the joint across it
     for q in ((489, 1156.7, 516, 1163), (600, 1154.5, 631, 1161.5)): fine(*q, z, z + .16, 'concrete'); fine(q[0] + .8, q[1] + .8, q[2] - .8, q[3] - .8, z + .16, z + .175, 'kdark')
     for q in ((496, 1140.5, 505, 1151.5), (508, 1144, 517, 1150), (606, 1140, 616, 1150)): fine(*q, z, z + .8, 'plaster'); fine(q[0] - .4, q[1] - .4, q[2] + .4, q[3] + .4, z + .8, z + .86, 'concrete')
     for x, k in ((1782, 'lines'), (1788, 'lines'), (1797, 'steel'), (1802, 'lines'), (1808, 'lines'), (1821, 'lines'), (1832, 'lines'), (1775, 'kdark')): g['car'](x, 597, k)
