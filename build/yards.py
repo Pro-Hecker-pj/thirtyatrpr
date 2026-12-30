@@ -411,6 +411,24 @@ def edges(g):   # the zebra crossings on the highway, the sheds inside the wall 
 def tube(g, p, q, r, k):   # a square bar between any two places, r half its thickness, all in blocks
     p, q = np.array(p, float), np.array(q, float); d = (q - p) / np.linalg.norm(q - p); u = np.cross(d, (0, 1, 0) if abs(d[1]) < .9 else (1, 0, 0)); u = u / np.linalg.norm(u) * r; v = np.cross(d, u)
     for a, b in ((u, v), (-u, v), (v, u), (-v, u)): g['facet'](k, [p + a - b, p + a + b, q + a + b, q + a - b], a)
+def raavi_gate(g):   # Raavi's way in from the south avenue, after the tour of 2025 (18:22 to 18:36): a guard cabin of black boards under a gabled tin roof, white gates folded back, a wire fence on black posts behind the walk
+    f = g['fine']; f(1035.6, 1210.4, 1040.4, 1215.2, 0, .1, 'concrete'); a, b, c, d = 1036.2, 1211, 1039.8, 1214.6
+    for x0, y0, x1, y1 in ((a, b, c, b + .3), (a, d - .3, c, d), (a, b, a + .3, d), (c - .3, d - 1, c, d), (c - .3, b, c, b + .9)): f(x0, y0, x1, y1, .1, .84, 'kdark')
+    for q in range(5): f(a - .12, b + .4, a, d - .4, .13 + q * .14, .24 + q * .14, 'cream')
+    for q in range(8): f(a - .5 + q * .28, b - .4, c + .5 - q * .28, d + .4, .84 + q * .035, .875 + q * .035, 'sandred')
+    f(1037.4, 1212.2, 1038.8, 1213.6, .1, .4, 'wood')
+    for x in range(822, 1034, 5):   # the fence
+        f(x, 1210.3, x + .3, 1210.6, 0, .6, 'kdark')
+    B = lambda x, h: ((x - g['X0']) / g['C'], h, (1210.45 - g['Y0']) / g['C'])
+    for h in (.13, .26, .39, .52): tube(g, B(822, h), B(1032, h), .004, 'steel')
+    for x in range(822, 1032, 15): tube(g, B(x, .13), B(x + 5, .52), .004, 'steel'); tube(g, B(x, .52), B(x + 5, .13), .004, 'steel')
+    for x in (1041.6, 1043.6): f(x, 1210.2, x + .4, 1210.7, 0, .68, 'kdark')
+    f(1041.6, 1210.3, 1044, 1210.6, .64, .68, 'kdark')
+    for x, o in ((1044.2, 1), (1057.4, -1)):   # each leaf stands open along the lane
+        f(x - .3, 1210, x + .5, 1210.8, 0, .72, 'lines')
+        for h in (.08, .36, .64): f(x, 1203.6, x + .2, 1210, h, h + .032, 'lines')
+        for q in range(15): f(x, 1203.6 + q * .45, x + .2, 1203.8 + q * .45, .08, .66, 'lines')
+
 def barricades(g):   # the institute's yellow barricades, their shape and places traced from a campus tour filmed in 2025: 1.9 m wide, 1.25 m tall
     f, sign, X, Y, C = g['fine'], g['sign'], g['X0'], g['Y0'], g['C']
     for x, y, turn in ((1673.5, 96, 28), (1660.5, 113, 32), (1711.4, 536.5, 0), (1571.5, 698, 0), (1438, 869.5, 90), (347, 1240, 90), (1003.5, 875.6, 90)):
@@ -429,6 +447,8 @@ def barricades(g):   # the institute's yellow barricades, their shape and places
             for q in (1, -1): g['facet']('bmesh', [P(-L, H, b), P(L, H, b), P(L, T, 0), P(-L, T, 0)], (n[0] * q * .5, q * .8, n[2] * q * .5))
             q = P(0, .165, b * 1.03); g['SIGNS'].append([round(q[0], 3), .165, round(q[2], 3), [round(float(e), 4) for e in (n[0], n[2])], .61, .155, ['IIT ROPAR'], '#ffa81c', '#d0201a', ''])
     for q in range(12): f(1708 + q * 1.3, 532, 1709.3 + q * 1.3, 533, 0, .03125, 'kyellow' if q % 2 else 'kdark')   # the speed breaker before the avenue
+    for x, y in ((1070, 1225), (1315, 1220.7), (1362, 1220)):   # and across the south avenue, by Raavi's gate and on both sides of the way to the Dining Complex
+        for q in range(10): f(x, y - 5.6 + q * 1.12, x + 1, y - 4.48 + q * 1.12, 0, .03125, 'kyellow' if q % 2 else 'kdark')
     # the planters before the M. Visvesvaraya Block: beds of red and yellow flowers in a striped kerb
     n = 0
     for a, b in ((1528, 1545), (1570.5, 1589)):
@@ -450,9 +470,9 @@ def workshops(g):   # their fronts from the same tour: white piers and a flat wh
                 y = y0 + 5 + q * 11; a, b = sorted((x, x + o * .4)); f(a, y, b, y + 3.6, .45, 1.6, 'wgreen'); a, b = sorted((x + o * .4, x + o * .55)); f(a, y + .7, b, y + 2.9, .55, 1.5, 'glassy')
 def dining(g):   # before the Dining Complex: grey locking blocks edged in red, red stone seats in pairs along the lawns (Google at 75 m, and the campus tour of 2025)
     f = g['fine']; g['kind']('kerbst')
-    for x, y in ((1110.4, 1251.6), (1116.4, 1251.6), (1146, 1251.4), (1152, 1251.4), (1108.6, 1323.4), (1115, 1323.4), (1296.8, 1248.6), (1302.8, 1248.6), (1268, 1249.4), (1299.4, 1323.4), (1307, 1323.4)):
+    for x, y in ((1110, 1251.4), (1115.4, 1251.4), (1150, 1250.6), (1108.6, 1323.4), (1115, 1323.4), (1297, 1248.8), (1302.6, 1248.8), (1268.4, 1249), (1299.4, 1323.4), (1307, 1323.4)):
         f(x, y - .8, x + 4.4, y + .8, 0, .16, 'sandred'); f(x - .1, y - .9, x + 4.5, y + .9, .16, .19, 'sandtop')
-    for x, y in ((1101.2, 1254.6), (1101.2, 1264), (1311.6, 1251), (1311.6, 1263.4), (1109.4, 1290), (1292.6, 1290)):
+    for x, y in ((1100, 1257.6), (1312.6, 1252.4), (1312.6, 1263.4)):
         f(x, y, x + 1.6, y + 4.4, 0, .16, 'sandred'); f(x - .1, y - .1, x + 1.7, y + 4.5, .16, .19, 'sandtop')
 
 def ambulance(g):   # it waits across from the Medical Centre, its nose to the road (Yatharth)
@@ -540,7 +560,7 @@ def on_the_grass(g):
     for q in ((1192, 1166, 1222, 1196), (1228, 1112, 1258, 1196), (1264, 1094, 1294, 1196)): hip(g, *q, 2.04, .62)
     for n in range(6):   # little round vents along the longest one
         for x in (1271.5, 1286): y = 1108 + n * 15; fine(x - .5, y - .5, x + .5, y + .5, 2.2, 2.62, 'steel')
-    pipeline(g); stations(g); sab_south(g); nursery(g); visitors(g); ambulance(g); dining(g); barricades(g); workshops(g); bom(g); bake(g); satluj(g); courts(g); edges(g); ac_plant(g); z = 2.1   # on the big mess's roof: two sunk strips, two stair rooms, the joint across it
+    pipeline(g); stations(g); sab_south(g); nursery(g); visitors(g); ambulance(g); dining(g); barricades(g); raavi_gate(g); workshops(g); bom(g); bake(g); satluj(g); courts(g); edges(g); ac_plant(g); z = 2.1   # on the big mess's roof: two sunk strips, two stair rooms, the joint across it
     for q in ((489, 1156.7, 516, 1163), (600, 1154.5, 631, 1161.5)): fine(*q, z, z + .16, 'concrete'); fine(q[0] + .8, q[1] + .8, q[2] - .8, q[3] - .8, z + .16, z + .175, 'kdark')
     for q in ((496, 1140.5, 505, 1151.5), (508, 1144, 517, 1150), (606, 1140, 616, 1150)): fine(*q, z, z + .8, 'plaster'); fine(q[0] - .4, q[1] - .4, q[2] + .4, q[3] + .4, z + .8, z + .86, 'concrete')
     for x, k in ((1782, 'lines'), (1788, 'lines'), (1797, 'steel'), (1802, 'lines'), (1808, 'lines'), (1821, 'lines'), (1832, 'lines'), (1775, 'kdark')): g['car'](x, 597, k)
@@ -585,6 +605,11 @@ def departments(g):   # the car parks, striped walks, box hedges and small thing
     for n, w, p in WALKS:   # laid as paths, so that their edges are smooth; here they get their stripes, across the way one walks
         up = abs(p[-1][1] - p[0][1]) > abs(p[-1][0] - p[0][0]); m = (cover(lines=[(p, w + 5)]) > .25) & (hgt == 0) & np.isin(mat, (g['PATH'], 16 + kind('pband'), 16 + kind('pzig'), 16 + kind('pmix') if 'pmix' in g['LOOKS'] else 0)); mat[m] = sh if up else sv
     m = (cover(lines=[(g['bend'](g['LANES'][n][1]), g['LANES'][n][0]) for n in ('Admin ring', 'Bose-Ramanujan parking', 'Bhatnagar-Dhawan parking')]) > .12) & (hgt == 0) & np.isin(mat, (sh, sv)); mat[m] = ROAD   # no stripes on the roads' edges
+    # before the Dining Complex: lawns with cut corners round its two stairs, planted strips on both sides (Google, 2026)
+    m = (cover(polys=[R(1093, 1243, 1337, 1306)]) > .5) & (hgt == 0) & np.isin(mat, (LAWN, g['GRASS'], g['DRY'], g['PATH'], g['PLAZA'], yard)); mat[m] = 16 + kind('gpave')
+    m = (cover(polys=[R(1078.5, 1250, 1092, 1312), [(1100.5, 1252), (1126, 1252), (1126, 1261), (1120, 1263), (1113, 1270), (1110, 1275), (1101, 1275.5)], [(1136, 1252), (1160, 1251), (1160, 1256), (1150, 1264), (1145, 1263), (1136, 1260)], [(1099, 1278), (1107, 1281), (1110, 1293), (1118, 1300), (1118, 1307), (1100, 1307)],
+        [(1251, 1250), (1279, 1250), (1279, 1259), (1270, 1262), (1265, 1266), (1260, 1261), (1256, 1256)], [(1289, 1254), (1294, 1250), (1313, 1250), (1313, 1270), (1304, 1272), (1302, 1264), (1298, 1260), (1290, 1257)], [(1304, 1274), (1313, 1274), (1314, 1307), (1290, 1307), (1291, 1294), (1300, 1291), (1306, 1288)],
+        [(1323, 1246), (1331, 1239), (1335, 1239), (1335, 1266), (1330, 1267), (1323, 1269)], [(1323, 1275), (1330, 1270), (1336, 1270), (1336, 1307), (1323, 1307)]]) > .5) & (hgt == 0) & (mat != ROAD); mat[m] = LAWN
     # round the Super Academic Block's north side and the CS Block (Google, 2026): cars on concrete right up to the walk, lawns with cut corners before the block
     m = (cover(polys=[R(1425, 890, 1545, 1010)]) > .5) & (hgt == 0) & np.isin(mat, (g['PATH'], 16 + kind('pmix'), g['PLAZA'], g['ROAD'], 16 + kind('granite') if 'granite' in g['LOOKS'] else 0)); mat[m] = yard
     m = (cover(lines=[(g['LANES']['SAB west road'][1], 13)]) > .4) & (hgt == 0); mat[m] = 16 + kind('pmix')
@@ -595,6 +620,8 @@ def departments(g):   # the car parks, striped walks, box hedges and small thing
     m = (cover(polys=[R(1388, 851, 1545, 857), R(1652, 838, 1692, 850)]) > .5) & (hgt == 0) & np.isin(mat, (LAWN, g['GRASS'])); mat[m] = g['DRY']
     m = (cover(lines=[(g['LANES']['Residence footpath N'][1], 9), (g['LANES']['Residence short cut'][1], 9)]) > .25) & (hgt == 0) & np.isin(mat, (g['PATH'], 16 + kind('pzig'), 16 + kind('pmix'))); mat[m] = yard
     m = (cover(polys=[R(2085, 590, 2116, 660)]) > .5) & np.isin(mat, (16 + kind('pband'), g['PATH'])); mat[m] = 16 + kind('pzig')
+    walk(sh, 9.5, (1063.6, 641), (1063.6, 658))   # Chemistry's striped crossing
+    lay(LAWN, R(1933, 616, 1975, 641), R(1976, 616, 1990, 641)); walk(sh, 7, (1982, 614), (1982, 664))   # to the CS block's door, between two hedges
     lay(sv, R(2009.8, 791, 2024.4, 811), R(2049, 790.7, 2060.6, 810.5), R(1395, 820, 1412, 839))
 
 def dept_things(g):   # and what stands there, set down once the grass is known
@@ -608,6 +635,7 @@ def dept_things(g):   # and what stands there, set down once the grass is known
             if n % 23 == 0 or not all(g['offroad'](u, y + o / 9 * .2) and clear(u, y + o / 9 * 1.1) for u in (a, (a + b) / 2, b)): continue
             f(a, y - 1.05, b, y + 1.05, 0, .27 + n % 3 * .02, 'clip')
     # on the lawn before Admin, a low hedge in a scalloped ring on the west and one in an S on the east
+    for x in (1975.6, 1986.6): f(x, 617, x + 1.8, 641, 0, .3, 'hedge')   # the box hedges on both sides of the walk to the CS block's door
     for x0, y0, x1, y1 in ((1616.5, 934.4, 1626, 944), (1615.4, 953.4, 1626.6, 962), (1615.4, 962.6, 1625, 979.6)):   # tin roofs on posts, over the machines beside the Auditorium
         for x in (x0 + .4, x1 - .7):
             for y in (y0 + .4, y1 - .7): f(x, y, x + .3, y + .3, 0, .82, 'steel')

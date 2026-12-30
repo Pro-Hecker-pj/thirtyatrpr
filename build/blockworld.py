@@ -51,15 +51,17 @@ geo.ROADS = [(n, k, 11.5, AVENUE + [q for q in p if q[0] > 1600]) if n == 'South
 # The lanes round the department blocks and the ring before Admin: their middles and widths, measured on Google's 2026 view from 90 m.
 LANES = {'Bhatnagar-Dhawan parking': (11, [(1019, 627), (1182, 627), (1200, 624.8), (1340, 624.8), (1384, 622), (1397, 621)]), 'Parking north link': (11, [(1063, 562), (1063, 613)]),
  'Bhatnagar-Dhawan lane': (10.5, [(1180, 632), (1180, 655), (1172, 664), (1163, 671), (1162, 700), (1162, 832), (1172, 842), (1257, 842), (1355, 842), (1374, 838), (1384, 825), (1384.5, 729), (1384.5, 712), (1391, 694), (1401, 677)]),
- 'Dhawan north lane': (10.5, [(1318, 709), (1384, 709)]), 'Bhatnagar south lane': (11.5, [(970, 799), (1162, 799)]), 'Bose west lane': (10, [(1740, 698), (1740.5, 815), (1746, 828), (1760, 832), (1845, 832), (1884, 821), (1936, 803), (1952, 793), (1958, 780)]),
+ 'Dhawan north lane': (11, [(1163, 709), (1384, 709)]), 'Bhatnagar south lane': (11.5, [(970, 799), (1162, 799)]), 'Bose west lane': (10, [(1740, 698), (1740.5, 815), (1746, 828), (1760, 832), (1845, 832), (1884, 821), (1936, 803), (1952, 793), (1958, 780)]),
  'Admin ring': (14, [(1393, 546), (1393, 605), (1397, 630), (1398, 650), (1402, 667), (1413, 676), (1440, 679), (1550, 681), (1675, 678), (1700, 669), (1711, 655), (1716, 640), (1715, 546)]),
  'SAB west road': (13, [(1637.5, 886), (1637, 937), (1634, 978), (1631.5, 1020), (1630, 1082), (1628.5, 1216)]), 'SAB east road': (13, [(1969.5, 882), (1969.5, 1050), (1968, 1212)]),
  'Ramanujan east lane': (12, [(2100, 608), (2100, 776), (2098, 800), (2093, 836), (2091, 860), (2091, 884)]), 'Ramanujan north link': (10, [(2017.6, 544), (2017.6, 592)]), 'Residence short cut': (3, [(2106, 670), (2126, 680.6), (2149, 685), (2161, 691), (2162, 719)]),
  'Academic south walk': (5, [(1385, 862), (1550, 861), (1650, 858.5), (1820, 857.5), (1972, 855), (2086, 851)]), 'Admin back lane': (11, [(1384, 803), (1735, 803)]), 'Residence footpath N': (4, [(1985, 801.5), (2123, 801.5), (2157, 803)]),
+ 'Workshop loop': (11.5, [(1087.4, 1230), (1088.4, 1160), (1086, 1090), (1292, 1082), (1348, 1084), (1356.5, 1100), (1356.5, 1226)]), 'Dining Hall 2 loop': (10, [(1069, 1230), (1073, 1262), (1073, 1386), (1341, 1389), (1342.3, 1253), (1341.5, 1226)]),
+ 'Raavi ring': (11, [(899, 1041.5), (819, 1044), (819.5, 1150), (817, 1204), (1049, 1204), (1050, 1046), (1040, 1039), (980, 1040), (899, 1041.5)]), 'Raavi south-east link': (13, [(1050, 1204), (1051.5, 1232)]),
  'Bose north lane': (9, [(1740, 698), (1937, 698)]), 'Bose-Ramanujan lane': (6, [(1937, 612), (1937, 776)]), 'Ramanujan south lane': (11.5, [(1950, 776), (2095, 776)]),
  'Bose-Ramanujan parking': (11, [(1721, 612.5), (1765, 611), (1911, 611), (1932, 608), (2097, 604)]), 'Bose forecourt loop': (10, [(1805, 611), (1805, 646), (1809, 664), (1820, 674.5), (1902, 674.5), (1910, 664), (1910, 611)])}
-geo.ROADS = [(n, 'lane' if n == 'Bose forecourt loop' else k, *LANES[n]) if n in LANES else (n, k, w, p) for n, k, w, p in geo.ROADS] + [(n, 'path', w, p) for n, w, p in yards.WALKS] + [('Ramanujan front lane', 'lane', 8, [(1937, 650), (2100, 650)]), ('Dhawan front lane', 'lane', 10, [(1180, 684), (1300, 684), (1318, 698), (1334, 709)])]
-BRICKS = ('Dhawan front lane', 'Ramanujan front lane', 'SAB west road', 'SAC to Lecture Halls lane', 'Bhatnagar west lane', 'Bhatnagar south lane', 'Bhatnagar-Dhawan lane', 'Dhawan north lane', 'Admin front lane', 'Admin front lane east', 'Admin back lane', 'Bose west lane', 'Bose north lane', 'Bose-Ramanujan lane', 'Ramanujan south lane', 'Ramanujan east lane')
+geo.ROADS = [(n, 'lane' if n == 'Bose forecourt loop' else k, *LANES[n]) if n in LANES else (n, k, w, p) for n, k, w, p in geo.ROADS] + [(n, 'path', w, p) for n, w, p in yards.WALKS] + [('Bhatnagar front lane', 'lane', 11, [(982, 667), (1060, 665.5), (1163, 664)]), ('Dhawan way in', 'lane', 16.5, [(1246.3, 684), (1246.3, 706)]), ('Bose way in', 'lane', 23, [(1832, 690), (1832, 712)]), ('Ramanujan front lane', 'lane', 8, [(1937, 650), (2100, 650)]), ('Dhawan front lane', 'lane', 10, [(1180, 684), (1300, 684), (1318, 698), (1334, 709)])]
+BRICKS = ('Raavi ring', 'Raavi south-east link', 'Dhawan front lane', 'Bhatnagar front lane', 'Dhawan way in', 'Bose way in', 'Dhawan north lane', 'Ramanujan front lane', 'SAB west road', 'SAC to Lecture Halls lane', 'Bhatnagar west lane', 'Bhatnagar south lane', 'Bhatnagar-Dhawan lane', 'Dhawan north lane', 'Admin front lane', 'Admin front lane east', 'Admin back lane', 'Bose west lane', 'Bose north lane', 'Bose-Ramanujan lane', 'Ramanujan south lane', 'Ramanujan east lane')
 def trees_kind(i, j, k):   # which kind a round tree is: layered ones by the department blocks, flat-topped feathery ones here and there on the lawns (campus tour of 2025)
     x, y = X0 + i / 2 * C, Y0 + j / 2 * C; h = (i * 7919 + j * 104729) % 100
     if k > 2: return i, j, k
@@ -116,7 +118,7 @@ LOOKS = {k: [k] + v for k, v in dict(
   clay=['', '#bb977b', '#bb977b', 1, '#fff', '#fff'], hard=['', '#7b7ca0', '#7b7ca0', 1, '#fff', '#fff'], teal=['', '#1f5f59', '#1f5f59', 1, '#fff', '#fff'], hardg=['', '#8b9468', '#8b9468', 1, '#fff', '#fff'], slab=['', '#b9b3a6', '#b9b3a6', 1, '#fff', '#fff'],
   sacgreen=['', '#13614c', '#13614c', 1, '#fff', '#fff'], gpave=['', '#a5a29a', '#a5a29a', 51, '#a5a29a', '#fff'], kerbst=['', '#8a8880', '#8a8880', 52, '#fff', '#fff'], sheet=['', '#8f8672', '#8f8672', 1, '#fff', '#fff'], sandred=['', '#876457', '#876457', 1, '#fff', '#fff'], sandtop=['', '#99776a', '#99776a', 1, '#fff', '#fff'], kred=['', '#d8322c', '#d8322c', 1, '#fff', '#fff'], kyellow=['', '#f2bd1d', '#f2bd1d', 1, '#fff', '#fff'], kdark=['', '#3a3d44', '#3a3d44', 1, '#fff', '#fff'], hedge=['', '#4f8a3a', '#4f8a3a', 39, '#fff', '#fff'], kgreen=['', '#2f8f57', '#2f8f57', 1, '#fff', '#fff'], kblue=['', '#3b7fc4', '#3b7fc4', 1, '#fff', '#fff'], wood=['', '#a8754a', '#a8754a', 1, '#fff', '#fff'], stone=['', '#ddd8ca', '#e6e2d6', 1, '#fff', '#fff'], shed=['', '#a39c90', '#7d7a74', 0, '#6a7076', '#6a7076'],
   cocoa1=['Chai Sutta Bar', '#4a2c1c', '#4a2c1c', 1, '#fff', '#fff'], korange=['', '#ee6a3c', '#ee6a3c', 1, '#fff', '#fff'], leaf=['', '#6f9f3a', '#7fae44', 1, '#fff', '#fff'], vine=['', '#8fa543', '#a0b54f', 1, '#fff', '#fff'], coral=['', '#e0604a', '#e0604a', 1, '#fff', '#fff'], plaster=['Super Academic Block', '#ece3d2', '#d9cfbc', 1, '#fff', '#fff'],
-  amber=['', '#cf7f1c', '#cf7f1c', 1, '#fff', '#fff'], bomroof=['', '#66473f', '#66473f', 1, '#fff', '#fff'], netg=['', '#3f9a86', '#3f9a86', 1, '#fff', '#fff'], dirt=['', '#a88a64', '#a88a64', 1, '#fff', '#fff'], glassy=['', '#43525c', '#43525c', 48, '#fff', '#fff'],
+  amber=['', '#cf7f1c', '#cf7f1c', 1, '#fff', '#fff'], bomroof=['', '#66473f', '#66473f', 1, '#fff', '#fff'], netg=['', '#3f9a86', '#3f9a86', 1, '#fff', '#fff'], dirt=['', '#a88a64', '#a88a64', 1, '#fff', '#fff'], dbeige=['', '#c4b799', '#c4b799', 1, '#fff', '#fff'], dblack=['', '#24262a', '#2e3034', 1, '#fff', '#fff'], cabinb=['', '#3f8fd0', '#3f8fd0', 1, '#fff', '#fff'], glassy=['', '#43525c', '#43525c', 48, '#fff', '#fff'],
   sand=['', '#dcc7a8', '#d3bfa2', 1, '#fff', '#fff'],
   lattice=['', '#a98f86', '#b59c92', 1, '#fff', '#fff'], slats=['', '#c6beb1', '#d3cbbe', 1, '#fff', '#fff'], eeslats=['', '#5b3a2a', '#472c1f', 1, '#fff', '#fff'],
   crop0=['', '#4f8f3c', '#4f8f3c', 11, '#fff', '#fff'], crop1=['', '#67a548', '#67a548', 11, '#fff', '#fff'], crop2=['', '#8fb85a', '#8fb85a', 11, '#fff', '#fff'], earth=['', '#c4a377', '#c4a377', 11, '#fff', '#fff'], straw=['', '#c9b183', '#c9b183', 11, '#fff', '#fff'], clip=['', '#3f6328', '#48702d', 39, '#fff', '#fff'], river=['', '#dfcda6', '#dfcda6', 1, '#fff', '#fff'], wild=['', '#5b8240', '#5b8240', 1, '#fff', '#fff'],
@@ -576,8 +578,8 @@ fine(366, 1053, 377, 1063.4, 5, 5.8, 'bronze'); fine(373, 1034.5, 394, 1050, 5, 
 def totem(x, y, face, lines):
     a, b = (3, .5) if face == 'n' else (.5, 3); fine(x - a, y - b, x + a, y + b, 0, .25, 'slab'); fine(x - a, y - b, x + a, y + b, .25, 1, 'teal')
     sign(x - (0 if face == 'n' else .5), y - (.5 if face == 'n' else 0), .625, face, .95, .7, lines, '#1f5f59', '#ffffff', to=32)
-totem(1022, 652, 'n', ['एस. एस. भटनागर', 'ब्लॉक', 'S. S. BHATNAGAR', 'BLOCK']); totem(1500, 706, 'n', ['एम. विश्वेश्वरय्या', 'ब्लॉक', 'M. VISVESVARAYA', 'BLOCK'])
-totem(1212, 706, 'n', ['सतीश धवन', 'ब्लॉक', 'SATISH DHAWAN', 'BLOCK']); totem(1968, 640, 'n', ['एस. रामानुजन', 'ब्लॉक', 'S. RAMANUJAN', 'BLOCK']); totem(1226, 900, 'w', ['एस. राधाकृष्णन', 'परिसर', 'S. RADHAKRISHNAN', 'COMPLEX']); totem(716, 634, 'n', ['सतलुज छात्रावास', 'SUTLEJ HOSTEL'])
+totem(1022, 652, 'n', ['एस. एस. भटनागर', 'ब्लॉक', 'S. S. BHATNAGAR', 'BLOCK']); totem(1603, 692.5, 'n', ['एम. विश्वेश्वरय्या', 'ब्लॉक', 'M. VISVESVARAYA', 'BLOCK'])
+totem(1212, 696.5, 'n', ['सतीश धवन', 'ब्लॉक', 'SATISH DHAWAN', 'BLOCK']); totem(1968, 640, 'n', ['एस. रामानुजन', 'ब्लॉक', 'S. RAMANUJAN', 'BLOCK']); totem(1226, 900, 'w', ['एस. राधाकृष्णन', 'परिसर', 'S. RADHAKRISHNAN', 'COMPLEX']); totem(716, 634, 'n', ['सतलुज छात्रावास', 'SUTLEJ HOSTEL'])
 # The institute's name in three languages, in black letters on a low pale wall on each side of the road just outside the gate. Each wall
 # stands by the outer tower, turned to the road, and slopes down at its far end (drone footage; places from the satellite image).
 for m in (1, -1):
@@ -978,7 +980,7 @@ for q in (-12.4, 12): x, y = np.array([331.5, 1053]) + b_ * q * .497; fine(x, y 
 # ribbed paving round the department blocks, from the same view
 for q in (R(1112, 748, 1136, 799), R(1048, 776, 1075, 799), R(1012, 843, 1074, 898), R(1888, 784, 1905, 808), R(1823, 816, 1842, 832), R(2001, 755, 2032, 774), R(1966, 785, 1990, 827)):
     mat[(cover(polys=[q]) > .5) & (hgt == 0) & np.isin(mat, (GRASS, LAWN, DRY))] = 16 + kind('strips')
-for q in (R(882, 1124, 918, 1200), R(954, 1124, 992, 1200), R(824, 1192, 998, 1212)): mat[(cover(polys=[q]) > .5) & (hgt == 0) & np.isin(mat, (GRASS, LAWN, DRY))] = PLAZA   # paved between Raavi's wings and in front, as Google's 2026 view shows
+for q in (R(882, 1124, 918, 1200), R(954, 1124, 992, 1200), R(824, 1192, 998, 1200)): mat[(cover(polys=[q]) > .5) & (hgt == 0) & np.isin(mat, (GRASS, LAWN, DRY))] = 16 + kind('yard')   # paved between Raavi's wings and in front, as Google's 2026 view shows
 for x0, k in ((969, 'hard'), (893, 'slab')):   # the courts there
     m = (cover(polys=[R(x0, 1143, x0 + 17, 1177)]) > .5) & (hgt == 0); mat[m] = 16 + kind(k)
 # buses and cars; every car park gets a few
@@ -1218,7 +1220,23 @@ def way_in(x, y, w, road, h=1.25, out=9):
     if out > 6: deck(x - w / 2 + 3, y - 1.5, x + w / 2 - 3, y + 4, 0, h - .25, 'kdark')
     for q in (x - w / 2, x + w / 2 - 1.5): deck(q, y - out, q + 1.5, y - out + 1.5, 0, h, 'steel')
     ground(PATH, polys=[R(x - w / 2 + 1, road, x + w / 2 - 1, y - 1)])
-for x, y, w, road in ((1070, 679, 26, 664), (1240, 724, 26, 710), (1826, 717, 26, 702), (2010, 666, 26, 650)): way_in(x, y, w, road)      # Chemistry, Mechanical, Electrical, CS
+# The department blocks' own doors, as a campus tour of 2025 shows them (4:30 CS, 5:12 Electrical, 7:43 Mechanical, 8:37 Chemistry): cut deep into the front, a pale
+# ceiling and side walls, a glazed wall with a double door at the back, two broad steps of black stone, a ramp on the west, red pots. Where: the gaps in the trees on Google.
+def dept_door(pid, x, y, w, band=None):
+    a, b, f = x - w / 2, x + w / 2, .1; hole([R(a, y - 3, b, y + 6.1)], PLAZA); fine(a, y, b, y + 7, 1.06, 4.5, pid); fine(a - .7, y + .5, b + .7, y + 7, 4.5, 4.66, 'dbeige')
+    fine(a, y + .3, b, y + 7, 1.03, 1.06, 'dbeige'); fine(a, y + .2, a + .5, y + 7, 0, 1.06, 'dbeige'); fine(b - .5, y + .2, b, y + 7, 0, 1.06, 'dbeige')
+    fine(a - 1, y - 4, b + 1, y + 7, 0, .05, 'dblack'); fine(a - 1, y - 3.2, b + 1, y + 7, .05, f, 'dblack')
+    if band: fine(a, y - .2, b, y + .4, 1.0, 1.22, band)
+    z = y + 5.2; fine(a + .5, z + .3, b - .5, z + .6, f, 1.03, 'glassy'); fine(a + .5, z + .6, b - .5, y + 7, f, 1.03, 'kdark')
+    n = 6; step = (w - 1) / n
+    for q in range(n + 1): v = a + .5 + q * step; fine(v - .15, z, v + .15, z + .4, f, 1.03, 'dbeige')
+    for h in (.12, .42, .78, 1.0): fine(a + .5, z, b - .5, z + .35, h - .02, h + .02, 'dbeige')
+    fine(x - .1, z - .15, x + .1, z, .38, .5, 'steel')
+    for q in range(6): fine(a - 2 - q * 1.1, y - 3.2, a - 1 - q * 1.1, y - .2, 0, f * (1 - (q + .5) / 6), 'slate')   # the ramp
+    for v in (a + 1.2, a + 2.2, b - 1.4): fine(v - .4, z - 1.4, v + .4, z - .6, f, f + .14, 'kred'); fine(v - .6, z - 1.6, v + .6, z - .4, f + .14, f + .36, 'hedge')
+for q in (('chem', 1070.5, 680, 15, 'lines'), ('me', 1246, 728, 12, 'lines'), ('ee', 1831, 719, 12, 'slate'), ('cse', 1987, 665, 12)): dept_door(*q)
+ground(PATH, polys=[R(1062, 664, 1080, 676), R(1238, 706, 1254.5, 725), R(1824, 700, 1840, 716), R(1979, 612, 1985, 664)])
+fine(1080.5, 671, 1089, 676.6, 0, .82, 'cabinb'); [fine(1079.5 + q * 1.05, 669.8, 1080.5 + q * 1.05, 677, .82 + .02 * (q % 2), .9 + .02 * (q % 2), 'cabinb') for q in range(10)]; fine(1081, 670.9, 1088.4, 671, .36, .46, 'kdark')   # the blue booth beside Chemistry's door
 hole([R(652, 632, 704, 676)], PLAZA)
 hole([R(346, 664, 412, 698), R(130, 662, 186, 698)], PLAZA)
 CLEAR = [[1547, 692, 1567.5, 778, 2.40625, 2.4375]]   # see-through sheets, drawn after everything solid. First the milky, faintly blue glass under the Senate bridge (Yatharth): no rain below it, and the sun comes through blurred
@@ -1361,7 +1379,7 @@ for x, y in ((731, 1026.6), (744.6, 1026.6)):
     for q in range(10): fine(x, y + q * .64, x + .3, y + q * .64 + .18, .05, .8, 'kdark')
 m = (cover(polys=[R(721, 963, 736, 976)]) > .4) & (hgt == 0); mat[m] = 16 + kind('slab')
 # Road lamps: a post every 30 m or so, on alternate sides. Map 1 doesn't mark lamps, so the spacing is ours, not surveyed.
-lamps, Z = [], 1
+lamps, Z = [], 1; WAYS = ((1054, 640, 1082, 680), (1236, 690, 1257, 728), (1818, 690, 1847, 719), (1975, 612, 1996, 665))   # the ways in to the four department blocks: no lamp or tree stands in them
 for n, k, w, p in geo.ROADS:
     if k not in ('road', 'lane'): continue
     run, side = 30, 1
@@ -1369,7 +1387,7 @@ for n, k, w, p in geo.ROADS:
         L = math.hypot(x1 - x0, y1 - y0) or 1; u, v = (x1 - x0) / L, (y1 - y0) / L
         while run < L:
             x, y = x0 + u * run - v * side * (w / 2 + 3), y0 + v * run + u * side * (w / 2 + 3); run += 60; side = -side; i, j = int((x - X0) / C), int((y - Y0) / C)
-            if not (2 < i < NX - 3 and 2 < j < NY - 3) or hgt[j - 1:j + 2, i - 1:i + 2].max() or mat[j, i] in (ROAD, PATH) or any(math.hypot(x - a, y - b) < 38 for a, b in lamps) or any(math.hypot((x - X0) / C - q[0], (y - Y0) / C - q[2]) < 8 for q in SIGNS): continue   # never in front of a sign
+            if not (2 < i < NX - 3 and 2 < j < NY - 3) or hgt[j - 1:j + 2, i - 1:i + 2].max() or mat[j, i] in (ROAD, PATH) or any(math.hypot(x - a, y - b) < 38 for a, b in lamps) or any(q[0] < x < q[2] and q[1] < y < q[3] for q in WAYS) or any(math.hypot((x - X0) / C - q[0], (y - Y0) / C - q[2]) < 8 for q in SIGNS): continue   # never in front of a sign
             lamps.append((x, y)); fine(x - .2, y - .2, x + .2, y + .2, 0, 2.2, 'lines'); fine(x - 1.15, y - .55, x + 1.15, y + .55, 2.2, 2.27, 'glow'); fine(x - .55, y - 1.15, x + .55, y + 1.15, 2.2, 2.27, 'glow'); fine(x - .85, y - .85, x + .85, y + .85, 2.19, 2.29, 'glow'); fine(x - .5, y - .5, x + .5, y + .5, 2.29, 2.34, 'slab')   # a white post under a bright round head, as in the photos of the gate
            
         run -= L
@@ -1436,6 +1454,7 @@ def plant(x, y, s, k, gap, side):
         px, py = x + (side[0] * step if side else 0), y + (side[1] * step if side else 0); i, j = int((px - X0) // C), int((py - Y0) // C)
         if not (1 <= i < NX - 1 and 1 <= j < NY - 1) or math.hypot(i - spiral[0], j - spiral[1]) < 9: continue
         if ((px - 1543) / 125) ** 2 + ((py - 90) / 78) ** 2 < 1 or 1488 < px < 1620 and 405 < py < 512 or 890 < px < 924 and 1028 < py < 1112 or 1470 < px < 1618 and 145 < py < 262 or math.hypot(px - 1543, py - 122) < 34 or 1488 < px < 1618 and 872 < py < 910 or 1505 < px < 1597 and 584 < py < 652 or 1532 < px < 1566 and 496 < py < 584 or 1518 < px < 1580 and 640 < py < 742: continue   # the gate, its two roads and the logo stay in view, and so do the porches of Admin and the Auditorium
+        if any(q[0] < px < q[2] and q[1] < py < q[3] for q in WAYS): continue
         if mat[j, i] not in soft and not (mat[j, i] == 16 + kind('yard') and 841 < px < 944 and 634 < py < 800) or block[j, i] and k != 2 or hgt[j - 1:j + 2, i - 1:i + 2].max(): continue
         if any(math.hypot(px - a, py - b) < min(gap, g) for q in range(-2, 3) for r in range(-2, 3) for a, b, g in stood.get((i + q, j + r), ())): continue
         stood.setdefault((i, j), []).append((px, py, gap)); trees.append((round((px - X0) / C * 2), round((py - Y0) / C * 2), k * 3 + s)); return
@@ -1449,7 +1468,7 @@ def rle(a):
         if out and out[-2] == v: out[-1] += 1
         else: out += [int(v), 1]
     return out
-NORTH = dict(chem=(1070, 672), me=(1240, 716), ee=(1826, 709), cse=(2010, 658), chenab=(160, 655), beas=(393, 655), satluj=(681, 640), aud=(1513, 898), lib=(1553, 1106))   # where a walk to the place ends
+NORTH = dict(chem=(1070, 672), me=(1246, 716), ee=(1832, 709), cse=(1988, 658), chenab=(160, 655), beas=(393, 655), satluj=(681, 640), aud=(1513, 898), lib=(1553, 1106))   # where a walk to the place ends
 cell = lambda x, y: [round((x - X0) / C, 1), round((y - Y0) / C, 1)]
 places = {p[0]: [p[1]] + cell(p[4], p[5]) + cell(*NORTH.get(p[0], (p[6], p[7]))) + [p[8], p[9] or p[1]] for p in pl.values() if X0 < p[6] < X1 and Y0 < p[7] < Y1 and X0 < p[4] < X1 and Y0 < p[5] < Y1}
 assert fine_run.wait() == 0, 'the fine layout failed'
