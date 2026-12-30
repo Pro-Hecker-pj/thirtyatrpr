@@ -113,6 +113,9 @@ function dropPhone(){
 // Someone's squads: /squads/{entry} = { s: text, t }. Only they can read it.
 function squadsOf(e){ return base().then(function(b){ if(b.who !== e) throw { code: 'sign-in' }; return b.F.getDoc(b.F.doc(b.db, 'squads', e)); }).then(function(d){ return d.exists() ? d.data().s : ''; }); }
 function setSquads(e, s){ return base().then(function(b){ if(b.who !== e) throw { code: 'sign-in' }; return b.F.setDoc(b.F.doc(b.db, 'squads', e), { s: s, t: b.F.serverTimestamp() }); }); }
+// Someone's attendance marks: /marks/{entry} = { s: text, t }. Only they can read it. join(what is online) gives what it should be; two devices at once take turns.
+function syncMarks(e, join){ return base().then(function(b){ if(b.who !== e) throw { code: 'sign-in' }; var at = b.F.doc(b.db, 'marks', e);
+  return b.F.runTransaction(b.db, function(t){ return t.get(at).then(function(d){ var raw = d.exists() ? d.data().s : '', s = join(raw); if(s && s !== raw) t.set(at, { s: s, t: b.F.serverTimestamp() }); }); }); }); }
 // Squads everyone in them has: /sharedSquads/{id} = { name, members, by, t }.
 function inSquads(f){ return base().then(function(b){ if(!b.who) throw { code: 'sign-in' }; return f(b.F, b.db, function(id){ return b.F.doc(b.db, 'sharedSquads', id); }); }); }
 function squadsWith(e){ return inSquads(function(F, db){ return F.getDocs(F.query(F.collection(db, 'sharedSquads'), F.where('members', 'array-contains', e), F.limit(60))); }).then(function(s){ return s.docs.map(function(d){ return Object.assign({ id: d.id }, d.data()); }); }); }
@@ -222,7 +225,7 @@ function live(){
 }
 return {
   role: role, news: news, newsKept: function(){ return newsHas; }, announce: announce, unannounce: function(id){ return newsPut(id, null); },
-  team: team, teamOff: function(){ teamOff(); stamp('off'); }, live: live, google: google, leave: leave, account: function(){ var k = kept(); return k === 'out' ? '' : k; }, phoneOf: phoneOf, noPhone: noPhone, enter: enter, who: who, comeIn: comeIn, skinOf: skinOf, setSkin: setSkin, myPhoto: myPhoto, appFile: appFile, homeOf: homeOf, setHome: setHome, squadsOf: squadsOf, setSquads: setSquads, squadsWith: squadsWith, putSquad: putSquad, dropSquad: dropSquad, leaveSquad: leaveSquad, setPhone: setPhone, dropPhone: dropPhone, phoneOut: phoneOut, phone: function(){ return mine(); }, numberOf: function(e){ return nums[e]; }, box: box, res: res, open: open, link: function(u){ u = String(u || '').trim(); return GOOD_LINK.test(u) ? u : ''; },
+  team: team, teamOff: function(){ teamOff(); stamp('off'); }, live: live, google: google, leave: leave, account: function(){ var k = kept(); return k === 'out' ? '' : k; }, phoneOf: phoneOf, noPhone: noPhone, enter: enter, who: who, comeIn: comeIn, skinOf: skinOf, setSkin: setSkin, myPhoto: myPhoto, appFile: appFile, homeOf: homeOf, setHome: setHome, squadsOf: squadsOf, setSquads: setSquads, syncMarks: syncMarks, squadsWith: squadsWith, putSquad: putSquad, dropSquad: dropSquad, leaveSquad: leaveSquad, setPhone: setPhone, dropPhone: dropPhone, phoneOut: phoneOut, phone: function(){ return mine(); }, numberOf: function(e){ return nums[e]; }, box: box, res: res, open: open, link: function(u){ u = String(u || '').trim(); return GOOD_LINK.test(u) ? u : ''; },
   signIn: function(){ var a = need(), p = new a.A.GoogleAuthProvider(); p.setCustomParameters({ hd: 'iitrpr.ac.in', prompt: 'select_account' }); return a.A.signInWithPopup(a.auth, p); },
   signOut: function(){ var a = need(); return a.A.signOut(a.auth); },
   add: function(d){ var a = need(), s = ENGINE.DATA.roster[res.user]; return a.F.addDoc(a.F.collection(a.db, 'resources'), { title: d.title.trim(), url: d.url.trim(), course: d.course || '', note: (d.note || '').trim(), createdBy: res.user, createdByName: s ? ENGINE.titleCase(s.name) : res.user, createdAt: a.F.serverTimestamp() }); },
@@ -408,7 +411,37 @@ function autoSays(x, v){
   return 'Marked by your phone: ' + (x.own ? 'at the ' + x.place + (x.n ? ', with ' + x.n + (x.n === 1 ? ' classmate\'s phone' : ' classmates\' phones') + ' nearby' : '') : 'next to ' + x.n + (x.n === 1 ? ' classmate\'s phone' : ' classmates\' phones') + ' in class');
 }
 function marks(){ return load(ATT_KEY, {})[me.entry] || {}; }
-function saveMarks(m){ var all = load(ATT_KEY, {}); all[me.entry] = m; store(ATT_KEY, all); }
+/* Marks follow their owner's account in /marks/{entry} = { s: text, t }, which nobody else can read. Each has the second it was last changed, so whichever
+   device spoke last about a class decides, one taken off stays off, and what was marked without a connection is not lost.
+   1: marked by hand before there were times, 0: marked by the phone itself, so a mark made by hand always wins over the phone's. */
+var MARKS_AT = 'thirtyatrpr_marks', mkEdits = 0, mkWait = 0, mkBusy = false;   // { entry: { k: { class: when }, up: all saved, at: when looked } }
+function markTimes(e){ return load(MARKS_AT, {})[e] || { k: {} }; }
+function saveTimes(e, x){ var all = load(MARKS_AT, {}); all[e] = x; store(MARKS_AT, all); }
+function saveMarks(m, auto){   // auto: the classes among them the phone marked itself
+  var all = load(ATT_KEY, {}), old = all[me.entry] || {}, x = markTimes(me.entry), now = Math.floor(Date.now() / 1000);
+  Object.keys(Object.assign({}, old, m)).forEach(function(k){ if((old[k] || '') !== (m[k] || '')) x.k[k] = auto && auto[k] ? 0 : Math.max(now, (x.k[k] || 0) + 1); });
+  all[me.entry] = m; store(ATT_KEY, all); x.up = false; saveTimes(me.entry, x); mkEdits++; clearTimeout(mkWait); mkWait = setTimeout(syncMarks, 1500);
+}
+// Each: { class: [mark, or '' for one taken off, when] }. The same time on both: the first one's stays.
+function joinMarks(a, b){ var o = {}; [a, b].forEach(function(x){ Object.keys(x).forEach(function(k){ if(!o[k] || x[k][1] > o[k][1]) o[k] = x[k]; }); }); return o; }
+function readMarks(s){ var o = {}, x = {}; try { x = JSON.parse(s) || {}; } catch(e){} Object.keys(x).forEach(function(k){ var m = /^([amx-])([0-9a-z]+)$/.exec(x[k]); if(m) o[k] = [m[1] === '-' ? '' : m[1], parseInt(m[2], 36)]; }); return o; }
+function writeMarks(o){ var l = Object.keys(o).sort(), x = {}; l.slice(-1200).forEach(function(k){ x[k] = (o[k][0] || '-') + o[k][1].toString(36); }); return l.length ? JSON.stringify(x) : ''; }   // the oldest go first, should there ever be too many
+function marksHere(e){
+  var m = load(ATT_KEY, {})[e] || {}, t = markTimes(e).k, saw = load(AUTO_KEY, {})[e] || {}, o = {};
+  Object.keys(Object.assign({}, m, t)).forEach(function(k){ o[k] = [m[k] || '', k in t ? t[k] : (saw[k] || {}).v === 'a' ? 0 : 1]; }); return o;
+}
+// now: Attendance is open, so look again even if it was looked a little while ago.
+function syncMarks(now){
+  var e = me && me.entry, n = mkEdits, x = e && markTimes(e), got; if(!e || mkBusy || PHONE.planning || NATIVE.account() !== e || x.up && Date.now() - (x.at || 0) < (now === true ? 1e3 : 3e5)) return; mkBusy = true;
+  NATIVE.syncMarks(e, function(raw){ got = joinMarks(readMarks(raw), marksHere(e)); return writeMarks(got); }).then(function(){
+    mkBusy = false; got = joinMarks(got, marksHere(e));   // with anything marked while it was saving
+    var all = load(ATT_KEY, {}), m = {}, k = {}; Object.keys(got).forEach(function(c){ if(got[c][0]) m[c] = got[c][0]; k[c] = got[c][1]; });
+    var same = function(o){ return JSON.stringify(Object.keys(o).sort().map(function(c){ return [c, o[c]]; })); }, news = same(all[e] || {}) !== same(m), was = x.up;
+    all[e] = m; store(ATT_KEY, all); saveTimes(e, { k: k, up: n === mkEdits, at: Date.now() }); if(n !== mkEdits) mkWait = setTimeout(syncMarks, 1500);
+    if(!me || me.entry !== e || !started) return; if(news){ undo = null; renderAll(); } else if(!was && openId === 'attendance') renderApp();
+  }).catch(function(err){ mkBusy = false; console.warn('marks', err.code || err); });
+}
+function marksSay(){ return markTimes(me.entry).up ? 'Your marks are saved to your Google account, so they\'re on every device you log in to. Only you can see them.' : 'Your marks are on this device for now. They save to your Google account when you\'re connected.'; }
 
 // Private notes on a class: Prathmesh Jamdade's idea. Kept on this device.
 var NOTE_KEY = 'thirtyatrpr_notes';
@@ -1240,7 +1273,7 @@ function teamBody(){
   return '<div class="faces">' + l.map(function(x, i){ return '<button style="--me:' + x.shirt + '" data-mate="' + i + '" aria-pressed="' + (x === p) + '">' + (x.e ? faceImg(x.e, true) : '<span class="shot">' + figure(x) + '</span>') + '<b>' + esc(x.name) + '</b></button>' + (x !== p ? '' :
       '<div class="deeds" style="--me:' + x.shirt + '"><h2>' + esc(x.name) + '</h2>' + (x.tag.length ? '<small>' + esc(x.tag.join(', ')) + '</small>' : '') + '<ul>' + x.did.map(function(d){ return '<li>' + esc(d) + '</li>'; }).join('') + '</ul>' + (x.links.length || x.e ? '<div class="links">' + (x.e ? '<a href="#person/' + x.e + '">Profile</a>' : '') + x.links.map(function(k){ return '<a href="' + esc(k.url) + '">' + esc(k.name.replace(/^Open (the )?/, '')) + '</a>'; }).join('') + '</div>' : '') + '</div>'); }).join('') + '</div>' +
     '<h2>Timetable data</h2><p>These students shared or checked their branch\'s schedule.</p><div class="faces">' + dataCrew().map(function(x){ return (x.e ? '<a href="#person/' + x.e + '"' : '<a') + ' style="--me:' + x.shirt + '">' + (x.e ? faceImg(x.e, true) : '<span class="shot">' + figure(x) + '</span>') + '<b>' + esc(x.name) + '</b></a>'; }).join('') + '</div>' +
-    '<h2>Your name here</h2><p>An idea, a sketch, a corrected room or a line of code all count. Send it in the 30@RPR Team group or read <a href="https://github.com/yatharth1011/thirtyatrpr/blob/main/CONTRIBUTING.md">how to contribute</a>.</p>' +
+    '<h2>Your name here</h2><p>An idea, a sketch, a corrected room or a line of code all count. Send it in the 30@RPR Team group, or <a href="/team">see what\'s open and how to help</a>.</p>' +
     '<h2>For the team</h2>' + (D.draft ? '<p>' + esc(D.draft.team) + '</p><div class="acts"><a class="btn go" href="#team/draft">What to check</a><button class="btn" data-act="teamoff">Stop showing it</button></div>' :
       '<p>' + (teamSay || 'Some things here are only for the team. Sign in with your institute Google account to see them.') + '</p><div class="acts"><button class="btn go" data-act="teamin">Team sign-in</button></div>');
 }
@@ -1822,7 +1855,7 @@ function attBody(){
     '<div><h2>' + longDay(att.iso) + '</h2>' + day + '<div class="acts"><button class="btn" data-act="allday">Attended all day</button></div></div></div>' +
     '<h2>Courses</h2>' + courses +
     '<div class="acts">' + (undo ? '<button class="btn" data-act="undo">Undo</button>' : unmarked ? '<button class="btn" data-act="allpast">Mark the ' + unmarked + ' unmarked classes as attended</button>' : '') + '</div>' +
-    '<p class="quiet" style="margin-top:16px">The handbook asks for 75% of the classes held in each course, with lectures, tutorials and labs counted together. Classes you haven\'t marked are counted as attended when working out how many you can miss. Your marks stay on this device, and the course coordinator\'s record is the one that counts.</p>';
+    '<p class="quiet" style="margin-top:16px">The handbook asks for 75% of the classes held in each course, with lectures, tutorials and labs counted together. Classes you haven\'t marked are counted as attended when working out how many you can miss. ' + marksSay() + ' The course coordinator\'s record is the one that counts.</p>';
 }
 
 /* ================= pages ================= */
@@ -1887,7 +1920,7 @@ function route(first){
   if(id && !from) homeY = scrollY;
   openId = id; if(id !== 'map') nameOnly = null; if(PHONE.on) document.documentElement.classList.toggle('own-screen', !!id && PHONE.own(id));   // before the page's own screen shows, or it flashes behind the app's
   $('home').hidden = !!id; $('app').hidden = !id; $('pin').hidden = !!id || !places[spot]; undo = null;
-  telEdit = telErr = ''; if(id === 'squads') setTimeout(function(){ syncSquads(true); }, first ? 1500 : 0);
+  telEdit = telErr = ''; if(id === 'attendance') setTimeout(function(){ syncMarks(true); }, first ? 1500 : 0); if(id === 'squads') setTimeout(function(){ syncSquads(true); }, first ? 1500 : 0);
   document.title = 'Home (draft) — THIRTY@RPR'; if(id === 'resources') NATIVE.open(function(){ if(openId === 'resources') tell(); });
   if(id){ heading(BY_ID[id]); $('appBody').__h = null; $('appBody').innerHTML = ''; }
   renderAll(); showNames(); if(map3) map3.rest(!!openId); if(id) $('appBody').scrollTop = 0; scrollTo(0, id ? 0 : homeY);
@@ -1909,7 +1942,7 @@ function go(days){ toDay(E.addDaysISO(view.iso, days)); }
 function login(v){
   v = v.trim().toUpperCase(); if(!D.roster[v]) return false;
   me = D.roster[v]; myElective(); stale = true; document.activeElement.blur(); renderTiles(); try { localStorage.setItem('thirtyatrpr_entry', v); } catch(err){}
-  myHome(); mySquads(); wearMine(); syncSkin(); syncHome(); syncSquads(); daysOf(me); renderAll(); setTimeout(firstAsk, 400);
+  myHome(); mySquads(); wearMine(); syncSkin(); syncHome(); syncSquads(); syncMarks(); daysOf(me); renderAll(); setTimeout(firstAsk, 400);
   return true;
 }
 function init(){
@@ -1976,7 +2009,7 @@ function init(){
   $('sizeBtn').addEventListener('click', function(){ var on = $('app').classList.toggle('wide'); store('thirtyatrpr_home_wide', on); sizeName(); });
   $('app').classList.toggle('wide', load('thirtyatrpr_home_wide', false)); sizeName();
   $('gear').innerHTML = ICONS('settings'); swipes(); if(D.debug) document.querySelector('.draft').textContent = 'Sem 1 data'; if(D.draft) document.querySelector('.draft').textContent = D.draft.badge; NATIVE.team().then(function(x){ if(x) location.reload(); else PHONE.checked(); }, function(){ PHONE.checked(); });
-  started = true; document.body.classList.add('ready'); newsBar(); setTimeout(lookForNews, 3000); setTimeout(syncSquads, 2000); document.addEventListener('visibilitychange', function(){ if(!document.hidden){ lookForNews(); syncSquads(); } });
+  started = true; document.body.classList.add('ready'); newsBar(); setTimeout(lookForNews, 3000); setTimeout(syncSquads, 2000); setTimeout(syncMarks, 2500); window.addEventListener('online', function(){ syncSquads(); syncMarks(); }); document.addEventListener('visibilitychange', function(){ if(document.hidden) return void (me && !markTimes(me.entry).up && syncMarks()); if(!document.hidden){ lookForNews(); syncSquads(); syncMarks(); } });
   myElective(); myHome(); mySquads(); if(me){ daysOf(me); }
   setInterval(function(){ if(!document.hidden && openId === 'rooms') halls(); }, 60000);
   route(true); if(!PHONE.on && !NATIVE.account()) gate(); startMap(); keepOffline();
@@ -2287,7 +2320,7 @@ var PHONE = (function(){
       if(!att.iso){ var past = Object.keys(by).filter(function(d){ return d <= today; }); att.iso = past[past.length - 1] || all[0].iso; att.month = att.iso.slice(0, 7); }
       for(var d = att.month + '-01'; d.slice(0, 7) === att.month; d = E.addDaysISO(d, 1)) days.push((by[d] || []).map(function(s){ return m[s.key] || '-'; }).join(''));
       var l = attendance(all, m, today, E.nowMinutes()), colour = {}; all.forEach(function(s){ colour[s.code] = colour[s.code] || hex((E.studentDay(me, s.iso).items.filter(function(i){ return i.sMin === s.s; })[0] || {}).color || '#8a90a8'); });
-      return { month: att.month, first: D.calendar.classesStart.slice(0, 7), last: D.calendar.classesEnd.slice(0, 7), days: days, iso: att.iso, today: today, long: longDay(att.iso), undo: !!undo, unmarked: l.reduce(function(n, c){ return n + c.unmarked; }, 0) - all.filter(function(s){ return !m[s.key] && (saw[s.key] || {}).v === 'n'; }).length,
+      return { sync: marksSay(), month: att.month, first: D.calendar.classesStart.slice(0, 7), last: D.calendar.classesEnd.slice(0, 7), days: days, iso: att.iso, today: today, long: longDay(att.iso), undo: !!undo, unmarked: l.reduce(function(n, c){ return n + c.unmarked; }, 0) - all.filter(function(s){ return !m[s.key] && (saw[s.key] || {}).v === 'n'; }).length,
         day: (by[att.iso] || []).map(function(s){ return { k: s.key, title: s.title, s: s.s, where: place(s.venue), v: m[s.key] || '', by: autoSays(saw[s.key], m[s.key]), c: colour[s.code] }; }),
         courses: l.map(function(c){ var ok = c.canMiss >= 0; return { name: E.courseName(c.code) || c.code, c: colour[c.code], a: c.a, m: c.m, un: c.unmarked, ahead: c.ahead, total: c.total, ok: ok, say: !c.ahead ? (ok ? (c.unmarked ? 'Fine if you attended the rest' : 'Above 75%') : 'Below 75%') : ok ? (c.canMiss ? 'Can miss ' + Math.min(c.canMiss, c.ahead + c.unmarked) + ' more' : 'Can\'t miss any more') : '75% is out of reach' }; }) };
     },
@@ -2421,7 +2454,7 @@ var PHONE = (function(){
   function take(){
     if(!A.seen || !me || !TT || live !== 'ok' && live !== 'saved') return; var l = JSON.parse(A.seen()).filter(function(x){ return x.me === me.entry; }); if(!l.length) return;
     var m = marks(), all = load(AUTO_KEY, {}), a = all[me.entry] || (all[me.entry] = {}); l.forEach(function(x){ if(x.you){ m[x.k] = x.v; delete a[x.k]; return; } a[x.k] = { v: x.v, n: x.n, own: x.own, place: x.place }; if(x.v === 'a' && !m[x.k]) m[x.k] = 'a'; });
-    store(AUTO_KEY, all); saveMarks(m); undo = null; A.took(JSON.stringify(l.map(function(x){ return x.k; })));
+    var by = {}; l.forEach(function(x){ if(!x.you) by[x.k] = 1; }); store(AUTO_KEY, all); saveMarks(m, by); undo = null; A.took(JSON.stringify(l.map(function(x){ return x.k; })));
   }
   // Once the home page has settled, one picture of it: the app opens on that next time, while the campus is being built.
   function cover(){ if(!A.cover) return; if(!map3 || openId || GAME.on() || indoors || setup || !isLive() || document.hidden || map3.running()) return void setTimeout(cover, 4000); var p = map3.still(); if(p) A.cover(!!lit.up, p); }

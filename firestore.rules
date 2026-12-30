@@ -340,6 +340,14 @@ service cloud.firestore {
       allow delete: if viaGoogle() && resource.data.by == myEntry();
     }
 
+    // Someone's attendance marks, as one text: each class, its mark and when it was made. Only its owner reads or writes it, not even the creator.
+    match /marks/{entry} {
+      allow get: if viaGoogle() && entry == myEntry();
+      allow create, update: if viaGoogle() && entry == myEntry()
+        && request.resource.data.keys().hasOnly(['s', 't']) && request.resource.data.t == request.time
+        && request.resource.data.s is string && request.resource.data.s.size() <= 60000;
+    }
+
     // Someone's private squads, as one text: the squads and which were deleted when. Only its owner reads or writes it.
     match /squads/{entry} {
       allow get: if viaGoogle() && entry == myEntry();

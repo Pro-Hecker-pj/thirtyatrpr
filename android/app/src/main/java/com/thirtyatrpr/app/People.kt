@@ -240,7 +240,7 @@ val GEAR = Tile("settings", "Settings", Color(0xFFC9D0E4), "")
         if (day.me.isNotEmpty()) item { Spacer(Modifier.height(6.dp)); BlockButton("Log out", fill = Color(0xFFC02414)) { out = true } }
     }
     Over(act, num) { Window({ num = false }) { PhoneForm(act, day.phone) { num = false } } }
-    Over(act, out) { Window({ out = false }) { Pixel("Log out?", 28.sp); Plain("Your notes and marks stay on this device, for when you log in again. Your squads come back when you do.", color = look.soft, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)); Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { BlockButton("Log out", fill = Color(0xFFC02414)) { out = false; act.panes.clear(); act.js("tap({act:'logout'})") }; BlockButton("Stay", fill = look.trayFrame) { out = false } } } }
+    Over(act, out) { Window({ out = false }) { Pixel("Log out?", 28.sp); Plain("Your notes stay on this device. Your attendance and squads come back when you log in again, here or anywhere else.", color = look.soft, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)); Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { BlockButton("Log out", fill = Color(0xFFC02414)) { out = false; act.panes.clear(); act.js("tap({act:'logout'})") }; BlockButton("Stay", fill = look.trayFrame) { out = false } } } }
 }
 
 /* ---- the pictures in Settings ---- */

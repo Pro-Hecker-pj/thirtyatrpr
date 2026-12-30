@@ -151,7 +151,7 @@ object Notices {
             if (count > 0) { small.setViewVisibility(R.id.clock, View.VISIBLE); small.setChronometer(R.id.clock, android.os.SystemClock.elapsedRealtime() + left, null, true); small.setChronometerCountDown(R.id.clock, true); if (Poster.ink(sign.colour) != -1) { small.setInt(R.id.clock, "setBackgroundResource", R.drawable.plate_dark); small.setTextColor(R.id.clock, 0xFFFFD21F.toInt()) } }
             val big = RemoteViews(c.packageName, R.layout.note_big); big.setImageViewBitmap(R.id.note, Poster.big(c, sign, w - INSET_BIG)); big.setContentDescription(R.id.note, words + sign.slots.joinToString("") { " ${it.time} ${it.name} ${it.room}." })
             fun button(id: Int, words: String, col: Int, ink: Int, least: Float, go: PendingIntent) { big.setViewVisibility(R.id.row, View.VISIBLE); big.setViewVisibility(id, View.VISIBLE); big.setImageViewBitmap(id, Poster.button(c, words, col, ink, least)); big.setContentDescription(id, words); big.setOnClickPendingIntent(id, go) }
-            if (yes != null && no != null) { button(R.id.go, "Yes", 0xFF6FBF45.toInt(), 0xFF1C1B3A.toInt(), 74f, yes); button(R.id.no, "No", 0xFF3A3970.toInt(), -1, 74f, no) }
+            if (yes != null && no != null) { button(R.id.go, "Yes", 0xFF6FBF45.toInt(), 0xFF1C1B3A.toInt(), 74f, yes); button(R.id.no, "No", 0xFFD13220.toInt(), -1, 74f, no) }
             if (off != null) button(R.id.off, "Not held", 0xFF3A3970.toInt(), -1, 74f, off)
             b.setStyle(Notification.DecoratedCustomViewStyle()).setCustomContentView(small).setCustomBigContentView(big).setCustomHeadsUpContentView(small)
         }.onFailure { android.util.Log.w("Thirty", "sign", it) }

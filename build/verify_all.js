@@ -1996,6 +1996,34 @@ allPass &= (function(){
     console.log('PASS', name); return true;
   } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 800)); return false; }
 })();
+// /team: every open feature can be tapped, and leads to a message ready for the group.
+allPass &= (function(){
+  const name = 'Team page: every tile opens, says what is enough, and writes the message for the group';
+  try {
+    const fs = require('fs'), path = require('path'), page = fs.readFileSync(path.join(__dirname, '../public/team.html'), 'utf8'), todo = JSON.parse(fs.readFileSync(path.join(__dirname, 'todo.json'), 'utf8')), el = {}, on = {}; let tiles = [];
+    const mk = (id) => el[id] = el[id] || { id, style: { setProperty() {} }, set innerHTML(v) { this.h = v; if (id === 'build' || id === 'help') tiles.push(...[...v.matchAll(/data-id="([\w-]+)"/g)].map((m) => ({ dataset: { id: m[1] }, a: {}, setAttribute(k, w) { this.a[k] = w; } }))); }, get innerHTML() { return this.h; }, getBoundingClientRect: () => ({ top: 0 }) };
+    mk('one').firstElementChild = mk('card'); const doc = { getElementById: mk, querySelectorAll: () => tiles, querySelector: () => ({}), documentElement: {}, addEventListener: (k, f) => { on[k] = f; } }, box = { document: doc, location: { hash: '#marks' }, history: { replaceState() {} }, innerHeight: 800, addEventListener() {}, getComputedStyle: () => ({ getPropertyValue: () => '#fff' }) };
+    vm.createContext(box); [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].slice(1).forEach((m) => vm.runInContext(m[1], box));
+    assert(/<h2>Marks<\/h2>/.test(el.card.h), 'a link to one opens it'); assert(tiles.length === todo.items.length && tiles.length === 12, 'tiles: ' + tiles.length);
+    tiles.forEach((t) => { on.click({ target: { closest: () => t } }); const x = todo.items.find((i) => i.id === t.dataset.id); assert(el.card.h.includes('<h2>' + x.name + '</h2>') && el.card.h.includes('<svg') && el.card.h.includes(encodeURIComponent(x.name)) && tiles.filter((q) => q.a['aria-pressed'] === true).length === 1, x.id); });
+    assert(!/undefined|NaN/.test(el.card.h + el.build.h + el.help.h + el.ours.h), 'something is missing'); assert(!/[6-9]\d{9}|@iitrpr|2026[A-Z]{3}\d{4}/.test(JSON.stringify(todo)), 'something private'); assert(/content="noindex"/.test(page), 'found by search engines');
+    console.log('PASS', name); return true;
+  } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 800)); return false; }
+})();
+// Attendance: what was marked last on any device wins, by hand before by phone, and one taken off stays off.
+allPass &= (function(){
+  const name = 'Attendance marks: two devices agree, a mark by hand beats the phone\'s, and nothing taken off comes back';
+  try {
+    const src = require('fs').readFileSync(require('path').join(__dirname, 'home.js'), 'utf8'), from = src.indexOf('var MARKS_AT'), part = src.slice(from, src.indexOf('// now: Attendance is open', from)), mem = {}; let at = 1e12;
+    const f = new Function('load', 'store', 'me', 'ATT_KEY', 'AUTO_KEY', 'setTimeout', 'clearTimeout', 'Date', part + 'function syncMarks(){} return { save: saveMarks, here: marksHere, join: joinMarks, read: readMarks, write: writeMarks, at: MARKS_AT };')((k, d) => k in mem ? JSON.parse(mem[k]) : d, (k, v) => { mem[k] = JSON.stringify(v); }, { entry: 'A' }, 'att', 'auto', () => 0, () => 0, { now: () => at });
+    const say = (o) => Object.keys(o).sort().map((k) => k + (o[k][0] || '-')).join(), eq = (a, b, m) => assert(a === b, m + ': ' + a), all = (o) => Object.keys(o).sort().map((k) => k + (o[k][0] || '-') + o[k][1]).join();
+    mem.att = JSON.stringify({ A: { p: 'a', q: 'm' }, B: { z: 'a' } }); mem.auto = JSON.stringify({ A: { p: { v: 'a' } } }); eq(JSON.stringify(f.here('A')), '{"p":["a",0],"q":["m",1]}', 'marks from before');
+    eq(say(f.join({ p: ['m', 1] }, f.here('A'))), 'pm,qm', 'a mark by hand beats the phone\'s'); eq(say(f.join({ q: ['a', 1] }, f.here('A'))), 'pa,qa', 'a tie goes to what is online');
+    f.save({ q: 'm', r: 'a' }, { r: 1 }); eq(all(f.here('A')), 'p-1000000000,qm1,ra0', 'taken off, and marked by the phone'); eq(say(f.join({ p: ['a', 0] }, f.here('A'))), 'p-,qm,ra', 'taken off stays off');
+    f.save({ q: 'm', r: 'a', p: 'x' }); eq(JSON.stringify(f.here('A').p), '["x",1000000001]', 'twice in a second'); const w = f.write(f.here('A')); eq(all(f.read(w)), all(f.here('A')), 'written and read'); eq(f.write(f.join(f.read(w), f.here('A'))), w, 'again changes nothing');
+    eq(JSON.stringify(f.read('nonsense') ) + JSON.stringify(f.read('{"a":"z9","b":5}')), '{}{}', 'nonsense'); eq(JSON.stringify(JSON.parse(mem.att).B), '{"z":"a"}', 'somebody else on this device'); console.log('PASS', name); return true;
+  } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 800)); return false; }
+})();
 // Squads: what changed last on any device wins, and a deleted one stays deleted.
 allPass &= (function(){
   const name = 'Squads: two devices agree, whichever changed what, and nothing deleted comes back';

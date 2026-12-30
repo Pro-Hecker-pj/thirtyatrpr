@@ -36,6 +36,7 @@ Everyone whose idea, design, data or code is in THIRTY@RPR. Written by `build/sp
 
 - Suggested private notes on each class, and links to course material such as lecture slides on Drive. Both are in the Timetable app on the home page draft.
 - Found and sent the institute's bus timings.
+- Suggested keeping track of your marks.
 
 ## Arshdeep Singh
 
@@ -54,6 +55,7 @@ Everyone whose idea, design, data or code is in THIRTY@RPR. Written by `build/sp
 - Shared the Iota campus map with the team.
 - Spotted that the round porch of the Lecture Halls was missing its roof.
 - Suggested a place that tells you what's new in the app.
+- Made the first reveal videos.
 
 ## Varad
 
@@ -71,6 +73,11 @@ Everyone whose idea, design, data or code is in THIRTY@RPR. Written by `build/sp
 ## Devansh
 
 - Suggested sharing seniors' workshop and lab manuals with everyone.
+
+## Aryan Patel
+
+- Suggested comparing marks with the batch without names, and asked how to keep fake ones out.
+- Said the videos should show the Android app, not the browser.
 
 ## Parv Singla
 

@@ -18,7 +18,7 @@ Whether you write code, design UI, or just want to keep timetables and mess menu
 
 Build it however you like, with any tools. We fit it into the app and match the design later, so it only has to work.
 
-- Say in the WhatsApp group which feature you're taking.
+- See what's open at [thirtyatrpr.web.app/team](https://thirtyatrpr.web.app/team), and say in the WhatsApp group which one you're taking.
 - Put it in its own folder, `public/<feature>-draft-1/`, with an `index.html`. Made-up data is fine.
 - Open a pull request.
 

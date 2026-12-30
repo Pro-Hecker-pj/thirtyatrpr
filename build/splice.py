@@ -413,6 +413,12 @@ if not _team_ids or set(_team_ids) - set(_students): raise SystemExit('splice.py
 _acc = _read('app_access_template.html').replace('/*__APP_TEAM__*/', json.dumps(_team_ids)).replace('/*__APP_PEOPLE__*/', json.dumps({e: [s['name'], s['branch']] for e, s in _students.items()}, ensure_ascii=False, separators=(',', ':')))
 with open(PUB + '/app-access.html', 'w', encoding='utf-8') as f: f.write(_acc)
 print('wrote', PUB + '/app-access.html', 'size:', len(_acc))
+# /team — what is still open and how to help, for the team. The list is build/todo.json.
+_todo = json.loads(_read('todo.json')); _ids = [x['id'] for x in _todo['items']]
+if len(set(_ids)) != len(_ids): raise SystemExit('splice.py: build/todo.json has the same id twice')
+_tp = _read('team_template.html').replace('/*__ICONS__*/', _read('icons.js')).replace('/*__TODO__*/', json.dumps(_todo, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/'))
+with open(PUB + '/team.html', 'w', encoding='utf-8') as f: f.write(_tp)
+print('wrote', PUB + '/team.html', 'size:', len(_tp))
 _md = ['# Contributors', '', 'Everyone whose idea, design, data or code is in THIRTY@RPR. Written by `build/splice.py` from `build/team.json`, so add new people there.', '']
 for _p in _team['people']:
     _md += ['## ' + _p['name'] + (' ([@%s](https://github.com/%s))' % (_p['github'], _p['github']) if _p.get('github') else ''), ''] + ['- ' + d for d in _p['did']] + ['']

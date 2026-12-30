@@ -207,7 +207,7 @@ private fun colorOf(v: String) = when (v) { "a" -> HERE; "m" -> GONE; else -> OF
         else if (n > 0) item(key = "past") { Spacer(Modifier.height(6.dp)); BlockButton(if (n == 1) "Mark the last one attended" else "Mark all $n unmarked as attended") { act.js("tap({act:'allpast'})") } }
         item { Heading("Courses") }
         itemsIndexed(d.list("courses"), key = { _, x -> x.getString("name") }) { _, x -> Course(x) }
-        item { Plain("The handbook asks for 75% of the classes held in each course, with lectures, tutorials and labs counted together. Your phone can mark the ones held in a building it knows; the rest are yours to mark. Classes you haven't marked count as attended when working out how many you can miss. Your marks stay on this device, and the course coordinator's record is the one that counts.", 13.sp, look.soft, modifier = Modifier.padding(top = 8.dp)) }
+        item { Plain("The handbook asks for 75% of the classes held in each course, with lectures, tutorials and labs counted together. Your phone can mark the ones held in a building it knows; the rest are yours to mark. Classes you haven't marked count as attended when working out how many you can miss. ${d.optString("sync")} The course coordinator's record is the one that counts.", 13.sp, look.soft, modifier = Modifier.padding(top = 8.dp)) }
     }
 }
 
