@@ -106,7 +106,7 @@ object Alarms {
 
 /** The alarm itself, and everything that would lose it: a restart, an update of the app, a changed clock. */
 class Bell : BroadcastReceiver() {
-    override fun onReceive(c: Context, i: Intent) { if (i.action == ANSWER) return Notices.answered(c.applicationContext, i.getStringExtra("k") ?: return, i.getBooleanExtra("yes", false)); if (i.action in listOf(RING, Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED)) { Alarms.ringNow(c.applicationContext); Attend.plan(c.applicationContext); Alarms.watch(c.applicationContext); if (i.action == Intent.ACTION_MY_PACKAGE_REPLACED) Updater.replaced(c.applicationContext); Updater.watch(c.applicationContext) } }
+    override fun onReceive(c: Context, i: Intent) { if (i.action == ANSWER) return Notices.answered(c.applicationContext, i.getStringExtra("k") ?: return, i.getStringExtra("v") ?: if (i.getBooleanExtra("yes", false)) "a" else "m"); if (i.action in listOf(RING, Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED)) { Alarms.ringNow(c.applicationContext); Attend.plan(c.applicationContext); Alarms.watch(c.applicationContext); if (i.action == Intent.ACTION_MY_PACKAGE_REPLACED) Updater.replaced(c.applicationContext); Updater.watch(c.applicationContext) } }
     companion object { const val RING = "com.thirtyatrpr.app.RING"; const val ANSWER = "com.thirtyatrpr.app.ANSWER" }
 }
 

@@ -125,11 +125,12 @@ object Notices {
 
     /** The phone couldn't tell: it asks once, quietly, and leaves the class unmarked if nobody answers. */
     fun ask(c: Context, x: Coming) {
-        val id = ("ask" + x.key).hashCode(); fun to(yes: Boolean) = PendingIntent.getBroadcast(c, id + (if (yes) 1 else 2), Intent(c, Bell::class.java).setAction(Bell.ANSWER).putExtra("k", x.key).putExtra("yes", yes), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        c.getSystemService(NotificationManager::class.java).notify(id, build(c, "attend", "Were you in ${code(x)}?", "${hour(x.start)} to ${hour(x.end)}" + (if (x.where.isBlank()) "" else ", ${room(x.where)}"), "attendance", x, Sign("Were you there?", code(x), "${hour(x.start)} to ${hour(x.end)}", "shrug", place(c, x), x.colour), to(true), to(false)).setTimeoutAfter(12 * HOUR).build())
+        val id = ("ask" + x.key).hashCode(); fun to(v: String) = PendingIntent.getBroadcast(c, id + "amx".indexOf(v) + 1, Intent(c, Bell::class.java).setAction(Bell.ANSWER).putExtra("k", x.key).putExtra("v", v), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        c.getSystemService(NotificationManager::class.java).notify(id, build(c, "attend", "Were you in ${code(x)}?", "${hour(x.start)} to ${hour(x.end)}" + (if (x.where.isBlank()) "" else ", ${room(x.where)}"), "attendance", x, Sign("Were you there?", code(x), "${hour(x.start)} to ${hour(x.end)}", "shrug", place(c, x), x.colour), to("a"), to("m"), to("x")).setTimeoutAfter(12 * HOUR).build())
     }
-    fun answered(c: Context, key: String, yes: Boolean) {
-        val x = Alarms.coming(c).firstOrNull { it.key == key } ?: return; Attend.answer(c, x, yes); c.getSystemService(NotificationManager::class.java).cancel(("ask" + key).hashCode()); if (yes) thanks(c, x); MainActivity.tell()
+    /** a: attended, m: missed, x: not held, the same marks as in Attendance. */
+    fun answered(c: Context, key: String, v: String) {
+        val x = Alarms.coming(c).firstOrNull { it.key == key } ?: return; Attend.answer(c, x, v); c.getSystemService(NotificationManager::class.java).cancel(("ask" + key).hashCode()); if (v == "a") thanks(c, x); MainActivity.tell()
     }
 
     /* ---- how they look ---- */
@@ -140,7 +141,7 @@ object Notices {
         "attend" to Triple("Attendance checks", "While the phone looks whether you are in class, and when it saw you there", NotificationManager.IMPORTANCE_LOW))
     private fun channel(c: Context, id: String) { val (n, d, i) = CHANNEL.getValue(id); c.getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(id, n, i).apply { description = d }) }
     /** Everything the app says looks like this: our own sign, drawn by Poster. The plain words go with it for a watch, a car, and whoever has it read out. */
-    fun build(c: Context, channel: String, title: String, text: String, open: String, x: Coming?, sign: Sign, yes: PendingIntent? = null, no: PendingIntent? = null, count: Long = 0): Notification.Builder {
+    fun build(c: Context, channel: String, title: String, text: String, open: String, x: Coming?, sign: Sign, yes: PendingIntent? = null, no: PendingIntent? = null, off: PendingIntent? = null, count: Long = 0): Notification.Builder {
         channel(c, channel)
         val b = Notification.Builder(c, channel).setSmallIcon(R.drawable.mark).setColor(0xFF1C1B3A.toInt()).setContentTitle(title).setContentText(text).setVisibility(Notification.VISIBILITY_PUBLIC).setAutoCancel(true).setContentIntent(tap(c, open))
         runCatching {
@@ -150,7 +151,8 @@ object Notices {
             if (count > 0) { small.setViewVisibility(R.id.clock, View.VISIBLE); small.setChronometer(R.id.clock, android.os.SystemClock.elapsedRealtime() + left, null, true); small.setChronometerCountDown(R.id.clock, true); if (Poster.ink(sign.colour) != -1) { small.setInt(R.id.clock, "setBackgroundResource", R.drawable.plate_dark); small.setTextColor(R.id.clock, 0xFFFFD21F.toInt()) } }
             val big = RemoteViews(c.packageName, R.layout.note_big); big.setImageViewBitmap(R.id.note, Poster.big(c, sign, w - INSET_BIG)); big.setContentDescription(R.id.note, words + sign.slots.joinToString("") { " ${it.time} ${it.name} ${it.room}." })
             fun button(id: Int, words: String, col: Int, ink: Int, least: Float, go: PendingIntent) { big.setViewVisibility(R.id.row, View.VISIBLE); big.setViewVisibility(id, View.VISIBLE); big.setImageViewBitmap(id, Poster.button(c, words, col, ink, least)); big.setContentDescription(id, words); big.setOnClickPendingIntent(id, go) }
-            if (yes != null && no != null) { button(R.id.go, "Yes", 0xFF6FBF45.toInt(), 0xFF1C1B3A.toInt(), 96f, yes); button(R.id.no, "No", 0xFF3A3970.toInt(), -1, 96f, no) }
+            if (yes != null && no != null) { button(R.id.go, "Yes", 0xFF6FBF45.toInt(), 0xFF1C1B3A.toInt(), 74f, yes); button(R.id.no, "No", 0xFF3A3970.toInt(), -1, 74f, no) }
+            if (off != null) button(R.id.off, "Not held", 0xFF3A3970.toInt(), -1, 74f, off)
             b.setStyle(Notification.DecoratedCustomViewStyle()).setCustomContentView(small).setCustomBigContentView(big).setCustomHeadsUpContentView(small)
         }.onFailure { android.util.Log.w("Thirty", "sign", it) }
         return b

@@ -2,6 +2,7 @@
 var ICONS = (function(){
 var P = { k: '#1c1b3a', w: '#ffffff', c: '#ffe9bd', y: '#ffd21f', r: '#ee3d2d', g: '#35b44a', G: '#1f8a3c', b: '#2f86e0', l: '#9fdcff', o: '#ff9226', p: '#ff6fae', n: '#8a5230', s: '#c9d0e4', t: '#e2a06f' };
 var A = {
+alert:     ['.....yy.....','.....yy.....','....yyyy....','....ykky....','...yykkyy...','...yykkyy...','..yyykkyyy..','..yyykkyyy..','.yyyyyyyyyy.','.yyyykkyyyy.','yyyyykkyyyyy','yyyyyyyyyyyy'],
 timetable: ['.kk.....kk..','.kk.....kk..','kkkkkkkkkkkk','krrrrrrrrrrk','krrrrrrrrrrk','kwwwwwwwwwwk','kwbbwyywggwk','kwbbwyywggwk','kwwwwwwwwwwk','kwppwbbwoowk','kwppwbbwoowk','kkkkkkkkkkkk'],
 map:       ['....kkkk....','...krrrrk...','..krrwwrrk..','..krrwwrrk..','..krrrrrrk..','...krrrrk...','kkkkkrrkkkkk','kggcckkccllk','kggcccccgllk','kgGGccccgllk','kGGGgccggglk','kkkkkkkkkkkk'],
 attendance:['............','..........kk','.........kgk','kkkkkkkkkgkk','kwwwwwwkggk.','kwwwwwkggkk.','kkgkwkggkwk.','kggkkggkwwk.','kwkggggkwwk.','kwwkggkwwwk.','kwwwkkwwwwk.','kkkkkkkkkkk.'],

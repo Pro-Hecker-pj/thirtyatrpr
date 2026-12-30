@@ -814,8 +814,7 @@ function nowText(){
   if(show && !needsLive(view.iso) && linkOf(show)) h += '<p>' + linkOf(show, 'btn') + '</p>';
   if(me && !needsLive(view.iso) && electiveHtml()) h += '<p class="note"><a href="#timetable">Which elective is yours? Pick it</a></p>';
   if(live === 'saved' && !needsLive(view.iso) && show) h += '<p class="note">' + savedLine() + '</p>';
-  notices().forEach(function(n){ h += '<p class="note"><a href="#timetable">' + esc(n.title) + '</a></p>'; });
-  setHtml(box, h);
+  setHtml(box, h); alarmBar();
 }
 
 /* ================= the apps ================= */
@@ -1045,9 +1044,13 @@ function busBody(){
 var calOpen = false, calMonth = null, altOn = false;
 function toggle(id, on, label){ return '<button class="switch' + (on ? ' on' : '') + '" data-flip="' + id + '" role="switch" aria-checked="' + on + '" aria-label="' + esc(label) + '"><i></i></button>'; }
 function notices(){ var now = Date.now(); return (D.notices || []).filter(function(n){ return new Date(n.until).getTime() > now; }); }
+// Something serious enough to stand over everything on the home page, in red, till the time it stops mattering. Each opens in full above the timetable.
+function alarms(){ return notices().map(function(n){ var s = seatOf(n); return { t: n.title, s: s && s.room !== 'Venue TBC' ? 'Your hall: ' + s.room + (s.seat ? ', seat ' + s.seat : '') : 'Read what changed' }; }); }
+function alarmBar(){ var l = alarms(), el = $('alarm'); el.hidden = !l.length; setHtml(el, l.map(function(a){ return '<span class="mini">' + ICONS('alert') + '</span><span><b>' + esc(a.t) + '</b><small>' + esc(a.s) + '</small></span>'; }).join('')); }
+function seatOf(n){ return n.seatDate && me && D.examSeating[n.seatDate] && D.examSeating[n.seatDate][me.entry]; }
 function noticesHtml(){
   return notices().map(function(n){
-    var seat = n.seatDate && me && D.examSeating[n.seatDate] && D.examSeating[n.seatDate][me.entry];
+    var seat = seatOf(n);
     return '<div class="notice"><b>' + esc(n.title) + '</b><p>' + esc(n.text) + '</p>' + (n.seatDate && me ? '<p><b>' + (seat && seat.room === 'Venue TBC' ? NO_HALL + (seat.seat ? ' It gives you seat ' + esc(seat.seat) + '.' : '') : seat ? 'Your hall: ' + esc(seat.room) + (seat.seat ? ', seat ' + esc(seat.seat) : '') : 'The official sheet has no seat for you. Ask the Academic Section.') + '</b></p>' : '') + '</div>'; }).join('');
 }
 // A month to pick a day from, shaded by how busy each day is, and the whole semester under it.
@@ -2245,7 +2248,7 @@ var PHONE = (function(){
     var t = nowT(), today = view.iso === E.todayISO() || !!(D.debug && view.t != null), other = openId === 'timetable' && seeing, day = function(iso){ return !other ? timed(iso) : needsLive(iso) ? [] : E.studentDay(other, iso).items.filter(function(i){ return i.sMin != null; }); }, l = day(view.iso), h = $('nowText').querySelector('h2'), off = (E.isoToDate(view.iso).getDay() + 6) % 7, wx = $('wx').cloneNode(true), wind = wx.querySelector('span'), w = [], x = me && !other && !l.length && nextDayWith(), ctx = E.dayContext(view.iso), sent = GAME.on() ? 'game' : $('calPop').open || (setup && !can('ask')) ? 'web' : openId ? (own(openId) ? openId : 'web') : 'home';
     if(wind) wind.remove();
     for(var i = 0; i < 7; i++){ var iso = E.addDaysISO(view.iso, i - off); w.push({ iso: iso, n: +iso.slice(8), today: iso === E.todayISO(), c: day(iso).slice(0, 8).map(function(q){ return hex(q.color); }) }); }
-    var un = unread(); return { news: un ? { h: un.h, by: byName(un) + (un.to === 'all' ? '' : ', to ' + un.to) } : null, screen: sent, ready: !!map3, me: me ? me.entry : '', google: NATIVE.account(), settling: settling, done: asked1 && !setup, phone: NATIVE.phoneOut(NATIVE.phone()) || (NATIVE.account() ? 'Not added' : ''), askTel: !!NATIVE.account() && !NATIVE.phone() && !NATIVE.noPhone(), hello: $('hello').textContent, t: t, from: FROM, to: TO, clock: T(t), iso: view.iso, today: E.todayISO(), day: longDay(view.iso), dayName: $('dayName').textContent, live: isLive(), up: lit ? !!lit.up : true, dark: root.getAttribute('data-look') === 'dark', sky: lit ? lit.sky : [], wx: $('wx').hidden ? '' : wx.textContent.trim(), wind: wind ? wind.textContent : '',
+    var un = unread(); return { alarm: alarms(), news: un ? { h: un.h, by: byName(un) + (un.to === 'all' ? '' : ', to ' + un.to) } : null, screen: sent, ready: !!map3, me: me ? me.entry : '', google: NATIVE.account(), settling: settling, done: asked1 && !setup, phone: NATIVE.phoneOut(NATIVE.phone()) || (NATIVE.account() ? 'Not added' : ''), askTel: !!NATIVE.account() && !NATIVE.phone() && !NATIVE.noPhone(), hello: $('hello').textContent, t: t, from: FROM, to: TO, clock: T(t), iso: view.iso, today: E.todayISO(), day: longDay(view.iso), dayName: $('dayName').textContent, live: isLive(), up: lit ? !!lit.up : true, dark: root.getAttribute('data-look') === 'dark', sky: lit ? lit.sky : [], wx: $('wx').hidden ? '' : wx.textContent.trim(), wind: wind ? wind.textContent : '',
       title: h ? h.textContent : '', lines: Array.prototype.map.call($('nowText').querySelectorAll('p:not(:has(a))'), lines), acts: buttons().map(function(b){ return b.textContent; }),
       whose: other ? nameOf(other) : '', deep: !!openId && trail.length > 0,
       items: l.map(function(i){ var r = row(i, t, today); if(other) r.note = ''; return r; }), week: w, wait: (me || other) && needsLive(view.iso) ? (live === 'fail' ? 'Can\'t check for live changes right now, so the timetable stays hidden. Check your connection.' : 'Checking for live changes\u2026') : '', saved: [D.draft && openId === 'timetable' ? D.draft.badge + ', only for the team.' + (clashesOf(other || me).length ? ' It has ' + clashesOf(other || me).length + ' of ' + (other ? 'their' : 'your') + ' classes clashing: see Team.' : '') : '', live === 'saved' ? savedLine() : ''].filter(Boolean).join(' '),

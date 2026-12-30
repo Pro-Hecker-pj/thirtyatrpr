@@ -105,7 +105,7 @@ private val NEEDS_ME = listOf("timetable", "attendance", "exams", "squads")
             // They are kept, not drawn, behind an open screen: there is nothing left to build when it closes.
             val there by animateFloatAsState(if (shown) 1f else 0f, tween(if (closing) 110 else 170), label = "bars"); val up = there > 0f
             val kept = Modifier.graphicsLayer { alpha = there }.layout { m, c -> val p = m.measure(c); layout(p.width, p.height) { if (up) p.place(0, 0) } }
-            AnimatedVisibility(lifted, enter = fadeIn(tween(220)), exit = ExitTransition.None) { Box(kept) { TopBar(act, day) { open(GEAR, it) } } }
+            AnimatedVisibility(lifted, enter = fadeIn(tween(220)), exit = ExitTransition.None) { Box(kept) { Column { TopBar(act, day) { open(GEAR, it) }; Alarm(act, day.alarm) } } }
             AnimatedVisibility(lifted, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(spring(.82f, 380f)) { it / 2 } + fadeIn(), exit = ExitTransition.None) { Box(kept) { Bottom(act, day, shown, open, { asking = true }, { calendar = true }) } }
             opened?.let { o -> key(o.tile.id) { val gone = { if (act.day.screen == o.tile.id) left = o.tile.id; opened = null; closing = false }; val leave = { closing = true }
                 if (o.tile.id == "timetable") Timetable(act, day, o, { calendar = true }, gone, leave) else if (o.tile.id == "map") CampusMap(act, day, o, gone, leave) else if (o.tile.id in OWN) Sheet(act, day, o, gone, leave, if (o.tile.id in STAGED) .46f else .24f) { link ->
@@ -168,12 +168,22 @@ private val NEEDS_ME = listOf("timetable", "attendance", "exams", "squads")
     }
 }
 
+private var alarmTall by mutableIntStateOf(0)
+/** Something serious enough to stand over everything, in red, till it stops mattering. */
+@Composable private fun Alarm(act: MainActivity, l: List<Pair<String, String>>) {
+    if (l.isEmpty()) { SideEffect { alarmTall = 0 }; return }
+    Column(Modifier.fillMaxWidth().onSizeChanged { alarmTall = it.height }.padding(10.dp, 0.dp, 10.dp, 6.dp), Arrangement.spacedBy(8.dp)) { l.forEach { (head, say) ->
+        Box(Modifier.fillMaxWidth().height(IntrinsicSize.Min).press(label = "$head. $say") { act.js("open('timetable')") }.clip(rememberNotch(6.dp)).background(Color(0xFFD92B1C))) {
+            Row(Modifier.fillMaxWidth().padding(14.dp, 13.dp, 14.dp, 18.dp), Arrangement.spacedBy(13.dp), Alignment.CenterVertically) { PixelIcon("alert", Modifier.size(46.dp)); Column(Modifier.weight(1f)) { Pixel(head, 25.sp, Color.White); Spacer(Modifier.height(4.dp)); Plain(say, 14.5.sp, Color(0xFFFFE9BD), 700) } }
+            Box(Modifier.matchParentSize().lit(Color(0xFFFF6A55), Color(0xFF9C1408), 5.dp, 6.dp)) } } }
+}
+
 /** The day card and the tiles: one piece you can pull down to see the whole campus. */
 @Composable private fun Bottom(act: MainActivity, day: Day, up: Boolean, open: (Tile, Rect) -> Unit, login: () -> Unit, calendar: () -> Unit) {
     val d = LocalDensity.current; val hap = LocalHapticFeedback.current; val go = rememberCoroutineScope(); val drop = remember { Animatable(0f) }; var tall by remember { mutableIntStateOf(0) }; var top by remember { mutableFloatStateOf(0f) }
     val bar = WindowInsets.navigationBars.getBottom(d); val far = (tall - with(d) { 62.dp.toPx() } - bar).coerceAtLeast(0f); var down by remember { mutableStateOf(false) }; var still by remember { mutableIntStateOf(0) }; val screenH = act.resources.displayMetrics
     fun settle(to: Boolean, v: Float = 0f) { if (to != down) hap.performHapticFeedback(HapticFeedbackType.LongPress); down = to; act.hold("card", true); go.launch { drop.animateTo(if (to) far else 0f, spring(.78f, Spring.StiffnessMediumLow), v); act.hold("card", false); still++ } }
-    LaunchedEffect(still, tall, day.told, day.ready, top, up) { if (up && day.told && tall > 0) act.js("free(${(with(d) { WindowInsets_top(act) } / d.density + 56).roundToInt()},${((top + if (down) far else 0f) / d.density).roundToInt()})") }
+    LaunchedEffect(still, tall, day.told, day.ready, top, up, alarmTall) { if (up && day.told && tall > 0) act.js("free(${(with(d) { WindowInsets_top(act) } / d.density + 56 + alarmTall / d.density).roundToInt()},${((top + if (down) far else 0f) / d.density).roundToInt()})") }
     BackHandler(down && up) { settle(false) }
     val drag = rememberDraggableState { dy -> go.launch { drop.snapTo((drop.value + dy).coerceIn(-40f, far)) } }
     Column(Modifier.fillMaxWidth().onSizeChanged { tall = it.height }.onGloballyPositioned { if (drop.value == 0f) top = it.boundsInRoot().top }.graphicsLayer { translationY = drop.value }

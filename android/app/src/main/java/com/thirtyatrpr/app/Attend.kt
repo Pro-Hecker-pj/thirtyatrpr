@@ -103,7 +103,7 @@ object Attend {
         if (new) save(c, all)
     }
     /** What you said yourself when asked. */
-    fun answer(c: Context, x: Coming, yes: Boolean) { val all = seen(c); val o = all.optJSONObject(x.key) ?: JSONObject().put("me", Alarms.said(c)?.optString("me")).put("e", x.end); o.put("v", if (yes) "a" else "m").put("you", true).remove("told"); all.put(x.key, o); save(c, all) }
+    fun answer(c: Context, x: Coming, v: String) { val all = seen(c); val o = all.optJSONObject(x.key) ?: JSONObject().put("me", Alarms.said(c)?.optString("me")).put("e", x.end); o.put("v", v).put("you", true).remove("told"); all.put(x.key, o); save(c, all) }
     /** It is over, and it was settled that you were there. */
     fun there(c: Context, key: String): Boolean { settle(c); return seen(c).optJSONObject(key)?.optString("v") == "a" }
     /** For the page: every settled class it hasn't taken yet. */

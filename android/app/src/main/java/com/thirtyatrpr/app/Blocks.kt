@@ -118,7 +118,7 @@ fun Modifier.lit(top: Color = Color(0x55FFFFFF), foot: Color = Color(0x44000000)
 
 @Composable fun BlockButton(text: String, modifier: Modifier = Modifier, fill: Color = LocalLook.current.btn, ink: Color = Color.White, size: TextUnit = 20.sp, pad: PaddingValues = PaddingValues(14.dp, 9.dp, 14.dp, 13.dp), icon: Int = 0, onClick: () -> Unit) {
     val c by animateColorAsState(fill, label = "btn")
-    Box(modifier.press(onClick = onClick).clip(rememberNotch(4.dp)).background(c).lit(top = Color.Transparent).padding(pad), Alignment.Center) { if (icon == 0) Pixel(text, size, ink, maxLines = 1) else androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) { androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(icon), null, Modifier.padding(end = 12.dp).size(22.dp)); Pixel(text, size, ink, maxLines = 1) } }
+    Box(modifier.press(onClick = onClick).clip(rememberNotch(4.dp)).background(c).lit(top = Color.Transparent).padding(pad), Alignment.Center) { if (icon == 0) Pixel(text, size, ink, maxLines = 2) else androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) { androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(icon), null, Modifier.padding(end = 12.dp).size(22.dp)); Pixel(text, size, ink, maxLines = 1) } }
 }
 
 /* ---- the site's pixel icons, 12 by 12 ---- */

@@ -505,8 +505,7 @@ function nowText(){
   if(show && !needsLive(view.iso) && linkOf(show)) h += '<p>' + linkOf(show, 'btn') + '</p>';
   if(me && !needsLive(view.iso) && electiveHtml()) h += '<p class="note"><a href="#timetable">Which elective is yours? Pick it</a></p>';
   if(live === 'saved' && !needsLive(view.iso) && show) h += '<p class="note">' + savedLine() + '</p>';
-  notices().forEach(function(n){ h += '<p class="note"><a href="#timetable">' + esc(n.title) + '</a></p>'; });
-  setHtml(box, h);
+  setHtml(box, h); alarmBar();
 }
 
 /* ================= the apps ================= */
@@ -660,9 +659,13 @@ function foundHtml(q){
 var calOpen = false, calMonth = null, altOn = false;
 function toggle(id, on, label){ return '<button class="switch' + (on ? ' on' : '') + '" data-flip="' + id + '" role="switch" aria-checked="' + on + '" aria-label="' + esc(label) + '"><i></i></button>'; }
 function notices(){ var now = Date.now(); return (D.notices || []).filter(function(n){ return new Date(n.until).getTime() > now; }); }
+// Something serious enough to stand over everything on the home page, in red, till the time it stops mattering. Each opens in full above the timetable.
+function alarms(){ return notices().map(function(n){ var s = seatOf(n); return { t: n.title, s: s && s.room !== 'Venue TBC' ? 'Your hall: ' + s.room + (s.seat ? ', seat ' + s.seat : '') : 'Read what changed' }; }); }
+function alarmBar(){ var l = alarms(), el = $('alarm'); el.hidden = !l.length; setHtml(el, l.map(function(a){ return '<span class="mini">' + ICONS('alert') + '</span><span><b>' + esc(a.t) + '</b><small>' + esc(a.s) + '</small></span>'; }).join('')); }
+function seatOf(n){ return n.seatDate && me && D.examSeating[n.seatDate] && D.examSeating[n.seatDate][me.entry]; }
 function noticesHtml(){
   return notices().map(function(n){
-    var seat = n.seatDate && me && D.examSeating[n.seatDate] && D.examSeating[n.seatDate][me.entry];
+    var seat = seatOf(n);
     return '<div class="notice"><b>' + esc(n.title) + '</b><p>' + esc(n.text) + '</p>' + (n.seatDate && me ? '<p><b>' + (seat && seat.room === 'Venue TBC' ? NO_HALL + (seat.seat ? ' It gives you seat ' + esc(seat.seat) + '.' : '') : seat ? 'Your hall: ' + esc(seat.room) + (seat.seat ? ', seat ' + esc(seat.seat) : '') : 'The official sheet has no seat for you. Ask the Academic Section.') + '</b></p>' : '') + '</div>'; }).join('');
 }
 // A month to pick a day from, shaded by how busy each day is, and the whole semester under it.
