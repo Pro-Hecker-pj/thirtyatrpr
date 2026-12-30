@@ -1,4 +1,5 @@
 import math, random
+import numpy as np
 # Places drawn again from Google Maps' view of 2026, one by one. Heights come from how long the shadows are, so they are close, not measured.
 def on_the_ground(g):
     ground, R, build, kind = g['ground'], g['R'], g['build'], g['kind']; LAWN, ROAD, PATH = g['LAWN'], g['ROAD'], g['PATH']
@@ -406,6 +407,46 @@ def edges(g):   # the zebra crossings on the highway, the sheds inside the wall 
     for x in range(1954, 2000, 9): f(x, 62.4, x + .4, 62.8, 0, .86, 'steel')
     f(1910, 48.5, 1920, 65, 0, .8, 'maroon'); f(1909.4, 47.9, 1920.6, 65.6, .8, .86, 'sheetgrey'); f(1947, 70, 1954, 76, 0, .7, 'maroon'); f(1946.5, 69.5, 1954.5, 76.5, .7, .75, 'sheetgrey')
 
+def tube(g, p, q, r, k):   # a square bar between any two places, r half its thickness, all in blocks
+    p, q = np.array(p, float), np.array(q, float); d = (q - p) / np.linalg.norm(q - p); u = np.cross(d, (0, 1, 0) if abs(d[1]) < .9 else (1, 0, 0)); u = u / np.linalg.norm(u) * r; v = np.cross(d, u)
+    for a, b in ((u, v), (-u, v), (v, u), (-v, u)): g['facet'](k, [p + a - b, p + a + b, q + a + b, q + a - b], a)
+def barricades(g):   # the institute's yellow barricades, their shape and places traced from a campus tour filmed in 2025: 1.9 m wide, 1.25 m tall
+    f, sign, X, Y, C = g['fine'], g['sign'], g['X0'], g['Y0'], g['C']
+    for x, y, turn in ((1673.5, 96, 28), (1660.5, 113, 32), (1711.4, 536.5, 0), (1571.5, 698, 0), (1438, 869.5, 90), (347, 1240, 90)):
+        c, d = math.cos(math.radians(turn)), math.sin(math.radians(turn)); u, v = (x - X) / C, (y - Y) / C
+        P = lambda a, h, b: (u + a * c - b * d, h, v + a * d + b * c)   # along, up, across, in blocks
+        L, B, H, T = .31, .09, .325, .405; t = lambda a, b, r=.008, k='barri': tube(g, P(*a), P(*b), r, k)
+        for a in (-L, L):
+            for b in (-B, B): t((a, .045, b), (a, H, b)); t((a, H, b), (a, T, 0)); t((a, H - .016, b), (a, H + .004, b), .0095, 'kred'); t((a, .07, b), (a, .09, b), .0095, 'kred'); t((a, 0, b), (a, .045, b), .02, 'kdark')
+            t((a, .06, -B), (a, .06, B)); t((a, .2, -B), (a, .2, B))
+        t((-L, T, 0), (L, T, 0))
+        for b, o in ((-B, -1), (B, 1)):
+            n = (-d * o, 0, c * o)
+            t((-L, H, b), (L, H, b)); t((-L, .06, b), (L, .06, b))
+            for a in (-.2, 0, .2): t((a - .012, H, b), (a + .012, H, b), .0095, 'kred')
+            for q in (n, (d * o, 0, -c * o)): g['facet']('barri', [P(-L, .085, b * .97), P(L, .085, b * .97), P(L, .245, b * .97), P(-L, .245, b * .97)], q); g['facet']('bmesh', [P(-L, .245, b), P(L, .245, b), P(L, H, b), P(-L, H, b)], q)
+            for q in (1, -1): g['facet']('bmesh', [P(-L, H, b), P(L, H, b), P(L, T, 0), P(-L, T, 0)], (n[0] * q * .5, q * .8, n[2] * q * .5))
+            q = P(0, .165, b * 1.03); g['SIGNS'].append([round(q[0], 3), .165, round(q[2], 3), [round(float(e), 4) for e in (n[0], n[2])], .61, .155, ['IIT ROPAR'], '#ffa81c', '#d0201a', ''])
+    for q in range(12): f(1708 + q * 1.3, 532, 1709.3 + q * 1.3, 533, 0, .03125, 'kyellow' if q % 2 else 'kdark')   # the speed breaker before the avenue
+    # the planters before the M. Visvesvaraya Block: beds of red and yellow flowers in a striped kerb
+    n = 0
+    for a, b in ((1528, 1545), (1570.5, 1589)):
+        f(a, 689, b, 693.2, 0, .0625, 'hedge')
+        for q in range(int((b - a) / 1.2)): f(a + q * 1.2, 693.2, min(b, a + q * 1.2 + 1.2), 693.6, 0, .09375, 'kdark' if q % 2 else 'lines')
+        for q in range(int((b - a) * 2)):
+            n += 7; u, v = a + .3 + (n * 37 % 100) / 100 * (b - a - .8), 689.3 + (n * 61 % 100) / 100 * 3.4; f(u, v, u + .3, v + .3, .0625, .125 + n % 3 * .03125, ('kyellow', 'kred', 'coral', 'kyellow')[n % 4])
+PLANTER = [(1530, 691, 1, 5), (1534, 691.3, 1, 7), (1538, 691, 0, 6), (1542.5, 691, 1, 5), (1573, 691, 0, 6), (1577, 691, 1, 7), (1581, 691, 1, 5), (1584.5, 691, 0, 7), (1587.5, 691, 1, 5)]   # cypress, clipped balls and small palms: x, y, size, kind
+def workshops(g):   # their fronts from the same tour: white piers and a flat white eave, tall strips of glass in green frames, a big shutter in the middle
+    f = g['fine']
+    for x0, y0, x1, y1, hip in ((1113, 1160, 1140, 1195, 0), (1147, 1152, 1188, 1194, 0), (1194, 1167, 1221, 1194, 1), (1229, 1111, 1258, 1195, 1), (1265, 1095, 1291, 1194, 1)):
+        m = (x0 + x1) / 2; f(x0 - .6, y1 - .4, x1 + .6, y1 + 3, 1.72, 1.94, 'misc2')
+        for x in (x0, x0 + 6.6, x1 - 8, x1 - 1.4): f(x, y1, x + 1.4, y1 + 2.2, 0, 1.72, 'misc2')
+        for x in (x0 + 2.4, x1 - 5.9): f(x, y1, x + 3.4, y1 + .5, .3, 1.72, 'wgreen'); f(x + .6, y1 + .5, x + 1.35, y1 + .7, .42, 1.6, 'glassy'); f(x + 2.1, y1 + .5, x + 2.85, y1 + .7, .42, 1.6, 'glassy')
+        f(m - 4.4, y1, m + 4.4, y1 + .4, 0, 1.4, 'shutter'); f(m - 4.4, y1 + .4, m + 4.4, y1 + .6, .5, .9, 'kdark')
+        for q in range(4): f(m - 4.4, y1 + .6, m + 4.4, y1 + .75, .53 + q * .1, .56 + q * .1, 'slab')
+        for x, o in ((x0, -1), (x1, 1)):   # and down both long sides
+            for q in range(int((y1 - y0 - 8) / 11) + 1):
+                y = y0 + 5 + q * 11; a, b = sorted((x, x + o * .4)); f(a, y, b, y + 3.6, .45, 1.6, 'wgreen'); a, b = sorted((x + o * .4, x + o * .55)); f(a, y + .7, b, y + 2.9, .55, 1.5, 'glassy')
 def ambulance(g):   # it waits across from the Medical Centre, its nose to the road (Yatharth)
     f, sign = g['fine'], g['sign']; x, y = 880, 956
     f(x, y, x + 8.4, y + 4.1, .13, .78, 'lines'); f(x + .2, y + .2, x + 7.6, y + 3.9, .78, .83, 'lines'); f(x + 8.4, y + .1, x + 10.4, y + 4, .13, .44, 'lines')
@@ -486,7 +527,7 @@ def on_the_grass(g):
     for q in ((1192, 1166, 1222, 1196), (1228, 1112, 1258, 1196), (1264, 1094, 1294, 1196)): hip(g, *q, 2.04, .62)
     for n in range(6):   # little round vents along the longest one
         for x in (1271.5, 1286): y = 1108 + n * 15; fine(x - .5, y - .5, x + .5, y + .5, 2.2, 2.62, 'steel')
-    pipeline(g); stations(g); sab_south(g); nursery(g); visitors(g); ambulance(g); bom(g); bake(g); satluj(g); courts(g); edges(g); ac_plant(g); z = 2.1   # on the big mess's roof: two sunk strips, two stair rooms, the joint across it
+    pipeline(g); stations(g); sab_south(g); nursery(g); visitors(g); ambulance(g); barricades(g); workshops(g); bom(g); bake(g); satluj(g); courts(g); edges(g); ac_plant(g); z = 2.1   # on the big mess's roof: two sunk strips, two stair rooms, the joint across it
     for q in ((489, 1156.7, 516, 1163), (600, 1154.5, 631, 1161.5)): fine(*q, z, z + .16, 'concrete'); fine(q[0] + .8, q[1] + .8, q[2] - .8, q[3] - .8, z + .16, z + .175, 'kdark')
     for q in ((496, 1140.5, 505, 1151.5), (508, 1144, 517, 1150), (606, 1140, 616, 1150)): fine(*q, z, z + .8, 'plaster'); fine(q[0] - .4, q[1] - .4, q[2] + .4, q[3] + .4, z + .8, z + .86, 'concrete')
     for x, k in ((1782, 'lines'), (1788, 'lines'), (1797, 'steel'), (1802, 'lines'), (1808, 'lines'), (1821, 'lines'), (1832, 'lines'), (1775, 'kdark')): g['car'](x, 597, k)
