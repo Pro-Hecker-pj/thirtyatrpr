@@ -81,7 +81,7 @@ var PHONE = (function(){
     settings: function(){
       var x = S.settings;
       return { look: load(LOOK, 'sun'), full: me ? nameOf(me) : '', alias: me ? S.currentNameAliases[me.entry] || '' : '', first: me ? S.titleCaseFirstName(me.name) : '', face: me ? face(me.entry) : '', skin: map3 ? (mySkin() ? 'Change' : 'Make one') : '', hostel: hostel() ? places[hostel()][6] : '', hostelPic: hostel() ? pic(hostel(), Math.floor(nowT() / 15) * 15) : '', messPic: map3 ? pic(mess(), Math.floor(nowT() / 15) * 15) : '', night: (function(){ var n = night(); return { bed: clockAt(n.bed), up: clockAt(n.up), eat: clockAt(n.eat), parts: n.parts }; })(), mess: map3 ? mess() : '', messes: map3 ? MESSES.map(function(m){ return { id: m, name: places[m][6].replace(' Mess', '') }; }) : [], gfx: map3 ? load(GFX, 'auto') : '', gfxNote: gfxNote(),
-        elective: me && me.pickedElective ? me.hsElective : '', electives: me && (me.pickedElective || !me.hsElective && !D.draft) ? D.electives.map(function(e){ return e.code; }) : [], meals: !!me && S.messItemsOn(), arrive: x.arrive, prep: x.prep, buffer: x.buffer, sleep: x.sleepTarget, winddown: x.winddown, about: ABOUT };
+        elective: me && me.pickedElective ? me.hsElective : '', electives: me && (me.pickedElective || !me.hsElective && !D.draft) ? D.electives.map(function(e){ return e.code; }) : [], focus: openArg, meals: !!me && S.messItemsOn(), arrive: x.arrive, prep: x.prep, buffer: x.buffer, sleep: x.sleepTarget, winddown: x.winddown, about: ABOUT };
     }
   };
   /* ---- a group of students, picked for Spectate and Find a time together ---- */

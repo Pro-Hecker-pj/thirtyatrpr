@@ -206,7 +206,10 @@ val GEAR = Tile("settings", "Settings", Color(0xFFC9D0E4), "")
 
 @Composable fun Settings(act: MainActivity, day: Day, link: NestedScrollConnection, box: ColumnScope, login: () -> Unit) = with(box) {
     val d = act.panes["settings"]?.d; val look = LocalLook.current; var out by remember { mutableStateOf(false) }; var num by remember { mutableStateOf(false) }; var said by remember { mutableStateOf("") }; fun set(k: String, v: String) = act.js("set('$k',${JSONObject.quote(v)})")
-    SheetList(act, link) {
+    val list = rememberLazyListState()
+    val focusElective = d?.optString("focus") == "elective"
+    LaunchedEffect(focusElective, d != null) { if (focusElective && d != null && !(BuildConfig.SEM1 && day.me.isEmpty()) && d.words("electives").isNotEmpty()) list.animateScrollToItem(3) }
+    SheetList(act, link, list) {
         if (d == null) return@SheetList
         if (BuildConfig.SEM1 && day.me.isEmpty()) item { Setting("Your entry number", "Log in to see your own schedule") { BlockButton("Log in", size = 18.sp, onClick = login) } }
         else {
@@ -217,7 +220,10 @@ val GEAR = Tile("settings", "Settings", Color(0xFFC9D0E4), "")
                 PlaceCard(act, d.optString("hostelPic"), h.ifEmpty { "Choose a hostel" }, if (h.isEmpty()) "You haven't picked one" else "Your hostel", "Change your hostel", Modifier.weight(1f)) { act.js("tap({act:'hostel'})") }
                 if (m != null) PlaceCard(act, d.optString("messPic"), m.getString("name"), "Your mess", "Change your mess", Modifier.weight(1f)) { act.js("tap({act:'mess'})") } } }
             item { Setting("Meals in my timetable", "30 min to eat and 15 to wind down, fitted between classes") { Flip(d.getBoolean("meals"), "Meals in my timetable") { act.js("tap({flip:'mess'})") } } }
-            val picks = d.words("electives"); if (picks.isNotEmpty()) item { Setting("My elective", if (d.getString("elective").isEmpty()) "You choose it on AIMS. Once you have, pick it here too" else "You picked this. The college's list will replace it", true) { FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { picks.forEach { c -> val on = c == d.getString("elective"); Box(Modifier.press { set("elective", c) }.clip(rememberNotch(3.dp)).background(if (on) Gold else look.well).padding(11.dp, 7.dp, 11.dp, 9.dp)) { Pixel(c, 18.sp, if (on) Deep else look.ink) } } } } }
+            val picks = d.words("electives"); if (picks.isNotEmpty()) item {
+                val mod = if (focusElective) Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(rememberNotch(5.dp)).background(Gold).padding(4.dp, 4.dp, 4.dp, 0.dp) else Modifier.fillMaxWidth()
+                Box(mod) { Setting("My elective", if (d.getString("elective").isEmpty()) "You choose it on AIMS. Once you have, pick it here too" else "You picked this. The college's list will replace it", true) { FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { picks.forEach { c -> val on = c == d.getString("elective"); Box(Modifier.press { set("elective", c) }.clip(rememberNotch(3.dp)).background(if (on) Gold else look.well).padding(11.dp, 7.dp, 11.dp, 9.dp)) { Pixel(c, 18.sp, if (on) Deep else look.ink) } } } } }
+            }
             if (day.google.isNotEmpty()) { item { Heading("Your account"); val none = day.phone.none { it.isDigit() }; Setting("Phone number", if (none) "Optional. Anyone signed in with an IIT Ropar account could see it" else day.phone + ". Anyone signed in with an IIT Ropar account can see it") { BlockButton(if (none) "Add" else "Change", size = 18.sp) { num = true } } }
                 item { Setting("Google account", "${day.google.lowercase()}@iitrpr.ac.in") {} } }
         }
@@ -237,7 +243,7 @@ val GEAR = Tile("settings", "Settings", Color(0xFFC9D0E4), "")
         item { Setting("Version ${BuildConfig.VERSION_NAME}", said.ifEmpty { "New versions go in by themselves" }) { if (act.update != null) BlockButton("Update", fill = Grass, ink = Deep, size = 18.sp) { Updater.start(act); act.js("home()") } else BlockButton("Check", size = 18.sp) { said = "Looking\u2026"; lookForUpdate(act) { said = it } } } }
         item { Heading("Where this comes from") }
         d.words("about").forEach { t -> item { Plain(t, color = look.soft, modifier = Modifier.padding(bottom = 10.dp)) } }
-        if (day.me.isNotEmpty()) item { Spacer(Modifier.height(6.dp)); BlockButton("Log out", fill = Color(0xFFC02414)) { out = true } }
+        if (day.me.isNotEmpty()) item { Spacer(Modifier.height(6.dp)); Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { BlockButton("Take the tour") { act.js("home()"); act.showTour = true }; BlockButton("Log out", fill = Color(0xFFC02414)) { out = true } } }
     }
     Over(act, num) { Window({ num = false }) { PhoneForm(act, day.phone) { num = false } } }
     Over(act, out) { Window({ out = false }) { Pixel("Log out?", 28.sp); Plain("Your notes stay on this device. Your attendance and squads come back when you log in again, here or anywhere else.", color = look.soft, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)); Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { BlockButton("Log out", fill = Color(0xFFC02414)) { out = false; act.panes.clear(); act.js("tap({act:'logout'})") }; BlockButton("Stay", fill = look.trayFrame) { out = false } } } }

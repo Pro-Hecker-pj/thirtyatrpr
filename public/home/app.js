@@ -604,7 +604,7 @@ function setSetup(what, a, b){
   drawSetup(); list = $('setup').querySelector('.parts'); if(list && what !== 'tab') list.scrollTop = top; f = sel && $('setup').querySelector(sel); if(f) f.focus({ preventScroll: true });
   dressStage(); PHONE.push();
 }
-function settled(){ var back = setup.back; setup = null; document.documentElement.classList.remove('setup'); $('home').inert = false; $('setup').hidden = true; $('setup').textContent = ''; dressStage(); if(map3){ if(spot === 'none' || !places[spot] || leaving) goTo(false); lookAt(ownSpot(), 1600); } showNames(); renderAll(); if(back) location.hash = back; }
+function settled(){ var back = setup.back, wasGate = !!setup.gate; setup = null; document.documentElement.classList.remove('setup'); $('home').inert = false; $('setup').hidden = true; $('setup').textContent = ''; dressStage(); if(map3){ if(spot === 'none' || !places[spot] || leaving) goTo(false); lookAt(ownSpot(), 1600); } showNames(); renderAll(); if(back) location.hash = back; else if(!wasGate && asked1) setTimeout(maybeStartTour, 600); }
 // The app's sign-in stands in front of the campus too: someone waves from the grass until it is done.
 var settling = false;   // between signing in and the first question: the app keeps its own screens back until it is known what to ask
 function hello_(on){
@@ -643,6 +643,7 @@ function firstAsk(){
    if(!live_) q.push('hostel', 'mess'); else if(hostel() && !live_.m) q.push('mess');
   if(!skinKept(e) && !(PHONE.on && !PHONE.skins)) q.push('skin');   // after the hostel, which says how the first one looks; apps before 3.2 can't show the skin maker
   begin(q); asked1 = true; PHONE.push();
+  if(!setup) setTimeout(maybeStartTour, 500);
 }
 // The day card and the apps slide down to a strip, so the campus has the whole screen.
 var down = false, PEEK = 54;
@@ -739,11 +740,11 @@ function startMap(){
   var got = fetch('/home/campus.json?v=6ac2683851').then(function(r){ if(!r.ok) throw 0; return r.json(); }); try { WORLD.warm($('world')); } catch(e){}
   got.then(function(d){
     places = d.places; map3 = WORLD; if(PHONE.on) WORLD.lean();
-    if(!WORLD.init($('world'), d, { calm: calm, onframe: onFrame })){ map3 = null; noCampus = true; faces(); return; }
+    if(!WORLD.init($('world'), d, { calm: calm, onframe: onFrame })){ map3 = null; noCampus = true; faces(); setTimeout(maybeStartTour, 1200); return; }
     WORLD.graphics(load(GFX, 'auto'), function(){ var n = $('gfxNote'); if(n) n.textContent = gfxNote(); }); starNames(); WORLD.stars(starSet); WORLD.size(innerWidth, innerHeight); moveTime(); if(PHONE.on){ $('world').style.transition = 'none'; setTimeout(function(){ $('world').style.transition = ''; }, 900); } $('world').classList.add('in'); goTo(true);   // the app fades its own picture out over it
      if(setup){ shown = ''; dressStage(); lookAt(null, 0); } else { showNames(); if(openId) lookAt(openPlace(), 0); } suit(); faces(); setTimeout(syncSkin, 4000); setTimeout(syncHome, 5000); setTimeout(firstAsk, 900);
     setTimeout(function(){ fetch('/home/around.json?v=f40b044582').then(function(r){ return r.ok ? r.json() : null; }).then(function(l){ if(l) WORLD.land(l); }).catch(function(){}); }, PHONE.on ? 1100 : 0);   // in the app, after the opening has cleared
-  }).catch(function(e){ map3 = null; noCampus = true; if(e) console.warn(e); faces(); });
+  }).catch(function(e){ map3 = null; noCampus = true; if(e) console.warn(e); faces(); setTimeout(maybeStartTour, 1200); });
   // Fingers work as in Google Maps: one moves the map; two pinch, twist to turn it, and slide up or down together to tilt it. A finger that
   // starts in the sky looks around instead. A mouse turns the campus and slides it with Shift or the right button. Tap a building for its name.
   var cv = $('world'), from = null, moved = 0, two = null, pts = {}, sky = false, how = '', was = null, spun = 0;
@@ -847,7 +848,7 @@ function nowText(){
   var show = on || next, note = me && show && !needsLive(view.iso) && notes().c[noteKey(show, view.iso)];
   if(note) h += '<p class="note">' + esc(note) + '</p>';
   if(show && !needsLive(view.iso) && linkOf(show)) h += '<p>' + linkOf(show, 'btn') + '</p>';
-  if(me && !needsLive(view.iso) && electiveHtml()) h += '<p class="note"><a href="#timetable">Which elective is yours? Pick it</a></p>';
+  if(me && !needsLive(view.iso) && electiveHtml()) h += '<p class="note"><a href="#settings/elective" id="pickElective">Which elective is yours? Pick it</a></p>';
   if(live === 'saved' && !needsLive(view.iso) && show) h += '<p class="note">' + savedLine() + '</p>';
   setHtml(box, h); alarmBar();
 }
@@ -1692,14 +1693,14 @@ function setBody(){
   var row = function(label, hint, control){ return '<div class="set"><div><b>' + label + '</b><small>' + hint + '</small></div>' + control + '</div>'; }, look = load(LOOK, 'sun');
   return (me ? '<div class="idcard">' + faceBtn() + '<label class="callme"><span>What should we call you?</span><input class="input" id="alias" maxlength="30" autocomplete="off" spellcheck="false" placeholder="' + esc(S.titleCaseFirstName(me.name)) + '" value="' + esc(S.currentNameAliases[me.entry] || '') + '"></label></div>' +
       '<div class="acts first">' + (map3 ? '<button class="btn go pic" data-act="skin">' + ICONS('squads') + 'Edit your character</button>' : '') + '<a class="btn" href="#person/' + me.entry + '">Your profile</a></div>' + (map3 ? homes() : '') +
-      (me.pickedElective ? row('My elective', 'You picked this. The college\'s list will replace it', '<select class="input" id="myElective" aria-label="My elective">' + D.electives.map(function(x){ return '<option' + (x.code === me.hsElective ? ' selected' : '') + ' value="' + esc(x.code) + '">' + esc(x.code) + '</option>'; }).join('') + '</select>') : '') +
+      (!D.draft && D.electives.length && (me.pickedElective || !me.hsElective) ? '<div class="set' + (openArg === 'elective' ? ' focus-row' : '') + '" id="myElectiveRow"><div><b>My elective</b><small>' + (me.pickedElective ? 'You picked this. The college\'s list will replace it' : TERM === 'Semester 1' ? 'The college\'s list doesn\'t have yours, so it\'s missing from your days. Pick it here' : 'You choose it on AIMS. Once you have, pick it here too') + '</small></div><select class="input" id="myElective" aria-label="My elective">' + (me.hsElective ? '' : '<option value="" selected disabled>Pick it</option>') + D.electives.map(function(x){ return '<option' + (x.code === me.hsElective ? ' selected' : '') + ' value="' + esc(x.code) + '">' + esc(x.code) + '</option>'; }).join('') + '</select></div>' : '') +
       row('Meals in my timetable', '30 min to eat and 15 to wind down, fitted between classes', toggle('mess', S.messItemsOn(), 'Meals in my timetable')) : noMe()) +
     '<h2>How it looks</h2><div class="moods" id="look">' + [['light', 'Light'], ['dark', 'Dark'], ['sun', 'With the sun']].map(function(o){ return '<button data-look="' + o[0] + '" class="' + o[0] + '" aria-pressed="' + (look === o[0]) + '"><i class="scenic" aria-hidden="true"><i></i></i><b>' + o[1] + '</b></button>'; }).join('') + '</div>' +
     (map3 ? row('High graphics', '<span id="gfxNote">' + gfxNote() + '</span>', '<span class="chips">' + [['auto', 'If smooth'], ['on', 'Always'], ['off', 'Never']].map(function(o){ return '<button class="chip" data-gfx="' + o[0] + '" aria-pressed="' + (load(GFX, 'auto') === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</span>') : '') +
     nightHtml() +
     '<details class="more"><summary>About this page</summary>' +
     '<p>' + ABOUT[0] + ' The <a href="#team">Team</a> app names them.</p><p>' + ABOUT[1] + '</p></details>' +
-    (me || NATIVE.account() ? '<div class="acts"><button class="btn red" data-act="logout">Log out</button></div>' : '');
+    (me || NATIVE.account() ? '<div class="acts">' + (!PHONE.on && me ? '<button class="btn" data-act="tour">Take the tour</button>' : '') + '<button class="btn red" data-act="logout">Log out</button></div>' : '');
 }
 
 /* ================= walking the campus ================= */
@@ -1770,6 +1771,7 @@ function appClick(b, act){
   else if(has('allow')) did(NATIVE.allow(v('allow')));
   else if(has('ban')) did(NATIVE.disallow(v('ban')));
   else if(act === 'rhythm'){ Object.assign(S.settings, { arrive: '07:45', prep: 75, buffer: 10, sleepTarget: 7.5, winddown: 30 }); try { localStorage.removeItem(RHYTHM); } catch(e){} stale = true; $('appBody').__h = null; renderApp(); }
+  else if(act === 'tour'){ location.hash = ''; setTimeout(function(){ startTour(true); }, 380); }
   else if(act === 'logout'){ try { localStorage.removeItem('thirtyatrpr_entry'); } catch(e){} NATIVE.leave().then(function(){ location.hash = ''; location.reload(); }); }
   else if(has('sayto')){ say.to = v('sayto'); sayAsk = false; sayErr = sayDone = ''; renderApp(); }
   else if(act === 'saygo') sayIt();
@@ -1809,7 +1811,7 @@ function appInput(el){
 function appChange(el){
   var k = el.getAttribute('data-rhythm'), n;
   if(k){ n = k === 'arrive' ? el.value : +el.value; if(n === '' || (k !== 'arrive' && !(n >= +el.min && n <= +el.max))){ el.value = S.settings[k]; return; } S.settings[k] = n; store(RHYTHM, S.settings); stale = true; }
-  else if(el.id === 'myElective'){ myElective(el.value); el.blur(); renderAll(); }
+  else if(el.id === 'myElective'){ if(el.value) myElective(el.value); el.blur(); renderAll(); }
   else if(el.id === 'myMess'){ liveAt(live_ ? live_.h : 'away', el.value); el.blur(); goTo(false); }
   else if(el.id === 'gfx'){ store(GFX, el.value); el.blur(); map3.graphics(el.value); $('gfxNote').textContent = gfxNote(); }
   else if(el.hasAttribute('data-walk')){ walk[el.getAttribute('data-walk')] = el.value; el.blur(); renderApp(); }
@@ -1930,7 +1932,8 @@ function route(first){
   if(first) return;
   if(id) lookAt(openPlace(), 1000, id === 'map' && PHONE.on ? WHOLE : null);   // the app's map has the whole screen, so it starts with the whole campus
   else { var on = map3 && map3.running(), there = places[spot] ? spot : null; lookAt(there, 900, on && there ? { x: map3.me.x, z: map3.me.z, follow: true, d: innerWidth < innerHeight ? 150 : 120 } : null); if(!on) arrived(spot); }
-  if(id === 'find') $('find').focus(); else if(id && !$('panel').contains(document.activeElement)) $('appTitle').focus({ preventScroll: true }); else if(from){ tile = $('tiles').querySelector('[data-id="' + from + '"]'); if(tile) tile.focus({ preventScroll: true }); }
+  if(id && tour.on) endTour(true);
+  if(id === 'find') $('find').focus(); else if(id === 'settings' && arg === 'elective'){ setTimeout(function(){ var er = $('myElectiveRow'), es = $('myElective'); if(er) er.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' }); if(es) es.focus({ preventScroll: true }); }, 60); } else if(id && !$('panel').contains(document.activeElement)) $('appTitle').focus({ preventScroll: true }); else if(from){ tile = $('tiles').querySelector('[data-id="' + from + '"]'); if(tile) tile.focus({ preventScroll: true }); }
   if(id && !from && box && box.width && !calm){   // the block you hit grows into its app
     var p = $('panel').getBoundingClientRect(), s = box.width / p.width;
     $('panel').animate([{ transform: 'translate(' + (box.left - p.left) + 'px,' + (box.top - p.top) + 'px) scale(' + s + ',' + box.height / p.height + ')' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.9,.25,1.08)' });
@@ -2056,6 +2059,175 @@ function askAgain(){
 window.addEventListener('online', askAgain); document.addEventListener('visibilitychange', askAgain); setInterval(askAgain, 30000);
 window.addEventListener('offline', function(){ noLive({ detail: 'offline' }); });
 if(window.__overlayFast && window.__overlayFast.then) window.__overlayFast.then(function(docs){ if(docs && !window.__liveOverlaySdk){ window.__liveOverlay = docs; document.dispatchEvent(new CustomEvent('thirty:overlay')); } });
+/* ================= new user tour ================= */
+var TOUR_KEY = 'thirtyatrpr_tour', tour = { on: false, i: 0, steps: [], el: null, last: null };
+function tourDone(){ if(!me) return true; var t = load(TOUR_KEY, {}); return !!(t && t[me.entry]); }
+function markTourDone(){ if(!me) return; var t = load(TOUR_KEY, {}); if(!t || typeof t !== 'object') t = {}; t[me.entry] = 1; store(TOUR_KEY, t); }
+function tourSteps(){
+  var steps = [
+    { id: 'menu', target: '#tray', icon: 'timetable', c: '#2f86e0', title: 'App menu',
+      text: 'This section shows all the features of the app' },
+    { id: 'attendance', target: '.tile[data-id="attendance"]', icon: 'attendance', c: '#ffc21a', title: 'Attendance',
+      text: 'Given the permissions, this can automatically mark attendance based on location and nearby devices! Thanks team, Very cool' },
+    { id: 'squads', target: '.tile[data-id="squads"]', icon: 'squads', c: '#f0559b', title: 'Squads',
+      text: 'Squads are the best way to make your team, and to see their timetable alongside yours! Automatically shows the free common slots so you can have a burger together with friends.' },
+    { id: 'spectate', target: '.tile[data-id="spectate"]', icon: 'spectate', c: '#38aef0', title: 'Spectate',
+      text: 'Want to check out when students of a particular group are free, maybe if you want to plan a club session for them? Use the spectate' },
+    { id: 'find', target: '.tile[data-id="find"]', icon: 'find', c: '#fff0cc', title: 'Find',
+      text: 'Can\'t find something in the app? give it a search here :)' },
+    { id: 'resources', target: '.tile[data-id="resources"]', icon: 'resources', c: '#46558f', title: 'Resources',
+      text: 'We strive hard to provide best materials, and you can find them for your subject through this tab' },
+    { id: 'settings', target: '.top .gear', icon: 'settings', c: '#c9d0e4', title: 'Settings',
+      text: 'Change anything about looks, app theme, phone no. or your schedule through settings' }
+  ];
+  if($('pickElective')) steps.push({
+    id: 'elective', target: '#pickElective', icon: 'settings', c: '#ffc21a', title: 'My elective',
+    text: 'Choose your electives first!'
+  });
+  return steps.filter(function(s){
+    var el = document.querySelector(s.target);
+    return el && el.getClientRects().length > 0;
+  });
+}
+function ensureTourEl(){
+  if(tour.el) return tour.el;
+  var el = document.createElement('div');
+  el.id = 'tour';
+  el.hidden = true;
+  el.innerHTML =
+    '<div id="tourShade" aria-hidden="true"></div>' +
+    '<div id="tourSpot" aria-hidden="true"></div>' +
+    '<section id="tourCard" class="box" role="dialog" aria-labelledby="tourTitle" aria-describedby="tourText">' +
+      '<div class="in">' +
+        '<div class="tour-head">' +
+          '<span class="mini" id="tourIcon"></span>' +
+          '<div class="tour-meta">' +
+            '<h2 id="tourTitle" tabindex="-1"></h2>' +
+            '<span class="tour-count" id="tourCount"></span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="tour-body">' +
+          '<div class="tour-dots" id="tourDots" aria-hidden="true"></div>' +
+          '<p id="tourText"></p>' +
+          '<div class="tour-acts">' +
+            '<button class="btn go" id="tourNext" type="button">Next</button>' +
+            '<button class="btn tour-skip" id="tourSkip" type="button">skip tour!</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<i id="tourArrow" aria-hidden="true"></i>' +
+    '</section>';
+  document.body.appendChild(el);
+  el.querySelector('#tourNext').addEventListener('click', function(){
+    if(tour.i + 1 < tour.steps.length){ tour.i++; renderTour(); }
+    else endTour(true);
+  });
+  el.querySelector('#tourSkip').addEventListener('click', function(){ endTour(true); });
+  el.querySelector('#tourShade').addEventListener('click', function(e){
+    var s = tour.steps[tour.i];
+    if(s && s.id === 'elective'){
+      var t = document.querySelector(s.target);
+      if(t){
+        var r = t.getBoundingClientRect(), p = 8;
+        if(e.clientX >= r.left - p && e.clientX <= r.right + p && e.clientY >= r.top - p && e.clientY <= r.bottom + p){
+          endTour(true);
+          location.hash = 'settings/elective';
+        }
+      }
+    }
+  });
+  addEventListener('resize', placeTour);
+  addEventListener('scroll', placeTour, true);
+  addEventListener('keydown', function(e){
+    if(!tour.on) return;
+    if(e.key === 'Escape'){ e.preventDefault(); endTour(true); }
+  });
+  tour.el = el;
+  return el;
+}
+function placeTour(){
+  if(!tour.on || !tour.el) return;
+  var s = tour.steps[tour.i], t = s && document.querySelector(s.target);
+  if(!t || !t.getClientRects().length) return;
+  var r = t.getBoundingClientRect(), pad = s.id === 'menu' ? 6 : s.id === 'elective' ? 7 : 8;
+  var sx = Math.max(4, r.left - pad), sy = Math.max(4, r.top - pad);
+  var sw = Math.min(innerWidth - sx - 4, r.width + pad * 2);
+  var sh = Math.min(innerHeight - sy - 4, r.height + pad * 2);
+  var spot = tour.el.querySelector('#tourSpot');
+  spot.style.left = Math.round(sx) + 'px';
+  spot.style.top = Math.round(sy) + 'px';
+  spot.style.width = Math.round(Math.max(24, sw)) + 'px';
+  spot.style.height = Math.round(Math.max(24, sh)) + 'px';
+  var card = tour.el.querySelector('#tourCard'), arrow = tour.el.querySelector('#tourArrow');
+  var cw = Math.min(360, innerWidth - 24);
+  card.style.width = cw + 'px';
+  var ch = card.offsetHeight || 190;
+  var spaceAbove = sy - 16, spaceBelow = innerHeight - (sy + sh) - 16;
+  var above = spaceAbove >= ch || spaceAbove >= spaceBelow;
+  var left = Math.round(Math.max(12, Math.min(innerWidth - cw - 12, sx + sw / 2 - cw / 2)));
+  var top = Math.round(above ? Math.max(12, sy - ch - 18) : Math.min(innerHeight - ch - 12, sy + sh + 18));
+  card.style.left = left + 'px';
+  card.style.top = top + 'px';
+  var ax = Math.round(Math.max(20, Math.min(cw - 36, sx + sw / 2 - left - 8)));
+  arrow.style.left = ax + 'px';
+  arrow.className = above ? 'down' : 'up';
+}
+function renderTour(){
+  var s = tour.steps[tour.i]; if(!s) return endTour(true);
+  var t = document.querySelector(s.target);
+  if(!t){ if(++tour.i < tour.steps.length) return renderTour(); return endTour(true); }
+  if(t.scrollIntoView) t.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  var el = ensureTourEl(), last = tour.i === tour.steps.length - 1;
+  el.hidden = false;
+  el.querySelector('#tourIcon').style.setProperty('--c', s.c);
+  el.querySelector('#tourIcon').innerHTML = ICONS(s.icon);
+  el.querySelector('#tourTitle').textContent = s.title;
+  el.querySelector('#tourCount').textContent = (tour.i + 1) + ' / ' + tour.steps.length;
+  el.querySelector('#tourText').textContent = s.text;
+  el.querySelector('#tourDots').innerHTML = tour.steps.map(function(x, i){ return '<i' + (i <= tour.i ? ' class="on"' : '') + '></i>'; }).join('');
+  el.querySelector('#tourNext').textContent = last ? 'Done!' : 'Next';
+  el.querySelector('#tourSkip').hidden = last;
+  var card = el.querySelector('#tourCard');
+  card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
+  placeTour();
+  requestAnimationFrame(placeTour);
+  setTimeout(placeTour, 80);
+  el.querySelector('#tourNext').focus({ preventScroll: true });
+}
+function startTour(force){
+  if(PHONE.on || !me || openId || setup || GAME.on() || tour.on) return;
+  if(!force && tourDone()) return;
+  var wasDown = down;
+  if(wasDown) setDown(false);
+  var run = function(){
+    if(PHONE.on || !me || openId || setup || GAME.on()) return;
+    var steps = tourSteps();
+    if(!steps.length) return;
+    tour.last = document.activeElement;
+    tour.on = true;
+    tour.steps = steps;
+    tour.i = 0;
+    document.documentElement.classList.add('touring');
+    renderTour();
+  };
+  if(wasDown) setTimeout(run, 360); else run();
+}
+function maybeStartTour(){
+  if(PHONE.on || !me || openId || setup || GAME.on() || tour.on || tourDone()) return;
+  startTour(false);
+}
+function endTour(save){
+  if(!tour.on) return;
+  tour.on = false;
+  document.documentElement.classList.remove('touring');
+  if(tour.el) tour.el.hidden = true;
+  if(save) markTourDone();
+  if(tour.last && tour.last.focus && !openId && document.contains(tour.last)){
+    try { tour.last.focus({ preventScroll: true }); } catch(e){}
+  }
+  tour.last = null;
+}
+
 /* ---- the game: the campus at its real size, on foot ---- */
 // An easter egg: nothing on the page mentions it, and a tap on the logo opens it. It fills the screen, sideways on a phone. The engine (WORLD.play) does the walking and the camera; this is the controls and what shows on top.
 var GAME = (function(){
@@ -2344,7 +2516,7 @@ var PHONE = (function(){
     settings: function(){
       var x = S.settings;
       return { look: load(LOOK, 'sun'), full: me ? nameOf(me) : '', alias: me ? S.currentNameAliases[me.entry] || '' : '', first: me ? S.titleCaseFirstName(me.name) : '', face: me ? face(me.entry) : '', skin: map3 ? (mySkin() ? 'Change' : 'Make one') : '', hostel: hostel() ? places[hostel()][6] : '', hostelPic: hostel() ? pic(hostel(), Math.floor(nowT() / 15) * 15) : '', messPic: map3 ? pic(mess(), Math.floor(nowT() / 15) * 15) : '', night: (function(){ var n = night(); return { bed: clockAt(n.bed), up: clockAt(n.up), eat: clockAt(n.eat), parts: n.parts }; })(), mess: map3 ? mess() : '', messes: map3 ? MESSES.map(function(m){ return { id: m, name: places[m][6].replace(' Mess', '') }; }) : [], gfx: map3 ? load(GFX, 'auto') : '', gfxNote: gfxNote(),
-        elective: me && me.pickedElective ? me.hsElective : '', electives: me && (me.pickedElective || !me.hsElective && !D.draft) ? D.electives.map(function(e){ return e.code; }) : [], meals: !!me && S.messItemsOn(), arrive: x.arrive, prep: x.prep, buffer: x.buffer, sleep: x.sleepTarget, winddown: x.winddown, about: ABOUT };
+        elective: me && me.pickedElective ? me.hsElective : '', electives: me && (me.pickedElective || !me.hsElective && !D.draft) ? D.electives.map(function(e){ return e.code; }) : [], focus: openArg, meals: !!me && S.messItemsOn(), arrive: x.arrive, prep: x.prep, buffer: x.buffer, sleep: x.sleepTarget, winddown: x.winddown, about: ABOUT };
     }
   };
   /* ---- a group of students, picked for Spectate and Find a time together ---- */
