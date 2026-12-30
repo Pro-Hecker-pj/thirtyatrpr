@@ -163,7 +163,7 @@ function load(done){
 }
 return { light: light, stars: stars, place: place, days: days, at: at, load: load, bodies: bodies, next: function(){ tried = (tried + 1) % TRY.length; }, live: function(){ tried = 0; } };
 })();
-/* The block world on /home-draft-1: the campus as cubes, drawn with plain WebGL2. The data is public/home/campus.json?v=eab28a16e5,
+/* The block world on /home-draft-1: the campus as cubes, drawn with plain WebGL2. The data is public/home/campus.json?v=86e87ac2b3,
    made by build/blockworld.py from the team's campus map. At rest it draws the weather at about 25 frames a second,
    and not at all when the page is hidden or the visitor asks for less motion. */
 var WORLD = (function(){
@@ -240,7 +240,7 @@ var DIPG = (function(){ var f = function(v){ return v.toFixed(2); }, v2 = functi
   return 'const vec2 DP[' + n + ']=vec2[' + n + '](' + DIP.p.map(v2).join(',') + ');float dip(vec2 p){if(any(lessThanEqual(p,' + v2(DIP.lo) + '))||any(greaterThanEqual(p,' + v2(DIP.hi) + ')))return 0.;float d=1e9;bool on=false;for(int i=0;i<' + n + ';i++){vec2 a=DP[i],b=DP[(i+1)%' + n + '],e=b-a,w=p-a,g=w-e*clamp(dot(w,e)/dot(e,e),0.,1.);d=min(d,dot(g,g));if((a.y>p.y)!=(b.y>p.y)&&p.x<e.x*w.y/e.y+a.x)on=!on;}return on?' + f(DIP.d) + '*smoothstep(0.,' + f(DIP.b) + ',sqrt(d)):0.;}'; })();
 var VS = '#version 300 es\nprecision highp float;layout(location=0) in vec3 p;layout(location=1) in uvec2 k;invariant gl_Position;\n#ifdef HI\nuniform int uMir;\n#endif\nuniform mat4 uVP,uM;uniform int uMat;uniform vec2 uOff,uWind,uBlow;uniform float uTime;out vec3 w;flat out vec3 vn;flat out int mm;flat out int tr0;out vec2 fq;int m;' +
 DIPG + 'const vec3 N[8]=vec3[8](vec3(0,1,0),vec3(1,0,0),vec3(-1,0,0),vec3(0,0,1),vec3(0,0,-1),vec3(0,-1,0),vec3(0),vec3(0));' +
-'void main(){vec4 q=uM*vec4(p*.03125,1);w=q.xyz;uint kx=k.x&7u;tr0=int(k.x>>3);vn=kx==6u?vec3(0):kx==7u?vec3(9):normalize(mat3(uM)*N[kx]);m=uMat<0?int(k.y):uMat;mm=m;{int id=gl_VertexID&3;fq=vec2(id==1||id==2?1.:0.,id>=2?1.:0.);}if(m>=8&&m<15){float a=length(uWind),L=min(.4,.008*a+.001*a*a);vec2 dr=uWind/max(a,.01),g=q.xz-uBlow;float ph=q.x*.1+q.z*.07;q.xz+=(dr*(.5+.32*sin(dot(g,dr)*.09)+.22*sin(uTime*1.7+ph))+vec2(dr.y,-dr.x)*.3*sin(uTime*2.3+ph*1.3))*L*q.y;}\n#ifndef LEVEL\nfloat dp=dip(q.xz);q.y-=dp;\n#endif\ngl_Position=uVP*q;gl_Position.xy+=uOff*gl_Position.w;\n#ifdef HI\nif(uMir>0&&kx==0u&&q.y<.3)gl_Position=vec4(2.,2.,2.,1.);\n#endif\n}';
+'void main(){vec4 q=uM*vec4((p+vec3(22000.,0.,22000.))*.015625,1);w=q.xyz;uint kx=k.x&7u;tr0=int(k.x>>3);vn=kx==6u?vec3(0):kx==7u?vec3(9):normalize(mat3(uM)*N[kx]);m=uMat<0?int(k.y):uMat;mm=m;{int id=gl_VertexID&3;fq=vec2(id==1||id==2?1.:0.,id>=2?1.:0.);}if(m>=8&&m<15){float a=length(uWind),L=min(.4,.008*a+.001*a*a);vec2 dr=uWind/max(a,.01),g=q.xz-uBlow;float ph=q.x*.1+q.z*.07;q.xz+=(dr*(.5+.32*sin(dot(g,dr)*.09)+.22*sin(uTime*1.7+ph))+vec2(dr.y,-dr.x)*.3*sin(uTime*2.3+ph*1.3))*L*q.y;}\n#ifndef LEVEL\nfloat dp=dip(q.xz);q.y-=dp;\n#endif\ngl_Position=uVP*q;gl_Position.xy+=uOff*gl_Position.w;\n#ifdef HI\nif(uMir>0&&kx==0u&&q.y<.3)gl_Position=vec4(2.,2.,2.,1.);\n#endif\n}';
 // The ground. uGa says, softly from cell to cell, how paved, how much road, how dry and how overgrown a place is, so edges curve instead of
 // stepping; uGb which paving it is, how far off the middle of the road, which way the road runs, and how high the roof above it is.
 var NAT = 'vec3 tn(float t){return t<.36?mix(vec3(.34,.435,.19),vec3(.44,.495,.25),smoothstep(.02,.34,t)):t<.6?mix(vec3(.44,.495,.25),vec3(.63,.585,.38),smoothstep(.34,.6,t)):t<.8?mix(vec3(.63,.585,.38),vec3(.615,.515,.39),smoothstep(.6,.76,t)):mix(vec3(.615,.515,.39),vec3(.8,.7,.5),smoothstep(.8,1.,t));}vec3 nat(vec2 p,float t,float wd){float n1=ns(p*.7+3.),n2=ns(p*2.3);vec3 c=tn(t+(n1-.5)*.15+(n2-.5)*.12);' +
@@ -732,9 +732,9 @@ var finishGround = null;
 function mesh(){
   var nx = D.nx * 2, ny = D.ny * 2, cap = 1 << 17, vb = new ArrayBuffer(cap * 8), pi = new Int16Array(vb), by = new Uint8Array(vb), nv = 0;
   var whose = 0;   // which tree a leaf belongs to, 1 to 31, in the spare bits of its normal: trees near each other differ
-  function face(n, m, a){   // four corners in blocks
+  function face(n, m, a){   // four corners in blocks, kept to 1/64 of one (5 cm); 22000 less, so the whole campus fits in 16 bits
     if((nv + 4) > cap){ cap *= 2; var b = new ArrayBuffer(cap * 8); new Uint8Array(b).set(by); vb = b; pi = new Int16Array(vb); by = new Uint8Array(vb); }
-    for(var i = 0; i < 4; i++, nv++){ pi[nv * 4] = Math.round(a[i * 3] * 32); pi[nv * 4 + 1] = Math.round(a[i * 3 + 1] * 32); pi[nv * 4 + 2] = Math.round(a[i * 3 + 2] * 32); by[nv * 8 + 6] = n | whose << 3; by[nv * 8 + 7] = m; }
+    for(var i = 0; i < 4; i++, nv++){ pi[nv * 4] = Math.round(a[i * 3] * 64) - 22000; pi[nv * 4 + 1] = Math.round(a[i * 3 + 1] * 64); pi[nv * 4 + 2] = Math.round(a[i * 3 + 2] * 64) - 22000; by[nv * 8 + 6] = n | whose << 3; by[nv * 8 + 7] = m; }
   }
   function under(x0, y0, z0, x1, z1, m){ face(5, m, [x0,y0,z0, x1,y0,z0, x1,y0,z1, x0,y0,z1]); }   // seen only from the ground, looking up
   function box(x0, y0, z0, x1, y1, z1, m, skip){
@@ -788,9 +788,9 @@ function mesh(){
   var CH = 40, cw = Math.ceil(D.nx / CH), cn = cw * Math.ceil(D.ny / CH), big = 3 * cn, tally = new Uint32Array(big + 2), of = new Uint16Array(cubeAt), o8, f, z0; parts = [];
   for(i = 0; i <= big; i++) parts.push({ n: 0, at: 0, kin: i === big ? 1 : i / cn | 0, lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] });
   for(f = 0; f < cubeAt; f++){
-    var x0 = 1e9, x1 = -1e9; z0 = 1e9; var z1 = -1e9; for(i = 0; i < 4; i++){ var vx = pi[(f * 4 + i) * 4] / 32, vz = pi[(f * 4 + i) * 4 + 2] / 32; x0 = Math.min(x0, vx); x1 = Math.max(x1, vx); z0 = Math.min(z0, vz); z1 = Math.max(z1, vz); }
-    var mk = by[f * 32 + 7], lies = by[f * 32 + 6] === 0 && (!pi[f * 16 + 1] || by[f * 32 + 7] === 1 && pi[f * 16 + 1] < 3), q9 = lies && (x1 - x0 > 60 || z1 - z0 > 60) ? big : Math.max(0, Math.min(cn - 1, Math.min(cw - 1, Math.max(0, (x0 + x1) / 2 / CH | 0)) + cw * Math.max(0, (z0 + z1) / 2 / CH | 0))) + (mk > 7 && mk < 14 ? 2 * cn : lies ? cn : 0), P = parts[q9]; of[f] = q9; P.n++;
-    P.lo[0] = Math.min(P.lo[0], x0); P.hi[0] = Math.max(P.hi[0], x1); P.lo[2] = Math.min(P.lo[2], z0); P.hi[2] = Math.max(P.hi[2], z1); for(i = 0; i < 4; i++){ var vy = pi[(f * 4 + i) * 4 + 1] / 32; P.lo[1] = Math.min(P.lo[1], vy); P.hi[1] = Math.max(P.hi[1], vy); }
+    var x0 = 1e9, x1 = -1e9; z0 = 1e9; var z1 = -1e9; for(i = 0; i < 4; i++){ var vx = (pi[(f * 4 + i) * 4] + 22000) / 64, vz = (pi[(f * 4 + i) * 4 + 2] + 22000) / 64; x0 = Math.min(x0, vx); x1 = Math.max(x1, vx); z0 = Math.min(z0, vz); z1 = Math.max(z1, vz); }
+    var mk = by[f * 32 + 7], lies = by[f * 32 + 6] === 0 && (!pi[f * 16 + 1] || by[f * 32 + 7] === 1 && pi[f * 16 + 1] < 6), q9 = lies && (x1 - x0 > 60 || z1 - z0 > 60) ? big : Math.max(0, Math.min(cn - 1, Math.min(cw - 1, Math.max(0, (x0 + x1) / 2 / CH | 0)) + cw * Math.max(0, (z0 + z1) / 2 / CH | 0))) + (mk > 7 && mk < 14 ? 2 * cn : lies ? cn : 0), P = parts[q9]; of[f] = q9; P.n++;
+    P.lo[0] = Math.min(P.lo[0], x0); P.hi[0] = Math.max(P.hi[0], x1); P.lo[2] = Math.min(P.lo[2], z0); P.hi[2] = Math.max(P.hi[2], z1); for(i = 0; i < 4; i++){ var vy = pi[(f * 4 + i) * 4 + 1] / 64; P.lo[1] = Math.min(P.lo[1], vy); P.hi[1] = Math.max(P.hi[1], vy); }
   }
   for(i = 0, f = 0; i <= big; i++){ parts[i].at = f; tally[i] = f; f += parts[i].n; }
   o8 = new Uint8Array(cubeAt * 32); for(f = 0; f < cubeAt; f++) o8.set(by.subarray(f * 32, f * 32 + 32), tally[of[f]]++ * 32); by.set(o8);
@@ -1234,7 +1234,7 @@ function addLand(list){
 }
 // Milky glass, the first of the see-through roofs: what is behind it shows only as a soft blur, the softer the further behind it lies, under a faint blue milk.
 // It reads a small copy of the picture so far; where depths are at hand, whatever stands in front of the glass is kept out of the blur.
-var MV = '#version 300 es\nprecision highp float;layout(location=0) in vec3 p;uniform mat4 uVP;uniform vec2 uOff;out vec3 w;void main(){w=p*.03125;gl_Position=uVP*vec4(w,1.);gl_Position.xy+=uOff*gl_Position.w;}';
+var MV = '#version 300 es\nprecision highp float;layout(location=0) in vec3 p;uniform mat4 uVP;uniform vec2 uOff;out vec3 w;void main(){w=(p+vec3(22000.,0.,22000.))*.015625;gl_Position=uVP*vec4(w,1.);gl_Position.xy+=uOff*gl_Position.w;}';
 var MF = '#version 300 es\nprecision highp float;in vec3 w;out vec4 o;uniform sampler2D uC,uZ;uniform vec2 uPx,uNf;uniform vec3 uEye,uF,uMilk;uniform vec2 uFp;float zl(vec2 t){float d=texture(uZ,t).r*2.-1.;return 2.*uNf.x*uNf.y/(uNf.y+uNf.x-d*(uNf.y-uNf.x));}' +
 'void main(){vec2 t=gl_FragCoord.xy*uPx;float gz=max(dot(w-uEye,uF),.05),iz=1./gz,dx=dFdx(iz),dy=dFdy(iz),zb=uFp.y>0.?max(zl(t),gz):gz*1.5,R=min(.17*uFp.x*clamp((zb-gz)/zb,.05,1.),.11/uPx.y),L=max(0.,log2(R*.34*(uFp.y>0.?.5:1.)));vec4 s=vec4(0),a=vec4(0);' +
 'for(int i=0;i<28;i++){float k=(float(i)+.5)/28.,g=float(i)*2.39996;vec2 d=vec2(cos(g),sin(g))*sqrt(k)*R,q=t+d*uPx;q=abs(q);q=1.-abs(1.-q);float e=exp(-2.*k);vec4 c=vec4(textureLod(uC,q,L).rgb,1.)*e;a+=c;if(uFp.y>0.){float pz=iz+dx*d.x+dy*d.y;if(pz>0.&&zl(q)<.985/pz)continue;}s+=c;}' +

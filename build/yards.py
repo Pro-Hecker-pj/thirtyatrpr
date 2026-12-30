@@ -417,17 +417,22 @@ def raavi_gate(g):   # Raavi's way in from the south avenue, after the tour of 2
     for q in range(5): f(a - .12, b + .4, a, d - .4, .13 + q * .14, .24 + q * .14, 'cream')
     for q in range(8): f(a - .5 + q * .28, b - .4, c + .5 - q * .28, d + .4, .84 + q * .035, .875 + q * .035, 'sandred')
     f(1037.4, 1212.2, 1038.8, 1213.6, .1, .4, 'wood')
-    for x in range(822, 1034, 5):   # the fence
-        f(x, 1210.3, x + .3, 1210.6, 0, .6, 'kdark')
-    B = lambda x, h: ((x - g['X0']) / g['C'], h, (1210.45 - g['Y0']) / g['C'])
-    for h in (.13, .26, .39, .52): tube(g, B(822, h), B(1032, h), .004, 'steel')
-    for x in range(822, 1032, 15): tube(g, B(x, .13), B(x + 5, .52), .004, 'steel'); tube(g, B(x, .52), B(x + 5, .13), .004, 'steel')
+    N = lambda v: (math.floor(v * 64) + .5) / 64   # corners are kept to 1/64 of a block, so a wire is exactly one step thick
+    B = lambda x, y, h: (N((x - g['X0']) / g['C']), N(h), N((y - g['Y0']) / g['C'])); wire = lambda p, q, k='steel': tube(g, p, q, 1 / 128, k)
+    def fence(line):   # black posts, four wires and crossed ones in every third bay; nobody walks through
+        for (x0, y0), (x1, y1) in zip(line, line[1:]):
+            n = max(1, round(math.hypot(x1 - x0, y1 - y0) / 5)); at = lambda q: (x0 + (x1 - x0) * q / n, y0 + (y1 - y0) * q / n)
+            for q in range(n + 1): x, y = at(q); f(x - .15, y - .15, x + .15, y + .15, 0, .6, 'kdark')
+            for h in (.13, .26, .39, .52): wire(B(x0, y0, h), B(x1, y1, h))
+            for q in range(0, n, 3): wire(B(*at(q), .13), B(*at(q + 1), .52)); wire(B(*at(q), .52), B(*at(q + 1), .13))
+    fence([(824.2, 1210.45), (1033, 1210.45)]); fence([(1058.2, 1210.45), (1058.2, 1043), (1043, 1031.5), (988, 1031.5)]); fence([(809.8, 1210.45), (809.8, 1038)])
     for x in (1041.6, 1043.6): f(x, 1210.2, x + .4, 1210.7, 0, .68, 'kdark')
-    f(1041.6, 1210.3, 1044, 1210.6, .64, .68, 'kdark')
-    for x, o in ((1044.2, 1), (1057.4, -1)):   # each leaf stands open along the lane
-        f(x - .3, 1210, x + .5, 1210.8, 0, .72, 'lines')
-        for h in (.08, .36, .64): f(x, 1203.6, x + .2, 1210, h, h + .032, 'lines')
-        for q in range(15): f(x, 1203.6 + q * .45, x + .2, 1203.8 + q * .45, .08, .66, 'lines')
+    f(1041.6, 1210.3, 1044, 1210.6, .64, .68, 'kdark'); wire(B(1041.9, 1210.45, .62), B(1043.6, 1210.45, .04), 'kdark'); [wire(B(1041.8, 1210.45, h), B(1043.8, 1210.45, h)) for h in (.13, .26, .39, .52)]; fence([(1033, 1210.45), (1036, 1210.45)]); fence([(1040, 1210.45), (1041.8, 1210.45)])
+    for a, m, b in ((1044.2, 1051.2, 1057.6), (810.4, 818.2, 823.8)):   # the left leaf is swung in, the right one shut across the lane
+        for x in (a, b): f(x - .4, 1210, x + .4, 1210.8, 0, .72, 'lines')
+        for h in (.08, .36, .64): f(a, 1203.6, a + .2, 1210, h, h + .032, 'lines'); f(m, 1210.3, b, 1210.5, h, h + .032, 'lines')
+        for q in range(15): f(a, 1203.6 + q * .45, a + .2, 1203.8 + q * .45, .08, .66, 'lines')
+        for q in range(int((b - m) / .45) + 1): f(m + q * .45, 1210.3, m + .2 + q * .45, 1210.5, .08, .66, 'lines')
 
 def barricades(g):   # the institute's yellow barricades, their shape and places traced from a campus tour filmed in 2025: 1.9 m wide, 1.25 m tall
     f, sign, X, Y, C = g['fine'], g['sign'], g['X0'], g['Y0'], g['C']
