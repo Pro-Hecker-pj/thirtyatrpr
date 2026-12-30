@@ -1475,7 +1475,7 @@ def plant(x, y, s, k, gap, side):
         stood.setdefault((i, j), []).append((px, py, gap)); trees.append((round((px - X0) / C * 2), round((py - Y0) / C * 2), k * 3 + s)); return
 for x, y, r in garden + walk_trees + yards.trees(): plant(x, y, 0 if r < 6 else 1 if r < 9 else 2, 3 if r < 6 else 0, 8, None)
 for x, y, a, b in entrance.TREES + yards.PLANTER: stood.setdefault((int((x - X0) // C), int((y - Y0) // C)), []).append((x, y, 7)); trees.append((round((x - X0) / C * 2), round((y - Y0) / C * 2), b * 3 + a))
-lawn = lambda t: 1745 < t[0] < 2080 and 466 < t[1] < 517 or 238 < t[0] < 300 and 652 < t[1] < 795 or 555 < t[0] < 905 and 862 < t[1] < 1100 or any(a < t[0] < c and b < t[1] < d for a, b, c, d in yards.PENS + yards.BYHAND)   # the open strip north of the Bose block, planted tree by tree in yards.trees
+lawn = lambda t: 1745 < t[0] < 2080 and 466 < t[1] < 517 or 238 < t[0] < 300 and 652 < t[1] < 795 or 555 < t[0] < 905 and 862 < t[1] < 1100 or any(a < t[0] < c and b < t[1] < d for a, b, c, d in yards.PENS + yards.BYHAND) or yards.in_yard(t[0], t[1])   # the open strip north of the Bose block, planted tree by tree in yards.trees
 for t in [t for t in planted.every() if not lawn(t)] + [(x, y, 0 if r < 6 else 1, 0, 9, None) for x, y, r in stand] + [t for t in old if not lawn(t)]: plant(*t)
 def rle(a):
     out = []; a = a.ravel()
@@ -1583,10 +1583,12 @@ base_ = cv2.GaussianBlur(base_, (0, 0), 1.6); photo_ = np.clip((cv2.GaussianBlur
 for t, p in groundwork.ZONES + [(t, sports.shapes(q)) for t, q in sports.WEAR]: m = cv2.GaussianBlur(cover(**p) if isinstance(p, dict) else cover(polys=[p]), (0, 0), 1.1); base_ = base_ * (1 - m) + (t * .85 + photo_ * .15) * m
 for k, t, p in groundwork.FIELDS: m = cover(polys=[p]) * outside; base_ = base_ * (1 - m) + min(t, .82) * m
 for p, w, t in groundwork.BARE: m = np.clip(cover(lines=[(p, max(w, 6))]) * 1.3, 0, 1); base_ = base_ * (1 - m) + t * m
-rough = cv2.GaussianBlur(np.clip(cover(polys=groundwork.SCRUB) + (mat == 16 + kind('wild')) * .8, 0, 1), (0, 0), 1.5)
+LAWN_E = [(2238, 1488), (2446, 1488), (2446, 1628), (2238, 1728)]   # the faculty's lawn: mown, not wild
+m = cv2.GaussianBlur(cover(polys=[yards.YARD]), (0, 0), .7); base_ = base_ * (1 - m) + .92 * m; m = cv2.GaussianBlur(cover(polys=[LAWN_E]), (0, 0), .7); base_ = base_ * (1 - m) + np.minimum(base_, .4) * m
+rough = cv2.GaussianBlur(np.clip(cover(polys=groundwork.SCRUB) + (mat == 16 + kind('wild')) * .8, 0, 1) * (1 - np.clip(cover(polys=[yards.YARD, LAWN_E]), 0, 1)), (0, 0), .8)
 # The wild land inside the wall is one thicket of reeds and bushes, not lawn: world.js grows it on these blocks. Tracks, and a strip along everything built, stay open.
 thicket = (cover(polys=groundwork.SCRUB) > .6) & (cover(polys=[[(2250, 1490), (2443, 1490), (2443, 1626), (2250, 1722)]]) < .5) & np.isin(mat, soft) & (hgt == 0)
-thicket &= cover(polys=yards.CLEAR) < .5
+thicket &= (cover(polys=yards.CLEAR) < .5) & (cover(polys=[yards.YARD]) < .3)
 thicket &= cv2.dilate((~np.isin(mat, soft) | (hgt > 0)).astype(np.uint8), np.ones((3, 3), np.uint8)) == 0
 for p, w, t in groundwork.BARE: thicket &= cover(lines=[(p, max(w, 6) + 5)]) < .25
 for d in decks: thicket[max(0, int(d[1] // 4) - 1):int(d[3] // 4) + 2, max(0, int(d[0] // 4) - 1):int(d[2] // 4) + 2] &= d[4] > 8

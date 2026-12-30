@@ -527,6 +527,42 @@ def by_sab(g):   # the Auditorium's car park and the south-west corner of the Su
         g['FENCED'].update(int((y0 + (y1 - y0) * q / 6 - Y0) // C) * g['NX'] + int((x0 + (x1 - x0) * q / 6 - X0) // C) for q in range(7))
     f(1654, 1127.8, 1654.4, 1148, 0, .1, 'kdark'); f(1654, 1127.8, 1668, 1128.2, 0, .1, 'kdark')
     for q in ((1655, 1131.4, 1655, 1137), (1655, 1140, 1655, 1146), (1641.6, 1148.4, 1652.6, 1148.4)): g['cycles'](*q)
+# The work yard south of Shivalik Mess (Google's 2026 view at 150 m): bare sand, a long blue shed, open bays of low concrete walls, heaps, and two dark sheds among the trees north of it
+YARD = [(1135.6, 1511.1), (1149.4, 1500.1), (1173.6, 1488.7), (1201.2, 1504.2), (1232.3, 1492.1), (1256.5, 1500.1), (1280.7, 1490.4), (1336.0, 1493.8), (1336.0, 1531.9), (1333.6, 1583.7), (1334.6, 1645.9), (1339.5, 1663.2), (1301.4, 1664.9), (1270.3, 1677.0), (1249.6, 1683.9), (1249.6, 1715.0), (1228.9, 1721.9), (1194.3, 1711.6), (1173.6, 1694.3), (1125.2, 1680.5), (1152.8, 1666.6), (1215.0, 1663.2), (1222.0, 1649.4), (1246.1, 1656.3), (1246.1, 1632.1), (1228.9, 1614.8), (1163.2, 1614.8), (1177.0, 1597.5), (1177.0, 1556.1), (1156.3, 1542.2), (1142.5, 1528.4)]
+WOODSHEDS = [(1254, 1424.7, 1316.5, 1444.5), (1118, 1430, 1142, 1446)]
+def in_yard(x, y):
+    if any(a - 4 < x < c + 4 and b - 4 < y < d + 4 for a, b, c, d in WOODSHEDS): return True
+    n = False
+    for (x0, y0), (x1, y1) in zip(YARD, YARD[1:] + YARD[:1]):
+        if (y0 > y) != (y1 > y) and x < (x1 - x0) * (y - y0) / (y1 - y0) + x0: n = not n
+    return n
+def work_yard(g):
+    f = g['fine']; X0, Y0, C = g['X0'], g['Y0'], g['C']; B = lambda x, y, h: ((x - X0) / C, h, (y - Y0) / C)
+    def shed(x0, y0, x1, y1, h, up, roof, wall):   # open below on steel posts, sheet round the top, a low gabled roof
+        n = max(3, int((x1 - x0) / 9)); my = (y0 + y1) / 2
+        for q in range(n + 1):
+            x = x0 + .4 + (x1 - x0 - .8) * q / n
+            for y in (y0 + .4, y1 - .4): f(x - .2, y - .2, x + .2, y + .2, 0, h, 'steel')
+        f(x0, y0, x1, y0 + .2, h * .45, h, wall); f(x0, y1 - .2, x1, y1, h * .7, h, wall); f(x0, y0, x0 + .2, y1, 0, h, wall); f(x1 - .2, y0, x1, y1, 0, h, wall)
+        for y, s in ((y0 - .8, -1), (y1 + .8, 1)):
+            for lift, u in ((.04, 1), (0, -1)): g['facet'](roof, [B(x0 - .8, y, h + lift), B(x1 + .8, y, h + lift), B(x1 + .8, my, h + up + lift), B(x0 - .8, my, h + up + lift)], (0, u, s * .2 * u))
+        for x, s in ((x0, -1), (x1, 1)): g['facet'](wall, [B(x, y0, h), B(x, y1, h), B(x, my, h + up), B(x, my, h + up)], (s, 0, 0))
+    shed(1254, 1509.4, 1325.4, 1527.2, 1.5, .34, 'roofblue', 'roofblue')
+    for q in WOODSHEDS: shed(*q, 1.4, .3, 'shed', 'shed')
+    f(1162, 1510, 1167, 1526, 0, .85, 'kdark'); f(1161.8, 1509.8, 1167.2, 1526.2, .85, .9, 'shed'); f(1168.4, 1515.4, 1177, 1522.4, 0, .5, 'concrete'); f(1289.5, 1480.4, 1298.6, 1485.4, 0, .8, 'shed')
+    for y0, y1, bays in ((1552.6, 1563, ((498, 570), (578, 648), (666, 737), (754, 827), (833, 907))), (1580, 1590.6, ((498, 570), (578, 648), (666, 737), (754, 827), (833, 907))), (1594, 1603.4, ((757, 827), (836, 909)))):
+        for a, b in bays:
+            a, b = (1228.87 + (v - 640) * .3456 for v in (a, b)); f(a, y0, b, y1, 0, .04, 'concrete'); f(a, y0, b, y0 + 1, 0, .42, 'concrete'); f(a, y0, a + .7, y1, 0, .36, 'concrete'); f(b - .7, y0, b, y1, 0, .36, 'concrete')
+            for q in range(4): f(a + 2 + q * 5.4, y0 + 1.4, a + 6.4 + q * 5.4, y0 + 5 + q % 2 * 1.4, .04, .14 + (int(a) + q * 3) % 4 * .05, ('concrete', 'sand', 'sand', 'slab')[(int(a) + q) % 4])
+    f(1164.4, 1603, 1190, 1614.6, 0, .1, 'concrete'); f(1191, 1604.6, 1219.6, 1616, 0, .14, 'concrete')
+    for y in (1640.6, 1646.6, 1652.8): f(1301.6, y, 1324.6, y + .8, 0, .3, 'concrete')
+    for q in range(5): f(1301.6 + q * 5.5, 1640.6, 1302.4 + q * 5.5, 1653.6, .1, .24, 'concrete')
+    for x, y, r, h, k in ((1262, 1637, 7, .7, 'sand'), (1274.6, 1641, 6, .62, 'concrete'), (1256.4, 1650, 8, .5, 'sand'), (1187, 1530.6, 6.4, .5, 'sand'), (1190, 1541, 5, .4, 'concrete'), (1205, 1521, 4.4, .4, 'sand')):   # heaps of sand and gravel, eight-sided
+        P = [(x + r * math.cos(q * math.pi / 4 + .3) * (1 + .12 * math.sin(q * 5 + x)), y + r * .8 * math.sin(q * math.pi / 4 + .3)) for q in range(8)]; T = [(x + (a - x) * .22, y + (b - y) * .22) for a, b in P]
+        for q in range(8):
+            (a, b), (c, d), (e, i), (j, k_) = P[q], P[(q + 1) % 8], T[(q + 1) % 8], T[q]; m = math.hypot(a - x, b - y); g['facet'](k, [B(a, b, 0), B(c, d, 0), B(e, i, h), B(j, k_, h)], (((a + c) / 2 - x) / m * .5, .8, ((b + d) / 2 - y) / m * .5))
+        g['facet'](k, [B(*T[0], h), B(*T[1], h), B(*T[2], h), B(*T[3], h)], (0, 1, 0)); g['facet'](k, [B(*T[0], h), B(*T[3], h), B(*T[4], h), B(*T[7], h)], (0, 1, 0)); g['facet'](k, [B(*T[4], h), B(*T[5], h), B(*T[6], h), B(*T[7], h)], (0, 1, 0))
+    for q in range(4): f(1216 + q * 3.2, 1523 - q * 1.9, 1227 + q * 3.2, 1523.7 - q * 1.9, 0, .1 + q % 2 * .06, ('sandred', 'wood')[q % 2])   # planks and pipes on the ground
 def road_signs(g):   # by the road, from the tour: facing whoever comes in at the gate (0:48), the green board before the junction on the east avenue (2:54), 20 km/h on the lamp posts' side beyond it (3:30)
     f, sign = g['fine'], g['sign']
     def post(x, y, hi, k='steel'): f(x - .16, y - .16, x + .16, y + .16, 0, hi, k)
@@ -670,7 +706,7 @@ def on_the_grass(g):
     for q in ((1192, 1166, 1222, 1196), (1228, 1112, 1258, 1196), (1264, 1094, 1294, 1196)): hip(g, *q, 2.04, .62)
     for n in range(6):   # little round vents along the longest one
         for x in (1271.5, 1286): y = 1108 + n * 15; fine(x - .5, y - .5, x + .5, y + .5, 2.2, 2.62, 'steel')
-    pipeline(g); stations(g); sab_south(g); nursery(g); visitors(g); ambulance(g); dining(g); barricades(g); road_signs(g); by_sab(g); raavi_gate(g); workshops(g); bom(g); bake(g); satluj(g); courts(g); edges(g); ac_plant(g); z = 2.1   # on the big mess's roof: two sunk strips, two stair rooms, the joint across it
+    pipeline(g); stations(g); sab_south(g); nursery(g); visitors(g); ambulance(g); dining(g); barricades(g); road_signs(g); by_sab(g); work_yard(g); raavi_gate(g); workshops(g); bom(g); bake(g); satluj(g); courts(g); edges(g); ac_plant(g); z = 2.1   # on the big mess's roof: two sunk strips, two stair rooms, the joint across it
     for q in ((489, 1156.7, 516, 1163), (600, 1154.5, 631, 1161.5)): fine(*q, z, z + .16, 'concrete'); fine(q[0] + .8, q[1] + .8, q[2] - .8, q[3] - .8, z + .16, z + .175, 'kdark')
     for q in ((496, 1140.5, 505, 1151.5), (508, 1144, 517, 1150), (606, 1140, 616, 1150)): fine(*q, z, z + .8, 'plaster'); fine(q[0] - .4, q[1] - .4, q[2] + .4, q[3] + .4, z + .8, z + .86, 'concrete')
     for x, k in ((1782, 'lines'), (1788, 'lines'), (1797, 'steel'), (1802, 'lines'), (1808, 'lines'), (1821, 'lines'), (1832, 'lines'), (1775, 'kdark')): g['car'](x, 597, k)
