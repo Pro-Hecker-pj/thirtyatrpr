@@ -13,6 +13,12 @@ A clear change of one class's room or time goes live by itself, as a live change
 Everything else waits. What counts as clear is decided in build/sheet_compare.js. Nothing is touched until the same sheet has been
 seen in two checks in a row, so a cell someone is still typing in is never published.
 
+The academic calendar (a PDF on the institute's site) is looked at in the same check. Its dates are built into our site, so a change is
+only told, with the lines that differ, and waits in sheet/CALENDAR.md:
+
+    python3 build/sheet_watch.py calendar URL    follow this file
+    python3 build/sheet_watch.py calendar        our dates now match it: changes are counted from here
+
 Everything it keeps is in sheet/ (never committed: the sheet isn't public).
 """
 import datetime, fcntl, json, os, re, subprocess, sys, warnings
@@ -79,26 +85,30 @@ def read(path, term, tab=None):
         if re.search(r'draft.*2nd', ws.title, re.I): out['plan'] = json.dumps([[str(c.value) for c in r if c.value is not None] for r in ws.iter_rows(max_row=60)])
     word = {1: r'\b(1st|first|odd)\b', 2: r'\b(2nd|second|even)\b'}[term]
 
+    def hours(ws):   # the row that names the hours: titles above it come and go
+        return next((r for r in range(1, 9) if sum(minutes(ws.cell(r, c).value) is not None for c in range(2, 14)) >= 5), 0)
+
     def is_it(ws):
-        head = ' '.join(str(c.value) for r in ws.iter_rows(max_row=3, max_col=13) for c in r if c.value is not None)
-        return re.search(r'time\s*table', head, re.I) and re.search(word, head, re.I) and any(minutes(ws.cell(3, c).value) for c in range(2, 14))
+        head = ' '.join(str(c.value) for r in ws.iter_rows(max_row=max(hours(ws), 1), max_col=13) for c in r if c.value is not None)
+        return re.search(r'time\s*table', head, re.I) and re.search(word, head, re.I) and hours(ws)
     found = [w for w in wb if (w.title == tab if tab else w.sheet_state == 'visible' and is_it(w))]
     if len(found) > 1: out['several'] = [w.title for w in found]
     if len(found) != 1: return out
-    ws = found[0]; out['tab'] = ws.title
-    out['times'] = [str(ws.cell(3, c).value or '').strip() for c in range(2, 14)]
+    ws = found[0]; out['tab'] = ws.title; top = hours(ws)
+    if not top: out['tab'] = None; return out
+    out['times'] = [str(ws.cell(top, c).value or '').strip() for c in range(2, 14)]
     span = {(g.min_row, g.min_col): g.max_col for g in ws.merged_cells.ranges if g.min_col >= 2}
-    starts = [(r, str(ws.cell(r, 1).value).strip()) for r in range(4, ws.max_row + 1) if str(ws.cell(r, 1).value or '').strip() in DAYS + ['Saturday']]
+    starts = [(r, str(ws.cell(r, 1).value).strip()) for r in range(top + 1, ws.max_row + 1) if str(ws.cell(r, 1).value or '').strip() in DAYS + ['Saturday']]
     out['days'] = [d for _, d in starts if d != 'Saturday']
     for i, (r0, day) in enumerate(starts):
         if day == 'Saturday': continue
         for r in range(r0 + 1, starts[i + 1][0] if i + 1 < len(starts) else ws.max_row + 1):
             for c in range(2, 14):
-                v = ws.cell(r, c).value; s = minutes(ws.cell(3, c).value)
+                v = ws.cell(r, c).value; s = minutes(ws.cell(top, c).value)
                 if v is None or not str(v).strip() or s is None: continue
                 text = re.sub(r'[ \t\xa0]+', ' ', str(v)).strip(); p = parse_cell(text)
                 p['roll'] = [dict(type=x[0], branch=x[1], **({'lo': x[2], 'hi': x[3]} if x[0] == 'range' else {'nums': x[2]} if x[0] == 'nums' else {})) for x in p['roll']]
-                last = minutes(ws.cell(3, span.get((r, c), c)).value) or s
+                last = minutes(ws.cell(top, span.get((r, c), c)).value) or s
                 out['cells'].append({'day': day, 's': s, 'e': last + 50, 'subject': re.sub(r'\s+', ' ', p['subject'].split('/')[0]).strip().upper(), 'venue': p['venue'],
                     'who': {k: p[k] for k in ('division', 'group', 'branch', 'roll') if p[k]}, 'unknown': p['unknowns'], 'raw': re.sub(r'\s*\n\s*', ' / ', text)})
     return out
@@ -151,6 +161,33 @@ def check(mode='auto'):
     st['told'] = r['held']; save('state.json', st)
 
 
+def calendar_text(url):
+    """The calendar's lines, or None if the file is the one we have already looked at."""
+    d = DIR / 'calendar'; d.mkdir(exist_ok=True); st = load('calendar/state.json', {}); new = d / 'coming.pdf'; new.unlink(missing_ok=True)
+    r = subprocess.run(['curl', '-sSL', '-m', '60', '-w', '%{http_code}', '-o', str(new)] + (['-H', 'If-None-Match: ' + st['etag']] if st.get('etag') and st.get('url') == url else []) + ['-D', str(d / 'head.txt'), url], capture_output=True, text=True)
+    code = r.stdout.strip()[-3:]
+    if code == '304': return None
+    if code != '200' or not new.exists() or new.read_bytes()[:4] != b'%PDF': raise RuntimeError('the calendar file did not open (%s)' % (r.stderr.strip()[-120:] or code))
+    tag = re.findall(r'(?im)^etag:\s*(.+?)\s*$', (d / 'head.txt').read_text())
+    t = subprocess.run(['pdftotext', '-layout', str(new), '-'], capture_output=True, text=True); lines = [re.sub(r'\s+', ' ', x).strip() for x in t.stdout.splitlines() if x.strip()]
+    if t.returncode or len(lines) < 20: raise RuntimeError('the calendar file could not be read')
+    new.replace(d / 'latest.pdf'); st.update(url=url, etag=tag[-1] if tag else ''); save('calendar/state.json', st); return lines
+
+
+def check_calendar(settle=False):
+    url = load('config.json', {}).get('calendar'); note = DIR / 'CALENDAR.md'
+    if not url: return
+    if settle: st = load('calendar/state.json', {}); st.pop('etag', None); save('calendar/state.json', st)
+    now = calendar_text(url)
+    if now is None: return
+    was = load('calendar/base.json')
+    if settle or was is None: save('calendar/base.json', now); note.unlink(missing_ok=True); return log('following the academic calendar, %d lines' % len(now))
+    gone, came = [x for x in was if x not in now], [x for x in now if x not in was]
+    if not gone and not came: note.unlink(missing_ok=True); return log('the calendar file is new but says the same')
+    note.write_text('# The academic calendar has changed\n\nNo longer there:\n\n' + '\n'.join('- ' + x for x in gone) + '\n\nNew:\n\n' + '\n'.join('- ' + x for x in came) + '\n\nOnce our dates (build/sem2.json) match: `python3 build/sheet_watch.py calendar`\n')
+    tell('The academic calendar has changed: ' + '; '.join((came or gone)[:3]) + '. See sheet/CALENDAR.md')
+
+
 def base_now():
     """The sheet as it is now is what our site shows: changes are counted from here."""
     conf = load('config.json', {}); st = load('state.json', {}); now = read(fetch(conf.get('link', ''), conf.get('remote', 'gdrive')), conf.get('term', 2), conf.get('tab'))
@@ -172,13 +209,22 @@ def main(a):
     if do == 'remove': subprocess.run(['launchctl', 'bootout', 'gui/%d/%s' % (os.getuid(), LABEL)]); PLIST.unlink(missing_ok=True); return print('it no longer runs by itself')
     if do == 'link':
         c = load('config.json', {}); c['link'] = a[1]; c.pop('tab', None); save('config.json', c); [(DIR / f).unlink(missing_ok=True) for f in ('state.json', 'base.json', 'WAITING.md')]; return print('following the new sheet')
+    if do == 'calendar' and len(a) > 1: c = load('config.json', {}); c['calendar'] = a[1]; save('config.json', c)
     if do == 'status':
         st = load('state.json', {}); print('last checked', st.get('checked', 'never'), '|', st.get('trouble') or ('following "%s"' % st['base_tab'] if st.get('base_tab') else 'waiting for this semester\'s timetable'))
-        if (DIR / 'WAITING.md').exists(): print((DIR / 'WAITING.md').read_text())
+        for f in ('WAITING.md', 'CALENDAR.md'):
+            if (DIR / f).exists(): print((DIR / f).read_text())
         return
     lock = open(DIR / 'lock', 'w')
     try: fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError: return print('a check is already running')
+    try: check_calendar(do == 'calendar')
+    except Exception as e:
+        cs = load('calendar/state.json', {}); cs['fails'] = cs.get('fails', 0) + 1; save('calendar/state.json', cs); (tell if cs['fails'] == 4 else log)('The calendar check did not work: ' + str(e))
+    else:
+        cs = load('calendar/state.json', {})
+        if cs.pop('fails', None): save('calendar/state.json', cs)
+    if do == 'calendar': return
     try: base_now() if do in ('skip', 'base') else check('approve' if do == 'approve' else 'auto')
     except Exception as e:
         # One failed check can be the connection. Four in a row are worth a word, once.

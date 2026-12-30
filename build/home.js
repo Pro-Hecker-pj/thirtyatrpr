@@ -69,9 +69,11 @@ function myElective(code){
   E.setOverlay(D.liveOverlay); S.fresh(); stale = true; sessCache = null;   // days worked out before the pick are wrong now
 }
 function electiveHtml(){
-  return !me || me.hsElective || !D.electives.length || D.draft ? '' : '<div class="notice"><b>Which elective is yours?</b><p>The college\'s list doesn\'t have yours, so it\'s missing from your days. Pick it here. You can change it in Settings.</p><div class="picks">' +
-    D.electives.map(function(x){ return '<button class="hit" data-elective="' + esc(x.code) + '"><span><b>' + esc(x.code) + '</b> ' + esc(x.title) + (x.instructor ? '<small>' + esc(x.instructor) + '</small>' : '') + '</span></button>'; }).join('') + '</div></div>';
+  return !me || me.hsElective || !D.electives.length || D.draft ? '' : '<div class="notice"><b>Which elective is yours?</b><p>' + (TERM === 'Semester 1' ? 'The college\'s list doesn\'t have yours, so it\'s missing from your days. Pick it here.' : 'You choose it on AIMS. Once you have, pick it here too so it shows in your days.') + ' You can change it in Settings.</p><details class="picks-in"><summary class="btn">Pick it</summary><div class="picks">' +
+    D.electives.map(function(x){ return '<button class="hit" data-elective="' + esc(x.code) + '"><span><b>' + esc(x.code) + '</b> ' + esc(x.title) + (x.instructor ? '<small>' + esc(x.instructor) + '</small>' : '') + '</span></button>'; }).join('') + '</div></details></div>';
 }
+// Where the official timetable leaves someone out or puts two classes in one room, sem2.json has the likeliest answer: the class says so on its card, and why when it is opened.
+function guessOf(it, s){ var c = s && it.subject ? (D.checks || []).filter(function(c){ return c.subject === it.subject && (!c.day || c.day === E.weekdayNameOf(view.iso) || c.day === E.dayContext(view.iso).classWd) && ((c.who || []).indexOf(s.entry) >= 0 || (c.el || []).indexOf(s.hsElective) >= 0 || (c.div || []).indexOf(s.division) >= 0); })[0] : null; return c || null; }
 function daysOf(s){
   if(stale || S.state.student !== s || S.state.loginEntry !== (me && me.entry)){ S.state.student = s; S.state.loginEntry = me && me.entry; S.state.DAYS = S.buildDays(s); stale = false; }
   return S.state.DAYS;
@@ -150,7 +152,7 @@ function nazaara(){ return !lit || air.fog > .5 ? null : lit.alt > -6 && lit.alt
 function placeOf(v){
   v = String(v || '').toUpperCase();
   if(/TINKER|\bB-?004\b/.test(v)) return 'tink';   // in SAB, but a door of its own, and nobody has shown us its inside
-  return /SRC|LHC|\bM[1-6]\b/.test(v) ? 'lhc' : /SENATE/.test(v) ? 'senate' : /AUDI/.test(v) ? 'aud' : /^CS[- ]?(\d|SH|LAB)/.test(v) ? 'cse' : /^EE-?(\d|SH)/.test(v) ? 'ee' : /^ME-?(\d|SH)/.test(v) ? 'me' : /^CY-?(\d|SH)/.test(v) ? 'chem' : /^S-?\d|SAB|KHORANA/.test(v) ? 'sab' : null;
+  return /SRC|LHC|\bM[1-6]\b/.test(v) ? 'lhc' : /SENATE/.test(v) ? 'senate' : /AUDI/.test(v) ? 'aud' : /^CS[- ]?(\d|SH|LAB)/.test(v) ? 'cse' : /^EE-?(\d|SH)|^PHYSICS LAB/.test(v) ? 'ee' : /^ME-?(\d|SH)/.test(v) ? 'me' : /^CY[- ]?(\d|SH|LAB)/.test(v) ? 'chem' : /^S-?\d|^HGK|SAB|KHORANA/.test(v) ? 'sab' : null;
 }
 // Which kind of place each one is; anything not named here is around campus.
 var SORT = {}; [['Hostels', 'satluj beas chenab brahma raavi chint'], ['Eat', 'mess1 mess2 kerala juice cafe burger maggi amul bake duc chai backyard'], ['Study', 'lhc sab saba sabb sabc lib cse ee me chem crf work tink aud'], ['Play', 'football cricket courts badm scourt hcourt fcourt hockey pav sac kids']].forEach(function(g){ g[1].split(' ').forEach(function(k){ SORT[k] = g[0]; }); });
@@ -529,7 +531,7 @@ function nowText(){
   else if(items.length) h = '<h2>Done for the day</h2><p>' + items.length + (items.length === 1 ? ' class is' : ' classes are') + ' behind you.</p>';
   else h = '<h2>' + (E.dayContext(view.iso).examLabel ? 'Exams' : inTerm(view.iso) ? 'No classes' : 'Semester break') + '</h2><p>' +
     (ctx.note ? esc(ctx.note.replace(/ — no class.*$/, '')) + '. ' : '') + (view.iso < D.calendar.classesStart ? 'Semester 2 classes start on ' + longDay(D.calendar.classesStart) + '.' : TT ? '' : NO_TT) + '</p>' +
-    (TT && (D.debug || view.iso < D.calendar.classesStart) ? '<button class="btn" data-act="classday">Try it on a class day</button>' : '');
+    (TT && (D.debug || view.iso < D.calendar.classesStart) ? '<button class="btn" data-act="classday">' + (D.debug ? 'Try it on a class day' : 'See your first day') + '</button>' : '');
   var show = on || next, note = me && show && !needsLive(view.iso) && notes().c[noteKey(show, view.iso)];
   if(note) h += '<p class="note">' + esc(note) + '</p>';
   if(show && !needsLive(view.iso) && linkOf(show)) h += '<p>' + linkOf(show, 'btn') + '</p>';
@@ -583,14 +585,14 @@ function squadNow(g){ var t = nowT(); return squadPlan(g).people.filter(function
 // A class is a block in its course's colour: when, what, who, where, and its building from our own campus. Longer classes are taller.
 function clock2(m){ var x = T(m).split(' '); return '<b>' + x[0] + '</b> ' + (x[1] || ''); }
 function brick(it, own, st, t){
-  var n = own ? notes() : null, k = noteKey(it, view.iso), at = viewOf(it.venue), long = it.eMin - it.sMin, desc = roomDesc(it.venue);
+  var n = own ? notes() : null, k = noteKey(it, view.iso), at = viewOf(it.venue), long = it.eMin - it.sMin, desc = roomDesc(it.venue), guess = guessOf(it, own ? me : who());
   var face = '<time>' + clock2(it.sMin) + '<small>' + left(long) + '</small></time><div class="face" style="min-height:' + Math.round(Math.max(78, Math.min(168, long * 1.3))) + 'px">' + (at && st !== 'past' ? '<span class="view" data-view="' + at + '|' + (st === 'on' ? Math.floor(t / 15) * 15 : (it.sMin + it.eMin) / 2) + '"></span>' : '') + '<div class="says">' +
     '<b class="what">' + esc(it.title.replace(/^[A-Z]{2,3}\d{3} \u2014 /, '')) + '</b>' + (whoTeaches(it) ? '<small>' + esc(whoTeaches(it)) + '</small>' : '') +
-    '<span class="spot">' + (it.venue ? '<b>' + ven(it.venue) + '</b>' : '') + '<i>till ' + T(it.eMin) + '</i>' + (st === 'on' ? '<em>' + left(it.eMin - t) + ' left</em>' : '') + '</span>' + (it.venueMovedFrom ? '<small class="moved">Moved from ' + esc(it.venueMovedFrom) + '</small>' : '') + (/^Venue TBC/.test(it.venue || '') ? '<small>' + NO_HALL + '</small>' : '') +
+    '<span class="spot">' + (it.venue ? '<b>' + ven(it.venue) + '</b>' : '') + '<i>till ' + T(it.eMin) + '</i>' + (st === 'on' ? '<em>' + left(it.eMin - t) + ' left</em>' : '') + '</span>' + (it.venueMovedFrom ? '<small class="moved">Moved from ' + esc(it.venueMovedFrom) + '</small>' : '') + (guess ? '<small class="moved">' + esc(guess.tag || 'Our best guess') + '</small>' : '') + (/^Venue TBC/.test(it.venue || '') ? '<small>' + NO_HALL + '</small>' : !it.venue && it.subject && TT && !D.debug ? '<small>Room not given yet</small>' : '') +
     (own && n.c[k] ? '<p class="memo">' + esc(n.c[k]) + '</p>' : '') + '</div>' + (st === 'on' ? '<span class="gone-by"><i style="width:' + Math.round((t - it.sMin) / long * 100) + '%"></i></span>' : '') + '</div>';
   var cls = 'brick ' + st, look = ' style="--c:' + it.color + '"';
   if(!own) return '<div class="' + cls + '"' + look + '><div class="row3">' + face + '</div>' + (linkOf(it) ? '<div class="edit">' + linkOf(it) + '</div>' : '') + '</div>';
-  return '<details class="' + cls + '"' + look + ' data-k="' + esc(k) + '"' + (openNote === k ? ' open' : '') + '><summary class="row3">' + face + '</summary><div class="edit">' + (desc ? '<small>' + esc(it.venue + ': ' + desc) + '</small>' : '') +
+  return '<details class="' + cls + '"' + look + ' data-k="' + esc(k) + '"' + (openNote === k ? ' open' : '') + '><summary class="row3">' + face + '</summary><div class="edit">' + (guess ? '<p class="why">' + esc(guess.text) + '</p>' : '') + (desc ? '<small>' + esc(it.venue + ': ' + desc) + '</small>' : '') +
     '<label>Note for this class<textarea class="input" rows="2" maxlength="600" data-note="' + esc(k) + '" placeholder="What was taught, or what to bring">' + esc(n.c[k] || '') + '</textarea></label>' +
     linkOf(it) + '<small>Only you can see your note. It stays on this device.</small>' + (own && isRep() && it.subject && it.sMin != null ? '<div class="acts"><a class="btn" href="#br/' + encodeURIComponent(view.iso + '|' + it.sMin + '|' + it.subject) + '">Change this class for everyone</a></div>' : '') + '</div></details>';
 }
@@ -778,7 +780,7 @@ function ttBody(){
   if(own && !altOn) h += strayHtml(core);
   if(!TT) h += '<h2>Semester 2 dates</h2>' + datesHtml() + '<p class="quiet">From the Academic Section\'s calendar of 19 November 2026. It names no other holidays yet.</p>';
   h += core.filter(function(i){ return i.sMin == null; }).map(function(i){ return '<div class="row2"><time>No time</time><b>' + esc(i.title) + '</b><span class="where">' + esc(i.rawTime || i.venue || '') + '</span></div>'; }).join('');
-  if(own && isRep()) h += '<div class="acts"><a class="btn" href="#br">Open BR Tools</a></div>';
+  if(own && isRep()) h += '<div class="acts" style="margin-bottom:16px"><a class="btn" href="#br">Open BR Tools</a></div>';
   if(own && day) h += sleepLine(day, core.concat(show ? extras : []));
   // who to thank, and who to ask
   var shared = {}; if(day) day.items.forEach(function(i){ if(i.contributedBy) shared[i.contributedBy] = 1; });
@@ -886,8 +888,8 @@ function teamBody(){
       '<div class="deeds" style="--me:' + x.shirt + '"><h2>' + esc(x.name) + '</h2>' + (x.tag.length ? '<small>' + esc(x.tag.join(', ')) + '</small>' : '') + '<ul>' + x.did.map(function(d){ return '<li>' + esc(d) + '</li>'; }).join('') + '</ul>' + (x.links.length || x.e ? '<div class="links">' + (x.e ? '<a href="#person/' + x.e + '">Profile</a>' : '') + x.links.map(function(k){ return '<a href="' + esc(k.url) + '">' + esc(k.name.replace(/^Open (the )?/, '')) + '</a>'; }).join('') + '</div>' : '') + '</div>'); }).join('') + '</div>' +
     '<h2>Timetable data</h2><p>These students shared or checked their branch\'s schedule.</p><div class="faces">' + dataCrew().map(function(x){ return (x.e ? '<a href="#person/' + x.e + '"' : '<a') + ' style="--me:' + x.shirt + '">' + (x.e ? faceImg(x.e, true) : '<span class="shot">' + figure(x) + '</span>') + '<b>' + esc(x.name) + '</b></a>'; }).join('') + '</div>' +
     '<h2>Your name here</h2><p>An idea, a sketch, a corrected room or a line of code all count. Send it in the 30@RPR Team group, or <a href="/team">see what\'s open and how to help</a>.</p>' +
-    '<h2>For the team</h2>' + (D.draft ? '<p>' + esc(D.draft.team) + '</p><div class="acts"><a class="btn go" href="#team/draft">What to check</a><button class="btn" data-act="teamoff">Stop showing it</button></div>' :
-      '<p>' + (teamSay || 'Some things here are only for the team. Sign in with your institute Google account to see them.') + '</p><div class="acts"><button class="btn go" data-act="teamin">Team sign-in</button></div>');
+    (TT && !D.draft ? '' : '<h2>For the team</h2>' + (D.draft ? '<p>' + esc(D.draft.team) + '</p><div class="acts"><a class="btn go" href="#team/draft">What to check</a><button class="btn" data-act="teamoff">Stop showing it</button></div>' :
+      '<p>' + (teamSay || 'Some things here are only for the team. Sign in with your institute Google account to see them.') + '</p><div class="acts"><button class="btn go" data-act="teamin">Team sign-in</button></div>'));
 }
 
 /* ================= on the grass =================
@@ -1131,7 +1133,7 @@ function editSquad(id, fn){ var g = S.loadGroups(); g.forEach(function(x){ if(x.
 function codeOf(i){ return String(i.code || i.subject || i.title).split(/-| \u2014 /)[0]; }
 // One board: the time on top with its slider, and under it everybody's day in the same scale. The words follow the slider (squadTick).
 function squadBody(){
-  var all = S.loadGroups(), g = sq.make ? null : squad(), few = g && g.members.length < 2, h = '<div class="sqs"><div class="chips">' + all.map(function(x){ return '<button class="chip" data-sq="' + esc(x.id) + '" aria-pressed="' + !!(g && g.id === x.id) + '">' + esc(x.name) + ' <small>' + x.members.length + '</small></button>'; }).join('') + '<button class="chip" data-act="newsquad" aria-pressed="' + sq.make + '">+ New</button></div>' + (g && !few ? '<button class="btn" data-act="sqedit">' + (sq.edit ? 'Done' : 'Edit') + '</button>' : '') + '</div>';
+  var all = S.loadGroups(), g = sq.make ? null : squad(), few = g && g.members.length < 2, h = '<div class="sqs"><div class="chips">' + all.map(function(x){ return '<button class="chip" data-sq="' + esc(x.id) + '" aria-pressed="' + !!(g && g.id === x.id) + '">' + esc(x.name) + ' <small>' + x.members.length + '</small></button>'; }).join('') + (all.length ? '<button class="chip" data-act="newsquad" aria-pressed="' + sq.make + '">+ New</button>' : '') + '</div>' + (g && !few ? '<button class="btn" data-act="sqedit">' + (sq.edit ? 'Done' : 'Edit') + '</button>' : '') + '</div>';
   if(sq.make || !g) return h + (all.length ? '' : '<p>A squad is a group of friends whose timetables you see together. Everyone you add has the squad too.</p>') + '<form class="login" id="squadForm"><input class="input" id="squadName" maxlength="30" autocomplete="off" placeholder="Squad name" aria-label="Squad name"><button class="btn">Create</button></form>';
   var P = squadPlan(g), tl = P.tl, at = function(t){ return (Math.max(0, Math.min(1, (t - FROM) / (TO - FROM))) * 100).toFixed(2); }, band = function(a, b, c){ return '<i style="left:' + at(a) + '%;width:' + (at(b) - at(a)).toFixed(2) + '%' + (c ? ';--c:' + c : '') + '"></i>'; };
   var own = ownSquad(g);
@@ -1207,7 +1209,8 @@ function resList(){
   if(q.length) return r.list.filter(function(x){ var hay = (x.title + ' ' + x.course + ' ' + courseTitle(x.course) + ' ' + x.note + ' ' + x.createdByName).toLowerCase(); return q.every(function(w){ return hay.indexOf(w) !== -1; }); }).map(function(x){ return resRow(x, true); }).join('') || '<p>No link matches that.</p>';
   r.list.forEach(function(x){ n[x.course || ''] = (n[x.course || ''] || 0) + 1; });
   var codes = courseList().map(function(c){ return c.code; }); Object.keys(n).forEach(function(c){ if(c && codes.indexOf(c) === -1) codes.push(c); });
-  codes.sort(function(a, b){ return !n[a] - !n[b] || (a < b ? -1 : 1); }); codes.push('');
+  var mine = {}; if(me && TT) for(var i = 0; i < 7; i++) E.studentDay(me, E.addDaysISO(D.calendar.classesStart, i)).items.forEach(function(x){ if(x.subject) mine[E.baseCode(x.subject)] = 1; });   // your own courses come first
+  codes.sort(function(a, b){ return !n[a] - !n[b] || !mine[a] - !mine[b] || (a < b ? -1 : 1); }); codes.push('');
   return (r.list.length ? '<h2>Latest</h2>' + r.list.slice(0, 3).map(function(x){ return resRow(x, true); }).join('') + '<h2>By course</h2>' : '') + '<div class="shelf">' + codes.map(function(c){
     return '<a class="book' + (n[c] ? '' : ' empty') + '" href="#resources/' + encodeURIComponent(c || 'general') + '" style="--c:' + (c ? E.subjectColor(c) : '#c9d0e4') + '"><b>' + esc(c || 'General') + '</b><span>' + esc(c ? courseTitle(c) : 'Everything else') + '</span><small>' + (n[c] ? n[c] + (n[c] === 1 ? ' link' : ' links') : 'Nothing yet') + '</small></a>'; }).join('') + '</div>';
 }
@@ -1455,16 +1458,16 @@ function attBody(){
     h += '<button data-att="' + d + '" aria-label="' + longDay(d) + (l ? ', ' + l.length + ' classes' : '') + '" aria-pressed="' + (d === att.iso) + '"' + (l ? '' : ' disabled') + '>' + +d.slice(8) + '<span>' + (l || []).map(function(s){ return '<i class="' + (m[s.key] || '') + '"></i>'; }).join('') + '</span></button>';
   }
   h += '</div>';
-  var day = (byDay[att.iso] || []).map(function(s){
-    return '<div class="mark-row"><div><b>' + esc(s.title) + '</b><small>' + T(s.s) + (s.venue ? ', ' + ven(s.venue) : '') + '</small></div><div class="pick" data-key="' + esc(s.key) + '">' +
-      [['a', 'Attended'], ['m', 'Missed'], ['x', 'Not held']].map(function(o){ return '<button data-v="' + o[0] + '" aria-pressed="' + (m[s.key] === o[0]) + '" class="' + (m[s.key] === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div></div>'; }).join('');
+  var ahead = att.iso > today, day = (byDay[att.iso] || []).map(function(s){
+    return '<div class="mark-row"><div><b>' + esc(s.title) + '</b><small>' + T(s.s) + (s.venue ? ', ' + ven(s.venue) : '') + '</small></div>' + (ahead ? '</div>' : '<div class="pick" data-key="' + esc(s.key) + '">' +
+      [['a', 'Attended'], ['m', 'Missed'], ['x', 'Not held']].map(function(o){ return '<button data-v="' + o[0] + '" aria-pressed="' + (m[s.key] === o[0]) + '" class="' + (m[s.key] === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div></div>'); }).join('');
   var list = attendance(all, m, today, min), unmarked = list.reduce(function(n, c){ return n + c.unmarked; }, 0);
   var courses = list.map(function(c){
     var ok = c.canMiss >= 0, over = c.ahead === 0;
     return '<div class="course"><span class="pc">' + (c.pct == null ? '–' : Math.floor(c.pct) + '%') + '</span><div><b>' + esc(E.courseName(c.code) || c.code) + '</b><small>' + c.a + ' attended, ' + c.m + ' missed' + (c.unmarked ? ', ' + c.unmarked + ' not marked' : '') + (c.ahead ? ', ' + c.ahead + ' to come' : '') + '</small></div><div class="left' + (ok ? '' : ' bad') + '">' +
       (over ? (ok ? (c.unmarked ? 'Fine if you attended the rest' : 'Above 75%') : 'Below 75%') : ok ? (c.canMiss ? 'Can miss ' + Math.min(c.canMiss, c.ahead + c.unmarked) + ' more' : 'Can\'t miss any more') : '75% is out of reach') + '</div></div>'; }).join('');
   return '<div class="att"><div><div class="days"><button class="icon-btn" data-month="-1" aria-label="Previous month"' + (att.month <= D.calendar.classesStart.slice(0, 7) ? ' disabled' : '') + '>&#8249;</button><b>' + E.isoToDate(first).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) + '</b><button class="icon-btn" data-month="1" aria-label="Next month"' + (att.month >= D.calendar.classesEnd.slice(0, 7) ? ' disabled' : '') + '>&#8250;</button></div>' + h + '</div>' +
-    '<div><h2>' + longDay(att.iso) + '</h2>' + day + '<div class="acts"><button class="btn" data-act="allday">Attended all day</button></div></div></div>' +
+    '<div><h2>' + longDay(att.iso) + '</h2>' + day + (ahead ? '<p class="quiet">You can mark ' + (byDay[att.iso] && byDay[att.iso].length === 1 ? 'it' : 'these') + ' once the day comes.</p>' : '<div class="acts"><button class="btn" data-act="allday">Attended all day</button></div>') + '</div></div>' +
     '<h2>Courses</h2>' + courses +
     '<div class="acts">' + (undo ? '<button class="btn" data-act="undo">Undo</button>' : unmarked ? '<button class="btn" data-act="allpast">Mark the ' + unmarked + ' unmarked classes as attended</button>' : '') + '</div>' +
     '<p class="quiet" style="margin-top:16px">The handbook asks for 75% of the classes held in each course, with lectures, tutorials and labs counted together. Classes you haven\'t marked are counted as attended when working out how many you can miss. ' + marksSay() + ' The course coordinator\'s record is the one that counts.</p>';
@@ -1620,7 +1623,7 @@ function init(){
   $('appBody').addEventListener('change', function(e){ appChange(e.target); });
   $('sizeBtn').addEventListener('click', function(){ var on = $('app').classList.toggle('wide'); store('thirtyatrpr_home_wide', on); sizeName(); });
   $('app').classList.toggle('wide', load('thirtyatrpr_home_wide', false)); sizeName();
-  $('gear').innerHTML = ICONS('settings'); swipes(); if(D.debug) document.querySelector('.draft').textContent = 'Sem 1 data'; if(D.draft) document.querySelector('.draft').textContent = D.draft.badge; NATIVE.team().then(function(x){ if(x) location.reload(); else PHONE.checked(); }, function(){ PHONE.checked(); });
+  $('gear').innerHTML = ICONS('settings'); swipes(); if(D.debug) document.querySelector('.draft').textContent = 'Sem 1 data'; if(D.draft) document.querySelector('.draft').textContent = D.draft.badge; (TT && !D.draft ? Promise.resolve(false) : NATIVE.team()).then(function(x){ if(x) location.reload(); else PHONE.checked(); }, function(){ PHONE.checked(); });
   started = true; document.body.classList.add('ready'); newsBar(); setTimeout(lookForNews, 3000); setTimeout(syncSquads, 2000); setTimeout(syncMarks, 2500); window.addEventListener('online', function(){ syncSquads(); syncMarks(); }); document.addEventListener('visibilitychange', function(){ if(document.hidden) return void (me && !markTimes(me.entry).up && syncMarks()); if(!document.hidden){ lookForNews(); syncSquads(); syncMarks(); } });
   myElective(); myHome(); mySquads(); if(me){ daysOf(me); }
   setInterval(function(){ if(!document.hidden && openId === 'rooms') halls(); }, 60000);

@@ -31,6 +31,6 @@
   "ours": [
     { "icon": "map", "name": "People on the campus map", "say": "See your squad on the map. You choose who can see you." },
     { "icon": "exams", "name": "Class notes on every device", "say": "Your notes follow your account, as attendance now does." },
-    { "icon": "timetable", "name": "Semester 2 timetable", "say": "The draft is in. The final one goes in when it's out." }
+    { "icon": "settings", "name": "Opening it to everyone", "say": "The last checks before the whole batch gets it." }
   ]
 }

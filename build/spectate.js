@@ -16,7 +16,7 @@ var state = {
   sel: { idxs: [], ops: [], label: '' },
   durationMin: 60, days: 14, heatSel: null, lastSlots: null,
   room: { live: true, iso: E.todayISO(), t: null, q: '', filter: 'free', open: null, sort: 'free-long' },
-  course: { q: '', filter: 'all', open: null, limit: 40 }
+  course: { q: '', filter: 'fresher', open: null, limit: 40 }
 };
 var picker;
 
@@ -271,8 +271,8 @@ function renderCourses(){
   var q = cs.q.trim().toLowerCase();
   var rows = courseRows().filter(function(r){
     var c = r.c;
-    if(cs.filter === 'fresher' && !c.fresher) return false;
-    if(cs.filter === 'other' && !c.other) return false;
+    if(!q && cs.filter === 'fresher' && !c.fresher) return false;   // a search looks through all of them
+    if(!q && cs.filter === 'other' && !c.other) return false;
     if(!q) return true;
     return (c.code + ' ' + (c.title || '') + ' ' + (c.instructor || '')).toLowerCase().indexOf(q) !== -1;
   });
@@ -292,7 +292,7 @@ function courseCardHtml(r){
   if(nx){
     var ss = nx.session;
     next = '<div class="course-next' + (nx.ongoing ? ' now' : '') + '">' + (nx.ongoing ? '<b>On now</b> till ' + E.toHHMM(ss.e) : 'Next <b>' + esc(relDay(nx.iso)) + ' ' + E.toHHMM(ss.s) + '</b>') +
-      (ss.venue ? ' @ ' + esc(ss.venue) : '') + (ss.label ? ' <span class="muted">· ' + esc(ss.label) + '</span>' : '') + '</div>';
+      (ss.venue ? ' @ ' + esc(ss.venue) : '') + (ss.label && ss.label !== 'other batches' ? ' <span class="muted">· ' + esc(ss.label) + '</span>' : '') + '</div>';
   } else next = '<div class="course-next muted">No session in the next two weeks' + (c.floated ? '' : ' — not floated') + '</div>';
   var meta = [c.instructor, c.students ? c.students + ' students' : null].filter(Boolean).join(' · ');
   var html = '<div class="course-card' + (open ? ' expanded' : '') + '" data-course="' + c.code + '">' +

@@ -76,7 +76,7 @@
   @keyframes cardIn{ from{ opacity:0; transform:translateY(5px); } to{ opacity:1; transform:none; } }
   .room-top{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:4px; }
   .room-name{ font-size:14px; font-weight:700; }
-  .room-desc{ font-size:10px; color:var(--ink-faint); margin-bottom:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .room-desc{ font-size:10px; color:var(--ink-faint); margin-bottom:6px; }
   .pill{ font-size:10px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; padding:3px 9px; border-radius:99px; flex-shrink:0; }
   .pill.free{ background:color-mix(in srgb, var(--ok) 16%, transparent); color:var(--ok); }
   .pill.busy{ background:var(--rose-soft); color:var(--rose); }
@@ -200,7 +200,7 @@
     <div class="panel">
       <div class="rooms-controls">
         <input class="input search" id="courseSearch" type="search" placeholder="Search courses or teachers" autocomplete="off">
-        <div class="seg" id="courseFilter"><button data-f="all" class="on">All</button><button data-f="fresher">2026 batch</button><button data-f="other">Other batches</button></div>
+        <div class="seg" id="courseFilter"><button data-f="all">All</button><button data-f="fresher" class="on">2026 batch</button><button data-f="other">Other batches</button></div>
       </div>
       <div class="rooms-summary" id="coursesSummary"></div>
       <div class="course-list" id="courseList"></div>

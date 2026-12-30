@@ -1916,7 +1916,7 @@ allPass &= (function(){
     const page = homePage(), all = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
     const sb = makeSandbox(); vm.runInContext(all.find((t) => t.includes('var THIRTY_DATA = ')) + '\n' + fs.readFileSync(path.join(BASE, 'engine.js'), 'utf8') + '\n' + fs.readFileSync(path.join(BASE, 'home.js'), 'utf8').replace("typeof document === 'undefined'", 'true'), sb);
     const D = sb.__home.DATA, E = sb.__home.ENGINE;
-    assert(!D.debug && D.sequentialCourses.length === 0 && !/CS229|CS50|2026-(0[7-9]|1[01])-/.test(JSON.stringify(Object.assign({}, D, { meta: 0, mess: 0 }))), 'semester 1 or personal data is left in');
+    assert(!D.debug && D.sequentialCourses.length === 0 && !/CS229|\bCS50(x|\b)|2026-(0[7-9]|1[01])-/.test(JSON.stringify(Object.assign({}, D, { meta: 0, mess: 0 }))), 'semester 1 or personal data is left in');
     assert(Object.keys(D.roster).length > 400, 'the roster is missing');
     for (const [iso, wd] of [['2027-01-05', 'Tuesday'], ['2027-02-26', 'Friday'], ['2027-04-17', 'Saturday'], ['2027-04-30', 'Friday'], ['2027-05-03', 'Monday']]) assert(E.weekdayNameOf(iso) === wd, iso + ' is not a ' + wd);
     assert(!E.dayContext('2027-01-04').baseClasses && E.dayContext('2027-01-05').baseClasses && !E.dayContext('2027-01-26').baseClasses && E.dayContext('2027-02-25').classWd === 'Friday', 'class days');
@@ -1924,6 +1924,25 @@ allPass &= (function(){
     console.log('PASS', name);
     return true;
   } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 800)); return false; }
+})();
+
+// (ME101 is the one branch course the sheet gives no tutorial.)
+// Semester 2 as the Academic Section mailed it: every student has their courses, nobody has two at once whichever elective they take, and every room is one we know.
+allPass &= (function(){
+  const name = 'Semester 2 timetable: everyone has their courses, no two at once, and every room is known';
+  try {
+    const all = [...homePage().matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]), sb = makeSandbox(); vm.runInContext(all.find((t) => t.includes('var THIRTY_DATA = ')) + '\n' + fs.readFileSync(path.join(BASE, 'engine.js'), 'utf8') + '\n;this.E = ENGINE;', sb);
+    const E = sb.E, D = E.DATA, week = ['2027-01-11', '2027-01-12', '2027-01-13', '2027-01-14', '2027-01-15'], rooms = new Set(), bad = [], n = {}, days = {};
+    [null, ...D.electives.map((e) => e.code)].forEach((el, k) => { E.ROSTER.forEach((s) => { s.hsElective = el; }); E.setOverlay([]);   // forgets the days worked out with the last one
+     E.ROSTER.forEach((s) => { const had = {}; week.forEach((iso, d) => { const l = E.studentDay(s, iso).items.filter((i) => i.sMin != null && i.subject).sort((a, b) => a.sMin - b.sMin);
+        l.forEach((i, j) => { if (i.venue) rooms.add(i.venue); if (j && l[j - 1].eMin > i.sMin) bad.push(s.entry + ' ' + iso + ' ' + l[j - 1].subject + '+' + i.subject); if (!k) { had[i.subject] = (had[i.subject] || 0) + 1; if (s.entry === '2026AIB1099') (days[d] = days[d] || []).push(i.subject + '@' + i.sMin); } else if (i.subject === el) n[el] = (n[el] || 0) + 1; }); }); if (k) return;
+      const one = /^D[12]$/.test(s.division) ? { CY101: 3, 'CY101-TUT': 1, 'CY101-LAB': 1, CS100: 3, 'CS100-TUT': 1, 'CS100-LAB': 1 } : { PH101: 3, 'PH101-TUT': 1, 'PH102-LAB': 1, AI101: 3, 'AI101-LAB': 1 }; Object.assign(one, { MA103: 3, 'MA103-TUT': 1 });
+      Object.keys(one).forEach((c) => { if (had[c] !== one[c]) bad.push(s.entry + ' has ' + (had[c] || 0) + ' ' + c); }); if (Object.keys(had).length !== Object.keys(one).length + (s.branch === 'ME' ? 1 : 2)) bad.push(s.entry + ' branch course: ' + Object.keys(had).join());
+     }); });
+    assert(!bad.length, bad.length + ' problems: ' + bad.slice(0, 6).join('; ')); D.electives.forEach((e) => assert(n[e.code] === 3 * E.ROSTER.length, e.code + ' ' + n[e.code]));
+    const canon = (r) => r.toUpperCase().replace(/[\s\-()]/g, ''), known = Object.values(JSON.parse(fs.readFileSync(path.join(BASE, 'venue_legend.json'), 'utf8'))).map((v) => canon(v.code)), odd = [...rooms].filter((r) => !known.includes(canon(r)) && !/^(CS Lab|CY Lab|Physics Lab|Auditorium|SRC-(00[1-6]|10[1-7])|HGK-[ABC]-\d{3})$/.test(r)); assert(!odd.length, 'rooms: ' + odd.join()); assert(days[0].includes('CY101-LAB@600'), 'AIDE 99 has no Chemistry lab'); D.checks.forEach((c) => assert(c.text && (c.day ? D.timetable[c.day] : [].concat(...Object.values(D.timetable))).concat(...D.electives.map((e) => e.sessions.filter((x) => x.day === c.day).map(() => ({ subject: e.code })))).some((x) => x.subject === c.subject), 'a guess about a class that is not there: ' + c.subject));
+    console.log('PASS', name); return true;
+  } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 900)); return false; }
 })();
 
 // The game: on foot from the Main Gate to every place on the campus, with the real walls, steps and trees in the way.

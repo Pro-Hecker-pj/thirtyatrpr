@@ -169,6 +169,7 @@ fun Modifier.clickableTile(touch: MutableInteractionSource, onClick: () -> Unit)
                     if (past) Plain(listOf(x.where, "till " + time(x.end)).filter { it.isNotEmpty() }.joinToString("  "), 13.sp, Color.White)
                     else { Spacer(Modifier.height(7.dp)); if (x.where.isNotEmpty()) Box(Modifier.padding(bottom = 4.dp).clip(rememberNotch(3.dp)).background(Color(0xCC14132E)).padding(9.dp, 3.dp, 9.dp, 4.dp)) { Plain(x.where, 13.sp, Color.White, 700) }; FlowRow(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) { Plain("till " + time(x.end), 13.sp, Color.White); if (on) Box(Modifier.clip(rememberNotch(3.dp)).background(Gold).padding(8.dp, 2.dp, 8.dp, 4.dp)) { Pixel(long(x.end - day.t) + " left", 17.sp, Deep, maxLines = 1) } } }
                     if (x.moved.isNotEmpty()) Plain("Moved from " + x.moved, 13.sp, Color.White, 700)
+                    if (x.guess.isNotEmpty()) Plain(x.tag.ifEmpty { "Our best guess" }, 13.sp, Color.White, 700)
                     if (x.note.isNotEmpty() && !open) Box(Modifier.padding(top = 8.dp).background(look.note).padding(10.dp, 6.dp)) { Plain(x.note, 13.sp, look.noteInk) }
                 }
                 Box(Modifier.matchParentSize().lit(Color(0x55FFFFFF), Color(0x55000000), 4.dp, 5.dp, Color(0x22FFFFFF)))
@@ -189,6 +190,7 @@ fun Modifier.clickableTile(touch: MutableInteractionSource, onClick: () -> Unit)
     LaunchedEffect(text) { if (text != x.note) { delay(350); act.js("note(${JSONObject.quote(x.key)},${JSONObject.quote(text)})") } }
     DisposableEffect(x.key) { onDispose { if (text != x.note) act.js("note(${JSONObject.quote(x.key)},${JSONObject.quote(text)})") } }
     Column(Modifier.fillMaxWidth().background(look.well2).padding(16.dp, 14.dp), Arrangement.spacedBy(8.dp)) {
+        if (x.guess.isNotEmpty()) Plain(x.guess, 14.sp, look.ink)
         if (x.desc.isNotEmpty()) Plain(x.where.substringBefore(" (") + ": " + x.desc, 12.sp, look.soft)
         val mine = act.day.whose.isEmpty(); if (mine) { Plain("Note for this class", 13.sp, look.soft); Field(text, "What was taught, or what to bring", Modifier.heightIn(min = 68.dp), false) { text = it.take(600) } }
         if (x.link.isNotEmpty()) BlockButton("Open link", size = 18.sp) { runCatching { act.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(x.link))) } }

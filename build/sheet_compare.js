@@ -41,7 +41,7 @@ function plan(E, m, live, today, mins, sheet, force){
   // A class today that has begun, or has left its old time, stays as it was; from its next day on it has moved.
   const cut = room ? a.s : Math.min(a.s, b.s), from = days(a.day, cut), to = days(b.day, a.day === b.day ? cut : b.s); if(!from.length || !to.length) return { why: 'no classes are left on that day this semester' };
   E.setOverlay(live);
-  const is = (it) => it.subject && base(it.subject) === base(a.subject) && kind(it.subject) === kind(a.subject) && it.sMin === a.s && canon(it.venue) === canon(a.venue);
+  const is = (it) => it.subject && base(it.subject) === base(a.subject) && (kind(it.subject) === kind(a.subject) || kind(it.subject) === 'tut' && !kind(a.subject)) && it.sMin === a.s && (!a.venue || canon(it.venue) === canon(a.venue));   // the sheet doesn't say which classes are tutorials, and leaves out the rooms of labs
   const at = E.ROSTER.filter((s) => E.studentDay(s, from[0]).items.some(is)); if(!at.length) return { why: 'our timetable doesn\'t have that class there' };
   const tag = Object.keys(a.who).length ? E.ROSTER.filter((s) => E.ttMatches(a.who, s)) : null;
   if(tag && (tag.length !== at.length || tag.some((s) => at.indexOf(s) < 0))) return { why: 'our timetable has it for other students than the sheet' };

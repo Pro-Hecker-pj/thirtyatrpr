@@ -6,7 +6,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Everything the page says about the day on show. */
-@Immutable data class Lesson(val key: String, val start: Int, val end: Int, val title: String, val who: String, val where: String, val desc: String, val moved: String, val color: Color, val state: String, val note: String, val link: String, val picture: String)
+@Immutable data class Lesson(val key: String, val start: Int, val end: Int, val title: String, val who: String, val where: String, val desc: String, val moved: String, val color: Color, val state: String, val note: String, val link: String, val picture: String, val guess: String = "", val tag: String = "")
 @Immutable data class WeekDay(val iso: String, val n: Int, val today: Boolean, val colors: List<Color>)
 @Immutable data class Tile(val id: String, val name: String, val color: Color, val badge: String)
 @Immutable data class Leaf(val iso: String, val till: String, val text: String, val exam: Boolean, val inDays: Int)
@@ -30,7 +30,7 @@ import org.json.JSONObject
             o.getString("screen"), o.getBoolean("ready"), true, o.getString("me"), o.getString("hello"), o.getInt("t"), o.getInt("from"), o.getInt("to"), o.getString("clock"), o.getString("iso"), o.getString("today"),
             o.getString("day"), o.getString("dayName"), o.getBoolean("live"), o.getBoolean("up"), o.getBoolean("dark"), o.getString("wx"), o.getString("wind"), o.getString("title"), o.optJSONArray("lines").words().filter { it.isNotBlank() },
             o.optJSONArray("acts").words(),
-            o.optJSONArray("items").each { Lesson(it.getString("k"), it.getInt("s"), it.getInt("e"), it.getString("title"), it.getString("who"), it.getString("where"), it.getString("desc"), it.getString("moved"), hex(it.getString("c")), it.getString("st"), it.getString("note"), it.getString("link"), it.getString("pic")) },
+            o.optJSONArray("items").each { Lesson(it.getString("k"), it.getInt("s"), it.getInt("e"), it.getString("title"), it.getString("who"), it.getString("where"), it.getString("desc"), it.getString("moved"), hex(it.getString("c")), it.getString("st"), it.getString("note"), it.getString("link"), it.getString("pic"), it.optString("guess"), it.optString("tag")) },
             o.optJSONArray("week").each { w -> WeekDay(w.getString("iso"), w.getInt("n"), w.getBoolean("today"), w.optJSONArray("c").words().map(::hex)) },
             o.getString("wait"), o.getString("saved"), o.getString("note"), o.getString("empty"), o.getString("next"), o.optString("rest"),
             o.optJSONArray("free").each { Leaf(it.getString("iso"), it.getString("till"), it.getString("text"), it.getBoolean("exam"), it.getInt("in")) },

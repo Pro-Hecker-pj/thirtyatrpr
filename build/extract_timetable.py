@@ -25,7 +25,7 @@ BRANCH_MAP = {
 BRANCH_TOKEN_RE = re.compile(r'^[A-Za-z]{2,4}$')
 
 VENUE_RE = re.compile(
-    r'^(SRC-?\d{3}|S-?\d{3}|S\d{3}|M[1-6]|EE-?(SH|\d)|ME-?(SH|\d)|CY-?(SH|\d)|CS-?(SH|\d)|'
+    r'^(SRC-?\d{3}|HGK-[ABC]-\d{3}|S-?\d{3}|S\d{3}|M[1-6]|EE-?(SH|\d)|ME-?(SH|\d)|CY-?(SH|\d)|CS-?(SH|\d)|'
     r'SENATE(\s*HALL)?|AUDI(TORIUM)?(\s*FOYER)?|SRC-?107|L/?P|LAB|AeroD|CYSH|EESH|MESH)$',
     re.I)
 
