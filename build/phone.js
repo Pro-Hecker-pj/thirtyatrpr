@@ -65,9 +65,9 @@ var PHONE = (function(){
     },
     squads: function(){
       var all = S.loadGroups(), g = squad(), o = { list: all.map(function(x){ return { id: x.id, name: x.name, n: x.members.length }; }), cur: g ? g.id : '', iso: view.iso, t: nowT(), text: '', members: [], notes: [], free: [], day: [] }; if(!g) return o;
-      var names = S.groupShortNames(g.members), skip = !TT || needsLive(view.iso), tl = skip ? null : S.groupTimeline(g.members, view.iso), who = function(l){ return l.length === g.members.length && l.length > 1 ? 'Everyone' : l.map(function(e){ return names[e]; }).join(', '); };
-      o.text = !TT ? NO_TT + ' The squad\'s day shows here once it is.' : skip ? wait_() : ''; o.members = g.members.map(function(e){ return { e: e, name: names[e], face: face(e), busy: [] }; });
-      if(tl){ o.notes = tl.notes; o.free = tl.together; tl.timeline.forEach(function(x){ x.rows.forEach(function(r){ r.who.forEach(function(e){ o.members[g.members.indexOf(e)].busy.push({ s: x.sMin, e: r.eMin, c: hex(r.color || '#8a90a8'), title: r.title, where: place(r.venue) }); }); }); });
+      var names = S.groupShortNames(g.members), P = squadPlan(g), tl = P.tl, who = function(l){ return l.length === g.members.length && l.length > 1 ? 'Everyone' : l.map(function(e){ return names[e]; }).join(', '); };
+      o.text = !TT ? NO_TT + ' The squad\'s day shows here once it is.' : tl ? '' : wait_(); o.members = P.people.map(function(p){ return { e: p.e, name: p.name, face: face(p.e), busy: p.busy.map(function(b){ return { s: b.s, e: b.e, c: hex(b.color), title: b.title.replace(/^[A-Z]{2,3}\d{3} \u2014 /, ''), code: codeOf(b), where: place(b.venue) }; }) }; });
+      if(tl){ o.notes = tl.untimed.map(function(r){ return r.title + ' has no time yet'; }).concat(tl.notes); o.free = tl.together;
         o.day = tl.timeline.map(function(x){ return { s: x.sMin, rows: x.rows.map(function(r){ return { title: r.title, who: who(r.who), where: place(r.venue), e: r.eMin, c: hex(r.color || '#8a90a8') }; }), free: x.free.length && x.free.length < g.members.length ? who(x.free) : '' }; }).concat(tl.untimed.map(function(r){ return { s: -1, rows: [{ title: r.title, who: who(r.who), where: r.t || place(r.venue), e: -1, c: '#8a90a8' }], free: '' }; })); }
       return o;
     },
@@ -219,8 +219,8 @@ var PHONE = (function(){
       else if(k === 'gfx'){ change('gfx', v); setTimeout(push, 1500); setTimeout(push, 4000); } else if(k === 'arrive') change('', v, k); else change('', String(v), k, 0, 1e3);
     },
     find: function(q){ var g = squad(); return q.trim() && g ? S.searchRoster(q).filter(function(s){ return g.members.indexOf(s.entry) < 0; }).slice(0, 6).map(function(s){ return { e: s.entry, name: nameOf(s) }; }) : []; },
-    squad: function(n){ n = n.trim(); if(!n) return; var g = S.loadGroups(); sq.id = 'g' + Date.now().toString(36); sq.make = false; g.push({ id: sq.id, name: n.slice(0, 30), members: me ? [me.entry] : [] }); S.saveGroups(g); renderAll(); },
-    unsquad: function(){ var g = squad(); if(!g) return; S.saveGroups(S.loadGroups().filter(function(x){ return x.id !== g.id; })); sq.id = null; renderAll(); },
+    squad: function(n){ n = n.trim(); if(!n) return; var g = S.loadGroups(); sq.id = 'g' + Date.now().toString(36); sq.make = sq.edit = false; g.push({ id: sq.id, name: n.slice(0, 30), members: me ? [me.entry] : [] }); S.saveGroups(g); renderAll(); },
+    unsquad: function(){ var g = squad(); if(!g) return; S.saveGroups(S.loadGroups().filter(function(x){ return x.id !== g.id; })); sq.id = null; sq.edit = false; renderAll(); },
     change: function(k){ var x = k.split('|'); location.hash = 'br/' + encodeURIComponent([x[0], x[2], x[1]].join('|')); },   // a rep changes one class: BR Tools opens on it
     sets: sets, seek: foundList,
     who: function(op, id){ if(op === 'undo') ops = was.pop() || []; else { was.push(ops.slice()); if(op === 'clear') ops = []; else if(op === 'set') ops = [{ op: 'add', id: id }]; else ops.push({ op: op, id: id }); } push(); return true; },

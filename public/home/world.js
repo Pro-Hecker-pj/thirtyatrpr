@@ -163,7 +163,7 @@ function load(done){
 }
 return { light: light, stars: stars, place: place, days: days, at: at, load: load, bodies: bodies, next: function(){ tried = (tried + 1) % TRY.length; }, live: function(){ tried = 0; } };
 })();
-/* The block world on /home-draft-1: the campus as cubes, drawn with plain WebGL2. The data is public/home/campus.json?v=3cd358acde,
+/* The block world on /home-draft-1: the campus as cubes, drawn with plain WebGL2. The data is public/home/campus.json?v=b5ec11f1a2,
    made by build/blockworld.py from the team's campus map. At rest it draws the weather at about 25 frames a second,
    and not at all when the page is hidden or the visitor asks for less motion. */
 var WORLD = (function(){
@@ -1154,8 +1154,8 @@ function dress(P, c, o){
     else if(cut === 'wolf'){
       [[-.3, .96, .22, .1], [.06, 1.04, .12, -.08], [.34, .95, .02, .12], [-.2, 1.03, -.2, -.1], [.22, 1, -.26, .08]].forEach(function(v){ boxAt(hair, .4, .22, .38, v[0], v[1], v[2], H, 0, v[3]); });
       [[-.36, .66, .2], [-.13, .6, .26], [.12, .68, .18], [.35, .62, .24]].forEach(function(v){ boxAt(hair, .22, v[2], .13, v[0], v[1], .44, H); });   // a fringe in uneven pieces
-      [-.47, .47].forEach(function(s){ boxAt(hair, .14, .5, .34, s, .3, .12, H); boxAt(hair, .12, .34, .3, s * .98, -.02, -.24, H); });
-      boxAt(hair, .98, .7, .22, 0, -.3, -.42, H); [[-.36, -.4, .5], [-.12, -.48, .6], [.13, -.38, .5], [.365, -.46, .6]].forEach(function(v){ boxAt(hair, .25, v[2], .2, v[0], v[1], -.42, H); });   // one piece down the back; only its lower edge is uneven
+      [-.47, .47].forEach(function(s){ boxAt(hair, .14, .5, .34, s, .3, .12, H); boxAt(hair, .12, .28, .3, s * .98, .055, -.24, H); });
+      boxAt(hair, .98, .36, .22, 0, .13, -.42, H); [[-.36, .08, .2], [-.12, .05, .24], [.13, .1, .2], [.365, .055, .24]].forEach(function(v){ boxAt(hair, .25, v[2], .2, v[0], v[1], -.42, H); });   // one piece down the back, to the shoulders and never past them (Yatharth); only its lower edge is uneven
       }
     else if(cut === 'long'){ [-.45, .45].forEach(function(s){ boxAt(hair, .14, .78, .5, s, .1, -.12, H); }); boxAt(hair, .56, .14, .14, .16, .76, .42, H); }
     else { boxAt(hair, .9, .15, .14, 0, .74, .42, H); if(cut === 'pony'){ boxAt(trim, .26, .2, .14, 0, .66, -.56, H); var T = joint(H, 0, .74, -.64, .18 + (sw ? Math.abs(sw) * .5 : Math.sin(t * 1.3) * .04), 0); boxAt(hair, .3, .95, .24, 0, -.92, 0, T); } if(cut === 'bun'){ boxAt(hair, .44, .36, .44, 0, 1.02, -.18, H); boxAt(trim, .46, .07, .46, 0, 1.02, -.18, H); } } }

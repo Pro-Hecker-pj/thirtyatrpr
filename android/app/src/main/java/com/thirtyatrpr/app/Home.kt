@@ -227,7 +227,7 @@ private fun WindowInsets_top(act: MainActivity): Float = act.window.decorView.ro
 @Composable private fun Rolling(text: String, color: Color) = Row { text.forEachIndexed { i, c -> key(i) { AnimatedContent(c, transitionSpec = { (slideInVertically { it / 2 } + fadeIn()) togetherWith (slideOutVertically { -it / 2 } + fadeOut()) }, label = "digit") { Pixel(it.toString(), 34.sp, color) } } } }
 
 /** The day as a strip of classes; the sun runs along it, and pulling it moves the day on the campus too. */
-@Composable fun Track(act: MainActivity, day: Day) {
+@Composable fun Track(act: MainActivity, day: Day, gold: List<Pair<Int, Int>>? = null) {
     val look = LocalLook.current; val hap = LocalHapticFeedback.current; var held by remember { mutableStateOf<Float?>(null) }; var drag by remember { mutableStateOf(false) }; val go = rememberCoroutineScope(); var w by remember { mutableIntStateOf(1) }; val span = (day.to - day.from).toFloat()
     val at by animateFloatAsState(held ?: ((day.t - day.from) / span).coerceIn(0f, 1f), if (drag) snap() else spring(1f, 700f), label = "sun")
     val now by rememberUpdatedState(day)
@@ -239,8 +239,9 @@ private fun WindowInsets_top(act: MainActivity): Float = act.window.decorView.ro
     Box(Modifier.fillMaxWidth().height(36.dp).onSizeChanged { w = it.width }.semantics { contentDescription = "Time of day, " + day.clock }.pointerInput(Unit) {
         awaitEachGesture { val p = awaitFirstDown(); send(p.position.x); p.consume(); horizontalDrag(p.id) { drag = true; act.sliding = true; send(it.position.x); it.consume() }; drag = false; act.sliding = false; act.js("timed()"); let() }
     }, Alignment.CenterStart) {
-        Box(Modifier.fillMaxWidth().height(17.dp).clip(rememberNotch(3.dp)).background(look.track).drawBehind {
-            day.items.forEach { val x = (it.start - day.from) / span * size.width; val e = (it.end - day.from) / span * size.width; drawRect(it.color, Offset(x + 1f, 0f), Size(e - x - 2f, size.height)); drawRect(Color(0x55FFFFFF), Offset(x + 1f, 0f), Size(e - x - 2f, 4.dp.toPx())); drawRect(Color(0x33000000), Offset(x + 1f, size.height - 4.dp.toPx()), Size(e - x - 2f, 4.dp.toPx())) }
+        Box(Modifier.fillMaxWidth().height(17.dp).clip(rememberNotch(3.dp)).background(if (gold == null) look.track else look.rail).drawBehind {
+            gold?.forEach { (a, b) -> val x = ((a - day.from) / span).coerceIn(0f, 1f) * size.width; val e = ((b - day.from) / span).coerceIn(0f, 1f) * size.width; drawRect(Gold, Offset(x, 0f), Size(e - x, size.height)); drawRect(Color(0x55FFFFFF), Offset(x, 0f), Size(e - x, 4.dp.toPx())) }
+            if (gold == null) day.items.forEach { val x = (it.start - day.from) / span * size.width; val e = (it.end - day.from) / span * size.width; drawRect(it.color, Offset(x + 1f, 0f), Size(e - x - 2f, size.height)); drawRect(Color(0x55FFFFFF), Offset(x + 1f, 0f), Size(e - x - 2f, 4.dp.toPx())); drawRect(Color(0x33000000), Offset(x + 1f, size.height - 4.dp.toPx()), Size(e - x - 2f, 4.dp.toPx())) }
         })
         Box(Modifier.offset { IntOffset((at * w - 18.dp.toPx()).roundToInt().coerceIn(-(6.dp.roundToPx()), w - 30.dp.roundToPx()), 0) }.size(36.dp).clip(rememberNotch(4.dp)).background(Deep).padding(4.dp)) { PixelIcon(if (day.sunUp) "sun" else "moon", Modifier.fillMaxSize()) }
     }

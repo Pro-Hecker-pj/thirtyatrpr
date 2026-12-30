@@ -279,15 +279,22 @@ def bake(g):   # Bake-o-Mocha, from Yatharth's photo of its east front: white br
     for z in (.1, .155, .21): f(x0 - .02, y0 - .1, x1 + .02, y0 - .02, z, z + .02, 'slab')
     f(x0 + .4, y0 + .4, x1 - .5, y1 - .4, .27, .98, 'glassy'); f(x1 - 1.2, 857.7, x1 - .5, 861.3, .05, .98, 'cocoa1')
     f(x0, y0, x1, y1, .98, e, 'sheetgrey')
-    def panes(n, at):   # n panes along a wall; at(a, b, out, thick, z0, z1, kind) puts a piece between two shares of its length
+    def panes(n, at, door=()):   # n panes along a wall; at(a, b, out, thick, z0, z1, kind) puts a piece between two shares of its length
         for q in range(n):
             a, b = q / n, (q + 1) / n
+            if q in door: continue
             if q % 3 != 1: [at(a, b, .28, .1, z, z + .025, 'wood') for z in ((.31, .36, .41, .46) if q % 3 else (.76, .81, .86, .91))]
             at(a, a, .1, .3, .27, .98, 'kdark')
         at(1, 1, .1, .3, .27, .98, 'kdark'); [at(0, 1, .1, .22, z, z + .03, 'kdark') for z in (.27, .52, .72, .95)]
     south = lambda a, b, o, w, lo, hi, k: f(x0 + (x1 - x0) * a - (.15 if a == b else 0), y1 - o - w, x0 + (x1 - x0) * b + (.15 if a == b else 0), y1 - o, lo, hi, k)
     north = lambda a, b, o, w, lo, hi, k: f(x0 + (x1 - x0) * a - (.15 if a == b else 0), y0 + o, x0 + (x1 - x0) * b + (.15 if a == b else 0), y0 + o + w, lo, hi, k)
-    panes(14, south); panes(14, north)
+    panes(14, south, (6, 7)); panes(14, north)
+    # The south door, plain: straight off the paved court, no arch and no plants (Yatharth). Where along that side it stands is a guess, the middle.
+    a, b = x0 + (x1 - x0) * 6 / 14, x0 + (x1 - x0) * 8 / 14; mid = (a + b) / 2
+    f(a, y1 - .3, mid, y1 + .12, .05, .95, 'cocoa1'); f(mid, y1 - .3, b, y1 + .12, .05, .95, 'glassy')
+    for x in (a - .15, mid - .1, b - .15): f(x, y1 + .1, x + .3, y1 + .4, .05, .98, 'kdark')
+    for z in (.05, .3, .52, .74, .95): f(mid, y1 + .15, b, y1 + .35, z, z + .03, 'kdark'); f(a - .1, y1 + .4, a + .1, y1 + 2.7, z, z + .03, 'kdark')   # one leaf stands open
+    f(a - .1, y1 + 2.5, a + .1, y1 + 2.7, .05, .98, 'kdark'); f(b + .3, y1, b + .65, y1 + .3, .82, .93, 'bulb')
     for a0, a1, n in ((y0, 857.7, 4), (861.3, y1, 1)): panes(n, lambda a, b, o, w, lo, hi, k: f(x1 - o - w, a0 + (a1 - a0) * a - (.15 if a == b else 0), x1 - o, a0 + (a1 - a0) * b + (.15 if a == b else 0), lo, hi, k))
     for y in (857.7, 859.4, 861): f(x1 - .4, y, x1 - .1, y + .3, .05, .98, 'kdark')   # the double door, one leaf open
     for z in (.05, .3, .52, .74, .95): f(x1 - .35, 859.4, x1 - .15, 861.3, z, z + .03, 'kdark'); f(x1 - .1, 857.6, x1 + 1.6, 857.8, z, z + .03, 'kdark')

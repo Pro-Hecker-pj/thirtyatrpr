@@ -103,24 +103,23 @@ private fun told_(d: JSONObject) = d.getString("text").isEmpty()
         if (d == null) return@SheetList
         if (cur.isEmpty()) { item { Column(Modifier.fillMaxWidth().clip(rememberNotch(5.dp)).background(look.well2).padding(16.dp)) { Pixel("Make a squad", 27.sp); Plain("A squad is a group of friends whose timetables you see together. Squads stay on this device.", color = look.soft, modifier = Modifier.padding(top = 4.dp)); Spacer(Modifier.height(12.dp)); BlockButton("New squad") { make = true } } }; return@SheetList }
         item(key = "squads") {
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(7.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) { Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(7.dp)) {
                 d.list("list").forEach { x -> val on = x.getString("id") == cur; Box(Modifier.press { act.js("tap({sq:${JSONObject.quote(x.getString("id"))}})") }.clip(rememberNotch(4.dp)).background(if (on) Color(0xFFF0559B) else look.well).lit(Color(0x44FFFFFF), Color(0x33000000), 3.dp, 4.dp).padding(13.dp, 8.dp, 13.dp, 12.dp)) { Pixel(x.getString("name") + "  " + x.getInt("n"), 20.sp, if (on) Deep else look.ink, maxLines = 1) } }
                 Box(Modifier.press { make = true }.clip(rememberNotch(4.dp)).background(look.well2).padding(13.dp, 8.dp, 13.dp, 12.dp)) { Pixel("+ New", 20.sp, look.soft, maxLines = 1) }
             }
-            Spacer(Modifier.height(14.dp))
+            if (people.size > 1) BlockButton(if (edit) "Done" else "Edit", Modifier.padding(start = 9.dp), if (edit) look.btn else look.trayFrame, size = 18.sp) { edit = !edit }
+            }
+            Spacer(Modifier.height(10.dp))
         }
-        item(key = "days") { DayBar(act, day, 1, calendar); Spacer(Modifier.height(14.dp)) }
+        if (adding) item(key = "add") { Adder(act, ::lift) }
+        if (edit) { item(key = "mates") { Mates(act, people) }; item(key = "delete") { Spacer(Modifier.height(14.dp)); BlockButton("Delete this squad", fill = Color(0xFFC02414)) { drop = true } }; return@SheetList }
+        item(key = "days") { DayBar(act, day, 1, calendar); Spacer(Modifier.height(10.dp)) }
         val told = d.getString("text")
         if (told.isNotEmpty()) item { Plain(told, color = look.soft, modifier = Modifier.padding(bottom = 12.dp)) }
-        d.words("notes").forEach { n -> item { Plain(n, color = look.soft, modifier = Modifier.padding(bottom = 10.dp)) } }
         val free = d.optJSONArray("free").let { a -> (0 until (a?.length() ?: 0)).map { a!!.getJSONArray(it).let { w -> w.getInt(0) to w.getInt(1) } } }
-        if (told.isEmpty() && people.size > 1) item(key = "free") { Together(free) }
-        item(key = "head") { Row(Modifier.padding(top = 4.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) { Pixel(if (day.live) "Right now" else "At " + time(day.t), 27.sp, modifier = Modifier.weight(1f)); if (people.size > 1) BlockButton(if (edit) "Done" else "Edit", fill = if (edit) look.btn else look.trayFrame, size = 18.sp) { edit = !edit } } }
-        if (adding) item(key = "add") { Adder(act, ::lift) }
-        item(key = "people") { People(act, day, people, free, told.isEmpty(), edit) }
-        if (edit) item(key = "delete") { Spacer(Modifier.height(8.dp)); BlockButton("Delete this squad", fill = Color(0xFFC02414)) { drop = true } }
-        val l = d.list("day")
-        if (told.isEmpty() && people.isNotEmpty() && !edit) { item { Heading("The day together") }; if (l.isEmpty()) item { Plain("Nobody has anything scheduled.", color = look.soft) }; itemsIndexed(l) { _, x -> Slot(act, x) } }
+        if (told.isEmpty() && people.isNotEmpty()) item(key = "board") { Board(act, day, people, if (people.size > 1) free else emptyList()) }
+        d.words("notes").forEach { n -> item { Plain(n, 13.sp, look.soft, modifier = Modifier.padding(top = 10.dp)) } }
+        if (people.size < 2) item(key = "delete") { Spacer(Modifier.height(14.dp)); BlockButton("Delete this squad", fill = Color(0xFFC02414)) { drop = true } }
     }
     Over(act, make) { NewSquad(act) { make = false } }
     Over(act, drop) { Window({ drop = false }) { Pixel("Delete $name?", 28.sp); Plain("This only removes the squad from this device. It can't be undone.", color = look.soft, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)); Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { BlockButton("Delete", fill = Color(0xFFC02414)) { drop = false; act.js("unsquad()") }; BlockButton("Keep it", fill = look.trayFrame) { drop = false } } } }
@@ -131,30 +130,46 @@ private fun told_(d: JSONObject) = d.getString("text").isEmpty()
     if (free.isEmpty()) Plain("No common gap of 30 minutes or more between 8 AM and 9 PM", color = Deep) else FlowRow(Modifier.padding(top = 6.dp), Arrangement.spacedBy(6.dp), Arrangement.spacedBy(6.dp)) { free.forEach { (a, b) -> Box(Modifier.clip(rememberNotch(3.dp)).background(Deep).padding(9.dp, 4.dp, 9.dp, 5.dp)) { Plain(time(a) + " to " + time(b), 13.5.sp, Color.White, 700) } } }
 }
 
-/** Everyone's day, one bar each. The gold bands are when all of them are free. */
-@Composable private fun People(act: MainActivity, day: Day, people: List<JSONObject>, free: List<Pair<Int, Int>>, known: Boolean, edit: Boolean) {
-    val look = LocalLook.current; val busy = remember(people) { people.map { p -> p.list("busy").map { Busy(it.getInt("s"), it.getInt("e"), hex(it.getString("c")), it.getString("title"), it.getString("where")) } } }
-    val from = minOf(480, busy.flatten().minOfOrNull { it.s } ?: 480) / 60 * 60; val to = (maxOf(1260, busy.flatten().maxOfOrNull { it.e } ?: 1260) + 59) / 60 * 60; val span = (to - from).toFloat()
-    Column(Modifier.fillMaxWidth().clip(rememberNotch(5.dp)).background(look.well2).padding(13.dp, 12.dp, 13.dp, 6.dp)) {
-        people.forEachIndexed { i, p ->
-            val e = p.getString("e"); val now = busy[i].firstOrNull { day.t >= it.s && day.t < it.e }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Face(act, p.optString("face"), 30)
-                Box(Modifier.weight(1f, edit).press(sink = 1.dp, label = "Open their profile") { act.js("open('person/$e')") }) { Plain(p.getString("name"), 15.sp, weight = 700, maxLines = 1) }
-                if (edit) { Box(Modifier.press(label = "Remove") { act.js("tap({kick:'$e'})") }.clip(rememberNotch(3.dp)).background(Color(0xFFC02414)).padding(11.dp, 3.dp, 11.dp, 6.dp).semantics { contentDescription = "Remove " + p.getString("name") }) { Pixel("Remove", 17.sp, Color.White) } }
-                else if (known) { if (now == null) Tag("Free", Color(0xFF2F9A44), Color.White) else Plain(listOf(now.title, now.where).filter { it.isNotEmpty() }.joinToString(", "), 13.sp, look.soft, modifier = Modifier.weight(1f, false), maxLines = 1) }
-            }
-            if (known) Box(Modifier.padding(top = 6.dp, bottom = 11.dp).fillMaxWidth().height(17.dp).clip(rememberNotch(3.dp)).background(look.rail).drawBehind {
-                fun x(m: Int) = (m - from) / span * size.width
-                free.forEach { (a, b) -> drawRect(Gold, Offset(x(a), 0f), Size(x(b) - x(a), size.height)) }
-                busy[i].forEach { drawRect(deepen(it.c, .85f), Offset(x(it.s) + 1f, 0f), Size(x(it.e) - x(it.s) - 2f, size.height)); drawRect(Color(0x44FFFFFF), Offset(x(it.s) + 1f, 0f), Size(x(it.e) - x(it.s) - 2f, 3.dp.toPx())) }
-                if (day.t in from..to) drawRect(look.rose, Offset(x(day.t) - 1.5.dp.toPx(), 0f), Size(3.dp.toPx(), size.height))
-            }) else Spacer(Modifier.height(9.dp))
+/** The time on top with its slider, and under it everybody's day in the same scale. Finished classes are pale, the one on now has a border. */
+@Composable private fun Board(act: MainActivity, day: Day, people: List<JSONObject>, free: List<Pair<Int, Int>>) {
+    val look = LocalLook.current; val busy = remember(people) { people.map { p -> p.list("busy").map { Busy(it.getInt("s"), it.getInt("e"), hex(it.getString("c")), it.getString("title"), it.getString("where"), it.optString("code")) } } }
+    val span = (day.to - day.from).toFloat(); val t = day.t; val line by animateFloatAsState(((t - day.from) / span).coerceIn(0f, 1f), tween(120), label = "line"); val off = busy.count { b -> b.none { t >= it.s && t < it.e } }
+    Column(Modifier.fillMaxWidth().clip(rememberNotch(5.dp)).background(look.well2).padding(13.dp, 11.dp, 13.dp, 6.dp)) {
+        Row(Modifier.heightIn(min = 38.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+            Pixel(if (day.live) "Right now" else time(t), 27.sp, maxLines = 1); Plain(if (people.size < 2) "" else if (off == people.size) "All free" else (if (off == 0) "None" else "$off") + " of ${people.size} free", 14.sp, look.soft, 700, Modifier.weight(1f), 1)
+            if (!day.live && day.iso == day.today) BlockButton("Now", size = 17.sp) { act.js("now()") }
         }
-        if (known && people.isNotEmpty()) BoxWithConstraints(Modifier.fillMaxWidth().height(20.dp)) { val w = maxWidth; for (h in from / 60 + 1 until to / 60 step 3) Plain(clock(h * 60).let { it.first.substringBefore(":") + " " + it.second }, 11.5.sp, look.soft, 600, Modifier.width(44.dp).offset(x = w * ((h * 60 - from) / span) - 22.dp), align = TextAlign.Center) }
+        if (people.size > 1) {
+            val on = free.firstOrNull { t >= it.first && t < it.second }; val next = free.firstOrNull { it.first > t }
+            Box(Modifier.heightIn(min = 38.dp), Alignment.CenterStart) {
+                if (on == null && next != null) Box(Modifier.press(label = "Go to that time") { act.js("time(${next.first})"); act.js("timed()") }.clip(rememberNotch(4.dp)).background(Gold).padding(11.dp, 6.dp, 11.dp, 8.dp)) { Plain("Everyone is free " + time(next.first) + " to " + time(next.second), 13.5.sp, Deep, 700, maxLines = 1) }
+                else Plain(if (on != null) "Everyone is free till " + time(on.second) else if (free.isEmpty()) "No half hour today when everyone is free" else "No more time today when everyone is free", 14.sp, weight = 600)
+            }
+        }
+        Track(act, day, free)
+        BoxWithConstraints(Modifier.fillMaxWidth().height(19.dp)) { val w = maxWidth; for (h in listOf(9, 12, 15, 18, 21)) Plain(clock(h * 60).let { it.first.substringBefore(":") + " " + it.second }, 11.5.sp, look.soft, 600, Modifier.width(44.dp).offset(x = w * ((h * 60 - day.from) / span) - 22.dp), align = TextAlign.Center) }
+        people.forEachIndexed { i, p ->
+            val e = p.getString("e"); val now = busy[i].firstOrNull { t >= it.s && t < it.e }; val next = busy[i].filter { it.s > t }.minByOrNull { it.s }
+            Row(Modifier.fillMaxWidth().press(sink = 1.dp, label = "Open their profile") { act.js("open('person/$e')") }.padding(top = 7.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                Face(act, p.optString("face"), 34)
+                Column(Modifier.weight(1f)) { Plain(p.getString("name"), 15.sp, weight = 700, maxLines = 1)
+                    Plain(if (now != null) listOf(now.title, now.where, "till " + time(now.e)).filter { it.isNotEmpty() }.joinToString(", ") else if (next != null) "Till " + time(next.s) + ", then " + next.code else if (busy[i].isEmpty()) "Nothing all day" else "Nothing after this", 12.5.sp, look.soft, maxLines = 1) }
+                if (now == null) Tag("Free", Color(0xFF23803A), Color.White) else Tag(now.code, deepen(now.c, .6f), Color.White)
+            }
+            Box(Modifier.padding(top = 5.dp, bottom = 7.dp).fillMaxWidth().height(14.dp).clip(rememberNotch(3.dp)).background(look.rail).drawBehind {
+                fun x(m: Int) = ((m - day.from) / span).coerceIn(0f, 1f) * size.width
+                busy[i].forEach { b -> val a = x(b.s) + 1f; val s = Size(x(b.e) - x(b.s) - 2f, size.height); drawRect(b.c.copy(alpha = if (t >= b.e) .32f else 1f), Offset(a, 0f), s)
+                    if (t >= b.s && t < b.e) { val k = 3.dp.toPx(); drawRect(look.ink, Offset(a + k / 2, k / 2), Size(s.width - k, s.height - k), style = androidx.compose.ui.graphics.drawscope.Stroke(k)) } }
+                drawRect(look.rose, Offset(line * size.width - 1.5.dp.toPx(), 0f), Size(3.dp.toPx(), size.height))
+            })
+        }
     }
 }
-private class Busy(val s: Int, val e: Int, val c: Color, val title: String, val where: String)
+@Composable private fun Mates(act: MainActivity, people: List<JSONObject>) = Column(Modifier.fillMaxWidth().clip(rememberNotch(5.dp)).background(LocalLook.current.well2).padding(13.dp, 9.dp)) {
+    people.forEach { p -> Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Face(act, p.optString("face"), 34); Plain(p.getString("name"), 15.sp, weight = 700, modifier = Modifier.weight(1f), maxLines = 1)
+        Box(Modifier.press(label = "Remove " + p.getString("name")) { act.js("tap({kick:'${p.getString("e")}'})") }.clip(rememberNotch(3.dp)).background(Color(0xFFC02414)).padding(11.dp, 3.dp, 11.dp, 6.dp)) { Pixel("Remove", 17.sp, Color.White) } } }
+}
+private class Busy(val s: Int, val e: Int, val c: Color, val title: String, val where: String, val code: String)
 
 @Composable private fun Adder(act: MainActivity, lift: () -> Unit) {
     val look = LocalLook.current; var q by remember { mutableStateOf("") }; var found by remember { mutableStateOf<List<Pair<String, String>>?>(null) }

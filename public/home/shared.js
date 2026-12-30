@@ -1128,7 +1128,7 @@ function groupTimeline(members, iso){
       var end = it.eMin == null ? it.sMin + 50 : it.eMin;
       busy[entry].push([it.sMin, end]);
       var slot = slots[it.sMin] || (slots[it.sMin] = {});
-      var row = slot[key] || (slot[key] = {title: it.title, venue: it.venue, eMin: end, color: it.color, who: []});
+      var row = slot[key] || (slot[key] = {title: it.title, code: (/^[A-Z]{1,4}\d{2,3}[A-Z]?/.exec(it.code || '') || [''])[0], venue: it.venue, eMin: end, color: it.color, who: []});
       if(row.who.indexOf(entry) === -1) row.who.push(entry);
     });
   });
