@@ -109,7 +109,7 @@ LOOKS = {k: [k] + v for k, v in dict(
   tin=['Brahmaputra Hostel', '#b4c0bd', '#a6b4af', 12, '#fff', '#fff'],
   drum=['', '#c6beaf', '#dcd8cd', 5, '#33424e', '#33424e'],
   crown=['Super Academic Block', '#c9302b', '#c9302b', 1, '#fff', '#fff'], crowntop=['Super Academic Block', '#878e90', '#878e90', 1, '#fff', '#fff'],
-  crf=['Central Research Facility', '#e9e5dc', '#b4aa9c', 9, '#44525e', '#44525e'], crfh=['Central Research Facility', '#e4e2dc', '#8d989d', 9, '#44525e', '#44525e'], courtd=['', '#8b8178', '#8b8178', 1, '#fff', '#fff'], yard=['', '#aaa196', '#aaa196', 1, '#fff', '#fff'], util=['Utility Block', '#f0ede4', '#b9b3a7', 19, '#f0c12c', '#4a6678'], misc2=['', '#f4f2ec', '#fbfaf5', 1, '#fff', '#fff'],
+  crf=['Central Research Facility', '#e9e5dc', '#b4aa9c', 9, '#44525e', '#44525e'], crfh=['Central Research Facility', '#e4e2dc', '#8d989d', 9, '#44525e', '#44525e'], courtd=['', '#8b8178', '#8b8178', 1, '#fff', '#fff'], yard=['', '#aaa196', '#aaa196', 1, '#fff', '#fff'], util=['Utility Block', '#f2e8d2', '#bcb2a0', 19, '#f0c12c', '#4a6678'], misc2=['', '#f4f2ec', '#fbfaf5', 1, '#fff', '#fff'],
   work=['Workshops', '#f1eee6', '#e4dfd3', 1, '#7f9cb0', '#7f9cb0'], blue=['Workshops', '#f1eee6', '#97a2b4', 1, '#7f9cb0', '#7f9cb0'],
   t4=['Faculty Residences', '#a9685a', '#d9d4c9', 7, '#8d4d42', '#dcd7cc'], t5=['Faculty Residences', '#f0e6c4', '#ddd8cc', 7, '#e2cf96', '#ffffff'], t6=['Faculty Residences', '#f3efe6', '#ddd8cc', 7, '#cf4a30', '#ecd56b'],
   visitor=['Guest House', '#e0b594', '#d2bd9f', 0, '#8a6a58', '#8a6a58'], director=["Director's Residence", '#cfa566', '#d9c49a', 0, '#6d5a44', '#6d5a44'], shop=['Shops', '#e9e4d9', '#d0554a', 0, '#7f9cb0', '#7f9cb0'], misc=['', '#eae6da', '#d6cfc0', 0, '#8aa0ad', '#8aa0ad'],
