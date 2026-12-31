@@ -105,7 +105,7 @@ import org.json.JSONObject
     val look = LocalLook.current
     Row(Modifier.fillMaxWidth().padding(bottom = 7.dp).press(sink = 2.dp, onClick = open).clip(rememberNotch(4.dp)).background(look.well2).padding(10.dp, 9.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Box(Modifier.size(38.dp).clip(rememberNotch(4.dp)).background(c).lit(Color(0x55FFFFFF), Color(0x33000000), 3.dp, 4.dp).padding(6.dp)) { PixelIcon(icon, Modifier.fillMaxSize()) }
-        Column(Modifier.weight(1f)) { Plain(name, 15.5.sp, weight = 700, maxLines = 2); if (sub.isNotEmpty()) Plain(sub, 13.sp, look.soft, maxLines = 2) }
+        Column(Modifier.weight(1f)) { Plain(name, 15.5.sp, weight = 700); if (sub.isNotEmpty()) Plain(sub, 13.sp, look.soft) }
     }
 }
 
@@ -168,7 +168,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.card(act: MainActivit
         if (days.isNotEmpty()) { TwoDays(days, c.getInt("now")); if (c.getString("free").isNotEmpty()) Plain(c.getString("free"), modifier = Modifier.padding(top = 6.dp)) } }
     val peeps = c.list("peeps"); if (peeps.isNotEmpty()) item(key = "peeps$e") { Heading(if (self) "Your people" else "Who looks after them")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) { peeps.forEach { p -> Column(Modifier.press(label = p.getString("name") + ", " + p.getString("role")) { act.js("open('person/${p.getString("e")}')") }.clip(rememberNotch(4.dp)).background(LocalLook.current.well2).widthIn(min = 102.dp).padding(11.dp, 11.dp, 11.dp, 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Face(act, p.optString("face"), 62); Spacer(Modifier.height(6.dp)); Plain(p.getString("name"), 14.5.sp, weight = 700, maxLines = 1); Plain(p.getString("role"), 12.5.sp, LocalLook.current.soft, maxLines = 1) } } } }
+            Face(act, p.optString("face"), 62); Spacer(Modifier.height(6.dp)); Plain(p.getString("name"), 14.5.sp, weight = 700); Plain(p.getString("role"), 12.5.sp, LocalLook.current.soft) } } } }
     val sq = c.list("squads"); if (sq.isNotEmpty()) item(key = "squads$e") { Heading("Your squads"); val look = LocalLook.current
         FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) { sq.forEach { x -> val on = x.getBoolean("on")
             Box(Modifier.semantics { selected = on }.press(label = if (on) "Take them out" else "Add them") { act.js("tap({join:${JSONObject.quote(x.getString("id"))},e:'$e'})") }.clip(rememberNotch(4.dp)).background(if (on) Color(0xFFF0559B) else look.well).lit(Color.Transparent, Color(0x33000000), 0.dp, 4.dp).padding(13.dp, 8.dp, 13.dp, 12.dp)) { Pixel((if (on) "" else "+ ") + x.getString("name"), 20.sp, if (on) Deep else look.ink, maxLines = 1) } } } }
@@ -185,7 +185,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.card(act: MainActivit
             Canvas(Modifier.fillMaxWidth().height(30.dp).clip(rememberNotch(3.dp)).background(look.well)) { val p = 4.dp.toPx(); d.list("b").forEach { b -> val l = x(b.getInt("s")) * size.width; val w = x(b.getInt("e")) * size.width - l; val c = hex(b.getString("c")); drawRect(c, Offset(l, p), Size(w, size.height - 2 * p)); drawRect(deepen(c, .75f), Offset(l, size.height - 2 * p), Size(w, p)) }
                 if (now in 480..1260) drawRect(look.rose, Offset(x(now) * size.width, 0f), Size(3.dp.toPx(), size.height)) } }
         Row(Modifier.fillMaxWidth()) { listOf(8 to 3f, 11 to 3f, 14 to 3f, 17 to 4f).forEach { (h, w) -> Plain(time(h * 60).replace(":00", ""), 12.sp, look.soft, modifier = Modifier.weight(w)) } } } }
-@Composable private fun People(l: List<JSONObject>, open: (JSONObject) -> Unit) = FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(7.dp), Arrangement.spacedBy(7.dp)) { l.forEach { x -> Box(Modifier.press { open(x) }.clip(rememberNotch(4.dp)).background(LocalLook.current.well).lit(Color.Transparent, Color(0x22000000), 0.dp, 4.dp).padding(11.dp, 6.dp, 11.dp, 10.dp)) { Plain(x.getString("name"), 14.5.sp, weight = 700, maxLines = 1) } } }
+@Composable private fun People(l: List<JSONObject>, open: (JSONObject) -> Unit) = FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(7.dp), Arrangement.spacedBy(7.dp)) { l.forEach { x -> Box(Modifier.press { open(x) }.clip(rememberNotch(4.dp)).background(LocalLook.current.well).lit(Color.Transparent, Color(0x22000000), 0.dp, 4.dp).padding(11.dp, 6.dp, 11.dp, 10.dp)) { Plain(x.getString("name"), 14.5.sp, weight = 700) } } }
 
 /* ================= team ================= */
 /** Everyone stands on the campus above this sheet (dressStage in build/home.js). Tap someone, there or here, to read what they did. */
@@ -248,7 +248,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.clashes(d: JSONObject
         if (all.isNotEmpty()) { item { Pixel("Latest", 27.sp, modifier = Modifier.padding(bottom = 10.dp)) }; itemsIndexed(all.take(3)) { _, x -> Shared(act, x, true) { drop = x } }; item { Heading("By course") } }
         itemsIndexed(shelf.chunked(2)) { _, r -> Row(Modifier.fillMaxWidth().padding(bottom = 9.dp).height(IntrinsicSize.Min), Arrangement.spacedBy(9.dp)) { r.forEach { b -> val n = b.getInt("n")
             Column(Modifier.weight(1f).fillMaxHeight().press { act.js("open(${JSONObject.quote("resources/" + b.getString("id"))})") }.clip(rememberNotch(5.dp)).background(vivid(hex(b.getString("c")))).lit(Color(0x44FFFFFF), Color(0x44000000), 4.dp, 5.dp).drawBehind { drawRect(Color(0x33000000), size = Size(9.dp.toPx(), size.height)) }.padding(19.dp, 10.dp, 10.dp, 14.dp)) {
-                Pixel(b.getString("name"), 24.sp, Color.White, maxLines = 1); Plain(b.getString("title"), 13.sp, Color.White, maxLines = 2, modifier = Modifier.weight(1f)); Plain(if (n == 0) "Nothing yet" else if (n == 1) "1 link" else "$n links", 12.5.sp, Color.White, 700, Modifier.padding(top = 6.dp)) } }
+                Pixel(b.getString("name"), 24.sp, Color.White, maxLines = 1); Plain(b.getString("title"), 13.sp, Color.White, modifier = Modifier.weight(1f)); Plain(if (n == 0) "Nothing yet" else if (n == 1) "1 link" else "$n links", 12.5.sp, Color.White, 700, Modifier.padding(top = 6.dp)) } }
             if (r.size == 1) Spacer(Modifier.weight(1f)) } }
     }
     Over(act, drop != null) { drop?.let { x -> Window({ drop = null }) { Pixel("Remove this link?", 28.sp); Plain(x.getString("title") + ". It goes for everyone.", color = look.soft, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)); Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { BlockButton("Remove", fill = Color(0xFFC02414)) { drop = null; act.js("unlink(${JSONObject.quote(x.getString("id"))})") }; BlockButton("Keep it", fill = look.trayFrame) { drop = null } } } } }

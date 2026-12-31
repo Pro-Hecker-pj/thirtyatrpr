@@ -125,6 +125,7 @@ fun Modifier.clickableTile(touch: MutableInteractionSource, onClick: () -> Unit)
 @Composable private fun DayList(act: MainActivity, day: Day) {
     val look = LocalLook.current; val list = rememberLazyListState()
     LaunchedEffect(list) { snapshotFlow { list.isScrollInProgress }.collect { act.hold("list", it) } }
+    DisposableEffect(list) { onDispose { act.hold("list", false) } }
     LazyColumn(Modifier.fillMaxSize().imePadding(), list, contentPadding = PaddingValues(14.dp, 0.dp, 14.dp, 14.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())) {
         if (day.saved.isNotEmpty()) item { Plain(day.saved, 13.sp, modifier = Modifier.padding(bottom = 10.dp)) }
         if (day.wait.isNotEmpty()) item { Plain(day.wait) }
@@ -133,7 +134,7 @@ fun Modifier.clickableTile(touch: MutableInteractionSource, onClick: () -> Unit)
             if (day.dates.isNotEmpty()) { item { Pixel("Semester 2 dates", 27.sp, modifier = Modifier.padding(top = 22.dp, bottom = 10.dp)) }; val soon = day.dates.indexOfFirst { it.inDays >= 0 }; itemsIndexed(day.dates) { i, x -> Drop(i + 1) { LeafRow(x, i == soon) } } }
         } else {
             item { val n = day.items.size; Pixel("$n ${if (n == 1) "class" else "classes"}, ${time(day.items.minOf { it.start })} to ${time(day.items.maxOf { it.end })}", 20.sp, look.soft, Modifier.padding(bottom = 10.dp)) }
-            itemsIndexed(day.items, key = { _, x -> x.key }) { i, x ->
+            itemsIndexed(day.items, key = { i, _ -> day.items.own(i) { it.key } }) { i, x ->
                 val end = day.items.take(i).maxOfOrNull { it.end } ?: x.start
                 Drop(i) { Column { if (x.start - end >= 20) Gap(x.start - end, if (x.state.isEmpty() && day.items.any { it.state.isNotEmpty() } && day.t in end until x.start) x.start - day.t else null); Brick(act, day, x) } }
             }

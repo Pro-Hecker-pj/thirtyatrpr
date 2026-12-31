@@ -230,12 +230,12 @@ private fun colorOf(v: String) = when (v) { "a" -> HERE; "m" -> GONE; else -> OF
         item(key = "month") { Month(act, d) }
         item(key = "long") { Row(Modifier.padding(top = 18.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) { Pixel(d.getString("long"), 24.sp, modifier = Modifier.weight(1f)); if (d.list("day").any { !it.optBoolean("ahead") && it.getString("v") != "a" }) BlockButton("All attended", size = 18.sp) { act.js("tap({act:'allday'})") } } }
         val l = d.list("day"); if (l.isEmpty()) item { Plain("No classes on this day.", color = look.soft) }
-        itemsIndexed(l, key = { _, x -> x.getString("k") }) { i, x -> Drop(i) { Mark(act, x) } }
+        itemsIndexed(l, key = { i, _ -> l.own(i) { it.getString("k") } }) { i, x -> Drop(i) { Mark(act, x) } }
         val n = d.getInt("unmarked")
         if (d.getBoolean("undo")) item(key = "undo") { Spacer(Modifier.height(6.dp)); BlockButton("Undo", fill = look.trayFrame) { act.js("tap({act:'undo'})") } }
         else if (n > 0) item(key = "past") { Spacer(Modifier.height(6.dp)); BlockButton(if (n == 1) "Mark the last one attended" else "Mark all $n unmarked as attended") { act.js("tap({act:'allpast'})") } }
         item { Heading("Courses") }
-        itemsIndexed(d.list("courses"), key = { _, x -> x.getString("name") }) { _, x -> Course(x) }
+        val courses = d.list("courses"); itemsIndexed(courses, key = { i, _ -> courses.own(i) { it.getString("name") } }) { _, x -> Course(x) }
         item { Plain("The handbook asks for 75% of the classes held in each course, with lectures, tutorials and labs counted together. Your phone can mark the ones held in a building it knows; the rest are yours to mark. Classes you haven't marked count as attended when working out how many you can miss. ${d.optString("sync")} The course coordinator's record is the one that counts.", 13.sp, look.soft, modifier = Modifier.padding(top = 8.dp)) }
     }
 }

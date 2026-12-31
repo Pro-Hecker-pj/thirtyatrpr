@@ -36,7 +36,7 @@ private val BUS = Color(0xFF8A54D6)
                 Plain(c.getString("head"), 13.sp, Color.White, 700); Pixel(c.getString("at"), 31.sp, Color.White); if (c.getString("say").isNotEmpty()) Tag(c.getString("say")); Plain(c.getString("text"), 13.sp, Color.White, 600, Modifier.padding(top = 7.dp)) } } } }
         item(key = "which") { Heading(d.getString("day")) }
         val trips = d.list("trips"); if (trips.isEmpty()) item { Plain("No bus goes there on this day.", color = look.soft) }
-        itemsIndexed(trips, key = { _, r -> d.getString("iso") + r.getInt("s") }) { i, r -> Drop(i) { Trip(act, r) } }
+        itemsIndexed(trips, key = { i, _ -> trips.own(i) { d.getString("iso") + it.getInt("s") } }) { i, r -> Drop(i) { Trip(act, r) } }
         item(key = "foot") { Spacer(Modifier.height(8.dp)); d.words("foot").forEach { Plain(it, 13.sp, look.soft, modifier = Modifier.padding(bottom = 6.dp)) } }
     }
 }

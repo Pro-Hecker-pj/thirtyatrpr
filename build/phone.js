@@ -186,7 +186,7 @@ var PHONE = (function(){
   var WHERE = /*__WHERE__*/{};   // outlines of the buildings classes are held in (build/where.py)
   // The classes of the next two weeks, for the app's reminders. Said again whenever they change, and never before the live changes are known.
   var checked = false; setTimeout(function(){ checked = true; push(); }, 10000);   // opened unseen, it first asks whether the timetable itself has a newer version
-  var told = '', placed = false;   // placed: the app has said which part of the screen is free, so the camera can start in its place
+  var told = "", placed = false, sent = 0;   // placed: the app has said which part of the screen is free, so the camera can start in its place
   function plan(){
     if(!A.plan) return; var from = E.todayISO(), k = [from, me ? me.entry : '', me && me.hsElective, E.overlayVersion(), live, me && JSON.stringify(marks()).length].join(); if(k === told || PHONE.planning && !checked) return;
     if(me && TT && live !== 'ok' && live !== 'saved') return; told = k; var all = [], days = [], marked = me ? marks() : {};
@@ -220,6 +220,7 @@ var PHONE = (function(){
     },
     fetchApp: function(){ NATIVE.appFile(function(sha, i, of, b){ A.appPart(sha, i, of, b); }).catch(function(x){ console.warn('app', x.code || x); }); },
     hold: function(on){ if(map3) map3.freeze(on); },
+    lost: function(){ gave = {}; seen = {}; last = ''; push(); },   // the app let go of its pictures: whatever the open screen shows is sent again
     tap: tap, pane: function(id){ var d = PANES[id] && own(id) ? PANES[id]() : null; return d; },
     set: function(k, v){
       if(k === 'look') tap({ look: v }); else if(k === 'alias'){ S.setNameAlias(v); hello(); push(); } else if(k === 'mess') change('myMess', v); else if(k === 'elective') tap({ elective: v });
@@ -245,13 +246,13 @@ var PHONE = (function(){
     rooms: function(name, iso, t){ view = { iso: iso, t: t }; location.hash = 'rooms' + (name ? '/' + encodeURIComponent(name) : ''); route(); moveTime(); push(); },
     takers: function(code){ var l = E.courseTakers(code), id = 'course:' + code, n = E.nextCourseSession(code, E.todayISO(), 0, 14); E.UNIT_BY_ID[id] = { id: id, idxs: l, mask: E.maskOf(l), size: l.length, label: code + ' students' }; was.push(ops); ops = [{ op: 'add', id: id }]; if(n) toDay(n.iso); location.hash = 'spectate'; },
     show: function(id){ if(!places[id]) return; location.hash = 'map'; route(); window.PHONE.place(id); },
-    place: function(id){ var p = places[id]; if(!p){ walk.b = ''; if(map3) map3.glow(null); return push(); } if(map3) map3.glow(id); walk.b = id; lookAt(id, 1000, { d: 150 }); showSign(p[0], p[1], map3.roof(p[1], p[2]) + 1, p[2]); push(); },
+    place: function(id){ var p = places[id]; if(!p){ walk.b = ''; if(map3) map3.glow(null); return push(); } if(map3) map3.glow(id); walk.b = id; sent = Date.now(); lookAt(id, 1000, { d: 150 }); showSign(p[0], p[1], map3.roof(p[1], p[2]) + 1, p[2]); push(); },
     from: function(id){ walk.a = id; push(); },
     only: function(kind){ nameOnly = kind ? function(k){ return SORT[k] === kind || k === walk.b; } : null; if(map3 && kind) lookAt(null, 800, WHOLE); else if(map3) map3.redraw(); },
     pick: function(id){ if(id) setSetup('see', id); setSetup(id ? 'go' : 'skip'); push(); },   // apps before 3.2
     setup: function(what, a, b){ setSetup(what, a, b); }, hello: function(on){ hello_(on); },
     game: function(){ GAME.start(); }, names: function(){ $('namesBtn').click(); }, room: function(){ $('roomBtn').click(); },
-    free: function(t, b){ var first = !placed; placed = true; gap = { t: t, b: b }; if(started && map3 && (!openId || openId === 'map' || shown || setup)) setup || shown ? lookAt(openPlace(), first ? 0 : 500) : reframe(first ? 0 : 400); }, again: function(){ last = ''; push(); }
+    free: function(t, b){ var flat = root.classList.contains('flat'), first = !placed; root.classList.toggle('flat', innerWidth > innerHeight); placed = true; gap = { t: t, b: b }; if(started && map3 && (!openId || own(openId) || setup)) setup || shown ? lookAt(openPlace(), first ? 0 : 500) : openId === 'map' && places[walk.b] && (Date.now() - sent < 1500 || (innerWidth > innerHeight) !== flat) ? lookAt(walk.b, 900, { d: 150 }) : reframe(first ? 0 : 400); }, again: function(){ last = ''; push(); }
   };
   // Your character in a few poses, for the notifications: sent again only when you look different.
   var wore = '', dressing = 0;

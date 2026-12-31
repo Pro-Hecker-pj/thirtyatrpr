@@ -2238,6 +2238,18 @@ allPass &= (function(){
   } catch (e) { allPass = false; console.log('FAIL', name, '-', e.message.slice(0, 400)); }
 })();
 
+(function(){ const name = 'No name is used twice in one file, and only screens with characters stand them on the grass';
+  try {
+    const path = require('path'), src = require('fs').readFileSync(path.join(__dirname, 'home.js'), 'utf8');
+    try { require('child_process').execFileSync(process.execPath, ['--expose-internals', path.join(__dirname, 'twice.js')].concat(['home', 'world', 'phone', 'game', 'br', 'sky'].map(f => path.join(__dirname, f + '.js')), path.join(__dirname, '../public/home/app.js')), { encoding: 'utf8' }); } catch (e) { throw new Error(e.stdout || e.message); }
+    const grass = new Function(src.match(/\nvar GRASS = \{.*?\} \}/)[0] + ';return GRASS;')(); assert(Object.keys(grass).join() === 'team,squads,exams,one' && Object.values(grass).every(s => [s.x, s.z, s.yaw].every(Number.isFinite)), 'where they stand'); assert(!/GRASS\[(openId|id)\]\)? \|\|/.test(src), 'a screen named like something built in (find, map) is not one of them');
+    const aim = new Function('HOSTEL_VIEW', 'places', 'MESSES', 'EAT_AT', 'SORT', 'facingDoor', src.match(/\n(var VIEWS = .*?), seen = /)[1] + ';' + src.match(/\n(function aimAt.*)/)[1] + ';return aimAt;')({ beas: [1000, 1000, 60, 45, .3] }, { beas: ['', 1, 1, 2, 2], lhc: ['', 1, 1, 2, 2], maggi: ['', 1, 1, 2, 2] }, ['mess1'], {}, { maggi: 'Eat', beas: 'Hostels', lhc: 'Study' }, () => 0);
+    assert(aim('beas')[0] === 60 && aim('lhc')[0] === 37 && aim('lhc1')[0] === 5.5 && aim('maggi')[0] === 13, 'each building has its own picture angle, only the food places the close one');
+    const w = require('fs').readFileSync(path.join(__dirname, 'world.js'), 'utf8'); assert(/isFinite\(to\[k\]\)/.test(w) && /var at = fly \? fly\.b : cam/.test(w) && /run\.follow = !!to\.follow/.test(w), 'the camera never goes nowhere, keeps where it was sent, and stops trailing the walk');
+    console.log('PASS', name);
+  } catch (e) { allPass = false; console.log('FAIL', name, '-', e.message.slice(0, 400)); }
+})();
+
 // The timetable sheet check has its own tests (build/test_sheet.js).
 const sheet = new Promise((done) => require('child_process').execFile(process.execPath, [require('path').join(__dirname, 'test_sheet.js')], (e, out) => { console.log(String(out).trim()); done(!e); }));
 Promise.all([liveRead, offline, sheet]).then(function(all){ const ok = all.every(Boolean);

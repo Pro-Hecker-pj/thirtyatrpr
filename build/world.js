@@ -982,12 +982,12 @@ function dress(P, c, o){
   var H = joint(P, 0, 1.96, 0, calm || sw ? 0 : o.pose === 'phone' && !on ? .24 : Math.sin(t * .8) * .03, calm ? 0 : Math.sin(t * .53) * .035); if(o.head) H = mul(joint(P, 0, 1.96, 0, 0, o.head[2] || 0), mul(place(0, 0, 0, o.head[0], 1), joint(ONE_, 0, 0, 0, o.head[1], 0))); boxAt(skin, .36, .12, .36, 0, -.05, 0, H); boxAt(skin, .9, .84, .84, 0, .05, 0, H);
   var cut = c.cut, brow = cut === 'none' || cut === 'turban' || cut === 'scarf' ? dark : hair; if(cut !== 'scarf' && cut !== 'long') [-.47, .47].forEach(function(s){ boxAt(skin, .1, .2, .2, s, .36, 0, H); });
   var shut = o.head ? 0 : !calm && t % 4.3 < .13; [-.21, .21].forEach(function(s){ if(shut || o.mood === 'sleep' || o.mood === 'wink' && s > 0) boxAt(dark, .17, .05, .03, s, .42, .425, H); else { boxAt(white, .19, .2, .03, s, .36, .425, H); boxAt(dark, .11, .16, .03, s, .37, .438, H); } boxAt(brow, .22, .06, .04, s, .62, .425, H); });
-  boxAt(D_(shade(c.skin || '#e2a06f', .85)), .14, .13, .08, 0, .26, .44, H);
+  boxAt(D_(darker(c.skin || '#e2a06f', .85)), .14, .13, .08, 0, .26, .44, H);
   if(c.face === 'beard'){ var fur = brow; boxAt(fur, .94, .24, .5, 0, .02, .22, H); [-.44, .44].forEach(function(s){ boxAt(fur, .06, .3, .3, s, .2, .2, H); }); boxAt(fur, .44, .08, .05, 0, .21, .43, H); } else if(c.face === 'moustache') boxAt(brow, .42, .08, .05, 0, .2, .435, H);
-  if(o.mood === 'calm' || o.mood === 'sleep') on = false; if(o.mood === 'wow'){ boxAt(D_('#7a2a20'), .2, .2, .03, 0, .06, c.face === 'beard' ? .475 : .425, H); } else if(on){ boxAt(D_('#7a2a20'), .3, .12, .03, 0, .1, c.face === 'beard' ? .475 : .425, H); boxAt(white, .26, .05, .03, 0, .17, c.face === 'beard' ? .482 : .432, H); } else boxAt(D_(shade(c.skin || '#e2a06f', .7)), .24, .05, .03, 0, .12, c.face === 'beard' ? .475 : .425, H);
+  if(o.mood === 'calm' || o.mood === 'sleep') on = false; if(o.mood === 'wow'){ boxAt(D_('#7a2a20'), .2, .2, .03, 0, .06, c.face === 'beard' ? .475 : .425, H); } else if(on){ boxAt(D_('#7a2a20'), .3, .12, .03, 0, .1, c.face === 'beard' ? .475 : .425, H); boxAt(white, .26, .05, .03, 0, .17, c.face === 'beard' ? .482 : .432, H); } else boxAt(D_(darker(c.skin || '#e2a06f', .7)), .24, .05, .03, 0, .12, c.face === 'beard' ? .475 : .425, H);
   if(cut === 'cap'){ boxAt(trim, 1.03, .34, 1.02, 0, .7, -.03, H); boxAt(trim, .8, .09, .42, 0, .7, .6, H); roots(hair, H); boxAt(hair, .96, .4, .12, 0, .36, -.43, H); }
-  else if(cut === 'turban'){ boxAt(trim, 1.02, .22, .98, 0, .68, -.02, H); boxAt(trim, 1.1, .26, 1.04, 0, .84, -.04, H); boxAt(trim, .9, .18, .86, 0, 1.08, -.04, H); boxAt(D_(shade(c.trim, .82)), .46, .1, .04, 0, .7, .485, H, .74, 0); [-1, 1].forEach(function(s){ boxAt(D_(shade(c.trim, .82)), .5, .06, .04, s * .24, .9, .49, H); }); boxAt(trim, 1, .4, .3, 0, .34, -.32, H); }
-  else if(cut === 'scarf'){ boxAt(trim, 1.04, .26, 1, 0, .78, -.03, H); boxAt(trim, 1.02, 1, .5, 0, -.16, -.27, H); [-.48, .48].forEach(function(s){ boxAt(trim, .1, .92, .86, s, -.1, 0, H); }); boxAt(trim, 1, .22, .8, 0, -.18, .1, H); boxAt(D_(shade(c.trim, .85)), .4, .5, .06, .16, -.62, .42, H); }
+  else if(cut === 'turban'){ boxAt(trim, 1.02, .22, .98, 0, .68, -.02, H); boxAt(trim, 1.1, .26, 1.04, 0, .84, -.04, H); boxAt(trim, .9, .18, .86, 0, 1.08, -.04, H); boxAt(D_(darker(c.trim, .82)), .46, .1, .04, 0, .7, .485, H, .74, 0); [-1, 1].forEach(function(s){ boxAt(D_(darker(c.trim, .82)), .5, .06, .04, s * .24, .9, .49, H); }); boxAt(trim, 1, .4, .3, 0, .34, -.32, H); }
+  else if(cut === 'scarf'){ boxAt(trim, 1.04, .26, 1, 0, .78, -.03, H); boxAt(trim, 1.02, 1, .5, 0, -.16, -.27, H); [-.48, .48].forEach(function(s){ boxAt(trim, .1, .92, .86, s, -.1, 0, H); }); boxAt(trim, 1, .22, .8, 0, -.18, .1, H); boxAt(D_(darker(c.trim, .85)), .4, .5, .06, .16, -.62, .42, H); }
   else if(cut !== 'none'){ var far = -.35; roots(hair, H); boxAt(hair, .98, .26, .94, 0, .8, -.03, H); boxAt(hair, .96, cut === 'long' ? .98 : .56, .3, 0, cut === 'long' ? -.12 : .32, far, H);
     if(cut === 'side'){ boxAt(hair, .6, .2, .2, -.2, .72, .42, H); boxAt(hair, .82, .16, .8, -.08, 1.02, 0, H); }
     else if(cut === 'curly'){ [[-.3, .98, .2], [.05, 1.05, .1], [.32, .98, -.1], [-.15, 1.02, -.25], [.3, .84, .36], [-.32, .84, .36], [0, .86, .4]].forEach(function(v){ boxAt(hair, .36, .24, .34, v[0], v[1], v[2], H); }); }
@@ -1024,7 +1024,7 @@ function limbs(P, c, name, top, skin, trim, dark){
     if(h === 'peace') [-.08, .08].forEach(function(x){ boxAt(skin, .09, .28, .1, x * 1.15, -.88, 0, F_); }); if(h === 'phone') boxAt(dark, .22, .4, .07, 0, -.86, .16, F_);
   });
 }
-function shade(h, k){ var v = parseInt(h.slice(1), 16), c = function(n){ return ('0' + Math.min(255, Math.round((v >> n & 255) * k)).toString(16)).slice(-2); }; return '#' + c(16) + c(8) + c(0); }
+function darker(h, k){ var v = parseInt(h.slice(1), 16), c = function(n){ return ('0' + Math.min(255, Math.round((v >> n & 255) * k)).toString(16)).slice(-2); }; return '#' + c(16) + c(8) + c(0); }
 var mine_ = null;   // your own skin, on you wherever you walk
 // A castle, a tower or a flag. The flag on one that is behind you is green.
 function keep(q){
@@ -1405,9 +1405,9 @@ function keepUp(real){
   if(late.was && mean > late.was * .92){ crisp = late.from; late.done = true; } else { late.was = mean; late.from = late.from || dpr; if(dpr <= 1.05){ late.done = true; return; } crisp = Math.max(1, dpr * .7); }
   resize();
 }
-function resize(){ dpr = Math.min(window.devicePixelRatio || 1, crisp, soft && matchMedia('(pointer:coarse)').matches ? 1 : lean ? 1.6 : 2); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); touch(); }
+function resize(){ dpr = Math.min(window.devicePixelRatio || 1, crisp, soft && matchMedia('(pointer:coarse)').matches ? 1 : lean ? 1.6 : 2); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); wiped = true; touch(); kick(); }
 function frame(now){
-  raf = 0; if(held) return; if(!play && now - (frame.at || 0) < 12) return void kick(); frame.at = now;   // 60 a second is enough for the campus, also on a 120 Hz screen: the rest is for the page over it
+  raf = 0; if(held && !wiped) return; if(!play && now - (frame.at || 0) < 12) return void kick(); frame.at = now; wiped = false;   // 60 a second is enough for the campus, also on a 120 Hz screen: the rest is for the page over it
   var dt = Math.max(0, Math.min(50, now - last)); last = now;
   if(play){ fly = null; off.x = off.y = 0; walk(dt); }
   if(fly){
@@ -1440,7 +1440,8 @@ function frame(now){
   }
   draw(!moved); if(fly || run || play || act) kick(); else if(!calm){ clearTimeout(timer); timer = setTimeout(kick, (wx.rain || NEAR_FLAG || Math.hypot(blow[0], blow[1]) > 6) && fast && !resting && !lean && pace < 100 ? 0 : pace > 100 ? pace : resting ? 90 : lean ? 46 : pace - 8); }
 }
-function kick(){ if(!raf && ready && !held) raf = requestAnimationFrame(frame); }
+var wiped = false;   // a new size empties the canvas, so it is drawn once more even while it is held still
+function kick(){ if(!raf && ready && (!held || wiped)) raf = requestAnimationFrame(frame); }
 function touch(){ if(!dirty){ dirty = true; if(!fly && !run && ready) kick(); } }
 
 /* ---- the way there: roads and paths are quick, grass is slow, walls are walls ---- */
@@ -1523,7 +1524,10 @@ var API = {
   far: function(){ return fly ? fly.b.d : cam.d; },   // how far back the camera is, or will be once it arrives
   // to: {x,z,d,yaw,pitch,follow}, o: where the middle of the free part of the screen is (-1..1)
   look: function(to, o, ms){
-    var b = { x: to.x == null ? cam.x : to.x, z: to.z == null ? cam.z : to.z, d: to.d || cam.d, yaw: to.yaw == null ? cam.yaw : to.yaw, pitch: to.pitch == null ? cam.pitch : to.pitch, h: to.h == null ? 1.5 : to.h, ox: o.x, oy: o.y, follow: to.follow };
+    ['x', 'z', 'd', 'yaw', 'pitch', 'h'].forEach(function(k){ if(to[k] != null && !isFinite(to[k])) to[k] = null; });   // a place that isn't anywhere must not take the camera with it: the picture would stay black
+    if(run) run.follow = !!to.follow;   // sent to look at something else, the camera no longer trails whoever is walking
+    var at = fly ? fly.b : cam;   // what isn't asked for stays where the camera is going, not where it happens to be on the way
+    var b = { x: to.x == null ? at.x : to.x, z: to.z == null ? at.z : to.z, d: to.d || at.d, yaw: to.yaw == null ? at.yaw : to.yaw, pitch: to.pitch == null ? at.pitch : to.pitch, h: to.h == null ? 1.5 : to.h, ox: o.x, oy: o.y, follow: to.follow };
     if(calm || !ms){ fly = null; cam.x = b.x; cam.z = b.z; cam.d = b.d; cam.yaw = b.yaw; cam.pitch = b.pitch; cam.h = b.h; off.x = b.ox; off.y = b.oy; return touch(); }
     fly = { a: { x: cam.x, z: cam.z, d: cam.d, yaw: cam.yaw, pitch: cam.pitch, h: cam.h, ox: off.x, oy: off.y }, b: b, t0: performance.now(), ms: ms, up: to.follow ? 0 : Math.min(60, Math.hypot(b.x - cam.x, b.z - cam.z) * .25) };
     last = performance.now(); kick();

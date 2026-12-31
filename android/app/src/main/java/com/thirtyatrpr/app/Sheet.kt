@@ -69,7 +69,11 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.CancellationException
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.time.LocalDate
@@ -97,7 +101,8 @@ import androidx.compose.ui.unit.IntOffset
         fun close() { if (leaving) return; leaving = true; leave(); act.js("home()"); go.launch { launch { back.animateTo(0f) }; grow.animateTo(0f, spring(1f, 520f)); done() } }
         fun settle(v: Float) { val to = when { v > 1800 && y.value > rest * .8f || y.value > rest + h * .16f -> null; v < -700 || (y.value < (rest + full) / 2 && v < 700) -> full; else -> rest }; if (to == null) close() else go.launch { y.animateTo(to, spring(.84f, 420f), v) } }
         LaunchedEffect(Unit) { if (o.grown) fresh.animateTo(1f, tween(220)) }   // on its own: a drag or another move of the sheet must not stop its words from showing
-        LaunchedEffect(Unit) { if (o.grown) { if (abs(y.value - rest) > 1) y.animateTo(rest, spring(.9f, 380f)); return@LaunchedEffect }; hap.performHapticFeedback(HapticFeedbackType.TextHandleMove); act.hold("sheet", true); grow.animateTo(1f, spring(.84f, 380f)); act.hold("sheet", false); if (!leaving) { act.js("free(${((full + 50 * d.density) / d.density).toInt()},${(rest / d.density).toInt()})"); if (act.day.screen != o.tile.id) act.js("open('${o.tile.id}')") } }
+        fun room() = act.js("free(${((full + 50 * d.density) / d.density).toInt()},${(rest / d.density).toInt()})")
+        LaunchedEffect(Unit) { if (o.grown) { room(); if (abs(y.value - rest) > 1) y.animateTo(rest, spring(.9f, 380f)); return@LaunchedEffect }; hap.performHapticFeedback(HapticFeedbackType.TextHandleMove); act.hold("sheet", true); grow.animateTo(1f, spring(.84f, 380f)); act.hold("sheet", false); if (!leaving) { room(); if (act.day.screen != o.tile.id) act.js("open('${o.tile.id}')") } }
         val high0 = remember { act.high }; LaunchedEffect(act.high) { if (act.high != high0 && grow.value == 1f && !leaving) y.animateTo(full, spring(.9f, 420f)) }
         val low0 = remember { act.low }; LaunchedEffect(act.low) { if (act.low != low0 && grow.value == 1f && !leaving) y.animateTo(rest, spring(.9f, 380f)) }
         LaunchedEffect(Unit) { snapshotFlow { y.isRunning || y.value < rest * .5f || leaving }.collect { act.hold("pull", it) } }
@@ -106,6 +111,12 @@ import androidx.compose.ui.unit.IntOffset
         LaunchedEffect(day.screen) { if (day.screen == o.tile.id) reached = true else if (reached && day.screen == "home") { delay(250); if (act.day.screen == "home") close() } else if (reached && !leaving && day.screen !in OWN) done() }
         androidx.activity.compose.BackHandler(day.deep && !leaving) { act.js("back()") }
         PredictiveBackHandler(!leaving && !day.deep) { moves -> try { moves.collect { back.snapTo(it.progress) }; close() } catch (e: CancellationException) { go.launch { back.animateTo(0f) }; throw e } }
+        // The phone was turned: the same height of the two, on the new screen.
+        val sat = remember { floatArrayOf(full, rest) }
+        LaunchedEffect(full, rest) { if (sat[0] == full && sat[1] == rest) return@LaunchedEffect; val high = abs(y.value - sat[0]) < abs(y.value - sat[1]); sat[0] = full; sat[1] = rest; if (!leaving) { y.snapTo(if (high) full else rest); room() } }
+        // A touch can stop the sheet halfway up and lift again without moving it: it still ends at one of its two heights.
+        var finger by remember { mutableStateOf(false) }
+        LaunchedEffect(full, rest) { snapshotFlow { finger to y.value }.collectLatest { (held, at) -> if (held || leaving || grow.value < 1f || abs(at - full) < 1 || abs(at - rest) < 1) return@collectLatest; delay(280); if (!y.isRunning) settle(0f) } }
         val link = remember(full, rest) {
             object : NestedScrollConnection {
                 override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset { if (available.y >= 0 || y.value <= full) return Offset.Zero; val to = (y.value + available.y).coerceAtLeast(full); val used = to - y.value; go.launch { y.snapTo(to) }; return Offset(0f, used) }
@@ -117,7 +128,7 @@ import androidx.compose.ui.unit.IntOffset
         fun m(a: Float, z: Float) = a + (z - a) * k
         val f = if (o.from.width == 0f) androidx.compose.ui.geometry.Rect(0f, h, w, h + 10) else o.from; val side = ((w - 760 * d.density) / 2).coerceAtLeast(0f)   // on a tablet the sheet keeps a width that is easy to read
         val left = m(f.left, side + b * 22 * d.density); val top = m(f.top, y.value + b * 60 * d.density); val right = m(f.right, w - side - b * 22 * d.density); val bottom = m(f.bottom, h - b * 40 * d.density)
-        Box(Modifier.graphicsLayer { translationX = left; translationY = top }.size(with(d) { (right - left).coerceAtLeast(1f).toDp() }, with(d) { (bottom - top).coerceAtLeast(1f).toDp() }).clip(rememberNotch(6.dp)).background(lerp(o.tile.color, look.card, (k * 1.6f - .4f).coerceIn(0f, 1f)))) {
+        Box(Modifier.pointerInput(Unit) { awaitEachGesture { awaitFirstDown(false, PointerEventPass.Initial); finger = true; try { do { val e = awaitPointerEvent(PointerEventPass.Final) } while (e.changes.any { it.pressed }) } finally { finger = false } } }.graphicsLayer { translationX = left; translationY = top }.size(with(d) { (right - left).coerceAtLeast(1f).toDp() }, with(d) { (bottom - top).coerceAtLeast(1f).toDp() }).clip(rememberNotch(6.dp)).background(lerp(o.tile.color, look.card, (k * 1.6f - .4f).coerceIn(0f, 1f)))) {
             Column(Modifier.fillMaxSize().graphicsLayer { alpha = ((k - .45f) / .55f).coerceIn(0f, 1f) }) {
                 val pull = rememberDraggableState { dy -> go.launch { y.snapTo((y.value + dy).coerceAtLeast(full)) } }
                 Row(Modifier.fillMaxWidth().background(lerp(look.card, o.tile.color, if (look.dark) .3f else .34f)).draggable(pull, Orientation.Vertical, onDragStopped = { settle(it) }).padding(14.dp, 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
@@ -132,10 +143,14 @@ import androidx.compose.ui.unit.IntOffset
     }
 }
 
+/** A key for the row at i that no other row has: two alike (two buses at one minute, a class listed twice) would otherwise close the app. */
+fun <T> List<T>.own(i: Int, key: (T) -> String): String { val k = key(this[i]); val before = (0 until i).count { key(this[it]) == k }; return if (before == 0) k else "$k #$before" }
+
 /** The scrolling part of a screen. The campus rests while it moves. */
 @Composable fun ColumnScope.SheetList(act: MainActivity, link: NestedScrollConnection, list: LazyListState = rememberLazyListState(), content: LazyListScope.() -> Unit) = Rows(act, Modifier.weight(1f).nestedScroll(link), list, content)
 @Composable fun Rows(act: MainActivity, modifier: Modifier, list: LazyListState = rememberLazyListState(), content: LazyListScope.() -> Unit) {
     LaunchedEffect(list) { snapshotFlow { list.isScrollInProgress }.collect { act.hold("list", it) } }
+    DisposableEffect(list) { onDispose { act.hold("list", false) } }   // gone while it still moved: the campus must not stay frozen
     LazyColumn(modifier.fillMaxSize().imePadding(), list, contentPadding = PaddingValues(14.dp, 14.dp, 14.dp, 18.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()), content = content)
 }
 

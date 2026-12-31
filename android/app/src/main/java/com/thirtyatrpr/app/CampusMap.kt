@@ -106,6 +106,8 @@ private val KINDS = listOf("Hostels" to Color(0xFFF0559B), "Eat" to Color(0xFFFF
     fun back() = when { list -> shut(); day.deep -> act.js("back()"); to.isNotEmpty() -> act.js("place('')"); else -> close() }
     val room = WindowInsets.statusBars.getTop(den) / den.density
     LaunchedEffect(Unit) { hap.performHapticFeedback(HapticFeedbackType.TextHandleMove); val h = act.web.height / den.density; act.js("free(${(room + 116).roundToInt()},${(h - 190).roundToInt()})"); if (act.day.screen != "map") act.js("open('map')"); k.animateTo(1f, spring(.82f, 380f)) }
+    val tall = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp; val was = remember { intArrayOf(tall) }
+    LaunchedEffect(tall) { if (was[0] == tall) return@LaunchedEffect; was[0] = tall; delay(250); act.js("free(${(room + 116).roundToInt()},${(act.web.height / den.density - 190).roundToInt()})") }   // the phone was turned
     var reached by remember { mutableStateOf(false) }
     LaunchedEffect(day.screen) { if (day.screen == "map") reached = true else if (reached && !leaving && day.screen == "home") { delay(250); if (act.day.screen == "home") close() } else if (reached && !leaving && day.screen !in OWN) done() }
     androidx.activity.compose.BackHandler(!leaving) { back() }
@@ -132,7 +134,7 @@ private val KINDS = listOf("Hostels" to Color(0xFFF0559B), "Eat" to Color(0xFFFF
                 Panel(Modifier.fillMaxWidth().solid()) { Column(Modifier.fillMaxWidth().padding(14.dp, 11.dp, 14.dp, 13.dp)) {
                     if (name.isEmpty()) { Pixel("Tap any building", 24.sp); Plain(say.ifEmpty { "You'll see how far it is, and can watch the way there." }, color = look.soft) }
                     else {
-                        Row(verticalAlignment = Alignment.CenterVertically) { Pixel(name, 27.sp, modifier = Modifier.weight(1f), maxLines = 2); Box(Modifier.press(label = "Close this place") { act.js("place('')") }.padding(10.dp, 2.dp).semantics { contentDescription = "Close this place" }) { Pixel("\u00d7", 28.sp, look.soft) } }
+                        Row(verticalAlignment = Alignment.CenterVertically) { Pixel(name, 27.sp, modifier = Modifier.weight(1f)); Box(Modifier.press(label = "Close this place") { act.js("place('')") }.padding(10.dp, 2.dp).semantics { contentDescription = "Close this place" }) { Pixel("\u00d7", 28.sp, look.soft) } }
                         val far = d?.optString("far").orEmpty(); val from = d?.optString("from").orEmpty(); if (far.isNotEmpty()) Plain(far, 15.sp, weight = 700); if (say.isNotEmpty()) Plain(say, 13.sp, look.soft)
                         Row(Modifier.padding(top = 10.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
                             if (d?.optBoolean("ok") == true) BlockButton("Walk there") { show("tap({act:'walk'})") }

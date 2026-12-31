@@ -180,7 +180,7 @@ function eats(){
   return Object.keys(places).filter(function(k){ return SORT[k] === 'Eat' && !/^mess/.test(k); }).map(function(k){ var p = places[k], n = big.map(function(b){ return [Math.hypot(places[b][1] - p[1], places[b][2] - p[2]), places[b][6]]; }).sort(function(a, b){ return a[0] - b[0]; })[0]; return { id: k, name: p[0], menu: !!(D.outlets || {})[k], near: at[k] || (n[0] < 75 ? 'Near ' + n[1] : '') }; }).sort(function(a, b){ return b.menu - a.menu || (a.name < b.name ? -1 : 1); });   // the ones with a menu first
 }
 function freeSpace(){   // the part of the screen nothing covers
-  if(PHONE.on && !(openId && !PHONE.own(openId)) && !(setup && !PHONE.setup)) return PHONE.free();
+  if(PHONE.on && !(openId && !PHONE.own(openId)) && !(setup && !PHONE.setup)){ var o = PHONE.free(); if(!openId && !setup && !$('pin').hidden) o.y -= 2 * Math.max(0, Math.min(118, o.h - 6) - o.h / 2) / innerHeight; return o; }   // the sign over the building needs room under the app's name
   var w = innerWidth, h = innerHeight, l = 0, r = w, t = 56, b = h, box;
   if(setup && !$('setup').hidden){ box = $('setup').querySelector('section').getBoundingClientRect(); var say = $('setup').querySelector('.say'); if(box.left > w * .3) r = box.left; else { b = box.top; t = say.offsetTop + say.offsetHeight; } return { x: (l + r) / w - 1, y: 1 - (t + b) / h, w: r - l, h: Math.max(60, b - t) }; }
   if(openId){ box = $('app').getBoundingClientRect(); if(box.left > w * .3) r = box.left; else b = Math.max(t + 60, Math.min(h, $('panel').offsetTop + $('app').offsetTop)); }
@@ -617,7 +617,7 @@ function brick(it, own, st, t){
 // How far off, and from which side nothing hides them. They are drawn a few at a time, once the blocks have landed, and kept.
 var VIEWS = { fest: [30, 300, .3], admin: [56, 180, .3, 441.5, 153.3], util: [40, 200], med: [40, 200], sbi: [40, 200], kids: [34, 250, .34], badm: [16, 200, .5], hcourt: [30, 180, .34], bom: [30, 160, .3], lib: [40, 20, .3], gate: [38, 180, .22], spiral: [34, 180, .2], mandir: [10, 60, .35], director: [34, 200], football: [58, 20, .5], cricket: [66, 330, .42], hockey: [54, 330, .5], pav: [30, 20, .24], courts: [44, 330, .45], lhc: [37, 255, .32], sab: [80, 315], aud: [44, 315], tink: [42, 180], senate: [42, 315], cse: [46, 45], ee: [46, 225], me: [46, 135], chem: [46, 45], sac: [36, 45], lhc1: [5.5, 297, .36, 392.95, 187] }, seen = {}, viewing = 0;
 function viewOf(venue){ var id = placeOf(venue); return id === 'lhc' && /(SRC|LHC)[- ]?1\d\d/i.test(venue) ? 'lhc1' : id; }   // a first floor lecture hall shows the open stairs that lead up to it
-function aimAt(id){ var h = HOSTEL_VIEW[id], p = places[id]; if(MESSES.indexOf(id) >= 0) return [50, facingDoor(p) * 180 / Math.PI, .34, p[1], p[2]]; if(EAT_AT[id]) return [EAT_AT[id], facingDoor(p) * 180 / Math.PI, .2, (p[1] + p[3]) / 2, (p[2] + p[4]) / 2]; if(SORT[id] === 'Eat') if(id === 'amul') return [8.5, 205, .2, p[1], p[2] - 1]; return [id === 'duc' ? 40 : 13, facingDoor(p) * 180 / Math.PI, .3, p[1], p[2]]; return h ? [h[2], h[3], h[4], (h[0] + 1100) / 6, (h[1] + 160) / 6] : VIEWS[id] || [50, 45]; }
+function aimAt(id){ var h = HOSTEL_VIEW[id], p = places[id]; if(MESSES.indexOf(id) >= 0) return [50, facingDoor(p) * 180 / Math.PI, .34, p[1], p[2]]; if(EAT_AT[id]) return [EAT_AT[id], facingDoor(p) * 180 / Math.PI, .2, (p[1] + p[3]) / 2, (p[2] + p[4]) / 2]; if(SORT[id] === 'Eat') return id === 'amul' ? [8.5, 205, .2, p[1], p[2] - 1] : [id === 'duc' ? 40 : 13, facingDoor(p) * 180 / Math.PI, .3, p[1], p[2]]; return h ? [h[2], h[3], h[4], (h[0] + 1100) / 6, (h[1] + 160) / 6] : VIEWS[id] || [50, 45]; }
 function restView(){ return { id: hostel() || 'sac', t: view.iso === E.todayISO() ? Math.floor(nowT() / 15) * 15 : 720 }; }   // a day off shows your own hostel, in the light it has now
 function viewKey(id, t, iso){ iso = iso || view.iso; var sky = SKY.at(iso, t, iso === E.todayISO() && isLive() && Math.abs(t - nowT()) < 30); return { sky: sky, k: [id, iso, t, sky.name, Math.round(sky.cloud * 5), !!map3 && map3.graphics.state() === 'on'].join() }; }
 function fillViews(){
@@ -769,10 +769,10 @@ function emptyDay(own, note){
   var x = own && nextDayWith(), r = own ? restView() : { id: 'sac', t: 720 };
   return '<div class="none"><span class="view" data-view="' + r.id + '|' + r.t + '"></span><h2>No classes</h2>' + (note ? '<p>' + esc(note.replace(/ \u2014 no class.*$/, '')) + '</p>' : '') + (x ? '<p>Next is ' + esc(x.items[0].title) + ', ' + longDay(x.iso) + ' at ' + T(x.items[0].sMin) + '.</p><button class="btn" data-pick="' + x.iso + '">See that day</button>' : '') + '</div>';
 }
-var shown = '', dropping = false;
+var fellFor = '', dropping = false;
 function dropIn(){   // the day's blocks fall into place when the day changes, not every time the page repaints
-  var k = openId === 'timetable' ? who() && who().entry + view.iso + altOn : ''; if(k === shown) return; shown = k; if(!k || calm) return;
-  var el = $('appBody'); el.classList.remove('fresh'); void el.offsetWidth; el.classList.add('fresh'); dropping = true; setTimeout(function(){ if(shown === k){ el.classList.remove('fresh'); dropping = false; } }, 900);
+  var k = openId === 'timetable' ? who() && who().entry + view.iso + altOn : ''; if(k === fellFor) return; fellFor = k; if(!k || calm) return;
+  var el = $('appBody'); el.classList.remove('fresh'); void el.offsetWidth; el.classList.add('fresh'); dropping = true; setTimeout(function(){ if(fellFor === k){ el.classList.remove('fresh'); dropping = false; } }, 900);
 }
 function ttBody(){
   var s = who(), own = s === me, head = draftNote(s) + (seeing ? '<div class="notice see"><b>' + esc(nameOf(s)) + '\'s timetable</b>' + (me ? '<button class="btn" data-act="mine">Back to mine</button>' : '') + '</div>' : noticesHtml() + electiveHtml()) + weekBar(s);
@@ -1033,7 +1033,7 @@ function needSkins(l){   // everyone about to stand on the grass: their own skin
 }
 function hex6(c){ return /^#[0-9a-f]{6}$/i.test(c) ? c : '#5a6478'; }
 // x, z: the middle of the spot, yaw: the side it is seen from.
-var SPOTS = { team: { x: 441.5, z: 96, yaw: 3.14 }, squads: { x: 442, z: 101.2, yaw: 5.6 }, exams: { x: 425, z: 94, yaw: .3 }, one: { x: 442, z: 101.2, yaw: 5.6 } }, shown = '', lastN = 0;
+var GRASS = { team: { x: 441.5, z: 96, yaw: 3.14 }, squads: { x: 442, z: 101.2, yaw: 5.6 }, exams: { x: 425, z: 94, yaw: .3 }, one: { x: 442, z: 101.2, yaw: 5.6 } }, shown = '', lastN = 0;
 function aimSetup(ms){
   if(setup.hello || setup.q[setup.i] === 'skin'){ var s = setting(); if(s) aimStage(s, ms); return; }
   var id = setup.at, v = HOSTEL_VIEW[id], p = places[id], f = freeSpace(), o = v ? { x: (v[0] + 1100) / 6, z: (v[1] + 160) / 6, yaw: v[3] * Math.PI / 180, pitch: v[4] } : { x: p[1], z: p[2], yaw: facingDoor(p), pitch: .42 }, yaw = map3.cam.yaw;
@@ -1041,7 +1041,7 @@ function aimSetup(ms){
 }
 function setting(){   // what stands on the grass for the open screen, or null
   var id = setup ? (setup.hello || setup.q[setup.i] === 'skin' ? 'one' : '') : openId === 'person' ? (D.roster[openArg.toUpperCase()] ? 'one' : '') : openId === 'settings' ? (me ? 'one' : '') : openId;
-  if(!map3 || indoors || !SPOTS[id] || openId === 'team' && openArg) return null; var o = SPOTS[id], r = [Math.cos(o.yaw), -Math.sin(o.yaw)], c = [Math.sin(o.yaw), Math.cos(o.yaw)], at = function(u, v){ return { x: o.x + r[0] * u + c[0] * v, z: o.z + r[1] * u + c[1] * v, a: o.yaw - u * .1 }; }, out = { key: id + (setup ? 'setup' : openId === 'person' ? openArg : ''), people: [], tags: {}, yaw: o.yaw, pitch: .13, h: .42, tall: 1.35 };
+  if(!map3 || indoors || !Object.hasOwn(GRASS, id) || openId === 'team' && openArg) return null; var o = GRASS[id], r = [Math.cos(o.yaw), -Math.sin(o.yaw)], c = [Math.sin(o.yaw), Math.cos(o.yaw)], at = function(u, v){ return { x: o.x + r[0] * u + c[0] * v, z: o.z + r[1] * u + c[1] * v, a: o.yaw - u * .1 }; }, out = { key: id + (setup ? 'setup' : openId === 'person' ? openArg : ''), people: [], tags: {}, yaw: o.yaw, pitch: .13, h: .42, tall: 1.35 };
   var put = function(id, look, u, v, more, tag){ out.people.push(Object.assign({ id: id, look: look, wait: out.people.length * 70 }, at(u, v), more)); if(tag) out.tags[id] = tag; }, POSES = ['stand', 'hips', 'phone', 'stand', 'wave', 'hips', 'stand'];
   if(id === 'one'){
     var e = setup || openId === 'settings' ? (me ? me.entry : 'guest') : openArg.toUpperCase(), cs = me || !setup ? dressed(e) : { shirt: '#ffcf1a', cap: '#ea3f2e' }, who = setup ? null : personCard(e); out.jump = !!setup && setup.n !== lastN; lastN = setup ? setup.n : 0;
@@ -1065,7 +1065,7 @@ function setting(){   // what stands on the grass for the open screen, or null
 function aimStage(s, ms){ var f = freeSpace(), d = map3.fit(s.wide, s.tall, f); s.d = d; map3.look({ x: s.x, z: s.z, h: s.h, d: d, yaw: s.yaw, pitch: s.pitch }, { x: f.x, y: f.y }, ms); }
 // Called whenever the page is drawn again: only a real change moves anyone.
 function dressStage(){
-  if(!map3) return; var s = setting(), key = s ? JSON.stringify([s.key, setup && setup.n, s.people.map(function(p){ return [p.id, p.x, p.z, p.pick, p.pose, p.arms, p.turn, p.head, p.mood, p.look]; }), (s.keeps || []).map(function(k){ return [k.id, k.done]; })]) : ''; document.documentElement.classList.toggle('on-stage', (!!SPOTS[openId] || openId === 'person' || openId === 'settings' && !!me) && !(openId === 'team' && openArg)); $('crew').hidden = !s;
+  if(!map3) return; var s = setting(), key = s ? JSON.stringify([s.key, setup && setup.n, s.people.map(function(p){ return [p.id, p.x, p.z, p.pick, p.pose, p.arms, p.turn, p.head, p.mood, p.look]; }), (s.keeps || []).map(function(k){ return [k.id, k.done]; })]) : ''; document.documentElement.classList.toggle('on-stage', (Object.hasOwn(GRASS, openId || '') || openId === 'person' || openId === 'settings' && !!me) && !(openId === 'team' && openArg)); $('crew').hidden = !s;
   if(key === shown){ if(s) tagStage(s); return; } shown = key; map3.rest(!!openId && !s && !setup); if(!s) return void map3.stage(null); var f = freeSpace(); s.d = map3.fit(s.wide, s.tall, f); map3.stage(s); tagStage(s); if(!$('names').hidden) showNames();
 }
 var tagEls = {};

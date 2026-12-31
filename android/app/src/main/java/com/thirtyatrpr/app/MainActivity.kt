@@ -68,7 +68,7 @@ class Bridge(private val act: MainActivity) {
     @JavascriptInterface fun picture(key: String, url: String) {
         val b = Base64.decode(url.substringAfter(','), Base64.DEFAULT)
         val img: Bitmap = BitmapFactory.decodeByteArray(b, 0, b.size) ?: return
-        act.runOnUiThread { if (act.pictures.size > 150) act.pictures.clear(); act.pictures[key] = img.asImageBitmap() }
+        act.runOnUiThread { if (act.pictures.size > 150) { act.pictures.clear(); act.js("lost()") }; act.pictures[key] = img.asImageBitmap() }
     }
 }
 

@@ -135,7 +135,7 @@ private class Hall(val o: JSONObject) { val k: String = o.getString("k"); val na
                     Box(Modifier.matchParentSize().lit(Color(0x55FFFFFF), Color(0x44000000), 4.dp, 5.dp)) }
                 Column(Modifier.padding(horizontal = 14.dp)) { c.forEachIndexed { j, r -> if (j > 0) Box(Modifier.fillMaxWidth().height(2.dp).background(look.well)); Room(act, r, t, open == r.k || l.size == 1, day) { open = if (open == r.k) "" else r.k } } } } } } }
         if (q.isBlank()) item(key = "busiest") { Spacer(Modifier.height(10.dp)); BlockButton(if (top == null) "Busiest rooms this week" else "Hide the busiest rooms", size = 18.sp, fill = look.trayFrame) { if (top == null) act.js("busiest()") { top = objects(it) } else top = null }
-            top?.let { x -> Column(Modifier.padding(top = 12.dp), Arrangement.spacedBy(7.dp)) { val m = (x.maxOfOrNull { it.getInt("m") } ?: 1).toFloat(); x.forEach { r -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Plain(r.getString("name"), 13.5.sp, weight = 700, modifier = Modifier.width(92.dp), maxLines = 1); Box(Modifier.weight(1f).height(15.dp).clip(rememberNotch(3.dp)).background(look.rail)) { Box(Modifier.fillMaxHeight().fillMaxWidth(r.getInt("m") / m).background(Color(0xFFD1604C))) }; Plain(long(r.getInt("m")), 13.sp, look.soft, modifier = Modifier.width(74.dp)) } } } } }
+            top?.let { x -> Column(Modifier.padding(top = 12.dp), Arrangement.spacedBy(7.dp)) { val m = (x.maxOfOrNull { it.getInt("m") } ?: 1).toFloat(); x.forEach { r -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Plain(r.getString("name"), 13.5.sp, weight = 700, modifier = Modifier.width(92.dp)); Box(Modifier.weight(1f).height(15.dp).clip(rememberNotch(3.dp)).background(look.rail)) { Box(Modifier.fillMaxHeight().fillMaxWidth(r.getInt("m") / m).background(Color(0xFFD1604C))) }; Plain(long(r.getInt("m")), 13.sp, look.soft, modifier = Modifier.width(74.dp)) } } } } }
     }
 }
 /** Where each room is, the same cards as on the website (build/spectate.js). The last one holds rooms the college hasn't placed. */
@@ -169,7 +169,7 @@ private var sets by mutableStateOf<List<JSONObject>>(emptyList())
 @Composable private fun WhoBar(w: JSONObject, picking: String, set: (String) -> Unit) { val look = LocalLook.current; val n = w.getInt("n")
     if (n == 0) { Pixel("Whose day?", 29.sp); return }
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) { Pixel(w.getString("name"), 26.sp, maxLines = 2); Plain(if (n == 1) "1 student" else "$n students", 13.5.sp, look.soft) }
+        Column(Modifier.weight(1f)) { Pixel(w.getString("name"), 26.sp); Plain(if (n == 1) "1 student" else "$n students", 13.5.sp, look.soft) }
         if (picking.isNotEmpty()) BlockButton("Done", size = 18.sp) { set("") } else { BlockButton("Change", size = 18.sp) { set("set") }; BlockButton("+ Add", size = 18.sp) { set("add") } }
     } }
 private val CAPS = listOf(0xFFFFD21F, 0xFFFF8A1F, 0xFFEA3F2E, 0xFFF0559B, 0xFF8A54D6, 0xFF3B6FE0, 0xFF38AEF0, 0xFF12A5A0, 0xFF35B44A, 0xFFA5D03A, 0xFFD9D4F2, 0xFF4A4A66).map(::Color)
@@ -199,7 +199,7 @@ private fun LazyListScope.picker(act: MainActivity, w: JSONObject, picking: Stri
 }
 @Composable private fun Chip(u: JSONObject, on: Float, tap: () -> Unit) { val look = LocalLook.current; val k by animateFloatAsState(on, spring(.8f, 600f), label = "chip"); val ink = lerp(look.ink, Deep, if (k > .6f) 1f else 0f); val sub = u.optString("sub")
     Row(Modifier.semantics { selected = on == 1f }.press(onClick = tap).clip(rememberNotch(4.dp)).background(lerp(look.well, Gold, k.coerceIn(0f, 1f))).lit(Color.Transparent, Color(0x22000000), 0.dp, 4.dp).padding(11.dp, 7.dp, 11.dp, 11.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
-        Plain(u.getString("name"), 14.5.sp, ink, 700, maxLines = 1); if (sub.isNotEmpty() && sub.length < 30) Plain(sub, 12.sp, ink.copy(alpha = .75f), maxLines = 1); Plain(u.getInt("n").toString(), 12.sp, ink.copy(alpha = .75f), 700) } }
+        Plain(u.getString("name"), 14.5.sp, ink, 700); if (sub.isNotEmpty() && sub.length < 30) Plain(sub, 12.sp, ink.copy(alpha = .75f)); Plain(u.getInt("n").toString(), 12.sp, ink.copy(alpha = .75f), 700) } }
 
 /** The head both screens share: whose day, and the groups to choose from while choosing. False while there is nobody to show. */
 @Composable private fun ColumnScope.Group(act: MainActivity, d: JSONObject?, link: NestedScrollConnection, content: LazyListScope.() -> Unit) {
@@ -234,7 +234,7 @@ private fun LazyListScope.picker(act: MainActivity, w: JSONObject, picking: Stri
     }
     Over(act, seats != null) { Window({ seats = null }) { var q by remember { mutableStateOf("") }; val l = seats.orEmpty().filter { x -> q.isBlank() || listOf("name", "e", "room", "seat").any { x.getString(it).contains(q.trim(), true) } }
         Pixel("Halls and seats", 28.sp); Spacer(Modifier.height(10.dp)); Field(q, "Name, entry number, hall or seat", one = true, plain = true) { q = it }; Spacer(Modifier.height(10.dp))
-        if (l.isEmpty()) Plain("No match", color = look.soft); LazyColumn(Modifier.heightIn(max = 380.dp)) { itemsIndexed(l) { _, x -> Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), Arrangement.spacedBy(10.dp)) { Column(Modifier.weight(1f)) { Plain(x.getString("name"), 14.5.sp, weight = 700, maxLines = 1); Plain(x.getString("e"), 12.5.sp, look.soft) }; Column(horizontalAlignment = Alignment.End) { Plain(x.getString("room"), 13.5.sp); Plain(x.getString("seat"), 14.sp, weight = 700) } } } }
+        if (l.isEmpty()) Plain("No match", color = look.soft); LazyColumn(Modifier.heightIn(max = 380.dp)) { itemsIndexed(l) { _, x -> Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), Arrangement.spacedBy(10.dp)) { Column(Modifier.weight(1f)) { Plain(x.getString("name"), 14.5.sp, weight = 700); Plain(x.getString("e"), 12.5.sp, look.soft) }; Column(horizontalAlignment = Alignment.End) { Plain(x.getString("room"), 13.5.sp); Plain(x.getString("seat"), 14.sp, weight = 700) } } } }
         Spacer(Modifier.height(12.dp)); BlockButton("Close", fill = look.trayFrame) { seats = null } } }
 }
 
@@ -265,7 +265,7 @@ private fun heat(v: Int) = if (v == 0) Color(0xFF3FA455) else if (v <= 50) lerp(
 @Composable private fun Hour(act: MainActivity, h: JSONObject, at: Pair<String, Int>) { val look = LocalLook.current; val t = at.second * 60
     Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 10.dp).clip(rememberNotch(5.dp)).background(look.well2).padding(14.dp, 10.dp, 14.dp, 13.dp)) { Pixel(time(t) + " to " + time(t + 60), 22.sp); Plain(h.getString("day") + if (h.getString("meal").isNotEmpty()) ", ${h.getString("meal")} time" else "", 13.5.sp, look.soft); Plain("${h.getInt("free")} of ${h.getInt("of")} are free", 15.sp, weight = 700, modifier = Modifier.padding(top = 4.dp))
         val n = h.getInt("n"); Plain(if (n == 0) "No room is free the whole hour" else "$n rooms are free the whole hour", modifier = Modifier.padding(top = 2.dp, bottom = 8.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { h.words("rooms").forEach { r -> Box(Modifier.press { act.js("rooms(${JSONObject.quote(r)},'${at.first}',$t)") }.clip(rememberNotch(3.dp)).background(look.well).padding(10.dp, 5.dp, 10.dp, 7.dp)) { Plain(r, 13.5.sp, weight = 700, maxLines = 1) } }; if (n > 8) Box(Modifier.press { act.js("rooms('','${at.first}',$t)") }.clip(rememberNotch(3.dp)).background(look.trayFrame).padding(10.dp, 5.dp, 10.dp, 7.dp)) { Plain("${n - 8} more", 13.5.sp, Color.White, 700) } } } }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { h.words("rooms").forEach { r -> Box(Modifier.press { act.js("rooms(${JSONObject.quote(r)},'${at.first}',$t)") }.clip(rememberNotch(3.dp)).background(look.well).padding(10.dp, 5.dp, 10.dp, 7.dp)) { Plain(r, 13.5.sp, weight = 700) } }; if (n > 8) Box(Modifier.press { act.js("rooms('','${at.first}',$t)") }.clip(rememberNotch(3.dp)).background(look.trayFrame).padding(10.dp, 5.dp, 10.dp, 7.dp)) { Plain("${n - 8} more", 13.5.sp, Color.White, 700) } } } }
 
 /* ================= courses ================= */
 @Composable fun Courses(act: MainActivity, link: NestedScrollConnection, box: ColumnScope) = with(box) {
