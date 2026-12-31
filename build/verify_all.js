@@ -1946,6 +1946,14 @@ allPass &= (function(){
 // (ME101 is the one branch course the sheet gives no tutorial.)
 // Semester 2 as the Academic Section mailed it: every student has their courses, nobody has two at once whichever elective they take, and every room is one we know.
 allPass &= (function(){
+  const name = 'Show on the map: the day card moves out of the way, and the name stays on the screen';
+  try {
+    const js = fs.readFileSync(path.join(BASE, '../public/home/app.js'), 'utf8'), at = js.indexOf("b.hasAttribute('data-place')"), l = js.slice(at, js.indexOf('\n', at));
+    assert(/route\(\); if\(!down && !PHONE\.on\) setDown\(true\);.*lookAt\(m, 1200/.test(l), 'the card stays over the place'); assert(js.includes('innerWidth - 10 - el.offsetWidth'), 'a long name can leave the screen');
+    console.log('PASS', name); return true;
+  } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 300)); return false; }
+})();
+allPass &= (function(){
   const name = 'Semester 2 timetable: everyone has their courses, no two at once, and every room is known';
   try {
     const all = [...homePage().matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]), sb = makeSandbox(); vm.runInContext(all.find((t) => t.includes('var THIRTY_DATA = ')) + '\n' + fs.readFileSync(path.join(BASE, 'engine.js'), 'utf8') + '\n;this.E = ENGINE;', sb);
