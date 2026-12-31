@@ -409,6 +409,22 @@ service cloud.firestore {
         && request.resource.data.w is string && request.resource.data.w.size() <= 60000 && request.resource.data.w.matches('[A-Za-z0-9+/=]+');
     }
 
+    // Opening times of gates, the gym and night food: /hours/now = { docs: { place: { w: '0730-0930,1230-1430', e: the same during exams if they differ, x: a note, at } }, last: place }.
+    // They change often, so only what someone on the team has confirmed is here. One read shows all of them.
+    match /hours/{docId} {
+      allow get: if docId == 'now' && viaGoogle();
+      allow create, update: if docId == 'now' && (appAdmin() || (viaGoogle() && myEntry() in appTeam() && onAppTeam())) && goodHours(request.resource.data);
+    }
+    function hourPlaces() { return ['side', 'back', 'gym', 'maggi', 'bake', 'kerala', 'juice', 'cafe', 'burger', 'amul', 'duc', 'chai', 'backyard']; }
+    function goodHours(d) {
+      return d.keys().hasOnly(['docs', 'last']) && d.last in hourPlaces()
+        && d.docs.keys().hasOnly(hourPlaces())
+        && (!(d.last in d.docs) || (d.docs[d.last].keys().hasOnly(['w', 'e', 'x', 'at']) && d.docs[d.last].at == request.time
+          && d.docs[d.last].x is string && d.docs[d.last].x.size() <= 80
+          && slots(d.docs[d.last].w) && slots(d.docs[d.last].e) && d.docs[d.last].w + d.docs[d.last].e != ''));
+    }
+    function slots(s) { return s is string && s.matches('([0-2][0-9][0-5][0-9]-[0-2][0-9][0-5][0-9][gb]?(,[0-2][0-9][0-5][0-9]-[0-2][0-9][0-5][0-9][gb]?){0,7})?'); }
+
     match /{document=**} {
       allow read, write: if false;
     }

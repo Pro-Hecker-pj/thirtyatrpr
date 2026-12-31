@@ -298,6 +298,54 @@ private fun androidx.compose.foundation.lazy.LazyListScope.clashes(d: JSONObject
     val busy = d.optBoolean("busy"); BlockButton(if (busy) "Sharing" else "Share with everyone", fill = Grass, ink = Deep) { if (!busy) { keys.clearFocus(); tried = true; act.js("shareLink(" + JSONObject().put("url", url.trim()).put("title", title.trim()).put("course", course).put("note", note.trim()).put("credit", org.json.JSONArray(credit.map { it.first })) + ")") } }
 }
 
+/** When the gates and the gym are open, with a bar of the day. The team adds the times; everyone else sees only what has them. */
+@Composable fun OpenNow(act: MainActivity, link: NestedScrollConnection, box: ColumnScope) = with(box) {
+    val d = act.panes["hours"]?.d; val look = LocalLook.current; val set = remember { Picked() }
+    SheetList(act, link) {
+        if (d == null) return@SheetList
+        val all = d.list("all"); val t = d.getInt("t")
+        fun rows(l: List<JSONObject>) = places(act, l, t, d.getString("say"), d.optBoolean("busy"), set)
+        rows(all.filter { it.getBoolean("now") }); val wait = all.filter { !it.getBoolean("now") }
+        if (wait.isNotEmpty()) { item(key = "wait") { Heading("Times needed"); Plain("Only the team sees these. Each one shows to everyone once you add its times.", 13.5.sp, look.soft) }; rows(wait) }
+        if (!d.getBoolean("team")) item(key = "foot") { Plain("Something changed? Tell the THIRTY@RPR team.", 13.sp, look.soft, modifier = Modifier.padding(top = 14.dp)) }
+    }
+}
+/** The open row, and the one being changed. */
+class Picked { var open by mutableStateOf(""); var edit by mutableStateOf("") }
+fun androidx.compose.foundation.lazy.LazyListScope.places(act: MainActivity, l: List<JSONObject>, t: Int, say: String, busy: Boolean, on: Picked) = l.forEachIndexed { i, x -> val id = x.getString("id"); item(key = "set" + id) { val look = LocalLook.current; Column { if (i > 0) Box(Modifier.fillMaxWidth().height(2.dp).background(look.well))
+            Place(x, t, on.open == id && on.edit != id) { if (!x.getBoolean("now")) on.edit = if (on.edit == id) "" else id else { on.open = if (on.open == id) "" else id; on.edit = "" } }
+            if (on.edit == id) Box(Modifier.padding(start = 55.dp, bottom = 16.dp)) { SetHours(act, x, say, busy) { on.edit = "" } }
+            else if (on.open == id && x.getBoolean("edit") || on.open == id && x.getString("at").isNotEmpty()) Row(Modifier.padding(start = 55.dp, bottom = 16.dp), Arrangement.spacedBy(9.dp)) {
+                if (x.getString("at").isNotEmpty()) BlockButton("Show on map", size = 18.sp) { act.js("show('${x.getString("at")}')") }
+                if (x.getBoolean("edit")) BlockButton("Change", size = 18.sp, fill = look.trayFrame) { on.edit = id } } } } }
+@Composable private fun Place(x: JSONObject, t: Int, open: Boolean, tap: () -> Unit) { val look = LocalLook.current; val on = x.getBoolean("on"); val now = x.getBoolean("now")
+    Row(Modifier.fillMaxWidth().press(sink = 1.dp, label = x.getString("name"), onClick = tap).padding(vertical = 13.dp), Arrangement.spacedBy(13.dp)) {
+        Box(Modifier.size(42.dp).clip(rememberNotch(4.dp)).background(hex(x.getString("c"))).padding(7.dp)) { PixelIcon(x.getString("icon"), Modifier.fillMaxSize()) }
+        Column(Modifier.weight(1f).heightIn(min = 42.dp), Arrangement.Center) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Pixel(x.getString("name"), 22.sp); if (x.getString("sub").isNotEmpty()) Plain(x.getString("sub"), 13.sp, look.soft) }
+                Plain(if (now) x.getString("say") else if (x.getBoolean("set")) "Exams only" else "Add times", 14.sp, if (on) (if (look.dark) Color(0xFF6FE39A) else Color(0xFF1B6B2F)) else look.soft, 700, Modifier.widthIn(max = 150.dp), align = androidx.compose.ui.text.style.TextAlign.End) }
+            if (now) { val bar = x.list("bar"); Box(Modifier.padding(top = 9.dp).fillMaxWidth().height(10.dp).background(look.rail).drawBehind {
+                fun at(m: Int) = (m - 360 + 1440) % 1440 / 1440f * size.width
+                bar.forEach { b -> val a = at(b.getInt("s")); val w = (b.getInt("e") - b.getInt("s") + 1440) % 1440 / 1440f * size.width; val c = when (b.getString("g")) { "g" -> Color(0xFFF0559B); "b" -> Color(0xFF2F86E0); else -> Color(0xFF35B44A) }; drawRect(c, Offset(a, 0f), Size(minOf(w, size.width - a), size.height)); if (a + w > size.width) drawRect(c, Offset.Zero, Size(a + w - size.width, size.height)) }
+                drawRect(look.ink, Offset(at(t) - 1.5.dp.toPx(), 0f), Size(3.dp.toPx(), size.height)) }) }
+            if (open) { Row(Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 7.dp), Arrangement.SpaceBetween) { listOf("6 AM", "Noon", "6 PM", "12 AM", "6 AM").forEach { Plain(it, 11.5.sp, look.soft, 600) } }
+                if (x.getBoolean("exams")) Plain("Exam timings", 13.sp, look.soft, 700); val a = x.getJSONArray("all"); Plain((0 until a.length()).joinToString("\n") { a.getString(it) }, 15.sp)
+                if (x.getString("note").isNotEmpty()) Plain(x.getString("note"), 15.sp, modifier = Modifier.padding(top = 4.dp)); Plain(x.getString("when"), 13.sp, look.soft, modifier = Modifier.padding(top = 4.dp)) }
+        }
+    } }
+@Composable private fun SetHours(act: MainActivity, x: JSONObject, say: String, busy: Boolean, done: () -> Unit) = Column(Modifier.padding(top = 9.dp), Arrangement.spacedBy(7.dp)) {
+    val look = LocalLook.current; val keys = androidx.compose.ui.platform.LocalFocusManager.current; val up = Modifier.onFocusChanged { if (it.isFocused) act.high++ }
+    var t by rememberSaveable { mutableStateOf(x.getString("text")) }; var e by rememberSaveable { mutableStateOf(x.getString("exam")) }; var n by rememberSaveable { mutableStateOf(x.getString("note")) }; var sent by remember { mutableStateOf(false) }; var went by remember { mutableStateOf(false) }
+    LaunchedEffect(busy, say) { if (busy) went = true else if (sent && went) { if (say.isEmpty()) done(); went = false } }
+    if (x.getString("said").isNotEmpty()) Plain(x.getString("said"), 13.sp, look.soft)
+    Plain("Times", weight = 700); Field(t, "7:30 AM to 9:30 AM", up, one = false) { t = it.take(300) }
+    if (x.getBoolean("food")) { Plain("During exams, if they differ", weight = 700); Field(e, "7 PM to 5 AM", up, one = false) { e = it.take(300) } }
+    Plain("Note, if it needs one", weight = 700); Field(n, "Closed on Sundays", up, one = true) { n = it.take(80) }
+    if (sent && say.isNotEmpty()) Plain(say, color = look.rose, weight = 700)
+    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) { BlockButton(if (busy) "Saving" else "Show to everyone", fill = Grass, ink = Deep, size = 18.sp) { if (!busy) { keys.clearFocus(); sent = true; act.js("setHours(" + listOf(x.getString("id"), t, n, e).joinToString(",") { JSONObject.quote(it) } + ")") } }; BlockButton("Not now", fill = look.trayFrame, size = 18.sp) { done() } }
+    if (x.getBoolean("set")) Plain("Clear the times to stop showing this place.", 13.sp, look.soft)
+}
+
 /** Someone's Google photo, or their block face until they have one. */
 @Composable fun Face(act: MainActivity, key: String, size: Int, cut: Boolean = true) = Box(Modifier.size(size.dp).clip(if (cut) rememberNotch(if (size > 50) 6.dp else 3.dp) else androidx.compose.ui.graphics.RectangleShape).background(LocalLook.current.well)) {
     act.pictures[key]?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }

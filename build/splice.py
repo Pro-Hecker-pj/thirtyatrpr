@@ -332,6 +332,9 @@ _team = json.load(open(BASE + '/build/team.json', 'r', encoding='utf-8'))
 _data_people = [[n, b] for b, n in re.findall(r'<span class="contributor-row-branch">(.*?)</span>.*?<span class="contributor-name-link">(.*?)</span>', site_footer_html)]
 home_out = open(BASE + '/build/home_template.html', 'r', encoding='utf-8').read()
 import share
+# Who is on the team, from the one list the database goes by.
+_team_ids = re.findall(r"'(2026[A-Z]{3}\d{4})'", re.search(r'function appTeam\(\) \{(.*?)\}', open(BASE + '/firestore.rules', encoding='utf-8').read(), re.S).group(1))
+_team_js = json.dumps(sorted(_team_ids), separators=(',', ':'))
 _read = lambda f: open(BASE + '/build/' + f, 'r', encoding='utf-8').read()
 _dash = _read('index_template_dashboard.html')
 # Its data is semester 2 only (build/sem2.json over what doesn't change by semester). Semester 1 goes to a file of its own, read only with ?data=sem1.
@@ -349,7 +352,7 @@ for _e, _c in (_sem2.get('hsElectives') or {}).items(): _keep['roster'][_e]['hsE
 _keep['outlets'] = {k: v for k, v in json.load(open(BASE + '/build/outlets.json', 'r', encoding='utf-8')).items() if k[0] != '_'}   # menus of the places to eat
 home_data_js = _js({**_keep, **_new})
 for _ph, _val in [('/*__HOME_CSS__*/', open(BASE + '/build/home.css', 'r', encoding='utf-8').read() + deck_css),
-                  ('/*__THIRTY_DATA__*/', home_data_js), ('/*__ENGINE_JS__*/', engine_js), ('/*__HOME_JS__*/', deck_js + _read('native.js') + _read('greet.js') + _read('home.js').replace('/*__BUSES_JS__*/', _read('buses.js')).replace('/*__GAME_JS__*/', _read('game.js')).replace('/*__PHONE_JS__*/', _read('phone.js').replace('/*__WHERE__*/{}', _read('where.json')))),
+                  ('/*__THIRTY_DATA__*/', home_data_js), ('/*__ENGINE_JS__*/', engine_js), ('/*__HOME_JS__*/', deck_js + _read('native.js') + _read('greet.js') + _read('home.js').replace('/*__APP_TEAM__*/[]', _team_js).replace('/*__BUSES_JS__*/', _read('buses.js')).replace('/*__GAME_JS__*/', _read('game.js')).replace('/*__PHONE_JS__*/', _read('phone.js').replace('/*__WHERE__*/{}', _read('where.json')))),
                   ('/*__SHARED_JS__*/', share.home_shared(_read('app3.js'))), ('/*__EMBED_JS__*/', share.home_embed(_read, sub_theme_css)),
                   ('/*__ROLES__*/', share.dashboard_bit(_dash, 'var ROLES = {', '\n};')), ('/*__FAST_OVERLAY__*/', share.dashboard_bit(_dash, 'window.__overlayFast = (function(){', '\n})();')),
                   ('/*__WORLD_JS__*/', open(BASE + '/build/icons.js', 'r', encoding='utf-8').read() + open(BASE + '/build/stars.js', 'r', encoding='utf-8').read() + open(BASE + '/build/sky.js', 'r', encoding='utf-8').read() + open(BASE + '/build/world.js', 'r', encoding='utf-8').read()),
@@ -409,7 +412,6 @@ if LAUNCH:
     with open(PUB + '/index.html', 'w', encoding='utf-8') as f: f.write(_web.replace(_cs, _cs + "<script>if(" + ANDROID + " && !window.ThirtyApp && !/[?&]data=/.test(location.search)) location.replace('/download');</script>\n", 1))
 print('wrote', PUB + '/download-draft-1.html', 'size:', len(_dl))
 # /app-access — the creator approves who may download the app. The team list has one home, firestore.rules.
-_team_ids = re.findall(r"'(2026[A-Z]{3}\d{4})'", re.search(r'function appTeam\(\) \{(.*?)\}', open(BASE + '/firestore.rules', encoding='utf-8').read(), re.S).group(1))
 if not _team_ids or set(_team_ids) - set(_students): raise SystemExit('splice.py: appTeam() in firestore.rules is empty or names someone who is not in the roster')
 _acc = _read('app_access_template.html').replace('/*__APP_TEAM__*/', json.dumps(_team_ids)).replace('/*__APP_PEOPLE__*/', json.dumps({e: [s['name'], s['branch']] for e, s in _students.items()}, ensure_ascii=False, separators=(',', ':')))
 with open(PUB + '/app-access.html', 'w', encoding='utf-8') as f: f.write(_acc)

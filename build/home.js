@@ -174,7 +174,7 @@ function menuHtml(id){
 var SIGN = { kerala: '#b3301f', juice: '#1f66b8', cafe: '#a8481a', burger: '#8a3b12', maggi: '#a52a1c', amul: '#b02a45', bake: '#7a5330', duc: '#0f7060', chai: '#9a4a1e', backyard: '#3a7038' };
 var EAT_AT = { kerala: 9, juice: 9, cafe: 9 };   // three doors in one building: close enough to see whose it is
 function spotSay(x){ var m = (D.outlets || {})[x.id]; return m ? m.sells + ', from \u20b9' + Math.min.apply(0, [].concat.apply([], m.groups.map(function(g){ return [].concat.apply([], g.items.map(function(i){ return i.slice(1).filter(Boolean); })); }))) : x.near; }
-function eatCard(x){ return '<button data-' + (x.menu ? 'menu' : 'place') + '="' + x.id + '" style="--c:' + (SIGN[x.id] || '#4a3f9a') + '"><span class="pic" data-view="' + x.id + '|' + Math.floor(nowT() / 15) * 15 + '"></span><span class="on"><b>' + esc(x.name) + '</b><small>' + esc(spotSay(x)) + '</small><em class="' + (x.menu ? 'menu' : '') + '">' + (x.menu ? 'See the menu' : 'Show on the map') + '</em></span></button>'; }
+function eatCard(x){ return '<button data-' + (x.menu ? 'menu' : 'place') + '="' + x.id + '" style="--c:' + (SIGN[x.id] || '#4a3f9a') + '"><span class="pic" data-view="' + x.id + '|' + Math.floor(nowT() / 15) * 15 + '"></span><span class="on"><b>' + esc(x.name) + '</b><small>' + esc(spotSay(x)) + (function(h){ return h ? '<span class="when"><b>' + esc(h.say) + '</b>' + esc(h.all) + '</span>' : ''; })(foodSay(x.id)) + '</small><em class="' + (x.menu ? 'menu' : '') + '">' + (x.menu ? 'See the menu' : 'Show on the map') + '</em></span></button>'; }
 function eats(){
   var big = 'lhc sab lib sac cse ee me chem admin satluj beas chenab brahma raavi chint mess1 mess2 gate spiral aud med'.split(' '), at = { duc: 'Inside SAB' };
   return Object.keys(places).filter(function(k){ return SORT[k] === 'Eat' && !/^mess/.test(k); }).map(function(k){ var p = places[k], n = big.map(function(b){ return [Math.hypot(places[b][1] - p[1], places[b][2] - p[2]), places[b][6]]; }).sort(function(a, b){ return a[0] - b[0]; })[0]; return { id: k, name: p[0], menu: !!(D.outlets || {})[k], near: at[k] || (n[0] < 75 ? 'Near ' + n[1] : '') }; }).sort(function(a, b){ return b.menu - a.menu || (a.name < b.name ? -1 : 1); });   // the ones with a menu first
@@ -442,7 +442,7 @@ function startMap(){
   if(PHONE.planning) return;   // opened by the app in the background, only to read the coming classes
   var got = fetch('/home/campus.json').then(function(r){ if(!r.ok) throw 0; return r.json(); }); try { WORLD.warm($('world')); } catch(e){}
   got.then(function(d){
-    places = d.places; map3 = WORLD; if(PHONE.on) WORLD.lean();
+    places = d.places; if(places.maggi) places.maggi[0] = 'Nescafe / Maggi Point'; map3 = WORLD; if(PHONE.on) WORLD.lean();
     if(!WORLD.init($('world'), d, { calm: calm, onframe: onFrame })){ map3 = null; noCampus = true; faces(); setTimeout(maybeStartTour, 1200); return; }
     WORLD.graphics(load(GFX, 'auto'), function(){ var n = $('gfxNote'); if(n) n.textContent = gfxNote(); }); starNames(); WORLD.stars(starSet); WORLD.size(innerWidth, innerHeight); moveTime(); if(PHONE.on){ $('world').style.transition = 'none'; setTimeout(function(){ $('world').style.transition = ''; }, 900); } $('world').classList.add('in'); goTo(true);   // the app fades its own picture out over it
      if(setup){ shown = ''; dressStage(); lookAt(null, 0); } else { showNames(); if(openId) lookAt(openPlace(), 0); } suit(); faces(); setTimeout(syncSkin, 4000); setTimeout(syncHome, 5000); setTimeout(firstAsk, 900);
@@ -662,10 +662,10 @@ var APPS = [
     body: function(){
       if((D.outlets || {})[openArg]) return menuHtml(openArg);
       var m = menuFor(view.iso), wd = E.weekdayNameOf(view.iso), last = D.mess.menus[D.mess.menus.length - 1];
-      return dayBar() + (m ? m.assumed && m.note ? '<p class="quiet">' + m.note + '</p>' : '' : '<p>There is no menu for this day yet, so these are only the timings. ' + (last && view.iso > last.validTo ? 'The last menu ran until ' + E.isoToDate(last.validTo).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) + '. If you have the new one, send it in the group.' : last ? '' : 'If you have the new menu, send it in the group.') + '</p>') +
+      return dayBar() + (m ? m.assumed && m.note ? '<p class="quiet">' + m.note + '</p>' : '' : !onTeam() ? '' : '<p>There is no menu for this day yet, so these are only the timings. ' + (last && view.iso > last.validTo ? 'The last menu ran until ' + E.isoToDate(last.validTo).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) + '. If you have the new one, send it in the group.' : last ? '' : 'If you have the new menu, send it in the group.') + '</p>') +
         E.mealWindows(view.iso).map(function(w){ return '<div class="meal"><b>' + w.label[0].toUpperCase() + w.label.slice(1) + '</b><span>' + T(w.s) + ' to ' + T(w.e) + '</span>' + (m ? '<div>' + esc((m[w.label][wd] || []).join(', ')) + '</div>' : '') + '</div>'; }).join('') +
         (me ? '<div class="set"><div><b>Show meals in my timetable</b><small>Fits 30 min to eat and 15 to wind down between your classes</small></div>' + toggle('mess', S.messItemsOn(), 'Show meals in my timetable') + '</div>' : '') +
-        (map3 ? '<h2>Eat around campus</h2><div class="spots">' + eats().map(eatCard).join('') + '</div>' : ''); } },
+        (map3 ? '<h2>Eat around campus</h2><div class="spots">' + eats().map(eatCard).join('') + '</div>' : '') + foodTimes(); } },
   { id: 'exams', c: '#ea3f2e', badge: function(){ var n = exams().filter(function(x){ return x.iso >= view.iso; })[0]; if(!n) return ''; var d = Math.round((E.isoToDate(n.iso) - E.isoToDate(view.iso)) / 864e5); return d > 30 ? '' : d > 1 ? d + ' days' : d ? 'Tomorrow' : 'Today'; }, hint: 'Dates, halls and your seat', name: 'Exams', me: true, words: 'exam seat seating hall midsem endsem quiz date datesheet',
     body: function(){
       var all = exams(), today = E.todayISO(), up = all.filter(function(x){ return x.iso >= today; }), past = all.filter(function(x){ return x.iso < today; }).reverse();
@@ -678,6 +678,7 @@ var APPS = [
   { id: 'findtime', c: '#8a54d6', name: 'Find a time', off: true, tab: 'time', words: 'ta tutorial schedule slot common free time meeting spectate extra class' },
   { id: 'spectate', c: '#38aef0', name: 'Spectate', tab: 'day', words: 'spectate branch division group any guest' },
   { id: 'resources', c: '#46558f', name: 'Resources', words: 'resources material notes drive link pdf slides books share upload', body: resBody },
+  { id: 'hours', c: '#35b44a', name: 'Gates and gym', off: true, gone: function(){ return !openSpots(false).length; }, words: 'open now timings time gate gates side back gym close closed', body: hoursBody },
   { id: 'br', c: '#46558f', name: 'BR Tools', off: true, rep: true, words: 'br branch rep representative cancel move change class' },
   { id: 'news', c: '#ffc21a', name: 'Announcements', off: true, words: 'announcement announce news notice notify everyone group', body: newsBody },
   { id: 'team', c: '#c43fa8', name: 'Team', words: 'team credits people contributors who made about',
@@ -691,7 +692,7 @@ function hallName(v){ var m = /^SRC-?00([1-6])$/i.exec(v); return m ? 'M' + m[1]
 // Features by what they do, and places on the map by name.
 function foundList(q){
   var words = q.toLowerCase().trim().split(/\s+/).filter(Boolean), hit = function(hay){ hay = hay.toLowerCase().split(/[^a-z0-9]+/); return words.every(function(w){ return hay.some(function(x){ return x.indexOf(w) === 0; }); }); };
-  var a = APPS.filter(function(x){ return x.id !== 'find' && x.id !== 'person' && !shut(x) && (!x.rep || isRep()) && hit(x.name + ' ' + x.words); }), p = words.length && map3 ? Object.keys(places).filter(function(k){ return hit(places[k][0]); }) : [];
+  var a = APPS.filter(function(x){ return x.id !== 'find' && x.id !== 'person' && (words.length || x.id !== 'hours') && !shut(x) && (!x.rep || isRep()) && hit(x.name + ' ' + x.words); }), p = words.length && map3 ? Object.keys(places).filter(function(k){ return hit(places[k][0]); }) : [];
   var long = q.trim().length > 1, ppl = long ? S.searchRoster(q).slice(0, 8) : [], crs = long ? (TT ? E.COURSES : courseList()).filter(function(c){ return hit(c.code + ' ' + (c.title || '')); }).slice(0, 6) : [], rms = long ? E.ALL_VENUES.filter(function(v){ return hit(v.name + ' ' + hallName(v.name)) || (q.replace(/[\s-]/g, '').toUpperCase() === hallName(v.name)) || v.name.toLowerCase().replace(/[^a-z0-9]/g, '').indexOf(q.toLowerCase().replace(/[^a-z0-9]/g, '') || '?') === 0; }).sort(function(a, b){ var x = q.replace(/[\s-]/g, '').toUpperCase(); return (hallName(b.name) === x) - (hallName(a.name) === x); }).slice(0, 6) : [];
   return a.map(function(x){ return { go: x.id, c: x.c, icon: x.id, name: x.name, sub: '' }; }).concat(
     ppl.map(function(s){ return { go: 'person/' + s.entry, c: '#f0559b', icon: 'squads', name: nameOf(s), sub: s.entry }; }),
@@ -1247,6 +1248,87 @@ function resShare(r){
 function oops(e){ var c = (e && e.code) || ''; resErr = /popup-closed|cancelled/.test(c) ? '' : /permission/.test(c) ? 'That account isn\'t allowed to do this.' : /popup-blocked/.test(c) ? 'The browser blocked the sign-in window. Allow pop-ups for this site and try again.' : (e && e.message) || 'That didn\'t work. Try again.'; tell(); }
 function did(p){ resErr = ''; return p.then(tell, oops); }
 
+/* ================= open now =================
+   Gates and the gym on their own page, night food on its cards in Food. Their times change often, so each shows only once someone on the team has confirmed it; until then only the team sees it. */
+var SPOTS = [
+  { id: 'side', icon: 'gate', c: '#46558f', name: 'Side gates', sub: 'Satluj, Beas and Chenab', guess: '7:30 AM to 9:30 AM, 12:30 PM to 2:30 PM', said: 'As of October.' },
+  { id: 'back', icon: 'gate', c: '#7d6a55', name: 'Back gates', sub: 'Satluj, Beas and Chenab', guess: '', said: 'They open around 6 PM. The closing time is needed.' },
+  { id: 'gym', icon: 'gym', c: '#8a54d6', name: 'Gym', sub: 'In SAB', at: 'sab', guess: '6 AM to 7:30 AM, 7:30 AM to 8:30 AM girls, 8:30 AM to 10 AM, 6 PM to 9 PM', said: 'The trial timings of October. Check which slots are only for boys or girls, and add the girls\' evening one. Write boys or girls after a slot.' },
+  { id: 'maggi', icon: 'mess', c: '#d8432f', name: 'Nescafe / Maggi Point', sub: '', at: 'maggi', food: true, guess: '', exam: '7 PM to 5 AM', said: 'The exam timings are from November. The usual ones are needed.' },
+  { id: 'bake', icon: 'cup', c: '#b07a00', name: 'Bake-o-Mocha', sub: '', at: 'bake', food: true, guess: '', exam: '', said: 'In the November exams it closed at 4 AM, then 5 AM. The opening time and the usual timings are needed.' },
+  { id: 'kerala', icon: 'mess', c: '#b3301f', name: 'Kerala Canteen', sub: '', at: 'kerala', food: true, guess: '', exam: '', said: '' },
+  { id: 'juice', icon: 'cup', c: '#1f66b8', name: 'Sohil Juice Corner', sub: '', at: 'juice', food: true, guess: '', exam: '', said: '' },
+  { id: 'cafe', icon: 'mess', c: '#a8481a', name: 'Cafeteria', sub: '', at: 'cafe', food: true, guess: '', exam: '', said: '' },
+  { id: 'burger', icon: 'mess', c: '#8a3b12', name: 'Burger House', sub: '', at: 'burger', food: true, guess: '', exam: '', said: '' },
+  { id: 'amul', icon: 'cup', c: '#b02a45', name: 'Amul', sub: '', at: 'amul', food: true, guess: '', exam: '', said: '' },
+  { id: 'duc', icon: 'cup', c: '#0f7060', name: 'Desi Urban Chai', sub: '', at: 'duc', food: true, guess: '', exam: '', said: '' },
+  { id: 'chai', icon: 'cup', c: '#9a4a1e', name: 'Chai Sutta Bar', sub: '', at: 'chai', food: true, guess: '', exam: '', said: '' },
+  { id: 'backyard', icon: 'cup', c: '#3a7038', name: 'Cafe Backyard', sub: '', at: 'backyard', food: true, guess: '', exam: '', said: '' }
+], hoursAt = 0, hoursOpen = '', hoursEdit = '', hoursTyped = {}, hoursErr = '', hoursBusy = false;
+// The team sets these times, and is the only one told what is still missing. The list comes from firestore.rules, which decides.
+var TEAM_LIST = /*__APP_TEAM__*/[];
+function onTeam(){ return TEAM_LIST.indexOf(NATIVE.account()) >= 0; }
+// '7:30 AM to 9:30 AM, 9 PM to 1 AM girls' -> '0730-0930,2100-0100g', or null if a time can't be read.
+function hoursIn(text){
+  var one = '(\\d{1,2})(?:[:.](\\d\\d))?\\s*([ap])\\.?m\\.?', re = new RegExp('^' + one + '\\s*(?:to|till|-|\u2013)\\s*' + one + '\\s*(?:for )?((?:girls|boys)(?: only)?)?$', 'i'), l = [];
+  var at = function(h, m, x){ h = +h; m = +(m || 0); return h < 1 || h > 12 || m > 59 ? null : ('0' + (h % 12 + (/p/i.test(x) ? 12 : 0))).slice(-2) + ('0' + m).slice(-2); };
+  var ok = String(text).split(/[,;\n]+/).map(function(s){ return s.trim(); }).filter(Boolean).every(function(s){ var m = re.exec(s), a = m && at(m[1], m[2], m[3]), b = m && at(m[4], m[5], m[6]); if(!a || !b || a === b) return false; l.push(a + '-' + b + (m[7] ? m[7][0].toLowerCase() : '')); return true; });
+  return ok && l.length && l.length <= 8 ? l.sort().join(',') : null;
+}
+var WHOSE = { g: ' girls', b: ' boys' };
+function spans(w){ return w.split(',').map(function(x){ return { s: +x.slice(0, 2) * 60 + +x.slice(2, 4), e: +x.slice(5, 7) * 60 + +x.slice(7, 9), g: x.slice(9) }; }); }
+function hoursOut(w){ return spans(w).map(function(x){ return T(x.s) + ' to ' + T(x.e) + (x.g ? WHOSE[x.g] : ''); }).join(', ').replace(/\u00a0/g, ' '); }
+// Whose slots someone can use, by the hostel they picked: 'g', 'b', or '' when we don't know.
+function slotsOf(){ var h = live_ && live_.h; return h === 'raavi' || h === 'chint' ? 'g' : HOSTELS.indexOf(h) >= 0 ? 'b' : ''; }
+// Open or not at minute t for them, and until when. Slots that touch count as one. Someone we don't know gets every slot, with whose it is.
+function openAt(w, t, mine){
+  var l = spans(w); if(mine){ l = l.filter(function(x){ return !x.g || x.g === mine; }).map(function(x){ return { s: x.s, e: x.e, g: '' }; }); if(!l.length) return { on: false, say: 'No slot for you' }; }
+  var on = l.filter(function(x){ return x.e > x.s ? t >= x.s && t < x.e : t >= x.s || t < x.e; })[0], till, i, x;
+  if(on){ for(till = on.e, i = 0; i < l.length; i++) if(x = l.filter(function(y){ return y.s === till && y.g === on.g && y !== on; })[0]) till = x.e; return { on: true, say: (on.g === 'g' ? 'Girls only till ' : on.g ? 'Boys only till ' : 'Open till ') + T(till) }; }
+  x = l.sort(function(a, b){ return (a.s - t + 1440) % 1440 - (b.s - t + 1440) % 1440; })[0];
+  return { on: false, say: 'Opens at ' + T(x.s) + (x.g ? ' for' + WHOSE[x.g] : '') };
+}
+// Food places keep other hours while exams are on, by the college's own calendar.
+function examsOn(iso){ return (D.dates || []).some(function(d){ return d.exam && iso >= d.from && iso <= (d.to || d.from); }) || !!me && exams().some(function(x){ return x.iso === iso && /(mid|end).?sem/i.test((x.it.category || '') + x.it.title); }); }
+function hoursOn(h, ex){ return h ? ex && h.e || h.w : ''; }
+function openSpots(food){
+  var d = (NATIVE.hoursKept() || {}).docs || {}, t = E.nowMinutes(), b = onTeam(), ex = examsOn(E.todayISO()), mine = slotsOf();
+  return SPOTS.filter(function(s){ return !!s.food === food && (b || hoursOn(d[s.id], ex)); }).map(function(s){
+    var h = d[s.id], w = hoursOn(h, ex), o = w ? openAt(w, t, mine) : { on: false, say: h ? 'Only the exam timings are set' : 'Not confirmed' };
+    return { id: s.id, icon: s.icon, c: s.c, bar: w ? spans(w).map(function(x){ return { s: x.s, e: x.e, g: x.g === mine ? '' : x.g }; }) : [], name: s.name, sub: s.sub, at: s.at && places[s.at] ? s.at : '', set: !!h, now: !!w, food: !!s.food, on: o.on, say: o.say, exams: !!w && ex && !!h.e, all: w ? spans(w).map(function(x){ return T(x.s) + ' to ' + T(x.e) + (x.g ? ',' + WHOSE[x.g] + ' only' : ''); }) : [], note: h ? h.x : '', when: h ? 'Updated ' + new Date(h.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) : '', edit: b, text: h ? h.w && hoursOut(h.w) : s.guess, exam: h ? (h.e || '') && hoursOut(h.e) : s.exam || '', said: h ? '' : s.said };
+  }).sort(function(a, b){ return b.now - a.now || b.on - a.on; });
+}
+function lookForHours(now){
+  if(!NATIVE.account() || PHONE.planning || Date.now() - hoursAt < (now ? 3e5 : 216e5)) return; hoursAt = Date.now();
+  NATIVE.hours().then(function(){ if((openId === 'hours' || openId === 'mess') && !hoursEdit) renderApp(); PHONE.push(); }, function(e){ hoursAt = 0; console.warn('hours', e.code || e); });
+}
+function saveHours(id, text, note, exam){
+  exam = exam || ''; var w = text.trim() ? hoursIn(text) : '', e = exam.trim() ? hoursIn(exam) : '', had = !!((NATIVE.hoursKept() || {}).docs || {})[id]; if(hoursBusy) return;
+  if(w == null || e == null || (!w && !e && !had)){ hoursErr = 'Write times like 7:30 AM to 9:30 AM, 9 PM to 1 AM. Put a comma between two slots.'; renderApp(); return PHONE.push(); }
+  hoursBusy = true; hoursErr = ''; renderApp(); PHONE.push(); NATIVE.setHours(id, w || e ? { w: w, e: e, x: note.trim().slice(0, 80) } : null).then(function(){ hoursEdit = ''; hoursTyped = {}; }, function(x){ console.warn(x); hoursErr = 'It wasn\'t saved. Check your connection and try again.'; }).then(function(){ hoursBusy = false; hoursAt = Date.now(); renderApp(); PHONE.push(); });
+}
+// The day from 6 AM to 6 AM, since food runs past midnight.
+function dayBar24(l){
+  var at = function(m){ return ((m - 360 + 1440) % 1440) / 14.4; };
+  return '<i class="ohbar">' + l.map(function(x){ var a = at(x.s), w = ((x.e - x.s + 1440) % 1440) / 14.4, seg = function(l_, w_){ return '<u' + (x.g ? ' class="' + x.g + '"' : '') + ' style="left:' + l_.toFixed(2) + '%;width:' + w_.toFixed(2) + '%"></u>'; }; return a + w > 100 ? seg(a, 100 - a) + seg(0, a + w - 100) : seg(a, w); }).join('') + '<s style="left:' + at(E.nowMinutes()).toFixed(2) + '%"></s></i>';
+}
+function hoursForm(s){
+  var typed = function(k, v){ return esc(hoursTyped[k] == null ? v : hoursTyped[k]); };
+  return '<form class="stack hoursForm" data-for="' + s.id + '">' + (s.said ? '<small>' + esc(s.said) + '</small>' : '') + '<label>Times<textarea class="input" rows="2" name="t" placeholder="7:30 AM to 9:30 AM">' + typed('t', s.text) + '</textarea></label>' + (s.food ? '<label>During exams, if they differ<textarea class="input" rows="2" name="e" placeholder="7 PM to 5 AM">' + typed('e', s.exam) + '</textarea></label>' : '') + '<label>Note, if it needs one<input class="input" name="x" maxlength="80" value="' + typed('x', s.note) + '"></label>' + (hoursErr ? '<div class="err" role="alert">' + esc(hoursErr) + '</div>' : '') + '<div class="acts"><button class="btn go">' + (hoursBusy ? 'Saving' : 'Show to everyone') + '</button><button type="button" class="btn dim" data-hours="">Not now</button></div>' + (s.set ? '<small>Clear the times to stop showing this place.</small>' : '') + '</form>';
+}
+function hoursRow(s){
+  var open = hoursEdit === s.id || hoursOpen === s.id;
+  return '<section' + (s.on ? ' class="on"' : '') + '><button class="ohrow" ' + (s.now ? 'data-ohopen="' : 'data-hours="') + s.id + '" aria-expanded="' + open + '"><span class="mini" style="--c:' + s.c + '">' + ICONS(s.icon) + '</span><b>' + s.name + (s.sub ? '<small>' + s.sub + '</small>' : '') + '</b>' + (s.now ? '<em>' + esc(s.say) + '</em>' + dayBar24(s.bar) : '<em>' + (s.set ? 'Exams only' : 'Add times') + '</em>') + '</button>' +
+    (hoursEdit === s.id ? hoursForm(s) : !open ? '' : '<div class="ohmore"><div class="ohkey"><span>6 AM</span><span>Noon</span><span>6 PM</span><span>12 AM</span><span>6 AM</span></div>' + (s.exams ? '<small>Exam timings</small>' : '') + '<p>' + s.all.join('<br>') + '</p>' + (s.note ? '<p>' + esc(s.note) + '</p>' : '') + '<small>' + esc(s.when) + '</small>' + (s.at || s.edit ? '<div class="acts">' + (s.at ? '<button class="btn" data-place="' + s.at + '">Show on map</button>' : '') + (s.edit ? '<button class="btn dim" data-hours="' + s.id + '">Change</button>' : '') + '</div>' : '') + '</div>') + '</section>';
+}
+// What a food card says about its hours; the creator sets them in a list under the cards.
+function foodSay(id){ var s = openSpots(true).filter(function(x){ return x.id === id && x.now; })[0]; return !s ? null : { on: s.on, say: s.say, all: (s.exams ? 'During exams, ' : '') + s.all.join(', ') + (s.note ? '. ' + s.note : '') }; }
+function foodTimes(){ lookForHours(true); return !onTeam() ? '' : '<h2>Set the timings</h2><p class="quiet">Only the team sees this. Each place shows its times on its card once you add them.</p><div class="oh">' + openSpots(true).map(hoursRow).join('') + '</div>'; }
+function hoursBody(){
+  lookForHours(true); var l = openSpots(false), up = l.filter(function(s){ return s.now; }), wait = l.filter(function(s){ return !s.now; });
+  return (up.length ? '<div class="oh">' + up.map(hoursRow).join('') + '</div>' : '') + (wait.length ? '<h2>Times needed</h2><p class="quiet">Only the team sees these. Each one shows to everyone once you add its times.</p><div class="oh">' + wait.map(hoursRow).join('') + '</div>' : '') + (onTeam() ? '' : '<p class="quiet" style="margin-top:16px">Something changed? Tell the THIRTY@RPR team.</p>');
+}
+
 /* ================= announcements =================
    Whatever a branch rep tells their group, or the creator tells their group or everyone. Phones get it at once (build/push.gs); here it waits on the day card until it is read. */
 var NEWS_SEEN = 'thirtyatrpr_news_seen', say = { h: '', b: '', to: '' }, sayAsk = false, sayErr = '', sayDone = '', newsAt = 0, saying = false;
@@ -1401,6 +1483,8 @@ function appClick(b, act){
   else if(has('share')){ if(v('share')) draft.course = v('share'); resErr = ''; location.hash = 'resources/share'; }
   else if(has('unshare')){ if(confirm('Remove this link for everyone?')) did(NATIVE.remove(v('unshare'))); }
   else if(has('credit')){ if(draft.credit.length < 10 && draft.credit.indexOf(v('credit')) < 0) draft.credit.push(v('credit')); renderApp(); if($('credAdd')) $('credAdd').focus(); }
+  else if(has('ohopen')){ hoursOpen = hoursOpen === v('ohopen') ? '' : v('ohopen'); hoursEdit = ''; renderApp(); }
+  else if(has('hours')){ hoursEdit = hoursEdit === v('hours') ? '' : v('hours'); hoursTyped = {}; hoursErr = ''; document.activeElement.blur(); renderApp(); }
   else if(has('uncredit')){ draft.credit = draft.credit.filter(function(e){ return e !== v('uncredit'); }); renderApp(); }
   else if(act === 'rhythm'){ Object.assign(S.settings, { arrive: '07:45', prep: 75, buffer: 10, sleepTarget: 7.5, winddown: 30 }); try { localStorage.removeItem(RHYTHM); } catch(e){} stale = true; $('appBody').__h = null; renderApp(); }
   else if(act === 'tour'){ location.hash = ''; setTimeout(function(){ startTour(true); }, 380); }
@@ -1426,6 +1510,7 @@ function appSubmit(f){
   else if(f.id === 'sayForm'){
     document.activeElement.blur(); sayDone = ''; sayErr = myRole() === 'creator' && !say.to ? 'Choose who gets it.' : say.h.trim().length < 2 ? 'Write a headline first.' : ''; sayAsk = !sayErr; renderApp();
   }
+  else if(f.classList.contains('hoursForm')){ var tx = f.elements.t.value, nx = f.elements.x.value, ex = f.elements.e ? f.elements.e.value : ''; document.activeElement.blur(); saveHours(f.getAttribute('data-for'), tx, nx, ex); }
   else if(f.id === 'resForm'){ document.activeElement.blur(); shareLink(); }
 }
 var sharing = false;
@@ -1436,6 +1521,7 @@ function shareLink(){
     try { did(NATIVE.add({ title: draft.title, url: u, course: draft.course, note: draft.note, credit: draft.credit }).then(function(){ var c = draft.course; end(); draft = noDraft(); trail = []; openArg = ''; location.hash = 'resources/' + (c || 'general'); }, function(e){ end(); throw e; })); } catch(e){ end(); oops(e); }
 }
 function appInput(el){
+  if(el.form && el.form.classList.contains('hoursForm')) return void (hoursTyped[el.name] = el.value);
   if(el.hasAttribute('data-say')){ say[el.getAttribute('data-say')] = el.value; sayErr = sayDone = ''; }
   else if(el.hasAttribute('data-draft')) draft[el.getAttribute('data-draft')] = el.value;
   else if(el.id === 'sqAdd') $('sqRes').innerHTML = addList(el.value, squad().members, 'data-add');
@@ -1499,7 +1585,7 @@ function attBody(){
 
 /* ================= pages ================= */
 // Signed in but not in the 2026 list, a senior say: what needs a timetable of one's own has nothing for them, so it isn't offered anywhere.
-function shut(a){ return (!!a.me || a.id === 'news') && !me && !!NATIVE.account(); }
+function shut(a){ return (!!a.me || a.id === 'news') && !me && !!NATIVE.account() || !!a.gone && a.gone(); }
 function tilesHtml(){
   // Guests get what works without an entry number first (Dikshant Kansal's idea); students get their own things first.
   var all = APPS.filter(function(a){ return !a.off && !shut(a); }), list = me ? all : all.filter(function(a){ return !a.me; }).concat(all.filter(function(a){ return a.me; }));
@@ -1550,7 +1636,7 @@ function openPlace(){
 var homeY = 0, WHOLE = { x: 372, z: 196, d: 440, pitch: .72, yaw: .3 };
 function route(first){
   var h = location.hash.slice(1).split('/'), id = h[0], arg = ''; try { arg = decodeURIComponent(h[1] || ''); } catch(e){}
-  if(!BY_ID[id] || (BY_ID[id].rep && !isRep())) id = null;
+  if(!BY_ID[id] || (BY_ID[id].rep && !isRep()) || (BY_ID[id].gone && BY_ID[id].gone())) id = null;
   if(id === openId && arg === openArg && !first) return;
   if($('appBody').contains(document.activeElement)) document.activeElement.blur();   // a focused field would hold the old app's page in place
   var from = openId, was = from && '#' + from + (openArg ? '/' + openArg : ''), key = id && '#' + id + (arg ? '/' + arg : '');
@@ -1652,7 +1738,7 @@ function init(){
   $('sizeBtn').addEventListener('click', function(){ var on = $('app').classList.toggle('wide'); store('thirtyatrpr_home_wide', on); sizeName(); });
   $('app').classList.toggle('wide', load('thirtyatrpr_home_wide', false)); sizeName();
   $('gear').innerHTML = ICONS('settings'); swipes(); if(D.debug) document.querySelector('.draft').textContent = 'Sem 1 data'; if(D.draft) document.querySelector('.draft').textContent = D.draft.badge; (TT && !D.draft ? Promise.resolve(false) : NATIVE.team()).then(function(x){ if(x) location.reload(); else PHONE.checked(); }, function(){ PHONE.checked(); });
-  started = true; document.body.classList.add('ready'); newsBar(); setTimeout(lookForNews, 3000); setTimeout(syncSquads, 2000); setTimeout(syncMarks, 2500); setTimeout(countMe, 6000); window.addEventListener('online', function(){ syncSquads(); syncMarks(); }); document.addEventListener('visibilitychange', function(){ if(document.hidden) return void (me && !markTimes(me.entry).up && syncMarks()); if(!document.hidden){ countMe(); lookForNews(); syncSquads(); syncMarks(); } });
+  started = true; document.body.classList.add('ready'); newsBar(); setTimeout(lookForNews, 3000); setTimeout(lookForHours, 3500); setTimeout(syncSquads, 2000); setTimeout(syncMarks, 2500); setTimeout(countMe, 6000); window.addEventListener('online', function(){ syncSquads(); syncMarks(); }); document.addEventListener('visibilitychange', function(){ if(document.hidden) return void (me && !markTimes(me.entry).up && syncMarks()); if(!document.hidden){ countMe(); lookForNews(); syncSquads(); syncMarks(); } });
   myElective(); myHome(); mySquads(); if(me){ daysOf(me); }
   setInterval(function(){ if(!document.hidden && openId === 'rooms') halls(); }, 60000);
   route(true); if(!PHONE.on && !NATIVE.account()) gate(); startMap(); keepOffline();

@@ -20,8 +20,12 @@
       "open": "Aryan Patel's question is still open: how could we compare with the batch when anyone can type in fake marks?" },
     { "id": "social-media", "name": "Social media", "icon": "camera", "c": "#d63fa8", "kind": "help", "say": "Reels and posts for the reveal. Abhishek has made the first cuts.", "by": "", "taken": "",
       "first": ["Record the Android app, not the browser", "Show one thing people need", "Keep it under 20 seconds"] },
-    { "id": "outlet-menus", "name": "Outlet menus", "icon": "findtime", "c": "#4b67e8", "kind": "help", "say": "What each outlet sells, for how much, and when it's open.", "by": "", "taken": "", "link": { "label": "Add it on GitHub", "href": "https://github.com/yatharth1011/thirtyatrpr/upload/main/sources/menus" },
-      "first": ["A photo of the menu where every price can be read", "Opening and closing time, and the day it stays shut", "Whether that outlet is still open"] },
+    { "id": "timings", "name": "Gate, gym and food timings", "icon": "gate", "c": "#7d6a55", "kind": "help",
+      "say": "Ask, then type the times in yourself. Students see each one at once.", "by": "", "taken": "",
+      "link": { "label": "Add the times", "href": "/home-draft-1#hours" },
+      "first": ["Side and back gates of Satluj, Beas and Chenab", "The gym, and which slots are only for boys or girls", "Every food outlet, on usual days and in exams (set those in Food)"] },
+    { "id": "outlet-menus", "name": "Outlet menus", "icon": "findtime", "c": "#4b67e8", "kind": "help", "say": "What each outlet sells, and for how much.", "by": "", "taken": "", "link": { "label": "Add it on GitHub", "href": "https://github.com/yatharth1011/thirtyatrpr/upload/main/sources/menus" },
+      "first": ["A photo of the menu where every price can be read", "The day it stays shut", "Whether that outlet is still open"] },
     { "id": "lab-material", "name": "Lab material", "icon": "flask", "c": "#1f8a3c", "kind": "help", "say": "Lab reports, workshop manuals and Semester 1 notes for everyone.", "by": "Devansh", "taken": "",
       "first": ["Put the files on Google Drive", "Let anyone with the link open them", "Say which course each is for"] },
     { "id": "try-it-out", "name": "Try it out", "icon": "bug", "c": "#c9502c", "kind": "help", "say": "Open every screen and tell us what's wrong, slow or confusing.", "by": "", "taken": "", "link": { "label": "Open the app", "href": "/home-draft-1" },
@@ -30,6 +34,7 @@
   "ours": [
     { "icon": "map", "name": "People on the campus map", "say": "See your squad on the map. You choose who can see you." },
     { "icon": "exams", "name": "Class notes on every device", "say": "Your notes follow your account, as attendance now does." },
-    { "icon": "settings", "name": "Opening it to everyone", "say": "The last checks before the whole batch gets it." }
+    { "icon": "settings", "name": "Opening it to everyone", "say": "The last checks before the whole batch gets it." },
+    { "icon": "rooms", "name": "Council room booking, after launch", "say": "Not now. Once people are using the app, we ask the Student Council." }
   ]
 }

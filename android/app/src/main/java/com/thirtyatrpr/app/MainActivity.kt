@@ -43,7 +43,7 @@ import org.json.JSONObject
 const val HOME = "https://thirtyatrpr.web.app/home-draft-1"
 
 /** The screens drawn here. The page still draws the rest. */
-val OWN = listOf("timetable", "attendance", "mess", "exams", "squads", "buses", "settings", "map", "rooms", "findtime", "spectate", "resources", "team", "find", "courses", "person")
+val OWN = listOf("timetable", "attendance", "mess", "exams", "squads", "buses", "settings", "map", "rooms", "findtime", "spectate", "resources", "team", "find", "courses", "person", "hours")
 
 private val PLACE = arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)
 

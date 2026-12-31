@@ -132,6 +132,28 @@ const night = async (ms) => { const file = require('path').join(__dirname, '../f
   await check('shared squad: the friend can\'t add people', false, sqPut(PAL, [A2, A1, '2026CSB1202'])); await check('shared squad: nor remove the maker', false, sqOut(PAL, A2)); await check('shared squad: nor delete it', false, del(PAL, 'sharedSquads/' + ID)); await check('shared squad: someone outside can\'t join', false, sqPut(REP, [A2, A1, '2026CSB1202']));
   await check('shared squad: its maker adds someone', true, sqPut(OTHER, [A2, A1, '2026CSB1202'])); await check('shared squad: the friend leaves', true, sqOut(PAL, A1)); await check('shared squad: and no longer sees it', false, get(PAL, 'sharedSquads/' + ID)); await check('shared squad: its maker deletes it', true, del(OTHER, 'sharedSquads/' + ID));
   // announcements
+  const when = (who, id, h, last, stamp) => commit(who, [{ update: { name: `${ROOT}/hours/now`, fields: fields({ last: last || id, docs: h ? { [id]: h } : {} }) }, updateMask: { fieldPaths: ['last', `docs.${id}`] }, ...(h && stamp !== false ? { updateTransforms: [{ fieldPath: `docs.${id}.at`, setToServerValue: 'REQUEST_TIME' }] } : {}) }]);
+  const H = { w: '0730-0930,1230-1430', e: '', x: '' };
+  await check('hours: the creator confirms a place', true, when(CREATOR, 'side', H));
+  await check('hours: exam timings and a note', true, when(CREATOR, 'maggi', { w: '', e: '1900-0500', x: 'Exam nights' }));
+  await check('hours: slots for boys and for girls', true, when(CREATOR, 'gym', { w: '0600-0730b,0730-0830g', e: '', x: '' }));
+  await check('hours: someone on the team sets them', true, when(at('2026AIB1048'), 'side', H));
+  await check('hours: nobody\'s name is kept with them', false, when(at('2026AIB1048'), 'side', { ...H, by: '2026AIB1099' }));
+  await put('admin', 'appAccess/2026AIB1048', { state: 'no' }); await check('hours: someone taken off the team cannot', false, when(at('2026AIB1048'), 'side', H)); await del('admin', 'appAccess/2026AIB1048');
+  await check('hours: a branch rep cannot set them', false, when(REP, 'side', H));
+  await check('hours: a student cannot set them', false, when(PAL, 'side', H));
+  await check('hours: the creator without a Google sign-in cannot', false, when({ email: CREATOR, firebase: { sign_in_provider: 'password' } }, 'side', H));
+  await check('hours: any food outlet', true, when(at('2026AIB1048'), 'kerala', H));
+  await check('hours: no place outside the list', false, when(CREATOR, 'pool', H));
+  await check('hours: words are refused', false, when(CREATOR, 'side', { ...H, w: 'morning' }));
+  await check('hours: nothing at all is refused', false, when(CREATOR, 'side', { ...H, w: '' }));
+  await check('hours: a long note is refused', false, when(CREATOR, 'side', { ...H, x: 'x'.repeat(81) }));
+  await check('hours: the time is the server\'s', false, when(CREATOR, 'side', { ...H, at: 'x' }, '', false));
+  await check('hours: any account of the institute reads them', true, get(at('2023CSB1101'), 'hours/now'));
+  await check('hours: signed out cannot read them', false, get(null, 'hours/now'));
+  await check('hours: an outside account cannot read them', false, get(OUT, 'hours/now'));
+  await check('hours: the creator takes a place off', true, when(CREATOR, 'side', null));
+  await check('no Council room booking yet', false, get(CREATOR, 'council/now'));
   const say = (who, id, by, more, others) => commit(who, [{ update: { name: `${ROOT}/news/now`, fields: fields({ last: id, docs: { [id]: { h: 'CS100 lab moved', b: '', n: 'Rep', to: 'G7', by, f: 'abc123', ...more }, ...others } }) }, updateMask: { fieldPaths: ['last', `docs.${id}`, ...Object.keys(others || {}).map((k) => 'docs.' + k)] }, updateTransforms: [{ fieldPath: `docs.${id}.at`, setToServerValue: 'REQUEST_TIME' }] }]);
   const unsay = (who, id) => commit(who, [{ update: { name: `${ROOT}/news/now`, fields: fields({ last: id }) }, updateMask: { fieldPaths: ['last', `docs.${id}`] } }]);
   const MCB = at('2026MCB1514');

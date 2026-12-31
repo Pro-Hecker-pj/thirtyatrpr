@@ -140,6 +140,17 @@ function newsPut(id, n){ return base().then(function(b){
 function announce(n, w){ var id = ''; while(id.length < 16) id += Math.random().toString(36).slice(2); id = id.slice(0, 16);
   return base().then(function(b){ if(!b.who) throw { code: 'sign-in' }; return w && b.F.setDoc(b.F.doc(b.db, 'faces', b.who), { w: w, t: b.F.serverTimestamp() }); }).then(function(){ return newsPut(id, n); }); }
 
+/* ---- opening times ----
+   /hours/now (firestore.rules): one document, so an opening costs one read. The last one read stays on the device. */
+var HOURS = 'thirtyatrpr_hours';
+function keptDoc(key){ try { return JSON.parse(localStorage.getItem(key)) || null; } catch(e){ return null; } }
+function readDoc(where, key){ return base().then(function(b){ if(!b.who) throw { code: 'sign-in' }; return b.F.getDoc(b.F.doc(b.db, where, 'now')); }).then(function(d){
+  d = d.exists() ? d.data() : {}; Object.keys(d.docs || {}).forEach(function(id){ var x = d.docs[id]; x.at = x.at && x.at.toMillis ? x.at.toMillis() : Date.now(); });
+  try { localStorage.setItem(key, JSON.stringify(d)); } catch(e){} return d; }); }
+function hours(){ return readDoc('hours', HOURS); }
+function setHours(id, o){ return base().then(function(b){ var F = b.F, docs = {}; docs[id] = o ? { w: o.w, e: o.e || '', x: o.x || '', at: F.serverTimestamp() } : F.deleteField();
+  return F.setDoc(F.doc(b.db, 'hours', 'now'), { docs: docs, last: id }, { mergeFields: [new F.FieldPath('docs', id), 'last'] }); }).then(hours); }
+
 /* ---- a whole page in a box ---- */
 var boxes = {};
 // kind: 'spectate' | 'br'. at: the tab to open on. moved(hash): the page changed its own tab.
@@ -197,6 +208,7 @@ function live(){
   });
 }
 return {
+  hours: hours, hoursKept: function(){ return keptDoc(HOURS); }, setHours: setHours,
   role: role, news: news, newsKept: function(){ return newsHas; }, announce: announce, unannounce: function(id){ return newsPut(id, null); },
   count: count, team: team, teamOff: function(){ teamOff(); stamp('off'); }, live: live, google: google, leave: leave, account: function(){ var k = kept(); return k === 'out' ? '' : k; }, phoneOf: phoneOf, noPhone: noPhone, enter: enter, who: who, comeIn: comeIn, skinOf: skinOf, setSkin: setSkin, myPhoto: myPhoto, appFile: appFile, homeOf: homeOf, setHome: setHome, squadsOf: squadsOf, setSquads: setSquads, syncMarks: syncMarks, squadsWith: squadsWith, putSquad: putSquad, dropSquad: dropSquad, leaveSquad: leaveSquad, setPhone: setPhone, dropPhone: dropPhone, phoneOut: phoneOut, phone: function(){ return mine(); }, numberOf: function(e){ return nums[e]; }, box: box, res: res, open: open, link: function(u){ u = String(u || '').trim(); return GOOD_LINK.test(u) ? u : ''; },
   signIn: function(){ var a = need(), p = new a.A.GoogleAuthProvider(); p.setCustomParameters({ hd: 'iitrpr.ac.in', prompt: 'select_account' }); return a.A.signInWithPopup(a.auth, p); },

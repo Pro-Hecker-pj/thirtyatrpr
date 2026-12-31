@@ -94,7 +94,7 @@ import androidx.compose.foundation.horizontalScroll
 private val MEAL = mapOf("Breakfast" to Color(0xFFD9650B), "Lunch" to Color(0xFF1F8F3A), "Dinner" to Color(0xFF6D4AE0))
 
 @Composable fun Mess(act: MainActivity, day: Day, link: NestedScrollConnection, box: ColumnScope, calendar: () -> Unit) = with(box) {
-    val p = act.panes["mess"]; val look = LocalLook.current; var menu by remember { mutableStateOf<JSONObject?>(null) }
+    val p = act.panes["mess"]; val look = LocalLook.current; var menu by remember { mutableStateOf<JSONObject?>(null) }; val set = remember { Picked() }
     menu?.let { m -> Over(act, true) { Window({ menu = null }) { Menu(act, m) { act.js("show('${m.getString("id")}')"); menu = null } } } }
     Column(Modifier.weight(1f).nestedScroll(link)) {
         Column(Modifier.padding(14.dp, 14.dp, 14.dp, 0.dp)) { DayBar(act, day, 1, calendar) }
@@ -105,6 +105,7 @@ private val MEAL = mapOf("Breakfast" to Color(0xFFD9650B), "Lunch" to Color(0xFF
                 itemsIndexed(d.list("meals")) { i, m -> Drop(i) { Meal(act, day, m) } }
                 if (day.me.isNotEmpty()) item { Spacer(Modifier.height(6.dp)); Setting("Show meals in my timetable", "Fits 30 min to eat and 15 to wind down between your classes") { Flip(d.getBoolean("shown"), "Show meals in my timetable") { act.js("tap({flip:'mess'})") } } }
                 val eats = d.list("eats"); if (eats.isNotEmpty()) { item { Heading("Eat around campus") }; eats.forEachIndexed { i, x -> item(key = "eat" + x.getString("id")) { Drop(i) { Spot(act, x) { if (x.isNull("menu")) act.js("show('${x.getString("id")}')") else menu = x } } } } }
+                d.optJSONObject("times")?.let { h -> item(key = "times") { Heading("Set the timings"); Plain("Only the team sees this. Each place shows its times on its card once you add them.", 13.5.sp, look.soft) }; places(act, h.list("all"), h.getInt("t"), h.getString("say"), h.getBoolean("busy"), set) }
             }
         }
     }
@@ -131,7 +132,7 @@ private val MEAL = mapOf("Breakfast" to Color(0xFFD9650B), "Lunch" to Color(0xFF
     Column(Modifier.fillMaxWidth().padding(bottom = 16.dp).press(label = if (has) "See the menu of $name" else "Show $name on the map", onClick = click).clip(rememberNotch(6.dp)).background(Color(android.graphics.Color.parseColor(x.getString("c"))))) {
         Face(act, x)
         Column(Modifier.fillMaxWidth().lit(Color(0x38FFFFFF), Color(0x33000000), 4.dp, 6.dp).padding(16.dp, 14.dp, 16.dp, 20.dp)) {
-            Pixel(name, 32.sp, Color.White); Plain(x.getString("say"), 14.5.sp, Color.White, 600, Modifier.padding(top = 3.dp, bottom = 11.dp))
+            Pixel(name, 32.sp, Color.White); Plain(x.getString("say"), 14.5.sp, Color.White, 600, Modifier.padding(top = 3.dp)); x.optJSONObject("hours")?.let { h -> Pixel(h.getString("say"), 21.sp, Color.White, Modifier.padding(top = 7.dp)); Plain(h.getString("all"), 14.5.sp, Color.White) }; Spacer(Modifier.height(11.dp))
             Tag(if (has) "See the menu" else "Show on the map", if (has) Gold else Deep, if (has) Deep else Color.White)
         }
     }
