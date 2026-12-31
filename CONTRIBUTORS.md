@@ -40,6 +40,8 @@ Everyone whose idea, design, data or code is in THIRTY@RPR. Written by `build/sp
 - Found and sent the institute's bus timings.
 - Suggested keeping track of your marks.
 - Sent the menus of Sohil Juice Corner and Kerala Canteen.
+- Suggested counting lectures, tutorials and labs separately in Attendance, showing course codes, and checking the attendance rule against the new handbook.
+- Spotted that the inside of the library was wrong, and that the row of apps was cut off in Firefox.
 
 ## Arshdeep Singh
 
@@ -73,6 +75,7 @@ Everyone whose idea, design, data or code is in THIRTY@RPR. Written by `build/sp
 ## Aavik
 
 - Suggested a place to buy and sell on campus, where seniors can pass on notes, lab coats and study material.
+- Added the gym timings.
 
 ## Devansh
 
@@ -82,6 +85,7 @@ Everyone whose idea, design, data or code is in THIRTY@RPR. Written by `build/sp
 
 - Suggested comparing marks with the batch without names, and asked how to keep fake ones out.
 - Said the videos should show the Android app, not the browser.
+- Found that “Show on the map” opened a blank map.
 
 ## Parv Singla
 

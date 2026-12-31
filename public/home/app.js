@@ -298,7 +298,7 @@ first: 'First class soon|Class is coming up|Bag packed, @?|Time to get going|The
 /* ---- the moon ---- */
 full: 'Full moon tonight|Moonlit campus|Look at that moon|The moon is huge|Bright night out|Moonlight walk, @?|The moon came to say hi', thin: 'A thin moon tonight|Crescent up there|A sliver of moon|Spot the little moon', dark: 'No moon tonight|Darkest sky, best stars|The stars have the stage',
 /* ---- days with a name ---- */
-newyear: 'Happy New Year|Hello, new year|First page of the year|Here\'s to a good one|Day one|A year full of good', eve: 'Last day of the year|See you next year|One for the road, year|Goodbye, old year|Countdown tonight|What a year it was', lohri: 'Happy Lohri|Bonfire tonight|Rewri and moongphali|Warm Lohri wishes', republic: 'Happy Republic Day|Jai Hind|Salute the flag|Proud day', science: 'Happy Science Day|Stay curious|Ask one more why', holi: 'Happy Holi|Colours everywhere|Mind the balloons|Gujiya time|Wear old clothes', pi: 'Happy Pi Day|3.14159 hellos|Go round in circles', baisakhi: 'Happy Baisakhi|Golden harvest wishes|Baisakhi cheer', earth: 'Happy Earth Day|Hug a campus tree|Walk today', yoga: 'Happy Yoga Day|Breathe in|Stretch a little', independence: 'Happy Independence Day|Jai Hind|The flag is high|Freedom day', teachers: 'Happy Teachers\' Day|Thank a teacher today|Say thanks in class', engineers: 'Happy Engineers\' Day|Your day, engineer|Build something', gandhi: 'Happy Gandhi Jayanti|Kindness first today|Be the change', diwali: 'Happy Diwali|Lights everywhere|Sweets first|A bright Diwali|Light a diya', children: 'Happy Children\'s Day|Be a kid today|Play today', christmas: 'Merry Christmas|Plum cake, @?|Jingle all the way|Christmas cheer', friends: 'Happy Friendship Day|Text an old friend|Friends first today',
+newyear: 'Happy New Year|A new year begins|First page of the year|Here\'s to a good one|Day one|A year full of good', eve: 'Last day of the year|See you next year|One for the road|The year is nearly done|Countdown tonight|What a year it was', lohri: 'Happy Lohri|Bonfire tonight|Rewri and moongphali|Warm Lohri wishes', republic: 'Happy Republic Day|Jai Hind|Salute the flag|Proud day', science: 'Happy Science Day|Stay curious|Ask one more why', holi: 'Happy Holi|Colours everywhere|Mind the balloons|Gujiya time|Wear old clothes', pi: 'Happy Pi Day|3.14159 hellos|Go round in circles', baisakhi: 'Happy Baisakhi|Golden harvest wishes|Baisakhi cheer', earth: 'Happy Earth Day|Hug a campus tree|Walk today', yoga: 'Happy Yoga Day|Breathe in|Stretch a little', independence: 'Happy Independence Day|Jai Hind|The flag is high|Freedom day', teachers: 'Happy Teachers\' Day|Thank a teacher today|Say thanks in class', engineers: 'Happy Engineers\' Day|Your day, engineer|Build something', gandhi: 'Happy Gandhi Jayanti|Kindness first today|Be the change', diwali: 'Happy Diwali|Lights everywhere|Sweets first|A bright Diwali|Light a diya', children: 'Happy Children\'s Day|Be a kid today|Play today', christmas: 'Merry Christmas|Plum cake, @?|Jingle all the way|Christmas cheer', friends: 'Happy Friendship Day|Text an old friend|Friends first today',
 hostel: 'Greetings from #|# says hi|All well in #, @?|Warm wishes to #|How\'s #, @?'
 };
 Object.keys(L).forEach(function(k){ L[k] = L[k].split('|'); });
@@ -340,18 +340,19 @@ var TT = Object.keys(D.timetable).some(function(k){ return D.timetable[k].length
 function inTerm(iso){ var x = D.calendar.examWeeks; return iso >= D.calendar.classesStart && iso <= x[x.length - 1].end; }
 
 /* ================= attendance (no DOM: tested by verify_all.js) =================
-   The UG handbook's rule: at least 75% of the classes actually held, with lectures, tutorials and practicals of a course
-   counted together, one unit each. */
+   The last UG handbook's rule (the new one, not out on 31 December 2026, may change it): at least 75% of the classes actually held, with lectures, tutorials and practicals of a course
+   counted together, one unit each. Each kind is also counted by itself (Prathmesh Jamdade's idea). */
 var NEED = 0.75, ATT_KEY = 'thirtyatrpr_attendance';
 var NOT_A_CLASS = /exam|quiz|deadline|evaluation|viva|presentation|project|nss|ismp/i;
 function counts(it){ return !(it.sMin == null || !it.subject || NOT_A_CLASS.test(it.category || '') || /-(MID|END)SEM$|QUIZ/.test(it.subject)); }
+function kindOf_(sub){ return /-TUT/i.test(sub) ? 'Tutorials' : /lab/i.test(sub) ? 'Labs' : 'Lectures'; }
 function sessionKey(iso, it){ return iso + '|' + it.subject + '|' + it.sMin; }
 function sessionsOf(student){
   var out = [], cal = D.calendar;
   for(var iso = cal.classesStart; iso <= cal.classesEnd; iso = E.addDaysISO(iso, 1)){
     E.studentDay(student, iso).items.forEach(function(it){
       if(!counts(it)) return;
-      out.push({ key: sessionKey(iso, it), iso: iso, s: it.sMin, e: it.eMin, code: E.baseCode(it.subject) || it.subject, title: it.title, venue: it.venue });
+      out.push({ key: sessionKey(iso, it), kind: kindOf_(it.subject), iso: iso, s: it.sMin, e: it.eMin, code: E.baseCode(it.subject) || it.subject, title: it.title, name: coded(it), venue: it.venue });
     });
   }
   return out;
@@ -360,16 +361,15 @@ function sessionsOf(student){
 function attendance(sessions, marks, iso, min){
   var by = {};
   sessions.forEach(function(s){
-    var c = by[s.code] || (by[s.code] = { code: s.code, a: 0, m: 0, unmarked: 0, ahead: 0, total: 0 });
-    var v = marks[s.key];
+    var c = by[s.code] || (by[s.code] = { code: s.code, a: 0, m: 0, unmarked: 0, ahead: 0, total: 0, kinds: {} });
+    var v = marks[s.key], n = s.kind || 'Lectures', k = c.kinds[n] || (c.kinds[n] = { name: n, a: 0, m: 0, unmarked: 0, ahead: 0, total: 0 });
     if(v === 'x') return;
-    c.total++;
-    if(v === 'a') c.a++; else if(v === 'm') c.m++;
-    else if(s.iso < iso || (s.iso === iso && s.e <= min)) c.unmarked++; else c.ahead++;
+    var w = v === 'a' ? 'a' : v === 'm' ? 'm' : s.iso < iso || (s.iso === iso && s.e <= min) ? 'unmarked' : 'ahead';
+    [c, k].forEach(function(q){ q.total++; q[w]++; });
   });
   return Object.keys(by).sort().map(function(k){
     var c = by[k], marked = c.a + c.m;
-    c.pct = marked ? c.a / marked * 100 : null;
+    c.pct = marked ? c.a / marked * 100 : null; c.kinds = ['Lectures', 'Tutorials', 'Labs'].map(function(n){ return c.kinds[n]; }).filter(function(q){ return q && q.total; });
     c.canMiss = c.total - Math.ceil(c.total * NEED - 1e-9) - c.m;   // below 0: 75% is out of reach
     return c;
   });
@@ -772,7 +772,7 @@ function onFrame(){
   if(spot && places[spot]) pinTo($('pin'), places[spot][1], map3.roof(places[spot][1], places[spot][2]) + 2, places[spot][2], innerHeight < 700 && innerWidth < 760 ? 122 : 156); if(sign) pinTo($('sign'), sign.x, sign.y, sign.z); }
 function startMap(){
   if(PHONE.planning) return;   // opened by the app in the background, only to read the coming classes
-  var got = fetch('/home/campus.json?v=bcf31fa68a').then(function(r){ if(!r.ok) throw 0; return r.json(); }); try { WORLD.warm($('world')); } catch(e){}
+  var got = fetch('/home/campus.json?v=40d506c231').then(function(r){ if(!r.ok) throw 0; return r.json(); }); try { WORLD.warm($('world')); } catch(e){}
   got.then(function(d){
     places = d.places; if(places.maggi) places.maggi[0] = 'Nescafe / Maggi Point'; map3 = WORLD; if(PHONE.on) WORLD.lean();
     if(!WORLD.init($('world'), d, { calm: calm, onframe: onFrame })){ map3 = null; noCampus = true; faces(); setTimeout(maybeStartTour, 1200); return; }
@@ -932,10 +932,18 @@ function busyAt(p, t){ return p.busy.filter(function(b){ return t >= b.s && t < 
 function squadNow(g){ var t = nowT(); return squadPlan(g).people.filter(function(p){ return D.roster[p.e]; }).map(function(p){ return { s: D.roster[p.e], on: busyAt(p, t) }; }); }
 // A class is a block in its course's colour: when, what, who, where, and its building from our own campus. Longer classes are taller.
 function clock2(m){ var x = T(m).split(' '); return '<b>' + x[0] + '</b> ' + (x[1] || ''); }
+// A class goes by its course code, with the course's name under it (Prathmesh Jamdade's idea). What a rep has named keeps that name.
+function coded(it){
+  var full = String(it.title), c = E.baseCode(it.subject), n = c && E.courseName(c), k = kindOf_(it.subject || '');
+  if(!n || full !== E.courseName(it.subject) || /SEM|VIVA|QUIZ/.test(it.subject)) return { t: full.replace(/^[A-Z]{2,3}\d{3} \u2014 /, ''), n: '' };
+  return { t: c + (k === 'Tutorials' ? ' Tutorial' : k === 'Labs' ? ' Lab' : ''), n: n };
+}
+// What is behind and ahead in one course, or in one kind of its classes.
+function tally(c){ return [c.a + ' attended', c.m + ' missed'].concat(c.unmarked ? c.unmarked + ' not marked' : [], c.ahead ? c.ahead + ' to come' : []).join(', '); }
 function brick(it, own, st, t){
   var n = own ? notes() : null, k = noteKey(it, view.iso), at = viewOf(it.venue), long = it.eMin - it.sMin, desc = roomDesc(it.venue), guess = guessOf(it, own ? me : who());
   var face = '<time>' + clock2(it.sMin) + '<small>' + left(long) + '</small></time><div class="face" style="min-height:' + Math.round(Math.max(78, Math.min(168, long * 1.3))) + 'px">' + (at && st !== 'past' ? '<span class="view" data-view="' + at + '|' + (st === 'on' ? Math.floor(t / 15) * 15 : (it.sMin + it.eMin) / 2) + '"></span>' : '') + '<div class="says">' +
-    '<b class="what">' + esc(it.title.replace(/^[A-Z]{2,3}\d{3} \u2014 /, '')) + '</b>' + (whoTeaches(it) ? '<small>' + esc(whoTeaches(it)) + '</small>' : '') +
+    '<b class="what">' + esc(coded(it).t) + '</b>' + (coded(it).n ? '<small>' + esc(coded(it).n) + '</small>' : '') + (whoTeaches(it) ? '<small>' + esc(whoTeaches(it)) + '</small>' : '') +
     '<span class="spot">' + (it.venue ? '<b>' + ven(it.venue) + '</b>' : '') + '<i>till ' + T(it.eMin) + '</i>' + (st === 'on' ? '<em>' + left(it.eMin - t) + ' left</em>' : '') + '</span>' + (it.venueMovedFrom ? '<small class="moved">Moved from ' + esc(it.venueMovedFrom) + '</small>' : '') + (guess ? '<small class="moved">' + esc(guess.tag || 'Our best guess') + '</small>' : '') + (/^Venue TBC/.test(it.venue || '') ? '<small>' + NO_HALL + '</small>' : !it.venue && it.subject && TT && !D.debug ? '<small>Room not given yet</small>' : '') +
     (own && n.c[k] ? '<p class="memo">' + esc(n.c[k]) + '</p>' : '') + '</div>' + (st === 'on' ? '<span class="gone-by"><i style="width:' + Math.round((t - it.sMin) / long * 100) + '%"></i></span>' : '') + '</div>';
   var cls = 'brick ' + st, look = ' style="--c:' + it.color + '"';
@@ -1977,18 +1985,18 @@ function attBody(){
   }
   h += '</div>';
   var ahead = att.iso > today, day = (byDay[att.iso] || []).map(function(s){
-    return '<div class="mark-row"><div><b>' + esc(s.title) + '</b><small>' + T(s.s) + (s.venue ? ', ' + ven(s.venue) : '') + '</small></div>' + (ahead ? '</div>' : '<div class="pick" data-key="' + esc(s.key) + '">' +
+    return '<div class="mark-row"><div><b>' + esc(s.name.t) + '</b><small>' + (s.name.n ? esc(s.name.n) + '<br>' : '') + T(s.s) + (s.venue ? ', ' + ven(s.venue) : '') + '</small></div>' + (ahead ? '</div>' : '<div class="pick" data-key="' + esc(s.key) + '">' +
       [['a', 'Attended'], ['m', 'Missed'], ['x', 'Not held']].map(function(o){ return '<button data-v="' + o[0] + '" aria-pressed="' + (m[s.key] === o[0]) + '" class="' + (m[s.key] === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div></div>'); }).join('');
   var list = attendance(all, m, today, min), unmarked = list.reduce(function(n, c){ return n + c.unmarked; }, 0);
   var courses = list.map(function(c){
     var ok = c.canMiss >= 0, over = c.ahead === 0;
-    return '<div class="course"><span class="pc">' + (c.pct == null ? '–' : Math.floor(c.pct) + '%') + '</span><div><b>' + esc(E.courseName(c.code) || c.code) + '</b><small>' + c.a + ' attended, ' + c.m + ' missed' + (c.unmarked ? ', ' + c.unmarked + ' not marked' : '') + (c.ahead ? ', ' + c.ahead + ' to come' : '') + '</small></div><div class="left' + (ok ? '' : ' bad') + '">' +
-      (over ? (ok ? (c.unmarked ? 'Fine if you attended the rest' : 'Above 75%') : 'Below 75%') : ok ? (c.canMiss ? 'Can miss ' + Math.min(c.canMiss, c.ahead + c.unmarked) + ' more' : 'Can\'t miss any more') : '75% is out of reach') + '</div></div>'; }).join('');
+    return '<div class="course"><span class="pc">' + (c.pct == null ? '–' : Math.floor(c.pct) + '%') + '</span><div><b>' + esc(c.code) + '</b><small>' + [esc(courseTitle(c.code)), c.kinds.length > 1 ? '' : tally(c)].filter(Boolean).join('<br>') + '</small></div><div class="left' + (ok ? '' : ' bad') + '">' +
+      (over ? (ok ? (c.unmarked ? 'Fine if you attended the rest' : 'Above 75%') : 'Below 75%') : ok ? (c.canMiss ? 'Can miss ' + Math.min(c.canMiss, c.ahead + c.unmarked) + ' more' : 'Can\'t miss any more') : '75% is out of reach') + '</div>' + (c.kinds.length > 1 ? '<dl class="kinds">' + c.kinds.map(function(k){ return '<dt>' + k.name + '</dt><dd>' + tally(k) + '</dd>'; }).join('') + '</dl>' : '') + '</div>'; }).join('');
   return '<div class="att"><div><div class="days"><button class="icon-btn" data-month="-1" aria-label="Previous month"' + (att.month <= D.calendar.classesStart.slice(0, 7) ? ' disabled' : '') + '>&#8249;</button><b>' + E.isoToDate(first).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) + '</b><button class="icon-btn" data-month="1" aria-label="Next month"' + (att.month >= D.calendar.classesEnd.slice(0, 7) ? ' disabled' : '') + '>&#8250;</button></div>' + h + '</div>' +
     '<div><h2>' + longDay(att.iso) + '</h2>' + day + (ahead ? '<p class="quiet">You can mark ' + (byDay[att.iso] && byDay[att.iso].length === 1 ? 'it' : 'these') + ' once the day comes.</p>' : '<div class="acts"><button class="btn" data-act="allday">Attended all day</button></div>') + '</div></div>' +
     '<h2>Courses</h2>' + courses +
     '<div class="acts">' + (undo ? '<button class="btn" data-act="undo">Undo</button>' : unmarked ? '<button class="btn" data-act="allpast">Mark the ' + unmarked + ' unmarked classes as attended</button>' : '') + '</div>' +
-    '<p class="quiet" style="margin-top:16px">The handbook asks for 75% of the classes held in each course, with lectures, tutorials and labs counted together. Classes you haven\'t marked are counted as attended when working out how many you can miss. ' + marksSay() + ' The course coordinator\'s record is the one that counts.</p>';
+    '<p class="quiet" style="margin-top:16px">75% of each course\'s classes, with lectures, tutorials and labs counted together, comes from the last handbook. The new one may change it, so check it once it\'s out. Classes you haven\'t marked are counted as attended when working out how many you can miss. ' + marksSay() + ' The course coordinator\'s record is the one that counts.</p>';
 }
 
 /* ================= pages ================= */
@@ -2160,7 +2168,7 @@ function keepOffline(){
   if(!('serviceWorker' in navigator) || !window.caches || D.debug) return;
   navigator.serviceWorker.register('/sw.js').then(function(){ return navigator.serviceWorker.ready; }).then(function(){ return caches.keys(); }).then(function(k){
     k = k.filter(function(x){ return /^thirtyatrpr-v\d+$/.test(x); }).sort(function(a, b){ return a.slice(13) - b.slice(13); }).pop(); if(!k) return;
-    return caches.open(k).then(function(c){ return Promise.all([location.pathname, '/home/campus.json?v=bcf31fa68a', '/home/around.json?v=f40b044582'].concat([].map.call(document.querySelectorAll('script[src^="/home/"], link[href^="/home/"][rel=stylesheet]'), function(e){ return e.getAttribute('src') || e.getAttribute('href'); })).map(function(u){ return c.match(u).then(function(hit){ return hit || c.add(u); }); })); });
+    return caches.open(k).then(function(c){ return Promise.all([location.pathname, '/home/campus.json?v=40d506c231', '/home/around.json?v=f40b044582'].concat([].map.call(document.querySelectorAll('script[src^="/home/"], link[href^="/home/"][rel=stylesheet]'), function(e){ return e.getAttribute('src') || e.getAttribute('href'); })).map(function(u){ return c.match(u).then(function(hit){ return hit || c.add(u); }); })); });
   }).catch(function(){});
 }
 function useOverlay(docs, how){ E.setOverlay(docs); S.fresh(); stale = true; live = how; if(started) renderAll(); }
@@ -2581,7 +2589,7 @@ var PHONE = (function(){
   function buttons(){ return Array.prototype.slice.call($('nowText').querySelectorAll('.btn, a')); }
   function row(it, t, today){
     var st = !today ? '' : it.eMin <= t ? 'past' : it.sMin <= t ? 'on' : '', at = viewOf(it.venue), k = noteKey(it, view.iso), el = document.createElement('i'); el.innerHTML = it.venue ? ven(it.venue) : '';
-    return { k: k, s: it.sMin, e: it.eMin, title: String(it.title).replace(/^[A-Z]{2,3}\d{3} \u2014 /, ''), who: whoTeaches(it), where: el.textContent || (it.subject && TT && !D.debug ? 'Room not given yet' : ''), desc: roomDesc(it.venue), moved: it.venueMovedFrom || '', guess: (guessOf(it, openId === 'timetable' && seeing || me) || {}).text || '', tag: (guessOf(it, openId === 'timetable' && seeing || me) || {}).tag || '', c: hex(it.color), st: st, note: notes().c[k] || '', link: meetOf(it), pic: at ? viewKey(at, st === 'on' ? Math.floor(t / 15) * 15 : (it.sMin + it.eMin) / 2).k : '' };
+    return { k: k, s: it.sMin, e: it.eMin, title: coded(it).t, who: [coded(it).n, whoTeaches(it)].filter(Boolean).join('\n'), where: el.textContent || (it.subject && TT && !D.debug ? 'Room not given yet' : ''), desc: roomDesc(it.venue), moved: it.venueMovedFrom || '', guess: (guessOf(it, openId === 'timetable' && seeing || me) || {}).text || '', tag: (guessOf(it, openId === 'timetable' && seeing || me) || {}).tag || '', c: hex(it.color), st: st, note: notes().c[k] || '', link: meetOf(it), pic: at ? viewKey(at, st === 'on' ? Math.floor(t / 15) * 15 : (it.sMin + it.eMin) / 2).k : '' };
   }
   // What the phone's menu holds, and what a tablet's does: there is room there for the ones marked wide.
   function tilesFor(big){ return APPS.filter(function(a){ return !shut(a) && (!a.off && (a.id !== 'buses' || can('buses')) || a.id === 'findtime' && !can('buses') || big && a.wide); }).map(function(a){ return { id: a.id, name: a.name, c: a.c, badge: a.badge && (me || !a.me) ? a.badge() : '' }; }); }
@@ -2629,8 +2637,8 @@ var PHONE = (function(){
       for(var d = att.month + '-01'; d.slice(0, 7) === att.month; d = E.addDaysISO(d, 1)) days.push((by[d] || []).map(function(s){ return m[s.key] || '-'; }).join(''));
       var l = attendance(all, m, today, E.nowMinutes()), colour = {}; all.forEach(function(s){ colour[s.code] = colour[s.code] || hex((E.studentDay(me, s.iso).items.filter(function(i){ return i.sMin === s.s; })[0] || {}).color || '#8a90a8'); });
       return { sync: marksSay(), month: att.month, first: D.calendar.classesStart.slice(0, 7), last: D.calendar.classesEnd.slice(0, 7), days: days, iso: att.iso, today: today, long: longDay(att.iso), undo: !!undo, unmarked: l.reduce(function(n, c){ return n + c.unmarked; }, 0) - all.filter(function(s){ return !m[s.key] && (saw[s.key] || {}).v === 'n'; }).length,
-        day: (by[att.iso] || []).map(function(s){ return { k: s.key, title: s.title, s: s.s, where: place(s.venue), ahead: att.iso > today, v: m[s.key] || '', by: autoSays(saw[s.key], m[s.key]), c: colour[s.code] }; }),
-        courses: l.map(function(c){ var ok = c.canMiss >= 0; return { name: E.courseName(c.code) || c.code, c: colour[c.code], a: c.a, m: c.m, un: c.unmarked, ahead: c.ahead, total: c.total, ok: ok, say: !c.ahead ? (ok ? (c.unmarked ? 'Fine if you attended the rest' : 'Above 75%') : 'Below 75%') : ok ? (c.canMiss ? 'Can miss ' + Math.min(c.canMiss, c.ahead + c.unmarked) + ' more' : 'Can\'t miss any more') : '75% is out of reach' }; }) };
+        day: (by[att.iso] || []).map(function(s){ return { k: s.key, title: s.name.t, course: s.name.n, s: s.s, where: place(s.venue), ahead: att.iso > today, v: m[s.key] || '', by: autoSays(saw[s.key], m[s.key]), c: colour[s.code] }; }),
+        courses: l.map(function(c){ var ok = c.canMiss >= 0; return { name: c.code, course: courseTitle(c.code), kinds: c.kinds.map(function(k){ return { name: k.name, say: tally(k) }; }), c: colour[c.code], a: c.a, m: c.m, un: c.unmarked, ahead: c.ahead, total: c.total, ok: ok, say: !c.ahead ? (ok ? (c.unmarked ? 'Fine if you attended the rest' : 'Above 75%') : 'Below 75%') : ok ? (c.canMiss ? 'Can miss ' + Math.min(c.canMiss, c.ahead + c.unmarked) + ' more' : 'Can\'t miss any more') : '75% is out of reach' }; }) };
     },
     squads: function(){
       var all = S.loadGroups(), g = squad(), o = { list: all.map(function(x){ return { id: x.id, name: x.name, n: x.members.length, own: ownSquad(x), shared: !!x.sh, by: madeBy(x) }; }), cur: g ? g.id : '', iso: view.iso, t: nowT(), text: '', members: [], notes: [], free: [], day: [] }; if(!g) return o;

@@ -96,30 +96,50 @@ def build(kind):
             if ((q + 11) * 5 + n * 7) % 9 in (0, 4) and not (n == 3 and abs(q - 2) < 2): pupil(x + .75, y + .75, z + .5, shirts[(q + n) % 7])
     done('aud', 'Inside the Auditorium', [28, 2.2, row(3, 28) + .6, 3.14], [24, 17, 112, .46, .6], ('s', 34, 4), 48, 40, 13, 14.75, 'rwood')
 
-    # Nalanda Library: shelves of books along the walls and in short rows, blue study cubicles, long tables.
-    shell(40, 30, 8, 'rwall', 'cream')
+    # Nalanda Library, from the institute's own photos (Prathmesh Jamdade saw that the old one was wrong): pale polished stone, white walls,
+    # low blue study cubicles back to back in long banks with orange chairs, steel shelves of books along the back, yellow window frames on one
+    # side and blue ones on the other, white tables with dark blue chairs, round tables with red and cream armchairs, a touch screen by the door.
+    shell(40, 30, 6.5, 'rwall', 'fan')
     books = ('kred', 'kblue', 'kgreen', 'kyellow', 'teal', 'maroon', 'wood', 'lines')
-    def shelf(x0, z0, x1, z1, up):
-        b(x0, z0, x1, z1, 0, 6, 'wood'); n = int((x1 - x0 if up else z1 - z0) / .75)
-        for s in range(3):
-            for q in range(n):
-                k = books[(q * 5 + s * 3 + int(x0)) % 8]; h = 1 + (q * 3 + s) % 3 * .25
-                if up: b(x0 + q * .75, z1, x0 + q * .75 + .75, z1 + .25, .5 + s * 1.75, .5 + s * 1.75 + h, k)
-                else: b(x1, z0 + q * .75, x1 + .25, z0 + q * .75 + .75, .5 + s * 1.75, .5 + s * 1.75 + h, k)
-    shelf(1, 0, 38, 1.25, True); shelf(0, 3, 1.25, 28, False)
-    for z in (6, 10): shelf(6, z, 18, z + 1, True)
-    for z in (6, 12):
-        for q in range(4): x = 23 + q * 4; b(x, z, x + 4, z + .25, 0, 3.5, 'rcub'); b(x, z, x + .25, z + 3, 0, 3.5, 'rcub'); b(x + .25, z + .25, x + 4, z + 1.75, 1.25, 1.5, 'lines'); b(x + 1.5, z + 2.5, x + 2.75, z + 3.5, 0, .75, 'kdark')
-        b(39, z, 39.25, z + 3, 0, 3.5, 'rcub')
-        for q in (0, 2, 3): pupil(25.1 + q * 4, .75, z + 2.75, shirts[q + z % 5])
-    for z in (18, 24):
-        for x in (6, 22):
-            b(x, z, x + 12, z + 2.5, 1.25, 1.5, 'wood'); b(x + .5, z + .5, x + 1, z + 2, 0, 1.25, 'kdark'); b(x + 11, z + .5, x + 11.5, z + 2, 0, 1.25, 'kdark')
-            for q in range(4):
-                for s in (-1.5, 3): b(x + 1 + q * 2.75, z + s, x + 2.25 + q * 2.75, z + s + 1, 0, .75, 'kdark')
-                if (q + x + z) % 3 == 0 and (x, z) != (22, 18): pupil(x + 1.6 + q * 2.75, .75, z + 3.25, shirts[(q + z) % 7])
-            b(x + 5, z + .75, x + 6, z + 1.5, 1.5, 1.75, 'kred')
-    done('lib', 'Inside Nalanda Library', [26.4, 0, 22.6, 3.14], [20, 14, 88, .48, .66], ('s', 20, 0), 40, 30, 8, 8)
+    def shelf(x0, z0, x1, z1, faces=(1,)):
+        for x in [x0 + 4 * q for q in range(int((x1 - x0) / 4) + 1)]: b(x, z0, x + .25, z1, 0, 4.5, 'kdark')
+        if len(faces) == 1: b(x0, z0, x1, z0 + .25, 0, 4.5, 'steel')
+        for s in range(4):
+            b(x0 + .25, z0 + .25, x1, z1, s + .25, s + .5, 'lines')
+            for q in range(int((x1 - x0) / .5) - 1):
+                g = (q * 5 + s * 3 + int(x0)) % 11
+                if q % 8 == 7 or g == 10: continue
+                h = s + 1 + (q * 3 + s) % 2 * .25
+                for f in faces: b(x0 + .25 + q * .5, *((z0 + .25, x0 + .75 + q * .5, z1 - .25) if len(faces) == 1 else (z0 + .25, x0 + .75 + q * .5, z0 + 1) if f < 0 else (z1 - 1, x0 + .75 + q * .5, z1 - .25)), s + .5, h, books[g % 8])
+        b(x0, z0, x1 + .25, z1, 4.25, 4.5, 'steel')
+    def seat(x, z, k, back, legs='kdark'):       # back: which way its back is, 1 south, -1 north
+        b(x, z, x + 1.25, z + 1.25, .75, 1, k); b(x + .5, z + .5, x + .75, z + .75, 0, .75, legs); b(x, *((z + 1, x + 1.25, z + 1.25) if back > 0 else (z, x + 1.25, z + .25)), 1, 2.25, k)
+    shelf(1, 0, 25, 1.25)
+    for x in (27, 33): b(x, 0, x + 5.5, .25, 2, 5.5, 'kyellow'); b(x + .25, 0, x + 2.5, .5, 2.25, 5.25, 'glass'); b(x + 3, 0, x + 5.25, .5, 2.25, 5.25, 'glass')
+    for z in (3, 10.5, 18): b(0, z, .25, z + 6, 2, 5.5, 'rcub'); b(0, z + .25, .5, z + 2.75, 2.25, 5.25, 'glass'); b(0, z + 3.25, .5, z + 5.75, 2.25, 5.25, 'glass')
+    for x, z, n, busy in ((3, 7, 5, (1, 4, 6, 8)), (3, 15.5, 5, (0, 3, 5, 9))):
+        b(x, z, x + 4 * n + .25, z + .25, 0, 2.25, 'rcub'); b(x, z, x + 4 * n + .25, z + .25, 2.25, 2.5, 'mosaic2')
+        for q in range(n + 1): b(x + 4 * q, z - 2.75, x + 4 * q + .25, z + 3, 0, 2.25, 'rcub'); b(x + 4 * q, z - 2.75, x + 4 * q + .25, z + 3, 2.25, 2.5, 'mosaic2')
+        for q in range(n):
+            c = x + 4 * q
+            for d, side in enumerate((-1, 1)):
+                b(c + .25, *((z - 1.5, c + 4, z) if side < 0 else (z + .25, c + 4, z + 1.75)), 1.25, 1.5, 'rcub'); b(c + .25, *((z - .5, c + 4, z) if side < 0 else (z + .25, c + 4, z + .75)), 2, 2.25, 'mosaic2')
+                sz = z - 3.25 if side < 0 else z + 2.25; seat(c + 1.5, sz, 'rorange', side)
+                if q * 2 + d in busy: pupil(c + 2.125, 1, sz + .5, shirts[(q * 2 + d + int(z)) % 7])
+                elif (q + d) % 3 == 0: b(c + 1, *((z - 1.25, c + 1.75, z - .75) if side < 0 else (z + 1, c + 1.75, z + 1.5)), 1.5, 1.75, books[(q * 3 + d) % 8])
+    for z in (6, 12.5, 19):                       # the long white tables by the yellow windows
+        b(28.5, z, 38, z + 2.5, 1.25, 1.5, 'lines')
+        for x in (28.75, 33, 37.5): b(x, z + .25, x + .25, z + 2.25, 0, 1.25, 'kdark')
+        for q in range(4):
+            seat(29 + q * 2.25, z - 1.5, 'rblue', -1); seat(29 + q * 2.25, z + 2.75, 'rblue', 1)
+            if (q * 3 + int(z)) % 4 == 1: pupil(29.625 + q * 2.25, 1, z + 3.25, shirts[(q + int(z)) % 7]); b(29.25 + q * 2.25, z + 1.25, 30.25 + q * 2.25, z + 1.5, 1.5, 2.25, 'steel'); b(29.25 + q * 2.25, z + 1.5, 30.25 + q * 2.25, z + 2, 1.5, 1.75, 'kdark')
+    for x in (4, 12):                             # round tables with armchairs
+        b(x + .5, 24, x + 3, 27, 1.25, 1.5, 'lines'); b(x, 24.5, x + 3.5, 26.5, 1.25, 1.5, 'lines'); b(x + 1.5, 25.25, x + 2, 25.75, 0, 1.25, 'steel')
+        for k, c0 in (('rred', x - 2), ('cream', x + 3.75)):
+            b(c0, 24.75, c0 + 1.75, 26.5, .25, 1, k); b(c0, 24.5, c0 + 1.75, 24.75, .25, 1.5, k); b(c0, 26.5, c0 + 1.75, 26.75, .25, 1.5, k); w0 = c0 if k == 'rred' else c0 + 1.5; b(w0, 24.75, w0 + .25, 26.5, 1, 2.25, k)
+    b(35.5, 26, 37.5, 27.75, .25, 3, 'steel'); b(35.75, 27.75, 37.25, 28, .75, 2.75, 'lines')   # the grey cabinet and the touch screen
+    b(32.25, 26.25, 34.0, 28.0, 0, .25, 'kdark'); b(32.75, 26.75, 33.5, 27.5, .25, 2.25, 'kdark'); b(32.5, 26.75, 33.75, 27.25, 2.25, 3, 'kdark'); b(32.75, 27.25, 33.5, 27.5, 2.5, 3, 'rmos'); b(32.75, 27.5, 33.5, 27.75, 1.25, 1.75, 'lines')
+    done('lib', 'Inside Nalanda Library', [25.6, 0, 21.5, 3.14], [20, 14, 88, .48, .66], ('s', 21, 0), 40, 30, 6.5, 6.5)
 
     # The messes have no inside here: what was drawn didn't look like them, so the student just goes in at the door (Yatharth).
 

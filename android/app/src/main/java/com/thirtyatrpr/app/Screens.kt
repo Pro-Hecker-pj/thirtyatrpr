@@ -236,7 +236,7 @@ private fun colorOf(v: String) = when (v) { "a" -> HERE; "m" -> GONE; else -> OF
         else if (n > 0) item(key = "past") { Spacer(Modifier.height(6.dp)); BlockButton(if (n == 1) "Mark the last one attended" else "Mark all $n unmarked as attended") { act.js("tap({act:'allpast'})") } }
         item { Heading("Courses") }
         val courses = d.list("courses"); itemsIndexed(courses, key = { i, _ -> courses.own(i) { it.getString("name") } }) { _, x -> Course(x) }
-        item { Plain("The handbook asks for 75% of the classes held in each course, with lectures, tutorials and labs counted together. Your phone can mark the ones held in a building it knows; the rest are yours to mark. Classes you haven't marked count as attended when working out how many you can miss. ${d.optString("sync")} The course coordinator's record is the one that counts.", 13.sp, look.soft, modifier = Modifier.padding(top = 8.dp)) }
+        item { Plain("75% of each course's classes, with lectures, tutorials and labs counted together, comes from the last handbook. The new one may change it, so check it once it's out. Your phone can mark the ones held in a building it knows; the rest are yours to mark. Classes you haven't marked count as attended when working out how many you can miss. ${d.optString("sync")} The course coordinator's record is the one that counts.", 13.sp, look.soft, modifier = Modifier.padding(top = 8.dp)) }
     }
 }
 
@@ -273,7 +273,7 @@ private fun colorOf(v: String) = when (v) { "a" -> HERE; "m" -> GONE; else -> OF
 @Composable private fun Mark(act: MainActivity, x: JSONObject) {
     val look = LocalLook.current; val k = x.getString("k"); val c = hex(x.getString("c"))
     Column(Modifier.fillMaxWidth().padding(bottom = 9.dp).clip(rememberNotch(5.dp)).background(look.well2).drawBehind { drawRect(deepen(c, .8f), size = Size(6.dp.toPx(), size.height)) }.padding(18.dp, 11.dp, 12.dp, 13.dp)) {
-        Pixel(x.getString("title"), 21.sp); Plain(listOf(time(x.getInt("s")), x.getString("where")).filter { it.isNotEmpty() }.joinToString(", "), 13.sp, look.soft); x.optString("by").let { if (it.isNotEmpty()) Plain(it, 13.sp, if (x.getString("v").isEmpty()) look.rose else look.soft, 600) }; Spacer(Modifier.height(9.dp))
+        Pixel(x.getString("title"), 21.sp); x.optString("course").let { if (it.isNotEmpty()) Plain(it, 13.sp, weight = 600) }; Plain(listOf(time(x.getInt("s")), x.getString("where")).filter { it.isNotEmpty() }.joinToString(", "), 13.sp, look.soft); x.optString("by").let { if (it.isNotEmpty()) Plain(it, 13.sp, if (x.getString("v").isEmpty()) look.rose else look.soft, 600) }; Spacer(Modifier.height(9.dp))
         if (x.optBoolean("ahead")) return@Column
         Choice(listOf("a" to "Attended", "m" to "Missed", "x" to "Not held"), x.getString("v"), Modifier.fillMaxWidth(), ::colorOf) { act.js("tap({v:'$it'},${JSONObject.quote(k)})") }
     }
@@ -286,11 +286,11 @@ private fun colorOf(v: String) = when (v) { "a" -> HERE; "m" -> GONE; else -> OF
     Column(Modifier.fillMaxWidth().padding(bottom = 9.dp).clip(rememberNotch(5.dp)).background(look.well2).padding(14.dp, 11.dp, 14.dp, 13.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.width(62.dp).clip(rememberNotch(4.dp)).background(c).lit().padding(4.dp, 9.dp, 4.dp, 13.dp), Alignment.Center) { Pixel(if (a + m == 0) "\u2013" else "${a * 100 / (a + m)}%", 24.sp, Color.White, maxLines = 1) }
-            Column(Modifier.weight(1f)) { Plain(x.getString("name"), 15.sp, weight = 700); Plain(x.getString("say"), 14.sp, if (ok) (if (look.dark) Color(0xFF7FE096) else Color(0xFF1E7A33)) else look.rose, 700) }
+            Column(Modifier.weight(1f)) { Pixel(x.getString("name"), 22.sp); x.optString("course").let { if (it.isNotEmpty()) Plain(it, 13.sp, look.soft) }; Plain(x.getString("say"), 14.sp, if (ok) (if (look.dark) Color(0xFF7FE096) else Color(0xFF1E7A33)) else look.rose, 700) }
         }
         Spacer(Modifier.height(11.dp)); Box(Modifier.fillMaxWidth().height(18.dp).drawBehind {
             val h = 12.dp.toPx(); val y = 3.dp.toPx(); drawRect(look.rail, Offset(0f, y), Size(size.width, h)); drawRect(HERE, Offset(0f, y), Size(size.width * here, h)); drawRect(GONE, Offset(size.width * (1 - gone), y), Size(size.width * gone, h)); drawRect(look.ink, Offset(size.width * .75f - 1.5.dp.toPx(), 0f), Size(3.dp.toPx(), size.height))
         })
-        Spacer(Modifier.height(5.dp)); Plain(listOfNotNull("$a attended", "$m missed", if (un > 0) "$un not marked" else null, if (ahead > 0) "$ahead to come" else null).joinToString(", "), 13.sp, look.soft)
+        val kinds = x.list("kinds"); Spacer(Modifier.height(5.dp)); if (kinds.size > 1) kinds.forEach { k -> Row(Modifier.fillMaxWidth()) { Plain(k.getString("name"), 13.sp, weight = 700, modifier = Modifier.width(78.dp)); Plain(k.getString("say"), 13.sp, look.soft, modifier = Modifier.weight(1f)) } } else Plain(listOfNotNull("$a attended", "$m missed", if (un > 0) "$un not marked" else null, if (ahead > 0) "$ahead to come" else null).joinToString(", "), 13.sp, look.soft)
     }
 }

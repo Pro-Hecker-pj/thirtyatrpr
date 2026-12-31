@@ -9,18 +9,19 @@ var TT = Object.keys(D.timetable).some(function(k){ return D.timetable[k].length
 function inTerm(iso){ var x = D.calendar.examWeeks; return iso >= D.calendar.classesStart && iso <= x[x.length - 1].end; }
 
 /* ================= attendance (no DOM: tested by verify_all.js) =================
-   The UG handbook's rule: at least 75% of the classes actually held, with lectures, tutorials and practicals of a course
-   counted together, one unit each. */
+   The last UG handbook's rule (the new one, not out on 31 December 2026, may change it): at least 75% of the classes actually held, with lectures, tutorials and practicals of a course
+   counted together, one unit each. Each kind is also counted by itself (Prathmesh Jamdade's idea). */
 var NEED = 0.75, ATT_KEY = 'thirtyatrpr_attendance';
 var NOT_A_CLASS = /exam|quiz|deadline|evaluation|viva|presentation|project|nss|ismp/i;
 function counts(it){ return !(it.sMin == null || !it.subject || NOT_A_CLASS.test(it.category || '') || /-(MID|END)SEM$|QUIZ/.test(it.subject)); }
+function kindOf_(sub){ return /-TUT/i.test(sub) ? 'Tutorials' : /lab/i.test(sub) ? 'Labs' : 'Lectures'; }
 function sessionKey(iso, it){ return iso + '|' + it.subject + '|' + it.sMin; }
 function sessionsOf(student){
   var out = [], cal = D.calendar;
   for(var iso = cal.classesStart; iso <= cal.classesEnd; iso = E.addDaysISO(iso, 1)){
     E.studentDay(student, iso).items.forEach(function(it){
       if(!counts(it)) return;
-      out.push({ key: sessionKey(iso, it), iso: iso, s: it.sMin, e: it.eMin, code: E.baseCode(it.subject) || it.subject, title: it.title, venue: it.venue });
+      out.push({ key: sessionKey(iso, it), kind: kindOf_(it.subject), iso: iso, s: it.sMin, e: it.eMin, code: E.baseCode(it.subject) || it.subject, title: it.title, name: coded(it), venue: it.venue });
     });
   }
   return out;
@@ -29,16 +30,15 @@ function sessionsOf(student){
 function attendance(sessions, marks, iso, min){
   var by = {};
   sessions.forEach(function(s){
-    var c = by[s.code] || (by[s.code] = { code: s.code, a: 0, m: 0, unmarked: 0, ahead: 0, total: 0 });
-    var v = marks[s.key];
+    var c = by[s.code] || (by[s.code] = { code: s.code, a: 0, m: 0, unmarked: 0, ahead: 0, total: 0, kinds: {} });
+    var v = marks[s.key], n = s.kind || 'Lectures', k = c.kinds[n] || (c.kinds[n] = { name: n, a: 0, m: 0, unmarked: 0, ahead: 0, total: 0 });
     if(v === 'x') return;
-    c.total++;
-    if(v === 'a') c.a++; else if(v === 'm') c.m++;
-    else if(s.iso < iso || (s.iso === iso && s.e <= min)) c.unmarked++; else c.ahead++;
+    var w = v === 'a' ? 'a' : v === 'm' ? 'm' : s.iso < iso || (s.iso === iso && s.e <= min) ? 'unmarked' : 'ahead';
+    [c, k].forEach(function(q){ q.total++; q[w]++; });
   });
   return Object.keys(by).sort().map(function(k){
     var c = by[k], marked = c.a + c.m;
-    c.pct = marked ? c.a / marked * 100 : null;
+    c.pct = marked ? c.a / marked * 100 : null; c.kinds = ['Lectures', 'Tutorials', 'Labs'].map(function(n){ return c.kinds[n]; }).filter(function(q){ return q && q.total; });
     c.canMiss = c.total - Math.ceil(c.total * NEED - 1e-9) - c.m;   // below 0: 75% is out of reach
     return c;
   });
@@ -601,10 +601,18 @@ function busyAt(p, t){ return p.busy.filter(function(b){ return t >= b.s && t < 
 function squadNow(g){ var t = nowT(); return squadPlan(g).people.filter(function(p){ return D.roster[p.e]; }).map(function(p){ return { s: D.roster[p.e], on: busyAt(p, t) }; }); }
 // A class is a block in its course's colour: when, what, who, where, and its building from our own campus. Longer classes are taller.
 function clock2(m){ var x = T(m).split(' '); return '<b>' + x[0] + '</b> ' + (x[1] || ''); }
+// A class goes by its course code, with the course's name under it (Prathmesh Jamdade's idea). What a rep has named keeps that name.
+function coded(it){
+  var full = String(it.title), c = E.baseCode(it.subject), n = c && E.courseName(c), k = kindOf_(it.subject || '');
+  if(!n || full !== E.courseName(it.subject) || /SEM|VIVA|QUIZ/.test(it.subject)) return { t: full.replace(/^[A-Z]{2,3}\d{3} \u2014 /, ''), n: '' };
+  return { t: c + (k === 'Tutorials' ? ' Tutorial' : k === 'Labs' ? ' Lab' : ''), n: n };
+}
+// What is behind and ahead in one course, or in one kind of its classes.
+function tally(c){ return [c.a + ' attended', c.m + ' missed'].concat(c.unmarked ? c.unmarked + ' not marked' : [], c.ahead ? c.ahead + ' to come' : []).join(', '); }
 function brick(it, own, st, t){
   var n = own ? notes() : null, k = noteKey(it, view.iso), at = viewOf(it.venue), long = it.eMin - it.sMin, desc = roomDesc(it.venue), guess = guessOf(it, own ? me : who());
   var face = '<time>' + clock2(it.sMin) + '<small>' + left(long) + '</small></time><div class="face" style="min-height:' + Math.round(Math.max(78, Math.min(168, long * 1.3))) + 'px">' + (at && st !== 'past' ? '<span class="view" data-view="' + at + '|' + (st === 'on' ? Math.floor(t / 15) * 15 : (it.sMin + it.eMin) / 2) + '"></span>' : '') + '<div class="says">' +
-    '<b class="what">' + esc(it.title.replace(/^[A-Z]{2,3}\d{3} \u2014 /, '')) + '</b>' + (whoTeaches(it) ? '<small>' + esc(whoTeaches(it)) + '</small>' : '') +
+    '<b class="what">' + esc(coded(it).t) + '</b>' + (coded(it).n ? '<small>' + esc(coded(it).n) + '</small>' : '') + (whoTeaches(it) ? '<small>' + esc(whoTeaches(it)) + '</small>' : '') +
     '<span class="spot">' + (it.venue ? '<b>' + ven(it.venue) + '</b>' : '') + '<i>till ' + T(it.eMin) + '</i>' + (st === 'on' ? '<em>' + left(it.eMin - t) + ' left</em>' : '') + '</span>' + (it.venueMovedFrom ? '<small class="moved">Moved from ' + esc(it.venueMovedFrom) + '</small>' : '') + (guess ? '<small class="moved">' + esc(guess.tag || 'Our best guess') + '</small>' : '') + (/^Venue TBC/.test(it.venue || '') ? '<small>' + NO_HALL + '</small>' : !it.venue && it.subject && TT && !D.debug ? '<small>Room not given yet</small>' : '') +
     (own && n.c[k] ? '<p class="memo">' + esc(n.c[k]) + '</p>' : '') + '</div>' + (st === 'on' ? '<span class="gone-by"><i style="width:' + Math.round((t - it.sMin) / long * 100) + '%"></i></span>' : '') + '</div>';
   var cls = 'brick ' + st, look = ' style="--c:' + it.color + '"';
@@ -1570,18 +1578,18 @@ function attBody(){
   }
   h += '</div>';
   var ahead = att.iso > today, day = (byDay[att.iso] || []).map(function(s){
-    return '<div class="mark-row"><div><b>' + esc(s.title) + '</b><small>' + T(s.s) + (s.venue ? ', ' + ven(s.venue) : '') + '</small></div>' + (ahead ? '</div>' : '<div class="pick" data-key="' + esc(s.key) + '">' +
+    return '<div class="mark-row"><div><b>' + esc(s.name.t) + '</b><small>' + (s.name.n ? esc(s.name.n) + '<br>' : '') + T(s.s) + (s.venue ? ', ' + ven(s.venue) : '') + '</small></div>' + (ahead ? '</div>' : '<div class="pick" data-key="' + esc(s.key) + '">' +
       [['a', 'Attended'], ['m', 'Missed'], ['x', 'Not held']].map(function(o){ return '<button data-v="' + o[0] + '" aria-pressed="' + (m[s.key] === o[0]) + '" class="' + (m[s.key] === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div></div>'); }).join('');
   var list = attendance(all, m, today, min), unmarked = list.reduce(function(n, c){ return n + c.unmarked; }, 0);
   var courses = list.map(function(c){
     var ok = c.canMiss >= 0, over = c.ahead === 0;
-    return '<div class="course"><span class="pc">' + (c.pct == null ? '–' : Math.floor(c.pct) + '%') + '</span><div><b>' + esc(E.courseName(c.code) || c.code) + '</b><small>' + c.a + ' attended, ' + c.m + ' missed' + (c.unmarked ? ', ' + c.unmarked + ' not marked' : '') + (c.ahead ? ', ' + c.ahead + ' to come' : '') + '</small></div><div class="left' + (ok ? '' : ' bad') + '">' +
-      (over ? (ok ? (c.unmarked ? 'Fine if you attended the rest' : 'Above 75%') : 'Below 75%') : ok ? (c.canMiss ? 'Can miss ' + Math.min(c.canMiss, c.ahead + c.unmarked) + ' more' : 'Can\'t miss any more') : '75% is out of reach') + '</div></div>'; }).join('');
+    return '<div class="course"><span class="pc">' + (c.pct == null ? '–' : Math.floor(c.pct) + '%') + '</span><div><b>' + esc(c.code) + '</b><small>' + [esc(courseTitle(c.code)), c.kinds.length > 1 ? '' : tally(c)].filter(Boolean).join('<br>') + '</small></div><div class="left' + (ok ? '' : ' bad') + '">' +
+      (over ? (ok ? (c.unmarked ? 'Fine if you attended the rest' : 'Above 75%') : 'Below 75%') : ok ? (c.canMiss ? 'Can miss ' + Math.min(c.canMiss, c.ahead + c.unmarked) + ' more' : 'Can\'t miss any more') : '75% is out of reach') + '</div>' + (c.kinds.length > 1 ? '<dl class="kinds">' + c.kinds.map(function(k){ return '<dt>' + k.name + '</dt><dd>' + tally(k) + '</dd>'; }).join('') + '</dl>' : '') + '</div>'; }).join('');
   return '<div class="att"><div><div class="days"><button class="icon-btn" data-month="-1" aria-label="Previous month"' + (att.month <= D.calendar.classesStart.slice(0, 7) ? ' disabled' : '') + '>&#8249;</button><b>' + E.isoToDate(first).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) + '</b><button class="icon-btn" data-month="1" aria-label="Next month"' + (att.month >= D.calendar.classesEnd.slice(0, 7) ? ' disabled' : '') + '>&#8250;</button></div>' + h + '</div>' +
     '<div><h2>' + longDay(att.iso) + '</h2>' + day + (ahead ? '<p class="quiet">You can mark ' + (byDay[att.iso] && byDay[att.iso].length === 1 ? 'it' : 'these') + ' once the day comes.</p>' : '<div class="acts"><button class="btn" data-act="allday">Attended all day</button></div>') + '</div></div>' +
     '<h2>Courses</h2>' + courses +
     '<div class="acts">' + (undo ? '<button class="btn" data-act="undo">Undo</button>' : unmarked ? '<button class="btn" data-act="allpast">Mark the ' + unmarked + ' unmarked classes as attended</button>' : '') + '</div>' +
-    '<p class="quiet" style="margin-top:16px">The handbook asks for 75% of the classes held in each course, with lectures, tutorials and labs counted together. Classes you haven\'t marked are counted as attended when working out how many you can miss. ' + marksSay() + ' The course coordinator\'s record is the one that counts.</p>';
+    '<p class="quiet" style="margin-top:16px">75% of each course\'s classes, with lectures, tutorials and labs counted together, comes from the last handbook. The new one may change it, so check it once it\'s out. Classes you haven\'t marked are counted as attended when working out how many you can miss. ' + marksSay() + ' The course coordinator\'s record is the one that counts.</p>';
 }
 
 /* ================= pages ================= */
