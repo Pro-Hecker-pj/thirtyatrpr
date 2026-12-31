@@ -120,7 +120,7 @@ function show(x){
   one.innerHTML = '<div class="top' + (pale(x.c) ? ' pale' : '') + '"><span>' + icon(x.icon) + '</span><h2>' + esc(x.name) + '</h2></div><div class="body"><p class="say">' + esc(x.say) + '</p>' + (x.by ? '<p class="by">Idea by ' + esc(x.by) + '</p>' : '') +
     '<h3>' + (x.kind === 'build' ? 'Enough for a first version' : 'What helps most') + '</h3><ul>' + x.first.map(function(l){ return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' + (x.open ? '<p class="open">' + esc(x.open) + '</p>' : '') +
     '<div class="acts"><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(msg) + '">' + (x.taken ? 'I\'ll join in' : 'I\'ll take it') + '</a>' + (x.link ? '<a class="btn two" href="' + esc(x.link.href) + '">' + esc(x.link.label) + '</a>' : '') + '</div><p class="hint">' + (x.taken ? esc(x.taken) + ' is on it. ' : '') + 'Opens WhatsApp with the message written. Send it to the 30@RPR Team group.</p></div>';
-  $('dir').textContent = (x.kind === 'build' ? x.id : T.items[0].id) + '-draft-1';
+  $('dir').textContent = (x.kind === 'build' ? x.id : T.items[0].id) + (Date.now() < 1799087400000 ? '-draft-1' : '-1');
 }
 ['build', 'help'].forEach(function(k){ $(k).innerHTML = T.items.filter(function(x){ return x.kind === k; }).map(function(x){ return '<button class="tile" type="button" data-id="' + x.id + '" style="--c:' + x.c + '"><span class="blk"><span class="face">' + icon(x.icon) + '</span></span>' + esc(x.name) + (x.taken ? '<em>Taken</em>' : '') + '</button>'; }).join(''); });
 $('ours').innerHTML = T.ours.map(function(x){ return '<section class="box"><div><span>' + icon(x.icon) + '</span><h3>' + esc(x.name) + '</h3><p>' + esc(x.say) + '</p></div></section>'; }).join('');

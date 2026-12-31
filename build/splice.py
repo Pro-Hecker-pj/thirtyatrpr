@@ -390,9 +390,14 @@ def _own_file(m):
     return '<link rel="stylesheet" href="' + a + '">' if f.endswith('.css') else '<script src="' + a + '"></script>'
 home_out = re.sub(r'<(style|script)>(.*?)</\1>', _own_file, home_out, flags=re.S)
 if _left: raise SystemExit('splice.py: the home page has no ' + ', '.join(_left))
+# From midnight on launch night nothing people see says "draft": the old addresses lead to /, with what was after them. Only the Android app may stay on
+# /home-draft-1, which it opens by itself without showing the address. 1799087400000 is 5 January 2027, 12 AM in India.
+CLOSED = "<script>if(Date.now() >= 1799087400000 && /^thirtyatrpr\\./.test(location.hostname) && !window.ThirtyApp) location.replace('/' + location.search + location.hash);</script>\n"
+_cs = '<meta charset="UTF-8">\n'
+if home_out.count(_cs) != 1: raise SystemExit('splice.py: the home page has no place for the midnight switch')
 for target in [PUB + '/home-draft-1.html'] + ([PUB + '/index.html'] if LAUNCH else []):   # the draft's address keeps working
     with open(target, 'w', encoding='utf-8') as f:
-        f.write(home_out)
+        f.write(home_out.replace(_cs, _cs + CLOSED) if target.endswith('/home-draft-1.html') else home_out)
     print('wrote', target, 'size:', len(home_out))
 # /download-draft-1 — the page Android phones get at the main address once LAUNCH is on. Everyone else (iPhones, computers) gets the web version there.
 # On launch: / sends Android browsers to /download, and /download sends everyone else to /. The Android app itself opens /home-draft-1, so it is never sent away.
@@ -404,7 +409,10 @@ if LAUNCH and not _app:
     if not os.environ.get('LAUNCH_TO'): raise SystemExit('splice.py: LAUNCH is on, but the Android app is not published yet (bash android/release.sh "What is new"), so Android phones would have nothing to download')
     print('rehearsal: the Android app is not published, so the download button leads nowhere')
 _dl = _read('download_template.html')
-with open(PUB + '/download-draft-1.html', 'w', encoding='utf-8') as f: f.write(_dl.replace('__ROUTE__', '<meta name="robots" content="noindex">\n'))
+for _f, _x in (('get-app', ''), ('download-draft-1', CLOSED)):   # /get-app is its address; the old one closes at midnight
+    with open(PUB + '/' + _f + '.html', 'w', encoding='utf-8') as f: f.write(_dl.replace('__ROUTE__', _x + '<meta name="robots" content="noindex">\n'))
+for _n in '12':   # the flat maps are /map-1 and /map-2; their old addresses lead there, and to / after midnight
+    with open(PUB + '/map-draft-' + _n + '.html', 'w', encoding='utf-8') as f: f.write('<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="robots" content="noindex">\n<title>THIRTY@RPR</title>\n<script>location.replace(Date.now() >= 1799087400000 ? \'/\' : \'/map-' + _n + '\' + location.search + location.hash);</script>\n</head>\n<body></body>\n</html>\n')
 if LAUNCH:
     with open(PUB + '/download.html', 'w', encoding='utf-8') as f: f.write(_dl.replace('__ROUTE__', "<script>if(!" + ANDROID + ") location.replace('/');</script>\n"))
     _web = open(PUB + '/index.html', 'r', encoding='utf-8').read(); _cs = '<meta charset="UTF-8">\n'

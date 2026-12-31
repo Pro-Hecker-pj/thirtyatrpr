@@ -6,11 +6,11 @@ Everyone whose idea, design, data or code is in THIRTY@RPR. Written by `build/sp
 
 - Made THIRTY@RPR and runs it.
 - Suggested a home page where each feature opens like its own small app, and led Map 1.
-- Chose the colourful block-game look of the home page draft.
+- Chose the colourful block-game look of the home page.
 
 ## Arinjay Garg ([@arinjaygarg12](https://github.com/arinjaygarg12))
 
-- Designed the first new home page, the Cockpit. The time slider, the “Back to now” button and the card for your current class on the home page draft come from it.
+- Designed the first new home page, the Cockpit. The time slider, the “Back to now” button and the card for your current class on the home page come from it.
 - Found the file name that stopped the repo from cloning on Windows.
 - Suggested live open or closed status for food outlets, and drew a logo idea.
 - Made the 3D campus steadier on Windows browsers.
@@ -19,7 +19,7 @@ Everyone whose idea, design, data or code is in THIRTY@RPR. Written by `build/sp
 ## Piyush Tiwari ([@i-am-programmer-9](https://github.com/i-am-programmer-9))
 
 - Had the idea of a campus map, made the first prototype, and built Map 2.
-- Also imagined the map in 3D. The block campus on the home page draft follows that.
+- Also imagined the map in 3D. The block campus on the home page follows that.
 - Sent the project's first pull request.
 - Suggested the bus schedule.
 - Suggested that a squad shows up for everyone in it.
@@ -36,7 +36,7 @@ Everyone whose idea, design, data or code is in THIRTY@RPR. Written by `build/sp
 
 ## Prathmesh Jamdade
 
-- Suggested private notes on each class, and links to course material such as lecture slides on Drive. Both are in the Timetable app on the home page draft.
+- Suggested private notes on each class, and links to course material such as lecture slides on Drive. Both are in the Timetable app.
 - Found and sent the institute's bus timings.
 - Suggested keeping track of your marks.
 - Sent the menus of Sohil Juice Corner and Kerala Canteen.
@@ -68,7 +68,7 @@ Everyone whose idea, design, data or code is in THIRTY@RPR. Written by `build/sp
 
 ## Rohit
 
-- Suggested a winter look for the site. The home page draft now shows the season through Ropar's real weather.
+- Suggested a winter look for the site. The home page now shows the season through Ropar's real weather.
 
 ## Aavik
 

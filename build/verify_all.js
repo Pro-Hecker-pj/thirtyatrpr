@@ -1903,10 +1903,26 @@ allPass &= (function(){
     assert(t.includes('/teaser.webp') && fs.existsSync(path.join(BASE, '../public/teaser.webp')) && !/draft-1|campus|WORLD|__START__/i.test(t), 'it gives the new page away');
     [...t.matchAll(/<script>([\s\S]*?)<\/script>/g)].forEach((m) => new vm.Script(m[1]));
     ['classic.html', 'dashboard-app-preview.html', 'spectate.html', 'spectate/index.html', 'br/index.html'].forEach((f) => { const h = pub(f); assert(h.length < 600 && h.includes("location.replace('/')"), f + ' does not lead to the waiting page'); });
-    ['home-draft-1.html', 'map-draft-1.html'].forEach((f) => assert(pub(f).length > 1e4 && !pub(f).includes("location.replace('/')"), f + ' is closed'));
+    ['home-draft-1.html', 'map-1.html', 'map-2.html', 'get-app.html'].forEach((f) => assert(pub(f).length > 1e4 && !pub(f).includes("location.replace('/')"), f + ' is closed'));
     console.log('PASS', name);
     return true;
   } catch (e) { console.log('FAIL', name, '-', e.message); return false; }
+})();
+
+// From midnight on launch night nobody reads "draft" anywhere: the old addresses lead to /, except for the Android app, which opens one of them by itself.
+(() => {
+  const name = 'After launch: no draft in any address or text, and the app keeps its page';
+  try {
+    const fs = require('fs'), path = require('path'), pub = (f) => fs.readFileSync(path.join(__dirname, '../public', f), 'utf8'), END = 1799087400000;
+    const go = (f, now, o) => { let to = ''; const js = pub(f).match(/<script>([^\n]*location\.replace[^\n]*)<\/script>/)[1]; vm.runInNewContext(js, { Date: { now: () => now }, window: o && o.app ? { ThirtyApp: {} } : {}, location: { hostname: (o && o.host) || 'thirtyatrpr.web.app', search: '', hash: '#mess', replace: (u) => { to = u; } } }); return to; };
+    ['home-draft-1.html', 'download-draft-1.html'].forEach((f) => { assert(go(f, END - 1) === '' && go(f, END) === '/#mess' && go(f, END + 9e9) === '/#mess', f + ' does not close at midnight'); assert(go(f, END + 9e9, { app: 1 }) === '', 'the app is sent away from ' + f); });
+    ['1', '2'].forEach((n) => assert(go('map-draft-' + n + '.html', END - 1) === '/map-' + n + '#mess' && go('map-draft-' + n + '.html', END) === '/', 'map ' + n));
+    ['get-app.html', 'map-1.html', 'map-2.html'].forEach((f) => assert(!/draft/i.test(pub(f)), f + ' says draft'));
+    const seen = pub('home-draft-1.html') + pub('home/app.js') + pub('home/look.css'); [...seen.matchAll(/href="([^"]*draft-\d[^"]*)"/g)].forEach((m) => assert(m[1] === '/home-draft-1', 'a link to ' + m[1]));
+    assert(!/draft/i.test(JSON.stringify(JSON.parse(fs.readFileSync(path.join(__dirname, 'team.json'), 'utf8')).people)), 'the credits say draft');
+    fs.readdirSync(path.join(__dirname, '../android/app/src/main/java/com/thirtyatrpr/app')).forEach((f) => { const k = fs.readFileSync(path.join(__dirname, '../android/app/src/main/java/com/thirtyatrpr/app', f), 'utf8'); assert(!/visit\("[^"]*draft/.test(k), f + ' opens a draft address'); });
+    console.log('PASS', name); return true;
+  } catch (e) { console.log('FAIL', name, '-', e.message); allPass = false; return false; }
 })();
 
 // The home draft holds semester 2 only: no semester 1 classes, exams or personal courses, and its apps cope without a timetable.
@@ -2105,7 +2121,7 @@ const offline = (async function(){
 allPass &= (function(){
   const name = 'Download page: Android phones get it at launch, everyone else the web version; the file itself only after signing in';
   try {
-    const fs = require('fs'), path = require('path'), pub = path.join(__dirname, '../public/'), p = fs.readFileSync(pub + 'download-draft-1.html', 'utf8'), src = fs.readFileSync(path.join(__dirname, 'splice.py'), 'utf8');
+    const fs = require('fs'), path = require('path'), pub = path.join(__dirname, '../public/'), p = fs.readFileSync(pub + 'get-app.html', 'utf8'), src = fs.readFileSync(path.join(__dirname, 'splice.py'), 'utf8');
     assert(!/__[A-Z]+__/.test(p) && p.includes('noindex') && !p.includes('location.replace'), 'the draft has a leftover or sends people away'); assert(!/20\d\d[A-Z]{3}\d{4}/.test(p), 'student data');
     [...p.matchAll(/src="(\/[^"]+)"/g)].forEach((m) => assert(fs.existsSync(pub + m[1]), m[1] + ' is missing')); [...p.matchAll(/<script>([\s\S]*?)<\/script>/g)].forEach((m) => new vm.Script(m[1]));
     // the file is only for people who signed in: no link to it anywhere public, and the site only names the version
@@ -2113,7 +2129,7 @@ allPass &= (function(){
     const team_ = [...fs.readFileSync(path.join(__dirname, '../firestore.rules'), 'utf8').match(/function appTeam\(\) \{([\s\S]*?)\}/)[1].matchAll(/2026[A-Z]{3}\d{4}/g)].map((x) => x[0].toLowerCase()).join('|'); assert(fs.readFileSync(path.join(__dirname, '../database.rules.json'), 'utf8').includes('(' + team_ + ')'), 'the team in database.rules.json, which opens /analytics, is not the one in firestore.rules');
     { const ph = fs.readFileSync(path.join(__dirname, 'phone.js'), 'utf8'), hm = fs.readFileSync(path.join(__dirname, 'home.js'), 'utf8'); for(const m of ph.matchAll(/[^\w.]change\('(\w+)'/g)) assert(hm.includes(`el.id === '${m[1]}'`), 'the app changes a setting the page no longer handles: ' + m[1]); assert(/k === 'elective'\) tap\(\{ elective: v \}\)/.test(ph) && hm.includes("has('elective')"), 'the app can\'t pick an elective'); }
     const cap = p.match(/LIMIT = (\d+), DAY = 864e5, FROM = 288e5/), dbr = fs.readFileSync(path.join(__dirname, '../database.rules.json'), 'utf8'); assert(cap && dbr.includes('newData.val() <= ' + cap[1] + ' ') && dbr.includes('now - 28800000'), 'the page and the database disagree on the daily download limit');
-    if(fs.existsSync(pub + 'app/latest.json')){ const a = JSON.parse(fs.readFileSync(pub + 'app/latest.json', 'utf8')); assert(a.url === 'https://thirtyatrpr.web.app/download-draft-1' && /^[0-9a-f]{64}$/.test(a.sha) && a.code > 0 && a.size > 0, 'latest.json'); }
+    if(fs.existsSync(pub + 'app/latest.json')){ const a = JSON.parse(fs.readFileSync(pub + 'app/latest.json', 'utf8')); assert(a.url === 'https://thirtyatrpr.web.app/get-app' && /^[0-9a-f]{64}$/.test(a.sha) && a.code > 0 && a.size > 0, 'latest.json'); }
     assert(!/gh release|github\.com/.test(fs.readFileSync(path.join(__dirname, '../android/release.sh'), 'utf8')), 'the release script publishes the file');
     const rules = fs.readFileSync(path.join(__dirname, '../firestore.rules'), 'utf8'), team = rules.match(/function appTeam\(\) \{([\s\S]*?)\}/)[1].match(/2026[A-Z]{3}\d{4}/g), acc = fs.readFileSync(pub + 'app-access.html', 'utf8'); assert(!/\/\*__/.test(acc) && acc.includes('noindex') && acc.includes('const TEAM = ' + JSON.stringify(team).replace(/,/g, ', ') + ',') && team.includes('2026AIB1099'), 'the approvals page and the rules disagree about the team');
     const test = src.match(/^ANDROID = "(.*)"$/m)[1], go = (ua, app, search, web) => { let to = ''; vm.runInNewContext(web ? 'if(' + test + " && !window.ThirtyApp && !/[?&]data=/.test(location.search)) location.replace('/download')" : 'if(!' + test + ") location.replace('/')", { navigator: { userAgent: ua }, window: app ? { ThirtyApp: {} } : {}, location: { search: search, replace: (u) => { to = u; } } }); return to; };
@@ -2171,7 +2187,8 @@ allPass &= (function(){
     const own = src.match(/\{ id: '(\w+)', c: '#[0-9a-f]+',(?:(?!\n  \{ id:)[^])*?me: true/g).map(x => x.match(/id: '(\w+)'/)[1]);
     assert(own.sort().join() === 'attendance,exams,squads,timetable', 'which tiles need a timetable: ' + own);
     assert(shut(null, '2026CSM1005')({ me: true }) && shut(null, '2026CSM1005')({ id: 'news' }) && !shut(null, '2026CSM1005')({}), 'a senior sees the rest only'); assert(!shut({}, '2026AIB1099')({ me: true }), 'the batch sees all'); assert(!shut(null, '')({ me: true }), 'signed out, all twelve still show and lead to the sign-in');
-    assert(/all = APPS\.filter\(function\(a\)\{ return !a\.off && !shut\(a\)/.test(src) && /x\.id !== 'person' && \(words\.length \|\| x\.id !== 'hours'\) && !shut\(x\)/.test(src) && /tiles: APPS\.filter\(function\(a\)\{ return !shut\(a\)/.test(ph), 'the tiles, Find and the app all follow it');
+    assert(/all = APPS\.filter\(function\(a\)\{ return \(!a\.off \|\| a\.wide\) && !shut\(a\)/.test(src) && /x\.id !== 'person' && !shut\(x\)/.test(src) && /function tilesFor\(big\)\{ return APPS\.filter\(function\(a\)\{ return !shut\(a\)/.test(ph), 'the tiles, Find and the app all follow it');
+    assert(src.includes("(onTeam() ? '<p>The team is choosing between two maps.") && src.split('choosing between two maps').length === 2, 'the note about the two maps is for the team');
     console.log('PASS', name);
   } catch (e) { allPass = false; console.log('FAIL', name, '-', e.message.slice(0, 400)); }
 })();
@@ -2206,7 +2223,7 @@ allPass &= (function(){
     kept = { docs: { gym: { w: G, e: '', x: '', at: 1 } } }; now = 460; const gym = h => { live.h = h; return m.spots(false).find(s => s.id === 'gym'); }; eq(['raavi', 'chint', 'beas', 'away'].map(h => gym(h).say).join('|'), 'Open till 10:00 AM|Open till 10:00 AM|Opens at 8:30 AM|Girls only till 8:30 AM'); eq(gym('raavi').bar.map(x => x.g).join('|'), 'b||'); assert(gym('beas').all.join().includes('girls only'), 'the other slots are still listed'); assert(/^Updated \d+ \w+$/.test(gym('beas').when), 'nobody is named: ' + gym('beas').when); live.h = 'away'; kept = null; now = 480;
     eq(m.spots(false).length + '|' + m.spots(true).length, '3|10', 'the team sees all'); eq(src.match(/\['Eat', '([^']*)'/)[1].split(' ').filter(x => !/^mess/.test(x)).sort().join(), m.spots(true).map(s => s.id).sort().join(), 'every outlet is there'); eq(m.spots(true).concat(m.spots(false)).map(s => s.id).sort().join(), rd('../firestore.rules').match(/hourPlaces\(\) \{ return \[([^\]]*)/)[1].replace(/[' ]/g, '').split(',').sort().join(), 'the database takes the same places'); assert(m.spots(false).every(s => s.edit && !s.set)); who = '2026CSB1202'; eq(m.spots(false).length + m.spots(true).length, 0, 'nobody else sees what is not confirmed');
     kept = { docs: { maggi: { w: '1900-0100', e: '1900-0500', x: '', at: 1 }, bake: { w: '', e: '2000-0400', x: '', at: 1 } } }; now = 120; let l = m.spots(true); eq(l.map(s => s.id).join(), 'maggi', 'exam-only places wait for the exams'); assert(!l[0].on && !l[0].exams && !l[0].edit && !l[0].said); day = '2027-02-27'; l = m.spots(true); eq(l.length, 2); assert(l.every(s => s.on && s.exams), 'exam timings on an exam day');
-    assert(/id: 'hours',[^\n]*off: true, gone:/.test(src) && /\|\| !!a\.gone && a\.gone\(\)/.test(src) && /BY_ID\[id\]\.gone && BY_ID\[id\]\.gone\(\)/.test(src), 'it is hidden while there is nothing in it'); assert(!/council/i.test(src.replace(/sync_council/g, '')) && !/WhatsApp group/.test(code), 'nothing about the Council room yet');
+    assert(/id: 'hours',[^\n]*off: true, wide: true, gone:/.test(src) && /\|\| !!a\.gone && a\.gone\(\)/.test(src) && /BY_ID\[id\]\.gone && BY_ID\[id\]\.gone\(\)/.test(src), 'it is hidden while there is nothing in it'); assert(!/council/i.test(src.replace(/sync_council/g, '')) && !/WhatsApp group/.test(code), 'nothing about the Council room yet');
     const kt = f => rd('../android/app/src/main/java/com/thirtyatrpr/app/' + f); assert(/\n    setHours: function/.test(ph) && kt('Find.kt').includes('act.js("setHours("') && /OWN = [^\n]*"hours"/.test(kt('MainActivity.kt')), 'the app and the page agree');
     [src, ph].forEach(x => assert(/!onTeam\(\) \? '' : '(<p>)?There is no menu for this day yet/.test(x), 'only the team reads that a menu is missing')); eq(['2026AIB1099', '2026CSB1202', ''].map(x => new Function('NATIVE', src.match(/\nvar TEAM_LIST = [^\n]*/)[0].replace('/*__APP_TEAM__*/[]', '["2026AIB1099"]') + src.match(/\nfunction onTeam\(\)[^\n]*/)[0] + ';return onTeam();')({ account: () => x })).join(), 'true,false,false'); assert(/TEAM_LIST = \[("2026[A-Z]{3}\d{4}",?){10,}\]/.test(rd('../public/home/app.js')), 'the page has no team list');
     console.log('PASS', name);

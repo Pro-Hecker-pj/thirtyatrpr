@@ -195,8 +195,8 @@ private var alarmTall by mutableIntStateOf(0)
     val drag = rememberDraggableState { dy -> go.launch { drop.snapTo((drop.value + dy).coerceIn(-40f, far)) } }
     Column(Modifier.fillMaxWidth().onSizeChanged { tall = it.height }.onGloballyPositioned { if (drop.value == 0f) top = it.boundsInRoot().top }.graphicsLayer { translationY = drop.value }
         .draggable(drag, Orientation.Vertical, onDragStarted = { act.hold("card", true) }, onDragStopped = { v -> settle(if (kotlin.math.abs(v) > 900) v > 0 else drop.value > far * .4f, v) })
-        .padding(10.dp, 0.dp, 10.dp, 8.dp).navigationBarsPadding(), Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.solid(act, "card")) { Card(act, day, down, login, calendar) { settle(!down) } }
+        .padding(10.dp, 0.dp, 10.dp, 8.dp).navigationBarsPadding(), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
+        Box(Modifier.widthIn(max = 560.dp).solid(act, "card")) { Card(act, day, down, login, calendar) { settle(!down) } }
         Box(Modifier.solid(act, "tray").pointerInput(Unit) { awaitEachGesture { awaitFirstDown(false, PointerEventPass.Initial); act.hold("touch", true); try { do { val e = awaitPointerEvent(PointerEventPass.Final) } while (e.changes.any { it.pressed }) } finally { go.launch { delay(260); act.hold("touch", false) } } } }) { Tray(act, day, open) }
     }
 }
@@ -279,8 +279,11 @@ private fun WindowInsets_top(act: MainActivity): Float = act.window.decorView.ro
 
 @Composable private fun Tray(act: MainActivity, day: Day, open: (Tile, Rect) -> Unit) {
     val look = LocalLook.current
-    Panel(Modifier.fillMaxWidth().onGloballyPositioned { act.spots["tray"] = it.boundsInRoot() }, look.trayFrame, look.tray) {
-        Column(Modifier.padding(4.dp, 12.dp, 4.dp, 10.dp), Arrangement.spacedBy(9.dp)) { day.tiles.chunked(4).forEachIndexed { r, row -> Row(Modifier.fillMaxWidth()) { row.forEachIndexed { c, t -> TileView(act, t, r * 4 + c, Modifier.weight(1f), open) } } } }
+    val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp; val tiles = if (wide < 600) day.tiles.filter { it.id != "hours" } else day.tiles; val n = tiles.size
+    // Four in a row on a phone; a tablet has room for half of them in each row, or for all in one.
+    val per = if (wide < 600) 4 else if (n * 88 + 36 <= wide) n else (n + 1) / 2
+    Panel((if (wide < 600) Modifier.fillMaxWidth() else Modifier.width((per * 88 + 16).dp)).onGloballyPositioned { act.spots["tray"] = it.boundsInRoot() }, look.trayFrame, look.tray) {
+        Column(Modifier.padding(4.dp, 12.dp, 4.dp, 10.dp), Arrangement.spacedBy(9.dp)) { tiles.chunked(per).forEachIndexed { r, row -> Row(Modifier.fillMaxWidth(), Arrangement.Center) { row.forEachIndexed { c, t -> TileView(act, t, r * per + c, if (wide < 600) Modifier.weight(1f) else Modifier.width(88.dp), open) } } } }
     }
 }
 

@@ -49,7 +49,7 @@ private val PLACE = arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, an
 
 /** What the page and the app say to each other. The page's side is build/phone.js. */
 class Bridge(private val act: MainActivity) {
-    @JavascriptInterface fun state(json: String) = act.runOnUiThread { act.day = Day.of(JSONObject(json)); act.day.pane?.let { act.panes[it.id] = it }; act.failed = false }
+    @JavascriptInterface fun state(json: String) = act.runOnUiThread { act.day = Day.of(JSONObject(json), act.resources.configuration.smallestScreenWidthDp >= 600); act.day.pane?.let { act.panes[it.id] = it }; act.failed = false }
     @JavascriptInterface fun screens() = OWN.joinToString(",") + ",ask,setup,me,slide"
     /** Your character in one of its poses, cut out, for the notifications. */
     @JavascriptInterface fun me(pose: String, url: String) { if (pose in Poster.POSES) runCatching { val f = Poster.file(act, pose); val t = java.io.File(f.path + ".new"); t.writeBytes(Base64.decode(url.substringAfter(','), Base64.DEFAULT)); t.renameTo(f) } }

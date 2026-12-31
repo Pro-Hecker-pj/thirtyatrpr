@@ -12,6 +12,6 @@ import json, os, sys, shutil, hashlib
 e = json.load(open(sys.argv[1]))['elements'][0]; name = e['versionName']; apk = 'THIRTY-at-RPR-%s.apk' % name
 if json.load(open(sys.argv[1]))['applicationId'] != 'com.thirtyatrpr.app': raise SystemExit('This is a test copy, not the app')
 shutil.copy('app/build/outputs/apk/release/app-release.apk', apk); b = open(apk, 'rb').read()
-json.dump({'code': e['versionCode'], 'name': name, 'url': 'https://thirtyatrpr.web.app/download-draft-1', 'news': os.environ['NEWS'], 'size': len(b), 'sha': hashlib.sha256(b).hexdigest()}, open('../public/app/latest.json', 'w'))
+json.dump({'code': e['versionCode'], 'name': name, 'url': 'https://thirtyatrpr.web.app/get-app', 'news': os.environ['NEWS'], 'size': len(b), 'sha': hashlib.sha256(b).hexdigest()}, open('../public/app/latest.json', 'w'))
 print('Built android/' + apk + '. Deploy the site, then choose this file on https://thirtyatrpr.web.app/app-access')
 P

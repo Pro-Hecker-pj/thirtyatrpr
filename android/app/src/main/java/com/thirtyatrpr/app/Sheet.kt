@@ -115,8 +115,8 @@ import androidx.compose.ui.unit.IntOffset
         }
         val k = grow.value; val b = back.value
         fun m(a: Float, z: Float) = a + (z - a) * k
-        val f = if (o.from.width == 0f) androidx.compose.ui.geometry.Rect(0f, h, w, h + 10) else o.from
-        val left = m(f.left, b * 22 * d.density); val top = m(f.top, y.value + b * 60 * d.density); val right = m(f.right, w - b * 22 * d.density); val bottom = m(f.bottom, h - b * 40 * d.density)
+        val f = if (o.from.width == 0f) androidx.compose.ui.geometry.Rect(0f, h, w, h + 10) else o.from; val side = ((w - 760 * d.density) / 2).coerceAtLeast(0f)   // on a tablet the sheet keeps a width that is easy to read
+        val left = m(f.left, side + b * 22 * d.density); val top = m(f.top, y.value + b * 60 * d.density); val right = m(f.right, w - side - b * 22 * d.density); val bottom = m(f.bottom, h - b * 40 * d.density)
         Box(Modifier.graphicsLayer { translationX = left; translationY = top }.size(with(d) { (right - left).coerceAtLeast(1f).toDp() }, with(d) { (bottom - top).coerceAtLeast(1f).toDp() }).clip(rememberNotch(6.dp)).background(lerp(o.tile.color, look.card, (k * 1.6f - .4f).coerceIn(0f, 1f)))) {
             Column(Modifier.fillMaxSize().graphicsLayer { alpha = ((k - .45f) / .55f).coerceIn(0f, 1f) }) {
                 val pull = rememberDraggableState { dy -> go.launch { y.snapTo((y.value + dy).coerceAtLeast(full)) } }

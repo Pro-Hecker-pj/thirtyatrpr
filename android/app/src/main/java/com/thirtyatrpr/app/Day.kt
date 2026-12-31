@@ -26,7 +26,7 @@ import org.json.JSONObject
             .zip(listOf(0xFF2F86E0, 0xFF35B44A, 0xFFFFC21A, 0xFFFF8A1F, 0xFFEA3F2E, 0xFFF0559B, 0xFF8A54D6, 0xFF12A5A0, 0xFF38AEF0, 0xFF46558F, 0xFFC43FA8, 0xFFFFE9BD)) { a, c -> Tile(a.first, a.second, Color(c), "") }
         private fun <T> JSONArray?.each(f: (JSONObject) -> T): List<T> = if (this == null) emptyList() else (0 until length()).map { f(getJSONObject(it)) }
         private fun JSONArray?.words(): List<String> = if (this == null) emptyList() else (0 until length()).map { getString(it) }
-        fun of(o: JSONObject) = Day(
+        fun of(o: JSONObject, big: Boolean = false) = Day(
             o.getString("screen"), o.getBoolean("ready"), true, o.getString("me"), o.getString("hello"), o.getInt("t"), o.getInt("from"), o.getInt("to"), o.getString("clock"), o.getString("iso"), o.getString("today"),
             o.getString("day"), o.getString("dayName"), o.getBoolean("live"), o.getBoolean("up"), o.getBoolean("dark"), o.getString("wx"), o.getString("wind"), o.getString("title"), o.optJSONArray("lines").words().filter { it.isNotBlank() },
             o.optJSONArray("acts").words(),
@@ -34,7 +34,7 @@ import org.json.JSONObject
             o.optJSONArray("week").each { w -> WeekDay(w.getString("iso"), w.getInt("n"), w.getBoolean("today"), w.optJSONArray("c").words().map(::hex)) },
             o.getString("wait"), o.getString("saved"), o.getString("note"), o.getString("empty"), o.getString("next"), o.optString("rest"),
             o.optJSONArray("free").each { Leaf(it.getString("iso"), it.getString("till"), it.getString("text"), it.getBoolean("exam"), it.getInt("in")) },
-            o.optJSONArray("tiles").each { Tile(it.getString("id"), it.getString("name"), hex(it.getString("c")), it.getString("badge")) }, o.getBoolean("names"), o.getString("room"),
+            o.optJSONArray(if (big && o.has("wide")) "wide" else "tiles").each { Tile(it.getString("id"), it.getString("name"), hex(it.getString("c")), it.getString("badge")) }, o.getBoolean("names"), o.getString("room"),
             o.optJSONObject("pane")?.let { Pane(it.getString("id"), it.getJSONObject("d").toString()) },
             o.optJSONObject("ask")?.let { a -> Ask(a.getString("kind"), a.getString("title"), a.getString("text"), a.getString("skip"), a.list("all").map { it.getString("id") to it.getString("name") }, a.toString()) }, o.optString("whose"), o.optBoolean("deep"), o.optString("google"), o.optString("phone"), o.optBoolean("askTel"), o.optBoolean("settling"), o.optBoolean("done"), o.optJSONObject("news")?.let { it.getString("h") to it.getString("by") }, o.optBoolean("rep"), o.list("alarm").map { it.getString("t") to it.getString("s") })
     }
