@@ -1263,11 +1263,11 @@ function noise(){
 }
 var parts = [];
 function drawCampus(vp, from, wear){   // the squares this view can see; from: where the eye is, to draw the nearest first; wear: sets a program up, where each kind of thing has its own
-  var seen = [], i, k, a, s, on = 0;
+  var seen = [], i, k, a, s, on = 0, moved = from ? [off.x, off.y, 0] : [0, 0, 0];   // the picture is moved to the free part of the screen, so its edges are too; the sun's view isn't
   for(i = 0; i < parts.length; i++){
     var P = parts[i]; if(!P.n) continue; var out = false;
     for(a = 0; a < 3 && !out; a++) for(s = -1; s < 2; s += 2){   // wholly past one side of the view
-      var A = vp[3] + s * vp[a], B2 = vp[7] + s * vp[4 + a], C = vp[11] + s * vp[8 + a], E = vp[15] + s * vp[12 + a];
+      var K = 1 + s * moved[a], A = K * vp[3] + s * vp[a], B2 = K * vp[7] + s * vp[4 + a], C = K * vp[11] + s * vp[8 + a], E = K * vp[15] + s * vp[12 + a];
       if(A * (A > 0 ? P.hi[0] + .5 : P.lo[0] - .5) + B2 * (B2 > 0 ? P.hi[1] + .5 : P.lo[1] - .5) + C * (C > 0 ? P.hi[2] + .5 : P.lo[2] - .5) + E < 0){ out = true; break; }
     }
     if(out) continue; if(from){ var dx = Math.max(P.lo[0] - from[0], 0, from[0] - P.hi[0]), dz = Math.max(P.lo[2] - from[2], 0, from[2] - P.hi[2]); P.d = dx * dx + dz * dz + [0, 2e7, 1e7][P.kin] + (i === parts.length - 1 ? 1e7 : 0); } seen.push(P);
@@ -1490,7 +1490,8 @@ var API = {
     D.kinds.forEach(function(k, i){ put(i, 0, rgb(k[2]), k[4]); put(i, 1, rgb(k[3]), Math.round((k[7] || 1) * 255 / 4)); put(i, 2, rgb(k[5]), 255); put(i, 3, rgb(k[6]), 255); });
     EX.rim = 16 + Math.max(0, D.kinds.findIndex(function(q){ return q[0] === 'steel'; }));
     Object.keys(extra).forEach(function(k, i){ EX[k] = 16 + 184 + i; put(184 + i, 0, rgb(extra[k]), 1); });
-    var setup = function(){
+    var setup = function(){   // also after the graphics were lost: whatever was kept from before is gone or would be there twice
+      crowns = []; kits = {}; cloth = lawn = milkT = null;
       var made = early || compile(); early = null;
       var link = function(v){ var L = made[v] || v, p = L.p, u = {}; if(!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error([gl.getProgramInfoLog(p), gl.getShaderInfoLog(L.a), gl.getShaderInfoLog(L.b)].join(' '));
         for(var i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--){ var n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); } return { p: p, u: u }; };

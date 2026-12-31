@@ -20,18 +20,21 @@ const link = (entry, more) => ({ title: 'MA101 notes', url: 'https://drive.googl
 const night = async (ms) => { const file = require('path').join(__dirname, '../firestore.rules'), t = require('fs').readFileSync(file, 'utf8'), c = t.replace('timestamp.value(1799087400000)', `timestamp.value(${ms})`); if (c === t) throw Error('the opening time is gone from firestore.rules'); const r = await fetch(`http://${HOST}/emulator/v1/projects/${P}:securityRules`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rules: { files: [{ name: 'security.rules', content: c }] } }) }); if (!r.ok) throw Error(await r.text()); };
 (async () => {
   await night(4e12);
-  await check('creator adds a team member', true, put(CREATOR, 'resourceTeam/2026AIB1001', { name: 'Pal' }, 't'));
-  await check('branch rep cannot add a team member', false, put(REP, 'resourceTeam/2026AIB1002', { name: 'X' }, 't'));
-  await check('nobody adds themselves', false, put(OTHER, 'resourceTeam/2026AIB1002', { name: 'X' }, 't'));
-  await check('a made-up entry number is refused', false, put(CREATOR, 'resourceTeam/hello', { name: 'X' }, 't'));
-  await check('creator lists the team', true, get(CREATOR, 'resourceTeam'));
-  await check('others cannot list the team', false, get(REP, 'resourceTeam'));
-  await check('a member sees their own record', true, get(PAL, 'resourceTeam/2026AIB1001'));
-  await check('but not somebody else\'s', false, get(OTHER, 'resourceTeam/2026AIB1001'));
   await check('creator shares', true, put(CREATOR, 'resources/a', link('2026AIB1099'), 'createdAt'));
   await check('branch rep shares', true, put(REP, 'resources/b', link('2026CSB1202'), 'createdAt'));
-  await check('team member shares', true, put(PAL, 'resources/c', link('2026AIB1001', { url: 'https://docs.google.com/document/d/x/edit' }), 'createdAt'));
-  await check('another student cannot share', false, put(OTHER, 'resources/d', link('2026AIB1002'), 'createdAt'));
+  await check('any student shares', true, put(PAL, 'resources/c', link('2026AIB1001', { url: 'https://docs.google.com/document/d/x/edit' }), 'createdAt'));
+  const credit = (l) => ({ arrayValue: { values: l.map((v) => typeof v === 'string' ? { stringValue: v } : { integerValue: v }) } });
+  const share = (who, id, entry, l) => commit(who, [{ update: { name: `${ROOT}/resources/${id}`, fields: { ...fields(link(entry)), credit: credit(l) } }, updateTransforms: [{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }] }]);
+  const many = (n) => Array.from({ length: n }, (_, i) => '2026CSB' + (1201 + i));
+  await check('credit by entry number', true, share(OTHER, 'f', '2026AIB1002', ['2026MCB1513', '2026CSB1202']));
+  await check('nobody credited is fine', true, share(OTHER, 'g', '2026AIB1002', []));
+  await check('ten people is the most', true, share(OTHER, 'h', '2026AIB1002', many(10)));
+  await check('eleven is refused', false, share(OTHER, 'i', '2026AIB1002', many(11)));
+  await check('the same person twice is refused', false, share(OTHER, 'i', '2026AIB1002', ['2026CSB1202', '2026CSB1202']));
+  await check('crediting yourself is refused', false, share(OTHER, 'i', '2026AIB1002', ['2026AIB1002']));
+  await check('words in place of an entry number are refused', false, share(OTHER, 'i', '2026AIB1002', ['<b>me</b>']));
+  await check('numbers are refused', false, share(OTHER, 'i', '2026AIB1002', [5]));
+  await check('an IIT Ropar address without a Google sign-in cannot share', false, put({ email: OTHER, firebase: { sign_in_provider: 'password' } }, 'resources/d', link('2026AIB1002'), 'createdAt'));
   await check('signed out cannot share', false, put(null, 'resources/d', link('2026AIB1002'), 'createdAt'));
   await check('an outside account cannot share', false, put(OUT, 'resources/d', link('SOMEONE'), 'createdAt'));
   await check('an outside account cannot pose as an entry number', false, put('2026aib1099@example.com', 'resources/d', link('2026AIB1099'), 'createdAt'));
@@ -44,9 +47,8 @@ const night = async (ms) => { const file = require('path').join(__dirname, '../f
   await check('everyone reads the links, signed out too', true, get(null, 'resources'));
   await check('a rep cannot remove another\'s link', false, del(REP, 'resources/c'));
   await check('a rep removes their own', true, del(REP, 'resources/b'));
-  await check('creator takes the member off', true, del(CREATOR, 'resourceTeam/2026AIB1001'));
-  await check('who then can neither share', false, put(PAL, 'resources/d', link('2026AIB1001'), 'createdAt'));
-  await check('nor remove', false, del(PAL, 'resources/c'));
+  await check('a student cannot remove another\'s link', false, del(OTHER, 'resources/c'));
+  await check('a student removes their own', true, del(OTHER, 'resources/f'));
   await check('creator removes any link', true, del(CREATOR, 'resources/c'));
   // the rest of the site, as before
   const change = (entry, branch) => ({ hide: null, show: { subject: 'MA101', scope: { type: 'branch', branch } }, note: '', createdBy: entry });

@@ -199,10 +199,10 @@ fun Modifier.clickableTile(touch: MutableInteractionSource, onClick: () -> Unit)
     }
 }
 
-@Composable fun Field(value: String, hint: String, modifier: Modifier = Modifier, one: Boolean, onDone: () -> Unit = {}, plain: Boolean = false, phone: Boolean = false, set: (String) -> Unit) {
+@Composable fun Field(value: String, hint: String, modifier: Modifier = Modifier, one: Boolean, onDone: () -> Unit = {}, plain: Boolean = false, phone: Boolean = false, web: Boolean = false, set: (String) -> Unit) {
     val look = LocalLook.current
     BasicTextField(value, set, modifier.fillMaxWidth().clip(rememberNotch(4.dp)).background(look.well).padding(13.dp, 11.dp), textStyle = TextStyle(look.ink, 16.sp, fontFamily = Fig), singleLine = one, cursorBrush = SolidColor(look.ink),
-        keyboardOptions = KeyboardOptions(if (one && !plain) KeyboardCapitalization.Characters else if (plain) KeyboardCapitalization.Words else KeyboardCapitalization.Sentences, autoCorrect = !one, keyboardType = if (phone) androidx.compose.ui.text.input.KeyboardType.Phone else androidx.compose.ui.text.input.KeyboardType.Text, imeAction = if (one) ImeAction.Done else ImeAction.Default), keyboardActions = KeyboardActions(onDone = { onDone() })) { inner -> Box { if (value.isEmpty()) BasicText(hint, style = TextStyle(look.soft, 16.sp, fontFamily = Fig)); inner() } }
+        keyboardOptions = KeyboardOptions(if (web) KeyboardCapitalization.None else if (one && !plain) KeyboardCapitalization.Characters else if (plain) KeyboardCapitalization.Words else KeyboardCapitalization.Sentences, autoCorrect = !one, keyboardType = if (web) androidx.compose.ui.text.input.KeyboardType.Uri else if (phone) androidx.compose.ui.text.input.KeyboardType.Phone else androidx.compose.ui.text.input.KeyboardType.Text, imeAction = if (one) ImeAction.Done else ImeAction.Default), keyboardActions = KeyboardActions(onDone = { onDone() })) { inner -> Box { if (value.isEmpty()) BasicText(hint, style = TextStyle(look.soft, 16.sp, fontFamily = Fig)); inner() } }
 }
 
 @Composable fun LeafRow(x: Leaf, next: Boolean) {
@@ -221,6 +221,12 @@ fun Modifier.clickableTile(touch: MutableInteractionSource, onClick: () -> Unit)
     Box(Modifier.fillMaxSize().background(Color(0xFF141430).copy(alpha = .6f * k.value.coerceIn(0f, 1f))).clickable(remember { MutableInteractionSource() }, null, onClick = close).systemBarsPadding().imePadding().padding(16.dp), Alignment.Center) {
         Panel(Modifier.widthIn(max = 420.dp).graphicsLayer { scaleX = .86f + .14f * k.value; scaleY = scaleX; alpha = k.value.coerceIn(0f, 1f) }.clickable(remember { MutableInteractionSource() }, null) {}) { Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp), content = content) }
     }
+}
+
+/** For someone signed in who isn't in our list, a senior say: there is nothing to ask them. */
+@Composable fun NotListed(who: String, close: () -> Unit) = Window(close) {
+    Pixel("Only for the 2026 batch", 27.sp); Plain("$who isn't in the 2026 batch list, so Timetable, Attendance, Exams and Squads have nothing to show. The rest is open to you.", color = LocalLook.current.soft, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
+    BlockButton("Close", Modifier.fillMaxWidth(), fill = Grass, ink = Deep, onClick = close)
 }
 
 @Composable fun Login(act: MainActivity, close: () -> Unit) = Window(close) {

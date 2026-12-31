@@ -127,7 +127,7 @@ private val NEEDS_ME = listOf("timetable", "attendance", "exams", "squads")
             LaunchedEffect(gate, day.ready) { if (day.ready) act.js("hello($gate)") }
             if (lifted && !gate) day.ask?.let { Setup(act, it) }
             LaunchedEffect(heads) { if (heads) { delay(1200); act.offer() } }
-            if (asking) Login(act) { asking = false }
+            if (asking) { if (day.google.isEmpty()) Login(act) { asking = false } else NotListed(day.google) { asking = false } }
             if (calendar) Calendar(day, { calendar = false }) { act.js("day('$it')"); calendar = false }
             if (gate) Gate(act, day)
             if (act.showTour && lifted && !gate && !hold && opened == null && day.screen == "home") Tour(act, day) { act.showTour = false }
@@ -214,7 +214,7 @@ private fun WindowInsets_top(act: MainActivity): Float = act.window.decorView.ro
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         day.clock.ifEmpty { "\u2013:\u2013\u2013" }.let { if (act.sliding) Pixel(it, 34.sp, look.clock, maxLines = 1) else Rolling(it, look.clock) }
-                        if (day.weather.isNotEmpty()) Plain(day.weather + if (day.wind.isNotEmpty()) ", " + day.wind.replaceFirstChar { it.lowercase() } else "", 12.5.sp, look.headInk, 600, Modifier.press(sink = 1.dp, label = "Try another sky") { act.js("sky()") }, 1)
+                        if (day.weather.isNotEmpty()) Fitting(listOf(day.weather + ", " + day.wind.replaceFirstChar { it.lowercase() }, day.weather + ", " + day.wind.substringBefore(",").replaceFirstChar { it.lowercase() }, day.weather).filter { !it.endsWith(", ") }, 12.5.sp, look.headInk, 600, Modifier.press(sink = 1.dp, label = "Try another sky") { act.js("sky()") })
                     }
                     Step("\u2039", "Previous day") { act.js("day('${shift(day.iso, -1)}')") }
                     Box(Modifier.widthIn(min = 84.dp).press(sink = 1.dp, label = "Pick a date") { if (day.iso.isNotEmpty()) calendar() }.padding(6.dp, 9.dp), Alignment.Center) { Pixel(day.name.ifEmpty { "Today" }, 21.sp, look.headInk, maxLines = 1) }

@@ -202,10 +202,10 @@ function box(kind, at, moved){
   return b;
 }
 
-/* ---- Resources: links the branch reps and the team share with everyone ----
-   /resources/{id} = { title, url, course, note, createdBy, createdByName, createdAt }: anyone reads, a branch rep or someone
-   on /resourceTeam/{entry} = { name, t } adds, and only the creator edits that list. firestore.rules decides, not this page. */
-var res = { list: null, team: [], user: undefined, role: null, fail: false }, on = null, api = null, offTeam = null, offOwn = null;
+/* ---- Resources: links to notes and papers ----
+   /resources/{id} = { title, url, course, note, credit: [entry numbers], createdBy, createdByName, createdAt }: anyone reads, anyone
+   with an IIT Ropar account adds under their own name, and they or the creator remove. firestore.rules decides, not this page. */
+var res = { list: null, user: undefined, role: null, fail: false }, on = null, api = null;
 var GOOD_LINK = /^https:\/\/(drive|docs)\.google\.com\/[^\s"<>\\]+$/;
 function tell(){ if(on) on(); }
 function entryOf(u){ var m = u && /^([^@]+)@iitrpr\.ac\.in$/i.exec(u.email || ''); return m ? m[1].toUpperCase() : null; }
@@ -213,16 +213,13 @@ function role(entry){ return entry === '2026AIB1099' ? 'creator' : (ENGINE.DATA.
 function open(paint){
   on = paint; if(api) return; api = {};
   firebase().then(function(m){
-    var A = m.auth, F = m.firestore, app = m.app.getApps().length ? m.app.getApp() : m.app.initializeApp(EMBED.firebase), db = F.getFirestore(app), auth = A.getAuth(app);
+    var A = m.auth, F = m.firestore, app = appOf(m.app, A, F), db = F.getFirestore(app), auth = A.getAuth(app);
     api = { A: A, F: F, db: db, auth: auth };
     F.onSnapshot(F.query(F.collection(db, 'resources'), F.orderBy('createdAt', 'desc'), F.limit(300)), function(s){
-      res.fail = false; res.list = s.docs.map(function(d){ var r = Object.assign({ id: d.id }, d.data()), who = ENGINE.DATA.roster[r.createdBy]; if(who) r.createdByName = ENGINE.titleCase(who.name); return r; }).filter(function(r){ return GOOD_LINK.test(r.url); }); tell();
+      res.fail = false; res.list = s.docs.map(function(d){ var r = Object.assign({ id: d.id }, d.data()), who = ENGINE.DATA.roster[r.createdBy]; r.createdByName = who ? ENGINE.titleCase(who.name) : r.createdBy; r.credit = (r.credit || []).filter(function(e){ return ENGINE.DATA.roster[e]; }); return r; }).filter(function(r){ return GOOD_LINK.test(r.url); }); tell();
     }, function(e){ console.warn('resources:', e.code); res.fail = true; tell(); });
     A.onAuthStateChanged(auth, function(u){
-      [offTeam, offOwn].forEach(function(f){ if(f) f(); }); offTeam = offOwn = null; res.team = [];
       var e = entryOf(u); res.user = u ? (e || 'other') : null; res.role = e && role(e); tell();
-      if(res.role === 'creator') offTeam = F.onSnapshot(F.collection(db, 'resourceTeam'), function(s){ res.team = s.docs.map(function(d){ return { entry: d.id, name: d.data().name }; }); tell(); }, function(){});
-      else if(e && !res.role) offOwn = F.onSnapshot(F.doc(db, 'resourceTeam', e), function(d){ res.role = d.exists() ? 'team' : null; tell(); }, function(){});
     });
   }).catch(function(e){ console.warn(e); api = null; res.fail = true; tell(); });
 }
@@ -240,10 +237,8 @@ return {
   count: count, team: team, teamOff: function(){ teamOff(); stamp('off'); }, live: live, google: google, leave: leave, account: function(){ var k = kept(); return k === 'out' ? '' : k; }, phoneOf: phoneOf, noPhone: noPhone, enter: enter, who: who, comeIn: comeIn, skinOf: skinOf, setSkin: setSkin, myPhoto: myPhoto, appFile: appFile, homeOf: homeOf, setHome: setHome, squadsOf: squadsOf, setSquads: setSquads, syncMarks: syncMarks, squadsWith: squadsWith, putSquad: putSquad, dropSquad: dropSquad, leaveSquad: leaveSquad, setPhone: setPhone, dropPhone: dropPhone, phoneOut: phoneOut, phone: function(){ return mine(); }, numberOf: function(e){ return nums[e]; }, box: box, res: res, open: open, link: function(u){ u = String(u || '').trim(); return GOOD_LINK.test(u) ? u : ''; },
   signIn: function(){ var a = need(), p = new a.A.GoogleAuthProvider(); p.setCustomParameters({ hd: 'iitrpr.ac.in', prompt: 'select_account' }); return a.A.signInWithPopup(a.auth, p); },
   signOut: function(){ var a = need(); return a.A.signOut(a.auth); },
-  add: function(d){ var a = need(), s = ENGINE.DATA.roster[res.user]; return a.F.addDoc(a.F.collection(a.db, 'resources'), { title: d.title.trim(), url: d.url.trim(), course: d.course || '', note: (d.note || '').trim(), createdBy: res.user, createdByName: s ? ENGINE.titleCase(s.name) : res.user, createdAt: a.F.serverTimestamp() }); },
-  remove: function(id){ var a = need(); return a.F.deleteDoc(a.F.doc(a.db, 'resources', id)); },
-  allow: function(entry){ var a = need(); return a.F.setDoc(a.F.doc(a.db, 'resourceTeam', entry), { name: ENGINE.titleCase(ENGINE.DATA.roster[entry].name), t: a.F.serverTimestamp() }); },
-  disallow: function(entry){ var a = need(); return a.F.deleteDoc(a.F.doc(a.db, 'resourceTeam', entry)); }
+  add: function(d){ var a = need(), s = ENGINE.DATA.roster[res.user]; return a.F.addDoc(a.F.collection(a.db, 'resources'), { title: d.title.trim(), url: d.url.trim(), course: d.course || '', note: (d.note || '').trim(), credit: d.credit || [], createdBy: res.user, createdByName: s ? ENGINE.titleCase(s.name) : res.user, createdAt: a.F.serverTimestamp() }); },
+  remove: function(id){ var a = need(); return a.F.deleteDoc(a.F.doc(a.db, 'resources', id)); }
 };
 })();
 // Greetings on the day card. Each list belongs to one case (the hour, the weather, the season, the month, the day, a festival, the moon, how your
@@ -1015,7 +1010,7 @@ function hallName(v){ var m = /^SRC-?00([1-6])$/i.exec(v); return m ? 'M' + m[1]
 // Features by what they do, and places on the map by name.
 function foundList(q){
   var words = q.toLowerCase().trim().split(/\s+/).filter(Boolean), hit = function(hay){ hay = hay.toLowerCase().split(/[^a-z0-9]+/); return words.every(function(w){ return hay.some(function(x){ return x.indexOf(w) === 0; }); }); };
-  var a = APPS.filter(function(x){ return x.id !== 'find' && x.id !== 'person' && (!x.rep || isRep()) && hit(x.name + ' ' + x.words); }), p = words.length && map3 ? Object.keys(places).filter(function(k){ return hit(places[k][0]); }) : [];
+  var a = APPS.filter(function(x){ return x.id !== 'find' && x.id !== 'person' && !shut(x) && (!x.rep || isRep()) && hit(x.name + ' ' + x.words); }), p = words.length && map3 ? Object.keys(places).filter(function(k){ return hit(places[k][0]); }) : [];
   var long = q.trim().length > 1, ppl = long ? S.searchRoster(q).slice(0, 8) : [], crs = long ? (TT ? E.COURSES : courseList()).filter(function(c){ return hit(c.code + ' ' + (c.title || '')); }).slice(0, 6) : [], rms = long ? E.ALL_VENUES.filter(function(v){ return hit(v.name + ' ' + hallName(v.name)) || (q.replace(/[\s-]/g, '').toUpperCase() === hallName(v.name)) || v.name.toLowerCase().replace(/[^a-z0-9]/g, '').indexOf(q.toLowerCase().replace(/[^a-z0-9]/g, '') || '?') === 0; }).sort(function(a, b){ var x = q.replace(/[\s-]/g, '').toUpperCase(); return (hallName(b.name) === x) - (hallName(a.name) === x); }).slice(0, 6) : [];
   return a.map(function(x){ return { go: x.id, c: x.c, icon: x.id, name: x.name, sub: '' }; }).concat(
     ppl.map(function(s){ return { go: 'person/' + s.entry, c: '#f0559b', icon: 'squads', name: nameOf(s), sub: s.entry }; }),
@@ -1602,30 +1597,33 @@ function hallsHtml(){
 }
 
 /* ================= resources ================= */
-var draft = { title: '', url: '', course: '', note: '' }, resQ = '', resErr = '';
+var draft = noDraft(), resQ = '', resErr = '';
+function noDraft(){ return { title: '', url: '', course: '', note: '', credit: [] }; }
 function kindOf(u){ return /\/folders\//.test(u) ? ['Folder', '#ffd21f'] : /\/document\//.test(u) ? ['Doc', '#9fdcff'] : /\/spreadsheets\//.test(u) ? ['Sheet', '#a5d487'] : /\/presentation\//.test(u) ? ['Slides', '#ffb56b'] : /\/forms\//.test(u) ? ['Form', '#d9b8f5'] : ['File', '#ffb0cf']; }
 function courseTitle(c){ var n = E.courseName(c); return n && n !== c ? n : ''; }
 function resRow(x, course){
-  var k = kindOf(x.url), r = NATIVE.res, mine = r.role === 'creator' || (r.role && x.createdBy === r.user);
-  return '<div class="res"><a href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer"><i style="--c:' + k[1] + '">' + k[0] + '</i><span><b>' + esc(x.title) + '</b>' + (x.note ? '<span>' + esc(x.note) + '</span>' : '') + '<small>' + (course && x.course ? esc(x.course) + ', from ' : 'From ') + esc(x.createdByName) + (x.createdAt && x.createdAt.toDate ? ', ' + x.createdAt.toDate().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '') + '</small></span></a>' + (mine ? '<button class="icon-btn" data-unshare="' + esc(x.id) + '" aria-label="Remove ' + esc(x.title) + '" title="Remove">&times;</button>' : '') + '</div>';
+  var k = kindOf(x.url), mine = myLink(x);
+  return '<div class="res"><a href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer"><i style="--c:' + k[1] + '">' + k[0] + '</i><span><b>' + esc(x.title) + '</b>' + (x.note ? '<span>' + esc(x.note) + '</span>' : '') + '</span></a>' + (mine ? '<button class="icon-btn" data-unshare="' + esc(x.id) + '" aria-label="Remove ' + esc(x.title) + '" title="Remove">&times;</button>' : '') +
+    '<p class="from">' + (course && x.course ? esc(x.course) + '. ' : '') + 'Added by ' + oneOf(x.createdBy) + (whenAdded(x) ? ', ' + whenAdded(x) : '') + (x.credit.length ? '<br>Credit to ' + x.credit.map(oneOf).join(', ').replace(/, (?=<a[^>]*>[^<]*<\/a>$)/, ' and ') : '') + '</p></div>';
 }
-// #resources is the shelf, #resources/MA101 one course, #resources/share the form, #resources/people who may add.
+function myLink(x){ var r = NATIVE.res; return r.role === 'creator' || !!r.user && x.createdBy === r.user; }
+function whenAdded(x){ return x.createdAt && x.createdAt.toDate ? x.createdAt.toDate().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }).replace(' ', '\u00a0') : ''; }
+function oneOf(e){ return D.roster[e] ? '<a href="#person/' + e + '" title="' + e + '">' + esc(nameOf(D.roster[e])) + '</a>' : esc(e); }
+// #resources is the shelf, #resources/MA101 one course, #resources/share the form.
 function resBody(){
   var r = NATIVE.res, at = openArg;
   if(!r.list) return '<p>' + (r.fail ? 'Couldn\'t load the links. Check your connection and open this again.' : 'Loading the shared links\u2026') + '</p>';
   if(at === 'share') return resShare(r);
-  if(at === 'people' && r.role === 'creator') return resPeople(r);
   if(at){
     var c = at === 'general' ? '' : at, l = r.list.filter(function(x){ return (x.course || '') === c; });
     return '<div class="course-top" style="--c:' + (c ? E.subjectColor(c) : '#c9d0e4') + '"><b>' + esc(c || 'General') + '</b><span>' + esc(c ? courseTitle(c) : 'Things that fit no single course') + '</span></div>' +
       (l.map(function(x){ return resRow(x); }).join('') || '<p>Nothing has been shared for ' + esc(c || 'this shelf') + ' yet.</p>') + '<div class="acts"><button class="btn go" data-share="' + esc(c) + '">Add a link here</button></div>';
   }
-  return '<div class="shelf-top"><input class="input" id="resQ" type="search" autocomplete="off" placeholder="Search notes and papers" aria-label="Search notes and papers" value="' + esc(resQ) + '"><button class="btn go" data-share="">Share a link</button></div><div id="resList">' + resList() + '</div>' +
-    (r.role === 'creator' ? '<div class="acts"><a class="btn" href="#resources/people">Who can add links</a></div>' : '');
+  return '<div class="shelf-top"><input class="input" id="resQ" type="search" autocomplete="off" placeholder="Search notes" aria-label="Search notes and papers" value="' + esc(resQ) + '"><button class="btn go" data-share="">Share</button></div><div id="resList">' + resList() + '</div>';
 }
 function resList(){
   var r = NATIVE.res, q = resQ.toLowerCase().trim().split(/\s+/).filter(Boolean), n = {};
-  if(q.length) return r.list.filter(function(x){ var hay = (x.title + ' ' + x.course + ' ' + courseTitle(x.course) + ' ' + x.note + ' ' + x.createdByName).toLowerCase(); return q.every(function(w){ return hay.indexOf(w) !== -1; }); }).map(function(x){ return resRow(x, true); }).join('') || '<p>No link matches that.</p>';
+  if(q.length) return r.list.filter(function(x){ var hay = (x.title + ' ' + x.course + ' ' + courseTitle(x.course) + ' ' + x.note + ' ' + [x.createdBy].concat(x.credit).map(function(e){ return D.roster[e] ? nameOf(D.roster[e]) + ' ' + e : e; }).join(' ')).toLowerCase(); return q.every(function(w){ return hay.indexOf(w) !== -1; }); }).map(function(x){ return resRow(x, true); }).join('') || '<p>No link matches that.</p>';
   r.list.forEach(function(x){ n[x.course || ''] = (n[x.course || ''] || 0) + 1; });
   var codes = courseList().map(function(c){ return c.code; }); Object.keys(n).forEach(function(c){ if(c && codes.indexOf(c) === -1) codes.push(c); });
   var mine = {}; if(me && TT) for(var i = 0; i < 7; i++) E.studentDay(me, E.addDaysISO(D.calendar.classesStart, i)).items.forEach(function(x){ if(x.subject) mine[E.baseCode(x.subject)] = 1; });   // your own courses come first
@@ -1635,15 +1633,14 @@ function resList(){
 }
 function resShare(r){
   var err = '<div class="err" role="alert">' + esc(resErr) + '</div>';
-  if(!r.role) return '<h2>' + (r.user ? 'This account can\'t add links' : 'Sign in to share') + '</h2><p>Branch reps can add links, and so can anyone the creator has allowed. ' + (r.user ? 'You are signed in as ' + esc(r.user === 'other' ? 'an account outside IIT Ropar' : r.user) + '.' : 'Use your IIT Ropar Google account.') + ' Opening links never needs a sign-in.</p><div class="acts"><button class="btn go" data-act="' + (r.user ? 'resout">Use another account' : 'resin">Sign in with Google') + '</button></div>' + err;
-  return '<form id="resForm" class="stack"><label>Google Drive or Docs link<input class="input" type="url" inputmode="url" data-draft="url" maxlength="500" placeholder="https://drive.google.com/\u2026" value="' + esc(draft.url) + '"></label><label>What it is<input class="input" data-draft="title" maxlength="100" placeholder="MA101 tutorial solutions" value="' + esc(draft.title) + '"></label><label>Course<select class="input" data-draft="course"><option value="">General</option>' + courseList().map(function(c){ return '<option' + (draft.course === c.code ? ' selected' : '') + ' value="' + esc(c.code) + '">' + esc(c.code + (c.title ? ' ' + c.title : '')) + '</option>'; }).join('') + '</select></label><label>Note, if it needs one<input class="input" data-draft="note" maxlength="300" value="' + esc(draft.note) + '"></label><small>In Drive, set the link to "Anyone with the link", or people can\'t open it. Your name is shown with it.</small><div><button class="btn go">Share with everyone</button></div></form>' + err +
+  if(!r.user || r.user === 'other') return '<h2>' + (r.user ? 'This account can\'t add links' : 'Sign in to share') + '</h2><p>Anyone at IIT Ropar can add links. ' + (r.user ? 'You are signed in with an account outside IIT Ropar.' : 'Use your IIT Ropar Google account.') + '</p><div class="acts"><button class="btn go" data-act="' + (r.user ? 'resout">Use another account' : 'resin">Sign in with Google') + '</button></div>' + err;
+  return '<form id="resForm" class="stack"><label>Google Drive or Docs link<input class="input" type="url" inputmode="url" data-draft="url" maxlength="500" placeholder="https://drive.google.com/\u2026" value="' + esc(draft.url) + '"></label><label>What it is<input class="input" data-draft="title" maxlength="100" placeholder="MA101 tutorial solutions" value="' + esc(draft.title) + '"></label><label>Course<select class="input" data-draft="course"><option value="">General</option>' + courseList().map(function(c){ return '<option' + (draft.course === c.code ? ' selected' : '') + ' value="' + esc(c.code) + '">' + esc(c.code + (c.title ? ' ' + c.title : '')) + '</option>'; }).join('') + '</select></label><label>Note, if it needs one<input class="input" data-draft="note" maxlength="300" value="' + esc(draft.note) + '"></label></form><div class="stack credit"><label for="credAdd">Credit others who made it</label>' + (draft.credit.length ? '<div class="chips">' + draft.credit.map(function(e){ var n = esc(nameOf(D.roster[e])); return '<span class="member">' + n + ' <small>' + e + '</small><button data-uncredit="' + e + '" aria-label="Remove ' + n + '">&times;</button></span>'; }).join('') + '</div>' : '') +
+    (draft.credit.length < 10 ? '<input class="input" id="credAdd" type="search" autocomplete="off" placeholder="Name or entry number"><div id="credRes"></div>' : '<p class="quiet">Ten people is the most one link can credit.</p>') +
+    '<small>In Drive, set the link to "Anyone with the link", or people can\'t open it. Everyone sees that you added it.</small><div><button class="btn go" form="resForm">Share with everyone</button></div></div>' + err +
     '<p class="quiet credits">Signed in as ' + esc(r.user) + '. <button class="link" data-act="resout">Sign out</button></p>';
 }
-function resPeople(r){
-  return '<p>Every branch rep can already add links. Allow anyone else here.</p><input class="input" id="teamAdd" type="search" autocomplete="off" placeholder="Name or entry number" aria-label="Allow someone, by name or entry number"><div id="teamRes"></div><h2>Allowed</h2>' + (r.team.length ? '<div class="chips">' + r.team.map(function(p){ return '<span class="member">' + esc(p.name || p.entry) + ' <small>' + esc(p.entry) + '</small><button data-ban="' + esc(p.entry) + '" aria-label="Remove ' + esc(p.name || p.entry) + '">&times;</button></span>'; }).join('') + '</div>' : '<p class="quiet">Nobody yet.</p>') + '<div class="err" role="alert">' + esc(resErr) + '</div>';
-}
-function oops(e){ var c = (e && e.code) || ''; resErr = /popup-closed|cancelled/.test(c) ? '' : /permission/.test(c) ? 'That account isn\'t allowed to do this.' : /popup-blocked/.test(c) ? 'The browser blocked the sign-in window. Allow pop-ups for this site and try again.' : (e && e.message) || 'That didn\'t work. Try again.'; renderApp(); }
-function did(p){ resErr = ''; return p.then(function(){ renderApp(); }, oops); }
+function oops(e){ var c = (e && e.code) || ''; resErr = /popup-closed|cancelled/.test(c) ? '' : /permission/.test(c) ? 'That account isn\'t allowed to do this.' : /popup-blocked/.test(c) ? 'The browser blocked the sign-in window. Allow pop-ups for this site and try again.' : (e && e.message) || 'That didn\'t work. Try again.'; tell(); }
+function did(p){ resErr = ''; return p.then(tell, oops); }
 
 /* ================= announcements =================
    Whatever a branch rep tells their group, or the creator tells their group or everyone. Phones get it at once (build/push.gs); here it waits on the day card until it is read. */
@@ -1798,8 +1795,8 @@ function appClick(b, act){
   else if(act === 'resout') did(NATIVE.signOut());
   else if(has('share')){ if(v('share')) draft.course = v('share'); resErr = ''; location.hash = 'resources/share'; }
   else if(has('unshare')){ if(confirm('Remove this link for everyone?')) did(NATIVE.remove(v('unshare'))); }
-  else if(has('allow')) did(NATIVE.allow(v('allow')));
-  else if(has('ban')) did(NATIVE.disallow(v('ban')));
+  else if(has('credit')){ if(draft.credit.length < 10 && draft.credit.indexOf(v('credit')) < 0) draft.credit.push(v('credit')); renderApp(); if($('credAdd')) $('credAdd').focus(); }
+  else if(has('uncredit')){ draft.credit = draft.credit.filter(function(e){ return e !== v('uncredit'); }); renderApp(); }
   else if(act === 'rhythm'){ Object.assign(S.settings, { arrive: '07:45', prep: 75, buffer: 10, sleepTarget: 7.5, winddown: 30 }); try { localStorage.removeItem(RHYTHM); } catch(e){} stale = true; $('appBody').__h = null; renderApp(); }
   else if(act === 'tour'){ location.hash = ''; setTimeout(function(){ startTour(true); }, 380); }
   else if(act === 'logout'){ try { localStorage.removeItem('thirtyatrpr_entry'); } catch(e){} NATIVE.leave().then(function(){ location.hash = ''; location.reload(); }); }
@@ -1824,17 +1821,20 @@ function appSubmit(f){
   else if(f.id === 'sayForm'){
     document.activeElement.blur(); sayDone = ''; sayErr = myRole() === 'creator' && !say.to ? 'Choose who gets it.' : say.h.trim().length < 2 ? 'Write a headline first.' : ''; sayAsk = !sayErr; renderApp();
   }
-  else if(f.id === 'resForm'){
-    var u = NATIVE.link(draft.url); document.activeElement.blur();
-    if(!u || draft.title.trim().length < 2){ resErr = !u ? 'That isn\'t a Google Drive or Docs link. It starts with https://drive.google.com or https://docs.google.com.' : 'Say what the link is, so people can find it.'; return renderApp(); }
-    did(NATIVE.add({ title: draft.title, url: u, course: draft.course, note: draft.note }).then(function(){ var c = draft.course; draft = { title: '', url: '', course: '', note: '' }; trail = []; openArg = 'done'; location.hash = 'resources/' + (c || 'general'); }));
-  }
+  else if(f.id === 'resForm'){ document.activeElement.blur(); shareLink(); }
+}
+var sharing = false;
+function shareLink(){
+    var u = NATIVE.link(draft.url); if(sharing) return;
+    if(!u || draft.title.trim().length < 2){ resErr = !u ? 'That isn\'t a Google Drive or Docs link. It starts with https://drive.google.com or https://docs.google.com.' : 'Say what the link is, so people can find it.'; return tell(); }
+    sharing = true; var end = function(){ sharing = false; };
+    try { did(NATIVE.add({ title: draft.title, url: u, course: draft.course, note: draft.note, credit: draft.credit }).then(function(){ var c = draft.course; end(); draft = noDraft(); trail = []; openArg = ''; location.hash = 'resources/' + (c || 'general'); }, function(e){ end(); throw e; })); } catch(e){ end(); oops(e); }
 }
 function appInput(el){
   if(el.hasAttribute('data-say')){ say[el.getAttribute('data-say')] = el.value; sayErr = sayDone = ''; }
   else if(el.hasAttribute('data-draft')) draft[el.getAttribute('data-draft')] = el.value;
   else if(el.id === 'sqAdd') $('sqRes').innerHTML = addList(el.value, squad().members, 'data-add');
-  else if(el.id === 'teamAdd') $('teamRes').innerHTML = addList(el.value, NATIVE.res.team.map(function(p){ return p.entry; }), 'data-allow');
+  else if(el.id === 'credAdd') $('credRes').innerHTML = addList(el.value, draft.credit.concat(NATIVE.res.user || []), 'data-credit');
   else if(el.id === 'resQ'){ resQ = el.value; $('resList').innerHTML = resList(); }
   else if(el.id === 'alias'){ S.setNameAlias(el.value); hello(); dressStage(); }
 }
@@ -1893,9 +1893,11 @@ function attBody(){
 }
 
 /* ================= pages ================= */
+// Signed in but not in the 2026 list, a senior say: what needs a timetable of one's own has nothing for them, so it isn't offered anywhere.
+function shut(a){ return (!!a.me || a.id === 'news') && !me && !!NATIVE.account(); }
 function tilesHtml(){
   // Guests get what works without an entry number first (Dikshant Kansal's idea); students get their own things first.
-  var all = APPS.filter(function(a){ return !a.off; }), list = me ? all : all.filter(function(a){ return !a.me; }).concat(all.filter(function(a){ return a.me; }));
+  var all = APPS.filter(function(a){ return !a.off && !shut(a); }), list = me ? all : all.filter(function(a){ return !a.me; }).concat(all.filter(function(a){ return a.me; }));
   return list.map(function(a){
     var b = a.badge && (me || !a.me) ? a.badge() : '';
     return '<a class="tile" data-id="' + a.id + '" style="--c:' + a.c + '" href="#' + a.id + '"><span class="blk"><span class="face">' + ICONS(a.id) + '</span></span><b>' + a.name + '</b>' + (b ? '<em>' + esc(b) + '</em>' : '') + '</a>';
@@ -2491,7 +2493,7 @@ var PHONE = (function(){
       whose: other ? nameOf(other) : '', deep: !!openId && trail.length > 0,
       items: l.map(function(i){ var r = row(i, t, today); if(other) r.note = ''; return r; }), week: w, wait: (me || other) && needsLive(view.iso) ? (live === 'fail' ? 'Can\'t check for live changes right now, so the timetable stays hidden. Check your connection.' : 'Checking for live changes\u2026') : '', saved: [D.draft && openId === 'timetable' ? D.draft.badge + ', only for the team.' + (clashesOf(other || me).length ? ' It has ' + clashesOf(other || me).length + ' of ' + (other ? 'their' : 'your') + ' classes clashing: see Team.' : '') : '', openId === 'timetable' && !other ? me && !me.hsElective && D.electives.length && !D.draft ? 'Once you have your elective on AIMS, pick it in Settings.' : '' : '', live === 'saved' ? savedLine() : ''].filter(Boolean).join(' '),
       rest: me && !other && !l.length ? viewKey(restView().id, restView().t).k : '', note: [ctx.note ? ctx.note.replace(/ \u2014 no class.*$/, '') : '', live === 'saved' && l.length ? savedLine() : ''].filter(Boolean).join('. '), empty: !TT ? NO_TT : x ? 'Next is ' + x.items[0].title + ', ' + longDay(x.iso) + ' at ' + T(x.items[0].sMin) + '.' : '', next: x ? x.iso : '', free: TT || !D.dates ? [] : D.dates.map(leaf), pane: openId && PANES[openId] && own(openId) ? { id: openId, d: PANES[openId]() } : null, ask: asking(),
-      tiles: APPS.filter(function(a){ return !a.off && (a.id !== 'buses' || can('buses')) || a.id === 'findtime' && !can('buses'); }).map(function(a){ return { id: a.id, name: a.name, c: a.c, badge: a.badge && (me || !a.me) ? a.badge() : '' }; }), names: namesOn, rep: !!TT && isRep(), room: $('roomBtn').hidden ? '' : $('roomBtn').textContent };
+      tiles: APPS.filter(function(a){ return !shut(a) && (!a.off && (a.id !== 'buses' || can('buses')) || a.id === 'findtime' && !can('buses')); }).map(function(a){ return { id: a.id, name: a.name, c: a.c, badge: a.badge && (me || !a.me) ? a.badge() : '' }; }), names: namesOn, rep: !!TT && isRep(), room: $('roomBtn').hidden ? '' : $('roomBtn').textContent };
   }
   // Pictures of buildings the screens ask for, two at a time and never in the way of something moving.
   var need = {}, shooting = 0;
@@ -2634,7 +2636,8 @@ var PHONE = (function(){
   PANES.resources = function(){
     var r = NATIVE.res, n = {}, codes = courseList().map(function(c){ return c.code; }), c_ = function(c){ return c ? hex(E.subjectColor(c)) : '#c9d0e4'; }; if(!r.list) return { text: r.fail ? 'Couldn\'t load the links. Check your connection and open this again.' : 'Loading the shared links\u2026', at: openArg };
     r.list.forEach(function(x){ var c = x.course || ''; n[c] = (n[c] || 0) + 1; if(c && codes.indexOf(c) < 0) codes.push(c); }); codes.sort(function(a, b){ return !n[a] - !n[b] || (a < b ? -1 : 1); }); codes.push('');
-    return { text: '', at: openArg, all: r.list.map(function(x){ var k = kindOf(x.url); return { title: x.title, url: x.url, note: x.note || '', course: x.course || '', cname: x.course ? courseTitle(x.course) : '', by: x.createdByName || '', when: x.createdAt && x.createdAt.toDate ? x.createdAt.toDate().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '', kind: k[0], c: k[1] }; }),
+    var one = function(e){ return { e: D.roster[e] ? e : '', name: D.roster[e] ? nameOf(D.roster[e]) : e }; };
+    return { text: '', at: openArg, who: r.user || '', say: resErr, busy: sharing, pick: draft.course, courses: courseList().map(function(c){ return { id: c.code, name: c.code }; }), all: r.list.map(function(x){ var k = kindOf(x.url); return { id: x.id, mine: myLink(x), from: one(x.createdBy), credit: x.credit.map(one), title: x.title, url: x.url, note: x.note || '', course: x.course || '', cname: x.course ? courseTitle(x.course) : '', by: x.createdByName || '', when: x.createdAt && x.createdAt.toDate ? x.createdAt.toDate().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '', kind: k[0], c: k[1] }; }),
       shelf: codes.map(function(c){ return { id: c || 'general', code: c, name: c || 'General', title: c ? courseTitle(c) : 'Everything else', n: n[c] || 0, c: c_(c) }; }) };
   };
   function leaf(d){ return { iso: d.from, till: d.to || '', text: d.text, exam: !!d.exam, in: daysTo(d.from) }; }
@@ -2689,6 +2692,10 @@ var PHONE = (function(){
     find: function(q){ var g = squad(); return q.trim() && g ? S.searchRoster(q).filter(function(s){ return g.members.indexOf(s.entry) < 0; }).slice(0, 6).map(function(s){ return { e: s.entry, name: nameOf(s) }; }) : []; },
     squad: function(n){ n = n.trim(); if(!n) return; newSquad(n, [me.entry]); renderAll(); },
     shareSquad: function(){ tap({ act: 'sqshare' }); },
+    credit: function(q, have){ return q.trim() ? S.searchRoster(q).filter(function(s){ return have.indexOf(s.entry) < 0 && s.entry !== NATIVE.res.user; }).slice(0, 6).map(function(s){ return { e: s.entry, name: nameOf(s) }; }) : []; },
+    share: function(c){ draft.course = c; resErr = ''; location.hash = 'resources/share'; },   // the form, with this course picked
+    shareLink: function(o){ draft = o; resErr = ''; shareLink(); push(); },
+    unlink: function(id){ did(NATIVE.remove(id)); },
     unsquad: function(){ var g = squad(); if(!g) return; saveSquads(S.loadGroups().filter(function(x){ return x.id !== g.id; })); sq.id = null; sq.edit = false; renderAll(); },
     change: function(k){ var x = k.split('|'); location.hash = 'br/' + encodeURIComponent([x[0], x[2], x[1]].join('|')); },   // a rep changes one class: BR Tools opens on it
     sets: sets, seek: foundList,

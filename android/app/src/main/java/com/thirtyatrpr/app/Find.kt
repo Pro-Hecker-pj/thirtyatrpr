@@ -2,6 +2,7 @@
 
 package com.thirtyatrpr.app
 
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.PredictiveBackHandler
@@ -227,38 +228,74 @@ private fun androidx.compose.foundation.lazy.LazyListScope.clashes(d: JSONObject
 
 /* ================= resources ================= */
 @Composable fun Resources(act: MainActivity, link: NestedScrollConnection, box: ColumnScope) = with(box) {
-    val d = act.panes["resources"]?.d; val look = LocalLook.current; var q by remember { mutableStateOf("") }; val list = rememberLazyListState(); val at = d?.optString("at").orEmpty(); LaunchedEffect(at) { list.scrollToItem(0) }
+    val d = act.panes["resources"]?.d; val look = LocalLook.current; var q by remember { mutableStateOf("") }; var drop by remember { mutableStateOf<JSONObject?>(null) }; val list = rememberLazyListState(); val at = d?.optString("at").orEmpty(); LaunchedEffect(at) { list.scrollToItem(0) }
     SheetList(act, link, list) {
         if (d == null) return@SheetList
         if (d.getString("text").isNotEmpty()) { item { Plain(d.getString("text"), color = look.soft) }; return@SheetList }
         val all = d.list("all"); val shelf = d.list("shelf")
-        if (at == "share" || at == "people") { item { Pixel("Add links on the website", 27.sp); Plain("Branch reps can add links, and so can anyone the creator has allowed. It isn't in the app yet, so it opens in your browser.", color = look.soft, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp)); BlockButton("Open the website") { act.visit("$HOME#resources/share") } }; return@SheetList }
+        if (at == "share") { item(key = "share" + all.count { it.optBoolean("mine") }) { AddLink(act, d) }; return@SheetList }   // empty again once a link is up
         if (at.isNotEmpty()) {
             val b = shelf.firstOrNull { it.getString("id") == at }; val l = all.filter { it.getString("course") == if (at == "general") "" else at }
             item { Column(Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(rememberNotch(5.dp)).background(vivid(hex(b?.getString("c") ?: "#46558f"))).lit(Color(0x44FFFFFF), Color(0x44000000), 4.dp, 5.dp).padding(15.dp, 12.dp, 15.dp, 17.dp)) { Pixel(b?.getString("name") ?: at, 31.sp, Color.White); Plain(b?.getString("title").orEmpty(), 15.sp, Color.White) } }
             if (l.isEmpty()) item { Plain("Nothing has been shared here yet.", color = look.soft) }
-            itemsIndexed(l) { _, x -> Shared(act, x, false) }
-            item { Spacer(Modifier.height(8.dp)); BlockButton("Add a link here", size = 18.sp, fill = look.trayFrame) { act.js("open('resources/share')") } }
+            itemsIndexed(l) { _, x -> Shared(act, x, false) { drop = x } }
+            item { Spacer(Modifier.height(8.dp)); BlockButton("Add a link here", fill = Grass, ink = Deep) { act.js("share('${if (at == "general") "" else at}')") } }
             return@SheetList
         }
-        item(key = "q") { Field(q, "Search notes and papers", Modifier.onFocusChanged { if (it.isFocused) act.high++ }, one = true, plain = true) { q = it }; Spacer(Modifier.height(12.dp)) }
+        item(key = "q") { Row(Modifier.padding(bottom = 18.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) { Field(q, "Search notes", Modifier.weight(1f).onFocusChanged { if (it.isFocused) act.high++ }, one = true, plain = true) { q = it }; BlockButton("Share", fill = Grass, ink = Deep) { act.js("open('resources/share')") } } }
         val w = q.lowercase().trim().split(" ").filter { it.isNotEmpty() }
-        if (w.isNotEmpty()) { val l = all.filter { x -> val hay = listOf("title", "course", "cname", "note", "by").joinToString(" ") { x.getString(it) }.lowercase(); w.all { it in hay } }; if (l.isEmpty()) item { Plain("No link matches that.", color = look.soft) }; itemsIndexed(l) { _, x -> Shared(act, x, true) }; return@SheetList }
-        if (all.isNotEmpty()) { item { Pixel("Latest", 27.sp, modifier = Modifier.padding(bottom = 10.dp)) }; itemsIndexed(all.take(3)) { _, x -> Shared(act, x, true) }; item { Heading("By course") } }
+        if (w.isNotEmpty()) { val l = all.filter { x -> val hay = listOf("title", "course", "cname", "note", "by").joinToString(" ") { x.getString(it) }.lowercase(); w.all { it in hay } }; if (l.isEmpty()) item { Plain("No link matches that.", color = look.soft) }; itemsIndexed(l) { _, x -> Shared(act, x, true) { drop = x } }; return@SheetList }
+        if (all.isNotEmpty()) { item { Pixel("Latest", 27.sp, modifier = Modifier.padding(bottom = 10.dp)) }; itemsIndexed(all.take(3)) { _, x -> Shared(act, x, true) { drop = x } }; item { Heading("By course") } }
         itemsIndexed(shelf.chunked(2)) { _, r -> Row(Modifier.fillMaxWidth().padding(bottom = 9.dp).height(IntrinsicSize.Min), Arrangement.spacedBy(9.dp)) { r.forEach { b -> val n = b.getInt("n")
             Column(Modifier.weight(1f).fillMaxHeight().press { act.js("open(${JSONObject.quote("resources/" + b.getString("id"))})") }.clip(rememberNotch(5.dp)).background(vivid(hex(b.getString("c")))).lit(Color(0x44FFFFFF), Color(0x44000000), 4.dp, 5.dp).drawBehind { drawRect(Color(0x33000000), size = Size(9.dp.toPx(), size.height)) }.padding(19.dp, 10.dp, 10.dp, 14.dp)) {
                 Pixel(b.getString("name"), 24.sp, Color.White, maxLines = 1); Plain(b.getString("title"), 13.sp, Color.White, maxLines = 2, modifier = Modifier.weight(1f)); Plain(if (n == 0) "Nothing yet" else if (n == 1) "1 link" else "$n links", 12.5.sp, Color.White, 700, Modifier.padding(top = 6.dp)) } }
             if (r.size == 1) Spacer(Modifier.weight(1f)) } }
-        item { Spacer(Modifier.height(6.dp)); BlockButton("Share a link", size = 18.sp, fill = look.trayFrame) { act.js("open('resources/share')") } }
+    }
+    Over(act, drop != null) { drop?.let { x -> Window({ drop = null }) { Pixel("Remove this link?", 28.sp); Plain(x.getString("title") + ". It goes for everyone.", color = look.soft, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)); Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { BlockButton("Remove", fill = Color(0xFFC02414)) { drop = null; act.js("unlink(${JSONObject.quote(x.getString("id"))})") }; BlockButton("Keep it", fill = look.trayFrame) { drop = null } } } } }
+}
+@Composable private fun Shared(act: MainActivity, x: JSONObject, course: Boolean, remove: () -> Unit) {
+    val look = LocalLook.current; val open = { act.visit(x.getString("url")) }; val code = if (course) x.getString("course") else ""
+    Row(Modifier.fillMaxWidth().padding(bottom = 9.dp).height(IntrinsicSize.Min).press(sink = 2.dp, label = "Open " + x.getString("title"), onClick = open).clip(rememberNotch(5.dp)).background(look.well2)) {
+        Box(Modifier.width(66.dp).fillMaxHeight().background(hex(x.getString("c"))).lit(Color(0x44FFFFFF), Color(0x26000000), 4.dp, 5.dp), Alignment.Center) { Pixel(x.getString("kind"), 19.sp, Deep, maxLines = 1) }
+        Column(Modifier.weight(1f).padding(14.dp, 11.dp, 12.dp, 13.dp)) {
+            Plain(x.getString("title"), 16.5.sp, weight = 700); if (code.isNotEmpty()) Plain(code, 13.5.sp, look.soft, 600); if (x.getString("note").isNotEmpty()) Plain(x.getString("note"), 14.sp)
+            Spacer(Modifier.height(5.dp)); By(act, "Added by ", listOfNotNull(x.optJSONObject("from")), x.getString("when"), open); if (x.list("credit").isNotEmpty()) By(act, "Credit to ", x.list("credit"), "", open)
+        }
+        if (x.optBoolean("mine")) Box(Modifier.padding(top = 9.dp, end = 10.dp).size(32.dp).press(sink = 1.dp, label = "Remove " + x.getString("title"), onClick = remove).clip(rememberNotch(3.dp)).background(Color(0xFFC02414)), Alignment.Center) { Pixel("\u00d7", 23.sp, Color.White) }
     }
 }
-@Composable private fun Shared(act: MainActivity, x: JSONObject, course: Boolean) {
-    val look = LocalLook.current
-    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).press(sink = 2.dp, label = "Open " + x.getString("title")) { act.visit(x.getString("url")) }.clip(rememberNotch(5.dp)).background(look.well2).padding(12.dp, 10.dp, 12.dp, 12.dp), Arrangement.spacedBy(12.dp)) {
-        Tag(x.getString("kind"), hex(x.getString("c")), modifier = Modifier.padding(top = 2.dp))
-        Column(Modifier.weight(1f)) { Plain(x.getString("title"), 15.5.sp, weight = 700); if (x.getString("note").isNotEmpty()) Plain(x.getString("note"), 13.5.sp)
-            Plain(listOf(if (course) x.getString("course") else "", "from " + x.getString("by"), x.getString("when")).filter { it.isNotEmpty() }.joinToString(", ").replaceFirstChar { it.uppercase() }, 13.sp, look.soft) }
+/** The people behind a link, as one sentence. A name opens that person's profile; the rest of the line opens the link. */
+@Composable private fun By(act: MainActivity, say: String, people: List<JSONObject>, end: String, open: () -> Unit) {
+    val look = LocalLook.current; val t = androidx.compose.ui.text.buildAnnotatedString { append(say); people.forEachIndexed { i, p ->
+        if (i > 0) append(if (i == people.size - 1) " and " else ", "); pushStringAnnotation("e", p.getString("e")); pushStyle(androidx.compose.ui.text.SpanStyle(look.ink, fontWeight = androidx.compose.ui.text.font.FontWeight(700))); append(p.getString("name")); pop(); pop() }; if (end.isNotEmpty()) append(", $end") }
+    androidx.compose.foundation.text.ClickableText(t, Modifier.padding(top = 1.dp), androidx.compose.ui.text.TextStyle(look.soft, 13.5.sp, androidx.compose.ui.text.font.FontWeight(500), fontFamily = Fig, lineHeight = 19.sp)) { at -> val e = t.getStringAnnotations("e", at, at).firstOrNull()?.item.orEmpty(); if (e.isEmpty()) open() else act.js("open('person/$e')") }
+}
+/** Anyone at IIT Ropar adds a link, under their own name, and credits whoever else made it. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class) @Composable private fun AddLink(act: MainActivity, d: JSONObject) = Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+    val look = LocalLook.current; val keys = androidx.compose.ui.platform.LocalFocusManager.current; val who = d.optString("who")
+    var url by rememberSaveable { mutableStateOf("") }; var title by rememberSaveable { mutableStateOf("") }; var note by rememberSaveable { mutableStateOf("") }; var course by rememberSaveable { mutableStateOf(d.optString("pick")) }
+    var credit by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }; var q by remember { mutableStateOf("") }; var found by remember { mutableStateOf<List<Pair<String, String>>?>(null) }; var tried by remember { mutableStateOf(false) }
+    val up = Modifier.onFocusChanged { if (it.isFocused) act.high++ }
+    if (who.isEmpty() || who == "other") { Pixel("Sign in to share", 27.sp); Plain("Anyone at IIT Ropar can add links. Use your IIT Ropar Google account.", color = look.soft); Spacer(Modifier.height(5.dp)); BlockButton("Sign in with Google", fill = Grass, ink = Deep) { act.google() }; return@Column }
+    Pixel("Add a link", 27.sp)
+    Plain("Google Drive or Docs link", weight = 700); Field(url, "https://drive.google.com/", up, one = true, web = true) { url = it.take(500) }
+    Plain("What it is", weight = 700); Field(title, "MA101 tutorial solutions", up, one = true, plain = true) { title = it.take(100) }
+    Plain("Course", weight = 700)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) { (listOf("" to "General") + d.list("courses").map { it.getString("id") to it.getString("name") }).forEach { (id, n) -> val on = id == course
+        Box(Modifier.semantics { selected = on }.press(sink = 2.dp, label = n) { course = id }.clip(rememberNotch(4.dp)).background(if (on) Gold else look.well).padding(12.dp, 7.dp, 12.dp, 9.dp)) { Plain(n, 13.5.sp, if (on) Deep else look.ink, 700, maxLines = 1) } } }
+    Plain("Note, if it needs one", weight = 700); Field(note, "Units 1 to 3", up, one = false) { note = it.take(300) }
+    Plain("Credit others who made it", weight = 700)
+    if (credit.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) { credit.forEach { p -> Row(Modifier.press(sink = 1.dp, label = "Remove " + p.second) { credit = credit - p }.clip(rememberNotch(4.dp)).background(look.well).padding(12.dp, 6.dp, 12.dp, 8.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) { Column { Plain(p.second, 13.5.sp, weight = 700); Plain(p.first, 12.sp, look.soft) }; Pixel("\u00d7", 22.sp, look.soft) } } }
+    LaunchedEffect(q) { if (q.isBlank()) found = null else { delay(160); act.js("credit(${JSONObject.quote(q)}, ${org.json.JSONArray(credit.map { it.first })})") { s -> found = runCatching { val a = org.json.JSONArray(s); (0 until a.length()).map { a.getJSONObject(it).let { o -> o.getString("e") to o.getString("name") } } }.getOrNull() } } }
+    // The names found stay above the keyboard while you type.
+    val see = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }; LaunchedEffect(found) { if (found != null) { delay(60); see.bringIntoView() } }
+    Column(Modifier.bringIntoViewRequester(see), Arrangement.spacedBy(7.dp)) {
+    if (credit.size < 10) Field(q, "Name or entry number", up, one = true, plain = true) { q = it } else Plain("Ten people is the most one link can credit.", 13.sp, look.soft)
+    found?.let { l -> if (l.isEmpty()) Plain("Nobody by that name.", 13.sp, look.soft); l.forEach { p -> Row(Modifier.fillMaxWidth().press { credit = credit + p; q = "" }.clip(rememberNotch(4.dp)).background(look.well).padding(13.dp, 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Plain(p.second, 15.sp, weight = 700); Plain(p.first, 13.sp, look.soft) }; Pixel("+", 26.sp) } } }
     }
+    Plain("In Drive, set the link to \"Anyone with the link\", or people can't open it. Everyone sees that you added it.", 13.sp, look.soft)
+    if (tried && d.optString("say").isNotEmpty()) Plain(d.getString("say"), color = look.rose, weight = 700)
+    val busy = d.optBoolean("busy"); BlockButton(if (busy) "Sharing" else "Share with everyone", fill = Grass, ink = Deep) { if (!busy) { keys.clearFocus(); tried = true; act.js("shareLink(" + JSONObject().put("url", url.trim()).put("title", title.trim()).put("course", course).put("note", note.trim()).put("credit", org.json.JSONArray(credit.map { it.first })) + ")") } }
 }
 
 /** Someone's Google photo, or their block face until they have one. */

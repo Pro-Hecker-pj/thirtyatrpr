@@ -84,6 +84,11 @@ val Fig = FontFamily(fig(500), fig(600), fig(700))
 
 @Composable fun Pixel(text: String, size: TextUnit, color: Color = LocalLook.current.ink, modifier: Modifier = Modifier, maxLines: Int = 9, align: TextAlign = TextAlign.Start) =
     BasicText(text, modifier, TextStyle(color, size, fontFamily = Pix, lineHeight = size * 1.04f, textAlign = align), maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+/** The first of these that fits on one line whole; nothing is ever cut with dots. */
+@Composable fun Fitting(ways: List<String>, size: TextUnit, color: Color, weight: Int, modifier: Modifier = Modifier) = androidx.compose.foundation.layout.BoxWithConstraints(modifier) {
+    val m = androidx.compose.ui.text.rememberTextMeasurer(); val style = TextStyle(color, size, FontWeight(weight), fontFamily = Fig, lineHeight = size * 1.4f)
+    Plain(ways.firstOrNull { m.measure(it, style, maxLines = 1, softWrap = false).size.width <= constraints.maxWidth } ?: ways.last(), size, color, weight)
+}
 @Composable fun Plain(text: String, size: TextUnit = 14.sp, color: Color = LocalLook.current.ink, weight: Int = 500, modifier: Modifier = Modifier, maxLines: Int = 20, align: TextAlign = TextAlign.Start) =
     BasicText(text, modifier, TextStyle(color, size, FontWeight(weight), fontFamily = Fig, lineHeight = size * 1.4f, textAlign = align), maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 

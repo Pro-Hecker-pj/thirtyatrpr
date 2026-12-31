@@ -2163,6 +2163,35 @@ allPass &= (function(){
   } catch (e) { allPass = false; console.log('FAIL', name, '-', e.message.slice(0, 400)); }
 })();
 
+// Anyone at IIT Ropar adds links; everyone sees who added one and who is credited (31 Dec 2026).
+(function(){ const name = 'Someone outside the 2026 list is offered nothing that needs a timetable of their own';
+  try {
+    const fs = require('fs'), path = require('path'), src = fs.readFileSync(path.join(__dirname, 'home.js'), 'utf8'), ph = fs.readFileSync(path.join(__dirname, 'phone.js'), 'utf8');
+    const f = src.match(/\nfunction shut\(a\)\{[^\n]*\}/)[0], shut = (me, acc) => new Function('me', 'NATIVE', f + '; return shut;')(me, { account: () => acc });
+    const own = src.match(/\{ id: '(\w+)', c: '#[0-9a-f]+',(?:(?!\n  \{ id:)[^])*?me: true/g).map(x => x.match(/id: '(\w+)'/)[1]);
+    assert(own.sort().join() === 'attendance,exams,squads,timetable', 'which tiles need a timetable: ' + own);
+    assert(shut(null, '2026CSM1005')({ me: true }) && shut(null, '2026CSM1005')({ id: 'news' }) && !shut(null, '2026CSM1005')({}), 'a senior sees the rest only'); assert(!shut({}, '2026AIB1099')({ me: true }), 'the batch sees all'); assert(!shut(null, '')({ me: true }), 'signed out, all twelve still show and lead to the sign-in');
+    assert(/all = APPS\.filter\(function\(a\)\{ return !a\.off && !shut\(a\)/.test(src) && /x\.id !== 'person' && !shut\(x\)/.test(src) && /tiles: APPS\.filter\(function\(a\)\{ return !shut\(a\)/.test(ph), 'the tiles, Find and the app all follow it');
+    console.log('PASS', name);
+  } catch (e) { allPass = false; console.log('FAIL', name, '-', e.message.slice(0, 400)); }
+})();
+(function(){ const name = 'Resources: anyone adds, each link says who added it, and credits open profiles';
+  try {
+    const fs = require('fs'), path = require('path'), src = fs.readFileSync(path.join(__dirname, 'home.js'), 'utf8'), nat = fs.readFileSync(path.join(__dirname, 'native.js'), 'utf8'), ph = fs.readFileSync(path.join(__dirname, 'phone.js'), 'utf8');
+    const cut = (a, b) => src.slice(src.indexOf(a), src.indexOf(b, src.indexOf(a))), N = { res: { user: 'A2', role: null, list: [] } }, D = { roster: { A1: { entry: 'A1' }, A2: { entry: 'A2' }, A3: { entry: 'A3' } } };
+    const m = new Function('NATIVE', 'D', 'nameOf', 'esc', 'courseList', 'E', 'courseTitle', cut('var draft = noDraft()', 'function courseTitle') + cut('function resRow(', '// #resources is the shelf') + cut('function resShare(', 'function oops(') + 'return { row: resRow, share: resShare, draft: draft };')(N, D, s => 'Name ' + s.entry, x => String(x).replace(/</g, '&lt;').replace(/"/g, '&quot;'), () => [{ code: 'MA101' }], {}, () => '');
+    const x = { id: 'q', title: 'T', url: 'https://drive.google.com/x', course: 'MA101', note: '', createdBy: 'A1', credit: ['A2', 'A3'] }, h = m.row(x, true);
+    assert(/Added by <a href="#person\/A1"[^>]*>Name A1<\/a>/.test(h) && /Credit to <a href="#person\/A2"[^>]*>Name A2<\/a> and <a href="#person\/A3"/.test(h), 'who added it or the credit is missing: ' + h);
+    assert(!/<a[^>]*>(?:(?!<\/a>).)*<a/.test(h), 'a link sits inside another link'); assert(!h.includes('data-unshare'), 'somebody else\'s link can be removed'); assert(m.row({ ...x, createdBy: 'A2', credit: [] }).includes('data-unshare') && !m.row({ ...x, credit: [] }).includes('Credit'), 'my own link');
+    assert(m.row({ ...x, createdBy: '2023CSB1<', credit: [] }).includes('Added by 2023CSB1&lt;'), 'someone outside the batch shows their entry number');
+    assert(m.share(N.res).includes('id="resForm"') && m.share(N.res).includes('id="credAdd"') && /<button class="btn go" form="resForm">/.test(m.share(N.res)), 'a student gets the form'); m.draft.credit.push('A3'); assert(m.share(N.res).includes('data-uncredit="A3"'), 'the picked person shows');
+    assert(m.share({ user: null }).includes('Sign in with Google') && m.share({ user: 'other' }).includes('outside IIT Ropar') && !m.share({ user: 'other' }).includes('resForm'), 'signed out or outside');
+    assert(/createdByName = who \? [^:]+: r\.createdBy/.test(nat), 'a typed-in name is never shown'); assert(/credit: d\.credit \|\| \[\]/.test(nat) && /credit: draft\.credit/.test(src), 'the credit is saved'); assert(!/resourceTeam/.test(src + nat + ph + fs.readFileSync(path.join(__dirname, '../firestore.rules'), 'utf8')), 'the old list of allowed people is gone');
+    const kt = fs.readFileSync(path.join(__dirname, '../android/app/src/main/java/com/thirtyatrpr/app/Find.kt'), 'utf8'); ['credit', 'shareLink', 'unlink'].forEach(k => assert(new RegExp('\\n    ' + k + ': function').test(ph) && kt.includes('act.js("' + k + '('), 'the app and the page disagree on ' + k));
+    console.log('PASS', name);
+  } catch (e) { allPass = false; console.log('FAIL', name, '-', e.message.slice(0, 400)); }
+})();
+
 // The timetable sheet check has its own tests (build/test_sheet.js).
 const sheet = new Promise((done) => require('child_process').execFile(process.execPath, [require('path').join(__dirname, 'test_sheet.js')], (e, out) => { console.log(String(out).trim()); done(!e); }));
 Promise.all([liveRead, offline, sheet]).then(function(all){ const ok = all.every(Boolean);
