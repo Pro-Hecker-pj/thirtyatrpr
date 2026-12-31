@@ -13,6 +13,7 @@ Everyone whose idea, design, data or code is in THIRTY@RPR. Written by `build/sp
 - Designed the first new home page, the Cockpit. The time slider, the “Back to now” button and the card for your current class on the home page draft come from it.
 - Found the file name that stopped the repo from cloning on Windows.
 - Suggested live open or closed status for food outlets, and drew a logo idea.
+- Made the 3D campus steadier on Windows browsers.
 - Suggested a lost and found page.
 
 ## Piyush Tiwari ([@i-am-programmer-9](https://github.com/i-am-programmer-9))
