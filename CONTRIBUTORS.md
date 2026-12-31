@@ -42,6 +42,7 @@ Everyone whose idea, design, data or code is in THIRTY@RPR. Written by `build/sp
 - Sent the menus of Sohil Juice Corner and Kerala Canteen.
 - Suggested counting lectures, tutorials and labs separately in Attendance, showing course codes, and checking the attendance rule against the new handbook.
 - Spotted that the inside of the library was wrong, and that the row of apps was cut off in Firefox.
+- Spotted that Attendance counted too many classes in March and April, from the calendar's own count of class days.
 
 ## Arshdeep Singh
 

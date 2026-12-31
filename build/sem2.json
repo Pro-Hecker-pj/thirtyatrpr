@@ -1,7 +1,7 @@
 {
  "_about": "What /home-draft-1 shows instead of semester 1's data (build/splice.py). Timetable: the Academic Section's sheet for semester 2 of 2026-27 as mailed on 30 December 2026, and its course list. Dates: the Academic Calendar January 2027 to December 2027 (revised 19 Nov 2026). Written by sheet/final/make.py; later changes in the sheet arrive through build/sheet_watch.py. Semester 1 opens with ?data=sem1, for debugging only.",
  "term": "Semester 2",
- "calendar": {"rangeStart": "2026-12-01", "rangeEnd": "2027-07-23", "classesStart": "2027-01-05", "classesEnd": "2027-04-30", "holidays": {"2027-01-26": "Republic Day — no classes"}, "noClassDays": {"2027-02-05": "Student Activity Day — no classes", "2027-02-24": "Foundation Day — no classes", "2027-03-04": "Mid-Semester Project Evaluation — no classes", "2027-03-12": "Student Activity Day — no classes"}, "followsWeekday": {"2027-02-25": "Friday", "2027-04-17": "Wednesday"}, "ambiguousWeekday": {}, "examStartDisputed": {}, "examWeeks": [{"start": "2027-02-26", "end": "2027-03-03", "label": "Mid-Semester Examinations"}, {"start": "2027-05-03", "end": "2027-05-12", "label": "End-Semester Examinations"}]},
+ "calendar": {"rangeStart": "2026-12-01", "rangeEnd": "2027-07-23", "classesStart": "2027-01-05", "classesEnd": "2027-04-30", "holidays": {"2027-01-26": "Republic Day — no classes", "2027-03-10": "Eid-ul-Fitr, may move by a day — no classes", "2027-03-23": "Holi — no classes", "2027-03-26": "Good Friday — no classes", "2027-04-14": "Likely off for Ambedkar Jayanti — no classes", "2027-04-15": "Ram Navami — no classes", "2027-04-19": "Mahavir Jayanti — no classes"}, "noClassDays": {"2027-02-05": "Student Activity Day — no classes", "2027-02-24": "Foundation Day — no classes", "2027-03-04": "Mid-Semester Project Evaluation — no classes", "2027-03-12": "Student Activity Day — no classes"}, "followsWeekday": {"2027-02-25": "Friday", "2027-04-17": "Wednesday"}, "ambiguousWeekday": {}, "examStartDisputed": {}, "examWeeks": [{"start": "2027-02-26", "end": "2027-03-03", "label": "Mid-Semester Examinations"}, {"start": "2027-05-03", "end": "2027-05-12", "label": "End-Semester Examinations"}]},
  "dates": [
   {"from": "2027-01-04", "text": "Last day to register without a late fee"},
   {"from": "2027-01-05", "text": "Classes start"},
@@ -13,8 +13,14 @@
   {"from": "2027-02-26", "to": "2027-03-03", "text": "Mid-sems", "exam": true},
   {"from": "2027-03-04", "text": "Project evaluation, no classes"},
   {"from": "2027-03-11", "text": "Last day to withdraw from a course or audit it"},
+  {"from": "2027-03-10", "text": "Eid-ul-Fitr, no classes"},
   {"from": "2027-03-12", "text": "Student Activity Day, no classes"},
+  {"from": "2027-03-23", "text": "Holi, no classes"},
+  {"from": "2027-03-26", "text": "Good Friday, no classes"},
+  {"from": "2027-04-14", "text": "Likely off for Ambedkar Jayanti, no classes"},
+  {"from": "2027-04-15", "text": "Ram Navami, no classes"},
   {"from": "2027-04-17", "text": "Working Saturday, runs Wednesday's timetable"},
+  {"from": "2027-04-19", "text": "Mahavir Jayanti, no classes"},
   {"from": "2027-04-30", "text": "Last day of classes"},
   {"from": "2027-05-03", "to": "2027-05-12", "text": "End-sems", "exam": true},
   {"from": "2027-05-19", "to": "2027-07-23", "text": "Summer vacation"}

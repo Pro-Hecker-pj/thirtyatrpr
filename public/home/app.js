@@ -1213,7 +1213,7 @@ function ttBody(){
   if(!rows.length && !d.note && core0) h += TT ? emptyDay(own) : '<p>' + NO_TT + '</p>';
   if(own && !altOn && rows.length && !Object.keys(notes().c).length) h += '<p class="quiet">Tap a class to write a note on it. Only you can see it.</p>';
   if(own && !altOn) h += strayHtml(core);
-  if(!TT) h += '<h2>Semester 2 dates</h2>' + datesHtml() + '<p class="quiet">From the Academic Section\'s calendar of 19 November 2026. It names no other holidays yet.</p>';
+  if(!TT) h += '<h2>Semester 2 dates</h2>' + datesHtml() + '<p class="quiet">From the Academic Section\'s calendar of 19 November 2026. It gives how many class days each month has, not the holidays. The ones here are from the central government\'s 2027 list and match its count. 14 April is our best guess, and Eid may move by a day with the moon.</p>';
   h += core.filter(function(i){ return i.sMin == null; }).map(function(i){ return '<div class="row2"><time>No time</time><b>' + esc(i.title) + '</b><span class="where">' + esc(i.rawTime || i.venue || '') + '</span></div>'; }).join('');
   if(own && isRep()) h += '<div class="acts" style="margin-bottom:16px"><a class="btn" href="#br">Open BR Tools</a></div>';
   if(own && day) h += sleepLine(day, core.concat(show ? extras : []));

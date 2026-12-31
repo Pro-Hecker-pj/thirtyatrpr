@@ -1939,6 +1939,9 @@ allPass &= (function(){
     for (const [id, m] of Object.entries(D.outlets)) assert(/^\d{4}-\d\d-\d\d$/.test(m.seen) && m.groups.every((g) => g.items.length && g.items.every((x) => x.length === (g.sizes ? g.sizes.length + 1 : 2) && x.slice(1).every((c) => c === null || (Number.isInteger(c) && c > 0 && c < 1000)))), 'the menu of ' + id + ' has a wrong row');
     for (const [iso, wd] of [['2027-01-05', 'Tuesday'], ['2027-02-26', 'Friday'], ['2027-04-17', 'Saturday'], ['2027-04-30', 'Friday'], ['2027-05-03', 'Monday']]) assert(E.weekdayNameOf(iso) === wd, iso + ' is not a ' + wd);
     assert(!E.dayContext('2027-01-04').baseClasses && E.dayContext('2027-01-05').baseClasses && !E.dayContext('2027-01-26').baseClasses && E.dayContext('2027-02-25').classWd === 'Friday', 'class days');
+    // The academic calendar's own count of class days, by the timetable they run: Monday to Friday, before and after the mid-sems.
+    const n = {}; for (let d = '2027-01-05'; d <= '2027-04-30'; d = E.addDaysISO(d, 1)) { const c = E.dayContext(d); if (c.baseClasses && !D.calendar.examWeeks.some((w) => d >= w.start && d <= w.end) && !/Saturday|Sunday/.test(c.classWd)) { const k = (d < '2027-03-01' ? 'a' : 'b') + c.classWd; n[k] = (n[k] || 0) + 1; } }
+    assert(Object.keys(n).length === 10 && Object.values(n).every((x) => x === 7), 'class days do not match the calendar: ' + JSON.stringify(n));
     const old = fs.readFileSync(path.join(BASE, '../public/home/sem1.js'), 'utf8'); assert(!/CS229|CS50x/.test(old), 'personal courses in the debug copy');
     console.log('PASS', name);
     return true;
