@@ -2020,12 +2020,24 @@ allPass &= (function(){
     assert(!wrong.length, JSON.stringify(wrong)); console.log('PASS', name); return true;
   } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 800)); return false; }
 })();
+allPass &= (function(){
+  const name = 'A room somebody needs within ten minutes isn\'t free, and "See your first day" opens your first class';
+  try {
+    const read = (f) => require('fs').readFileSync(require('path').join(__dirname, f), 'utf8');
+    const E1 = { venueStatus: (k, iso, t) => t < 540 ? { free: true, until: 540 } : t < 590 ? { free: false, until: 590 } : { free: true, until: null } };
+    const st = new Function('E', read('spectate.js').match(/function roomStatus[^\n]*\n/)[0] + 'return roomStatus;')(E1);
+    assert(st('r', '', 529).free && !st('r', '', 530).free && st('r', '', 530).soon && !st('r', '', 550).free && !st('r', '', 550).soon && st('r', '', 600).free, 'the ten minutes');
+    const day = (days) => new Function('D', 'E', 'timed', read('home.js').match(/function firstDay\(\)\{[\s\S]*?\n\}\n/)[0] + 'return firstDay();')({ calendar: { classesStart: '2027-01-05', classesEnd: '2027-04-30' } }, { addDaysISO: (iso, n) => new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10) }, (iso) => days[iso] || []);
+    const a = day({ '2027-01-06': [{ sMin: 480 }], '2027-04-29': [{ sMin: 480 }, { sMin: 540 }, { sMin: 600 }] }), b = day({});
+    assert(a.iso === '2027-01-06' && a.t === 480 && b.iso === '2027-01-05', JSON.stringify([a, b])); console.log('PASS', name); return true;
+  } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 800)); return false; }
+})();
 // Free rooms are grouped by building, so every room must land in one, and in the right one.
 allPass &= (function(){
   const name = 'Free rooms: every room is on its own building\'s card';
   try {
     const src = require('fs').readFileSync(require('path').join(__dirname, 'spectate.js'), 'utf8'), f = new Function(src.match(/var BLOCK = [\s\S]*?\nfunction blockOf[^\n]*\n/)[0] + 'return function(n){ return BLOCK[blockOf({ name: n })][0]; };')();
-    const want = { 'SRC-001': 'LHC, ground floor', 'SRC-107': 'LHC, upstairs', M5: 'LHC, ground floor', 'LHC 5/6 & LHC circle': 'LHC, ground floor', 'S-001': 'SAB, ground floor', 'B004, Har Gobind Khorana Block (SAB), ground floor': 'SAB, ground floor', 'S-107': 'SAB, upstairs', 'S-202': 'SAB, upstairs', 'CS-1': 'Computer Science', 'CS-SH': 'Computer Science', 'EE-3': 'Electrical', 'ME-SH': 'Mechanical', 'CY-2': 'Chemistry', 'Senate Hall': 'Big halls', Auditorium: 'Big halls', G12: 'Elsewhere', LAB: 'Elsewhere' };
+    const want = { 'SRC-001': 'LHC, ground floor', 'SRC-107': 'LHC, upstairs', M5: 'LHC, ground floor', 'LHC 5/6 & LHC circle': 'LHC, ground floor', 'S-001': 'SAB, ground floor', 'B004, Har Gobind Khorana Block (SAB), ground floor': 'SAB, ground floor', 'S-107': 'SAB, upstairs', 'S-202': 'SAB, upstairs', 'HGK-C-001': 'SAB, ground floor', 'HGK-A-103': 'SAB, upstairs', 'HGK-C-107': 'SAB, upstairs', 'CS-1': 'Computer Science', 'CS-SH': 'Computer Science', 'EE-3': 'Electrical', 'ME-SH': 'Mechanical', 'CY-2': 'Chemistry', 'Senate Hall': 'Big halls', Auditorium: 'Big halls', G12: 'Elsewhere', LAB: 'Elsewhere' };
     Object.keys(want).forEach((n) => assert(f(n) === want[n], n + ' is in ' + f(n))); console.log('PASS', name); return true;
   } catch (e) { console.log('FAIL', name, '-', e.message.slice(0, 800)); return false; }
 })();

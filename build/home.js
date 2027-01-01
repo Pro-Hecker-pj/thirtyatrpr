@@ -232,7 +232,7 @@ function busySpot(){
   if(near && near.id && next.sMin - t <= 10) return near;
   if(meal && term && places[mess()]) return { id: mess(), tag: meal.label[0].toUpperCase() + meal.label.slice(1), sub: 'Probably at ' + places[mess()][6].replace(' Mess', ''), color: '#ff9226', from: from };
   if(near && near.id) return near;
-  if(h && term) return { id: h, tag: places[h][6], sub: next ? 'Free till ' + T(next.sMin) : items.length ? 'Done for the day' : 'Your hostel', color: '#35b44a', from: from };
+  if(h && term) return { id: h, tag: places[h][6], sub: next ? next.sMin - t > 10 ? 'Free till ' + T(next.sMin) : (E.baseCode(next.subject) || next.title) + ' at ' + T(next.sMin) : items.length ? 'Done for the day' : 'Your hostel', color: '#35b44a', from: from };
   return { id: null, from: from };
 }
 function goTo(first){   // the student heads there by the entrances, and the camera goes along
@@ -564,6 +564,11 @@ function busyDay(){
   for(var i = 0; i < 21; i++){ var iso = E.addDaysISO(D.calendar.classesEnd, -i), n = E.studentDay(me, iso).items.filter(function(x){ return x.sMin != null; }); if(!best || n.length > best.n.length) best = { iso: iso, n: n }; }
   return { iso: best.iso, t: best.n.length ? best.n[Math.floor(best.n.length / 2)].sMin + 15 : 675 };
 }
+// Your own first class of the semester, and the moment it starts.
+function firstDay(){
+  for(var iso = D.calendar.classesStart; iso <= D.calendar.classesEnd; iso = E.addDaysISO(iso, 1)){ var l = timed(iso); if(l.length) return { iso: iso, t: l[0].sMin }; }
+  return { iso: D.calendar.classesStart, t: 540 };
+}
 function nextDayWith(){ for(var i = 1, iso = view.iso; i <= 14; i++){ iso = E.addDaysISO(iso, 1); var l = timed(iso); if(l.length) return { iso: iso, items: l }; } return null; }
 function exams(){
   var out = [];
@@ -844,7 +849,7 @@ function personCard(e){
   var word = { today: view.iso === E.todayISO() };
   var o = Object.assign(dressed(e), { name: nameOf(s), self: self, branch: s.branch, group: s.academicGroup || '', did: did ? did + '.' : '', t: t, view: at && (places[at] || VIEWS[at]) ? at : 'sac', now: word.today || view.t != null ? t : -1,
     tags: [s.division, s.entry].concat(head === 'Student' ? [] : [head]).filter(Boolean),
-    bubble: !TT || E.todayISO() < D.calendar.classesStart && !D.debug ? 'On semester break' : !known ? '' : on ? short(on) + (on.venue ? ' in ' + on.venue.split(',')[0].trim() : '') + ', till ' + T(on.eMin) : next ? 'Free till ' + T(next.sMin) : l.length ? 'Done for the day' : 'No classes ' + (word.today ? 'today' : 'this day'), same: [], days: [], free: '' });
+    bubble: !TT || E.todayISO() < D.calendar.classesStart && !D.debug ? 'On semester break' : !known ? '' : on ? short(on) + (on.venue ? ' in ' + on.venue.split(',')[0].trim() : '') + ', till ' + T(on.eMin) : next ? next.sMin - t > 10 ? 'Free till ' + T(next.sMin) : short(next) + ' at ' + T(next.sMin) : l.length ? 'Done for the day' : 'No classes ' + (word.today ? 'today' : 'this day'), same: [], days: [], free: '' });
   o.bubble = o.bubble.replace(/ (AM|PM)/g, '\u00a0$1');
   if(me && !self){
     if(s.branch === me.branch && s.academicGroup && s.academicGroup === me.academicGroup) o.same.push('Same branch and group'); else if(s.branch === me.branch) o.same.push('Same branch'); else if(s.academicGroup && s.academicGroup === me.academicGroup) o.same.push('Same group');
@@ -1182,7 +1187,7 @@ function mateSays(p, t){
   return on ? (/\b(exam|quiz)\b/i.test(on.title) ? 'Exam till ' : /\blab\b/i.test(on.title) ? 'Lab till ' : /\btut(orial)?\b/i.test(on.title) ? 'Tutorial till ' : 'Till ') + T(on.e) + (on.venue ? ', ' + (/^https?:/i.test(on.venue) ? 'online' : on.venue) : '') : next ? 'Till ' + T(next.s) + ', then ' + codeOf(next) : p.busy.length ? 'Nothing after this' : 'Nothing all day';
 }
 function allFree(l, t){   // [what to say, the time to go to]
-  var on = l.filter(function(w){ return t >= w[0] && t < w[1]; })[0], next = l.filter(function(w){ return w[0] > t; })[0];
+  var on = l.filter(function(w){ return t >= w[0] && w[1] - t > 10; })[0], next = l.filter(function(w){ return w[0] > t; })[0];
   return on ? ['Everyone is free till ' + T(on[1])] : next ? ['Everyone is free ' + T(next[0]) + ' to ' + T(next[1]), next[0]] : [l.length ? 'No more time today when everyone is free' : 'No half hour today when everyone is free'];
 }
 var satAt = '';
@@ -1702,7 +1707,7 @@ function init(){
     else if(b.hasAttribute('data-menu')) location.hash = 'mess/' + b.getAttribute('data-menu');
     else if(b.hasAttribute('data-place')){ k = places[b.getAttribute('data-place')]; m = b.getAttribute('data-place'); location.hash = ''; route(); if(!down && !PHONE.on) setDown(true); /* or the day card hides the place */ lookAt(m, 1200, { d: 130 }); showSign(k[0], k[1], map3.roof(k[1], k[2]) + 1, k[2]); }
     else if(act === 'reload') location.reload();
-    else if(act === 'classday'){ view = busyDay(); renderAll(); }
+    else if(act === 'classday'){ view = D.debug ? busyDay() : firstDay(); renderAll(); }
     else if(b.hasAttribute('data-att')){ att.iso = b.getAttribute('data-att'); renderApp(); }
     else if(b.hasAttribute('data-month')){ var d = E.isoToDate(att.month + '-15'); d.setMonth(d.getMonth() + +b.getAttribute('data-month')); att.month = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); renderApp(); }
     else if(b.hasAttribute('data-v')){ m = marks(); k = b.parentNode.getAttribute('data-key'); if(m[k] === b.getAttribute('data-v')) delete m[k]; else m[k] = b.getAttribute('data-v'); undo = null; saveMarks(m); renderApp(); }

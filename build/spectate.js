@@ -173,7 +173,10 @@ function roomComparator(mode){
     return d || byName(a, b);
   };
 }
+// A room someone needs within ten minutes is no use to you, so it doesn't count as free.
+function roomStatus(key, iso, t){ var st = E.venueStatus(key, iso, t); return st.free && st.until != null && st.until - t <= 10 ? Object.assign({}, st, { free: false, soon: true }) : st; }
 function describeStatus(st, t){
+  if(st.soon){ var sb = st.next.bookings[0]; return { pill: 'soon', line: '<b>' + esc(sb.code) + '</b> <span class="muted">(' + esc(sb.who) + ')</span> at <b>' + E.toHHMM(st.until) + '</b>' }; }
   if(st.free){
     if(!st.next) return { pill: 'free', line: 'Free for the rest of the day' };
     var nb = st.next.bookings[0];
@@ -185,12 +188,12 @@ function describeStatus(st, t){
 }
 // Where each room is, nearest to most first-year classes first. The last one holds rooms the college hasn't placed.
 var BLOCK = [['LHC, ground floor', 'LHC ground', '#2f86e0', 'lhc'], ['LHC, upstairs', 'LHC upstairs', '#1f9a6b', 'lhc1'], ['SAB, ground floor', 'SAB ground', '#d8432f', 'sab'], ['SAB, upstairs', 'SAB upstairs', '#e0458c', 'saba'], ['Computer Science', 'CS', '#7d4fd0', 'cse'], ['Electrical', 'Electrical', '#d9650b', 'ee'], ['Mechanical', 'Mechanical', '#0f8f8a', 'me'], ['Chemistry', 'Chemistry', '#b8389a', 'chem'], ['Big halls', 'Big halls', '#b07a00', 'senate'], ['Elsewhere', 'Elsewhere', '#46558f', '']];   // name, short name, colour, its picture on the campus
-function blockOf(v){ var n = v.name.toUpperCase(); return /(SRC|LHC)[- ]?1\d\d/.test(n) ? 1 : /SRC|LHC|^M-?[1-6]\b/.test(n) ? 0 : /SENATE|AUDI/.test(n) ? 8 : /^S-?0|\bB-?004\b|KHORANA/.test(n) ? 2 : /^S-?[1-9]|\bSAB\b/.test(n) ? 3 : /^CS[- ]?(\d|SH|LAB)/.test(n) ? 4 : /^EE-?(\d|SH)/.test(n) ? 5 : /^ME-?(\d|SH)/.test(n) ? 6 : /^CY-?(\d|SH)/.test(n) ? 7 : 9; }
+function blockOf(v){ var n = v.name.toUpperCase(); return /^HGK-?[A-C]-?\d/.test(n) ? /^HGK-?[A-C]-?0/.test(n) ? 2 : 3 : /(SRC|LHC)[- ]?1\d\d/.test(n) ? 1 : /SRC|LHC|^M-?[1-6]\b/.test(n) ? 0 : /SENATE|AUDI/.test(n) ? 8 : /^S-?0|\bB-?004\b|KHORANA/.test(n) ? 2 : /^S-?[1-9]|\bSAB\b/.test(n) ? 3 : /^CS[- ]?(\d|SH|LAB)/.test(n) ? 4 : /^EE-?(\d|SH)/.test(n) ? 5 : /^ME-?(\d|SH)/.test(n) ? 6 : /^CY-?(\d|SH)/.test(n) ? 7 : 9; }
 function renderRooms(){
   var at = roomTime();
   syncRoomInputs();
   var q = state.room.q.trim().toLowerCase();
-  var rows = E.ALL_VENUES.map(function(v){ return { v: v, st: E.venueStatus(v.key, at.iso, at.t) }; });
+  var rows = E.ALL_VENUES.map(function(v){ return { v: v, st: roomStatus(v.key, at.iso, at.t) }; });
   var freeCount = rows.filter(function(r){ return r.st.free; }).length;
   var list = rows.filter(function(r){
     if(q) return (r.v.name + ' ' + r.v.desc + ' ' + r.v.key).toLowerCase().indexOf(q) !== -1;

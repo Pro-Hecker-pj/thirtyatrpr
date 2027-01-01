@@ -108,8 +108,10 @@ private fun objects(s: String): List<JSONObject> = runCatching { val a = org.jso
 
 private class Hall(val o: JSONObject) { val k: String = o.getString("k"); val name: String = o.getString("name"); val sub: String = o.getString("sub"); val at: String = o.getString("at"); val b = o.list("b"); val bar = b.map { it.getInt("s") to it.getInt("e") }
     fun now(t: Int) = b.firstOrNull { t >= it.getInt("s") && t < it.getInt("e") }; fun next(t: Int) = b.firstOrNull { it.getInt("s") > t }
+    /** Someone needs it within ten minutes, so it doesn't count as free. */
+    fun soon(t: Int) = now(t) == null && next(t).let { it != null && it.getInt("s") - t <= 10 }; fun free(t: Int) = now(t) == null && !soon(t)
     fun say(t: Int): String { fun what(x: JSONObject, m: Int?) = x.list("l").let { l -> (if (m == null) l.first() else l.firstOrNull { m >= it.getInt("s") && m < it.getInt("e") } ?: l.first()).let { it.getString("code") + " for " + it.getString("who") } }
-        val on = now(t); if (on != null) return what(on, t) + ", till " + time(on.getInt("e")); val n = next(t) ?: return "Free for the rest of the day"; return "Free till " + time(n.getInt("s")) + ", then " + what(n, null) } }
+        val on = now(t); if (on != null) return what(on, t) + ", till " + time(on.getInt("e")); val n = next(t) ?: return "Free for the rest of the day"; if (soon(t)) return what(n, null) + " at " + time(n.getInt("s")); return "Free till " + time(n.getInt("s")) + ", then " + what(n, null) } }
 
 /* ================= free rooms ================= */
 @Composable fun Rooms(act: MainActivity, day: Day, link: NestedScrollConnection, box: ColumnScope, calendar: () -> Unit) = with(box) {
@@ -123,15 +125,15 @@ private class Hall(val o: JSONObject) { val k: String = o.getString("k"); val na
         item(key = "find") { Field(q, "SRC-107, M3, lab", Modifier.onFocusChanged { if (it.isFocused) act.high++ }, one = true, plain = true) { q = it }; Spacer(Modifier.height(9.dp))
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(9.dp)) { Choice(listOf("free" to "Free", "all" to "All rooms"), if (every) "all" else "free", Modifier.weight(1.1f)) { every = it == "all" }; Choice(listOf("long" to "Longest", "name" to "A to Z"), if (byName) "name" else "long", Modifier.weight(1f)) { byName = it == "name" } } }
         if (d.getString("wait").isNotEmpty()) item { Plain(d.getString("wait"), 13.sp, look.soft, modifier = Modifier.padding(top = 10.dp)) }
-        val free = rooms.count { it.now(t) == null }; fun flat(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
-        var l = if (q.isNotBlank()) rooms.filter { flat(it.name + it.k + it.sub).contains(flat(q)) } else if (every) rooms else rooms.filter { it.now(t) == null }
-        if (!byName) l = l.sortedWith(compareBy({ it.now(t) != null }, { r -> r.now(t)?.getInt("e") ?: -(r.next(t)?.getInt("s") ?: 9999) }))
+        val free = rooms.count { it.free(t) }; fun flat(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
+        var l = if (q.isNotBlank()) rooms.filter { flat(it.name + it.k + it.sub).contains(flat(q)) } else if (every) rooms else rooms.filter { it.free(t) }
+        if (!byName) l = l.sortedWith(compareBy({ !it.free(t) }, { r -> r.now(t)?.getInt("e") ?: (r.next(t)?.getInt("s") ?: 9999).let { if (r.soon(t)) it else -it } }))
         item(key = "count") { Plain(if (q.isNotBlank()) (if (l.isEmpty()) "No room matches that." else "") else "$free of ${rooms.size} rooms are free", 14.sp, look.soft, 600, Modifier.padding(top = 11.dp, bottom = 9.dp)) }
         val by = l.groupBy { blockOf(it.name) }.toList().let { x -> if (q.isBlank() && !byName && !every) x.sortedBy { it.first } else x }
         if (by.isNotEmpty()) item(key = "deck") { val s = rememberPagerState { by.size }; if (by.size > 1) Jump(by.mapIndexed { i, x -> BLOCKS[x.first].second to i }, s) { vivid(TINT[by[it].first]) }
             Deck(by.size, state = s) { i -> by.getOrNull(i)?.let { (b, c) -> Column(Modifier.fillMaxWidth().clip(rememberNotch(5.dp)).background(look.well2)) {
                 Box(Modifier.fillMaxWidth().height(IntrinsicSize.Min).background(vivid(TINT[b]))) { Side(act.pictures[pics.getOrNull(b).orEmpty()], .62f, 5.dp)
-                    Column(Modifier.fillMaxWidth(.64f).heightIn(min = 94.dp).padding(14.dp, 11.dp, 8.dp, 15.dp), Arrangement.Bottom) { Pixel(BLOCKS[b].first, 27.sp, Color.White); Spacer(Modifier.height(6.dp)); Tag("${c.count { it.now(t) == null }} free") }
+                    Column(Modifier.fillMaxWidth(.64f).heightIn(min = 94.dp).padding(14.dp, 11.dp, 8.dp, 15.dp), Arrangement.Bottom) { Pixel(BLOCKS[b].first, 27.sp, Color.White); Spacer(Modifier.height(6.dp)); Tag("${c.count { it.free(t) }} free") }
                     Box(Modifier.matchParentSize().lit(Color(0x55FFFFFF), Color(0x44000000), 4.dp, 5.dp)) }
                 Column(Modifier.padding(horizontal = 14.dp)) { c.forEachIndexed { j, r -> if (j > 0) Box(Modifier.fillMaxWidth().height(2.dp).background(look.well)); Room(act, r, t, open == r.k || l.size == 1, day) { open = if (open == r.k) "" else r.k } } } } } } }
         if (q.isBlank()) item(key = "busiest") { Spacer(Modifier.height(10.dp)); BlockButton(if (top == null) "Busiest rooms this week" else "Hide the busiest rooms", size = 18.sp, fill = look.trayFrame) { if (top == null) act.js("busiest()") { top = objects(it) } else top = null }
@@ -141,7 +143,7 @@ private class Hall(val o: JSONObject) { val k: String = o.getString("k"); val na
 /** Where each room is, the same cards as on the website (build/spectate.js). The last one holds rooms the college hasn't placed. */
 private val BLOCKS = listOf("LHC, ground floor" to "LHC ground", "LHC, upstairs" to "LHC upstairs", "SAB, ground floor" to "SAB ground", "SAB, upstairs" to "SAB upstairs", "Computer Science" to "CS", "Electrical" to "Electrical", "Mechanical" to "Mechanical", "Chemistry" to "Chemistry", "Big halls" to "Big halls", "Elsewhere" to "Elsewhere")
 private val TINT = listOf(0xFF2F86E0, 0xFF1F9A6B, 0xFFD8432F, 0xFFE0458C, 0xFF7D4FD0, 0xFFD9650B, 0xFF0F8F8A, 0xFFB8389A, 0xFFB07A00, 0xFF46558F).map { Color(it) }
-private val WHICH = listOf(1 to "(SRC|LHC)[- ]?1\\d\\d", 0 to "SRC|LHC|^M-?[1-6]\\b", 8 to "SENATE|AUDI", 2 to "^S-?0|\\bB-?004\\b|KHORANA", 3 to "^S-?[1-9]|\\bSAB\\b", 4 to "^CS[- ]?(\\d|SH|LAB)", 5 to "^EE-?(\\d|SH)", 6 to "^ME-?(\\d|SH)", 7 to "^CY-?(\\d|SH)").map { it.first to Regex(it.second) }
+private val WHICH = listOf(2 to "^HGK-?[A-C]-?0", 3 to "^HGK-?[A-C]-?\\d", 1 to "(SRC|LHC)[- ]?1\\d\\d", 0 to "SRC|LHC|^M-?[1-6]\\b", 8 to "SENATE|AUDI", 2 to "^S-?0|\\bB-?004\\b|KHORANA", 3 to "^S-?[1-9]|\\bSAB\\b", 4 to "^CS[- ]?(\\d|SH|LAB)", 5 to "^EE-?(\\d|SH)", 6 to "^ME-?(\\d|SH)", 7 to "^CY-?(\\d|SH)").map { it.first to Regex(it.second) }
 private fun blockOf(n: String) = WHICH.firstOrNull { it.second.containsMatchIn(n.uppercase()) }?.first ?: 9
 @Composable private fun StudyHall(h: JSONObject) { val look = LocalLook.current; var open by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(bottom = 7.dp).press(sink = 1.dp) { open = !open }.clip(rememberNotch(5.dp)).background(look.well2).padding(14.dp, 10.dp, 14.dp, 12.dp)) {
@@ -152,7 +154,7 @@ private fun blockOf(n: String) = WHICH.firstOrNull { it.second.containsMatchIn(n
     val look = LocalLook.current; val on = r.now(t); var week by remember(r.k, day.iso) { mutableStateOf<List<JSONObject>>(emptyList()) }
     LaunchedEffect(open, day.iso) { if (open) act.js("week(${JSONObject.quote(r.k)})") { week = objects(it) } }
     Column(Modifier.fillMaxWidth().press(sink = 2.dp, label = if (open) "Close" else "See the room's day", onClick = flip).padding(top = 9.dp, bottom = 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { Pixel(r.name, 21.sp, modifier = Modifier.weight(1f)); if (on == null) Tag("Free", Color(0xFF2F9A44), Color.White) else Tag("Busy", Color(0xFFC02414), Color.White) }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { Pixel(r.name, 21.sp, modifier = Modifier.weight(1f)); if (r.free(t)) Tag("Free", Color(0xFF2F9A44), Color.White) else if (on == null) Tag("Soon", Color(0xFF9A6200), Color.White) else Tag("Busy", Color(0xFFC02414), Color.White) }
         if (open && r.sub.isNotEmpty()) Plain(r.sub, 13.sp, look.soft); Plain(r.say(t), 13.5.sp, weight = 600, modifier = Modifier.padding(top = 1.dp, bottom = 6.dp)); RoomBar(r.bar, t, 13.dp); if (open) Hours()
         AnimatedVisibility(open) { Column(Modifier.padding(top = 10.dp)) {
             val l = r.b.flatMap { it.list("l") }; if (l.isEmpty()) Plain("Nothing booked this day.", color = look.soft)

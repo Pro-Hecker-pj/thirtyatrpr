@@ -87,6 +87,7 @@ Everyone whose idea, design, data or code is in THIRTY@RPR. Written by `build/sp
 - Suggested comparing marks with the batch without names, and asked how to keep fake ones out.
 - Said the videos should show the Android app, not the browser.
 - Found that “Show on the map” opened a blank map.
+- Helped find that “See your first day” opened the wrong day.
 
 ## Parv Singla
 

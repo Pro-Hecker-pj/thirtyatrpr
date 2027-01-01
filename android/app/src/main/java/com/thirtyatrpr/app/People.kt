@@ -140,7 +140,7 @@ private fun told_(d: JSONObject) = d.getString("text").isEmpty()
             if (!day.live && day.iso == day.today) BlockButton("Now", size = 17.sp) { act.js("now()") }
         }
         if (people.size > 1) {
-            val on = free.firstOrNull { t >= it.first && t < it.second }; val next = free.firstOrNull { it.first > t }
+            val on = free.firstOrNull { t >= it.first && it.second - t > 10 }; val next = free.firstOrNull { it.first > t }
             Box(Modifier.heightIn(min = 38.dp), Alignment.CenterStart) {
                 if (on == null && next != null) Box(Modifier.press(label = "Go to that time") { act.js("time(${next.first})"); act.js("timed()") }.clip(rememberNotch(4.dp)).background(Gold).padding(11.dp, 6.dp, 11.dp, 8.dp)) { Plain("Everyone is free " + time(next.first) + " to " + time(next.second), 13.5.sp, Deep, 700, maxLines = 1) }
                 else Plain(if (on != null) "Everyone is free till " + time(on.second) else if (free.isEmpty()) "No half hour today when everyone is free" else "No more time today when everyone is free", 14.sp, weight = 600)
