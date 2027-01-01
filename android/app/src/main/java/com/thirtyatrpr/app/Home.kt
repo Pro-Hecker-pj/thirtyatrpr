@@ -25,6 +25,8 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -123,6 +125,7 @@ private val NEEDS_ME = listOf("timetable", "attendance", "exams", "squads")
             // A newer version is fetched quietly, as soon as the page is up and signed in.
             LaunchedEffect(act.wantUpdate, day.ready, day.google) { val u = act.update; if (u != null && day.ready && day.google.isNotEmpty() && !Updater.ready(act, u)) { delay(4000); act.js("fetchApp()") } }
             act.update?.let { u -> if (!fronted && lifted && day.screen == "home" && opened == null) UpdateCard(act, u) }
+            Egg(act)
             act.over?.invoke()
             LaunchedEffect(gate, day.ready) { if (day.ready) act.js("hello($gate)") }
             if (lifted && !gate) day.ask?.let { Setup(act, it) }
@@ -161,7 +164,7 @@ private val NEEDS_ME = listOf("timetable", "attendance", "exams", "squads")
     var gear by remember { mutableStateOf(Rect.Zero) }
     Row(Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp, 8.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
         val name = buildAnnotatedString { append("THIRTY"); withStyle(SpanStyle(Gold)) { append("@") }; append("RPR") }
-        Box(Modifier.press(sink = 2.dp, label = "THIRTY@RPR") { act.js("game()") }) {
+        Box(Modifier.press(sink = 2.dp, label = "THIRTY@RPR") { if (Stickers.whatsapp(act).isEmpty()) act.js("game()") else act.egg = "menu" }) {
             for ((x, y) in listOf(3 to 3, 0 to 3, 3 to 0, -1 to 0, 0 to -1)) BasicText(name.text, Modifier.offset(x.dp * .8f, y.dp * .8f), TextStyle(Deep, 29.sp, fontFamily = Pix))
             BasicText(name, style = TextStyle(Color.White, 29.sp, fontFamily = Pix, shadow = Shadow(Color(0x55000000), Offset(0f, 4f), 6f)))
         }
@@ -196,8 +199,12 @@ private var alarmTall by mutableIntStateOf(0)
     Column(Modifier.fillMaxWidth().onSizeChanged { tall = it.height }.onGloballyPositioned { if (drop.value == 0f) top = it.boundsInRoot().top }.graphicsLayer { translationY = drop.value }
         .draggable(drag, Orientation.Vertical, onDragStarted = { act.hold("card", true) }, onDragStopped = { v -> settle(if (kotlin.math.abs(v) > 900) v > 0 else drop.value > far * .4f, v) })
         .padding(10.dp, 0.dp, 10.dp, 8.dp).navigationBarsPadding(), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
-        Box(Modifier.widthIn(max = 560.dp).solid(act, "card")) { Card(act, day, down, login, calendar) { settle(!down) } }
-        Box(Modifier.solid(act, "tray").pointerInput(Unit) { awaitEachGesture { awaitFirstDown(false, PointerEventPass.Initial); act.hold("touch", true); try { do { val e = awaitPointerEvent(PointerEventPass.Final) } while (e.changes.any { it.pressed }) } finally { go.launch { delay(260); act.hold("touch", false) } } } }) { Tray(act, day, open) }
+        // A phone on its side has no height for one above the other: the day and the apps stand side by side, below the bar at the top.
+        val size = androidx.compose.ui.platform.LocalConfiguration.current; val low = size.screenHeightDp < 480 && size.screenWidthDp > size.screenHeightDp
+        val dayCard = @Composable { m: Modifier -> Box(m.solid(act, "card")) { Card(act, day, down, login, calendar) { settle(!down) } } }
+        val apps = @Composable { m: Modifier -> Box(m.solid(act, "tray").pointerInput(Unit) { awaitEachGesture { awaitFirstDown(false, PointerEventPass.Initial); act.hold("touch", true); try { do { val e = awaitPointerEvent(PointerEventPass.Final) } while (e.changes.any { it.pressed }) } finally { go.launch { delay(260); act.hold("touch", false) } } } }) { Tray(act, day, low, open) } }
+        if (low) Row(Modifier.widthIn(max = 900.dp).heightIn(max = (size.screenHeightDp - 128).dp), Arrangement.spacedBy(10.dp), Alignment.Bottom) { Box(Modifier.weight(1f).verticalScroll(rememberScrollState())) { dayCard(Modifier) }; apps(Modifier.weight(1f)) }
+        else { dayCard(Modifier.widthIn(max = 560.dp)); apps(Modifier) }
     }
 }
 /** Where a card lies over the campus, in the page's pixels: the page needn't paint behind it. */
@@ -277,13 +284,13 @@ private fun WindowInsets_top(act: MainActivity): Float = act.window.decorView.ro
     }
 }
 
-@Composable private fun Tray(act: MainActivity, day: Day, open: (Tile, Rect) -> Unit) {
+@Composable private fun Tray(act: MainActivity, day: Day, beside: Boolean, open: (Tile, Rect) -> Unit) {
     val look = LocalLook.current
-    val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp; val tiles = if (wide < 600) day.tiles.filter { it.id != "hours" } else day.tiles; val n = tiles.size
+    val wide = if (beside) 400 else androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp; val tiles = if (wide < 600) day.tiles.filter { it.id != "hours" } else day.tiles; val n = tiles.size
     // Four in a row on a phone; a tablet has room for half of them in each row, or for all in one.
     val per = if (wide < 600) 4 else if (n * 88 + 36 <= wide) n else (n + 1) / 2
     Panel((if (wide < 600) Modifier.fillMaxWidth() else Modifier.width((per * 88 + 16).dp)).onGloballyPositioned { act.spots["tray"] = it.boundsInRoot() }, look.trayFrame, look.tray) {
-        Column(Modifier.padding(4.dp, 12.dp, 4.dp, 10.dp), Arrangement.spacedBy(9.dp)) { tiles.chunked(per).forEachIndexed { r, row -> Row(Modifier.fillMaxWidth(), Arrangement.Center) { row.forEachIndexed { c, t -> TileView(act, t, r * per + c, if (wide < 600) Modifier.weight(1f) else Modifier.width(88.dp), open) } } } }
+        Column(Modifier.padding(4.dp, if (beside) 9.dp else 12.dp, 4.dp, if (beside) 7.dp else 10.dp), Arrangement.spacedBy(if (beside) 4.dp else 9.dp)) { tiles.chunked(per).forEachIndexed { r, row -> Row(Modifier.fillMaxWidth(), Arrangement.Center) { row.forEachIndexed { c, t -> TileView(act, t, r * per + c, if (wide < 600) Modifier.weight(1f) else Modifier.width(88.dp), open) } } } }
     }
 }
 

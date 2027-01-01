@@ -49,7 +49,7 @@
         ]
       },
       {
-        "source": "/@(teaser.webp|app-pictures/*)",
+        "source": "/@(teaser.webp|app-pictures/*|stickers/*.webp)",
         "headers": [
           {
             "key": "Cache-Control",

@@ -1,0 +1,46 @@
+<!doctype html><meta charset=utf-8><style>@font-face{font-family:Jx;src:url(/android/app/src/main/res/font/jersey15.ttf)}body{margin:0}#w{position:fixed;left:-9000px}</style><canvas id=w></canvas><script src="/build/sky.js"></script><script>
+var LAND=0,CUT=null,BARE=false,CAST=null,TOP=99,AIM=1.5;   // CUT: [cx, cz, half width, half depth, turn] of the piece of campus that is left standing
+var ready=(async()=>{
+ var s=await (await fetch('/build/world.js')).text();
+ var r=(a,b,n=1)=>{var c=s.split(a).length-1;if(c!==n)throw a.slice(0,60)+' '+c;s=s.split(a).join(b)};
+ var U='uniform vec4 uCut;uniform float uCa,uCh,uLnd;',G='{vec2 zq=w.xz-uCut.xy;zq=vec2(zq.x*cos(uCa)-zq.y*sin(uCa),zq.x*sin(uCa)+zq.y*cos(uCa));if(uCut.z>0.&&(any(greaterThan(abs(zq),uCut.zw-(w.y<.06?uLnd:0.)))||w.y>uCh))discard;}';
+ r("+DIPG+'void main(){m=mm;","+DIPG+'"+U+"void main(){"+G+"m=mm;");
+ r("uniform float uNight;uniform vec2 uDrift;void main(){vec4 c=texture(uT,v);","uniform float uNight;uniform vec2 uDrift;"+U+"void main(){"+G+"vec4 c=texture(uT,v);");
+ r("uniform float uNight;uniform vec2 uDrift;void main(){vec3 n=normalize(nr)","uniform float uNight;uniform vec2 uDrift;"+U+"void main(){"+G+"vec3 n=normalize(nr)");
+ var lf=s.split('\n'),li=lf.findIndex(l=>l.startsWith("'void main(){vec3 N=n==0?vec3(0,1,0)"));if(li<0)throw 'land';lf[li]=lf[li].replace('void main(){',U+'void main(){'+G);s=lf.join('\n');
+ r("drawSky(); drawStars(); drawLand(1, 3,","if(!BARE) drawSky(), drawStars(); if(!BARE&&!CUT) drawLand(1, 3,");r("cover(); drawLand(0, 1, VP);","cover(); if(!BARE||CUT) drawLand(0, 1, VP);");
+ r("  if(onStage()) perform(performance.now());","  if(CUT){ var sl = place(CUT[0], 0, CUT[1], CUT[4], 1), sc = CUT[5] || 1; gl.uniform4f(U.uCut_ || gl.getUniformLocation(prog, 'uCut'), 0, 0, 0, 0); boxAt(dye('#7a5230'), (CUT[2] - LAND) * 2, 2.2 * sc, (CUT[3] - LAND) * 2, 0, -2.5 * sc, 0, sl); boxAt(dye('#5d9a3e'), (CUT[2] - LAND) * 2, .42 * sc, (CUT[3] - LAND) * 2, 0, -.52 * sc, 0, sl); boxAt(dye('#5f3e22'), (CUT[2] - LAND) * 2, .5 * sc, (CUT[3] - LAND) * 2, 0, -3 * sc, 0, sl); gl.uniform4f(gl.getUniformLocation(prog, 'uCut'), CUT[0], CUT[1], CUT[2], CUT[3]); }\n  if(CAST){ gl.uniform4f(gl.getUniformLocation(prog, 'uCut'), 0, 0, 0, 0); gl.uniform4fv(U['uWho[0]'], new Float32Array(32)); CAST({b:function(c,w,h,d,x,y,z,P,p,g){boxAt(dye(c),w,h,d,x,y,z,P,p,g)},boxAt:boxAt,place:place,mul:mul,joint:joint,dye:dye,dress:dress,cycle:cycle,ARMS:ARMS}); }\n  if(onStage()) perform(performance.now());");
+ r('stage = null; cam.h = 1.5;','stage = null; cam.h = AIM;');Object;var e=document.createElement('script');e.textContent=s;document.head.appendChild(e);
+ var gp=WebGL2RenderingContext.prototype,u0=gp.useProgram,locs=new Map();gp.useProgram=function(p){u0.call(this,p);if(!p)return;if(!locs.has(p))locs.set(p,[this.getUniformLocation(p,'uCut'),this.getUniformLocation(p,'uCa'),this.getUniformLocation(p,'uCh'),this.getUniformLocation(p,'uLnd')]);var l=locs.get(p);if(l[0]){var c=CUT||[0,0,0,0,0];this.uniform4f(l[0],c[0],c[1],c[2],c[3]);this.uniform1f(l[1],c[4]||0);this.uniform1f(l[2],TOP);this.uniform1f(l[3],LAND)}};
+ window.D=await (await fetch('/public/home/campus.json')).json();WORLD.init(document.getElementById('w'),D,{calm:true,onframe(){}});WORLD.size(600,600);window.F={cloud:.1,rain:0,fog:0,wind:[0,0],gust:0,storm:false};WORLD.light(SKY.light('2026-10-15',720,F),F);
+ WORLD.graphics('on');for(var i=0;i<200&&WORLD.graphics.state()!=='on';i++)await new Promise(r=>setTimeout(r,50));
+ await document.fonts.load('80px Jx');window.ICON=new Image();ICON.src='/public/icons/v5/tab-192.png';await ICON.decode();return WORLD.graphics.state()})();
+// o: { x, z, yaw (degrees), pitch, d, cut, t: minute of the day }
+function shootPlace(o,n,who,near){var l=Object.assign({},SKY.light('2026-10-15',o.sky==='dusk'?1082:o.sky==='gold'?1045:o.sky==='rise'?425:660,F),o.light);l.night=o.sky==='dusk'?.8:0;var v={x:o.x,z:o.z,d:o.d,yaw:o.yaw*Math.PI/180,pitch:o.pitch},c,m,a=v.yaw;
+ CUT=near?[o.at[0]+Math.sin(a)*(o.front+o.dz)/2,o.at[1]+Math.cos(a)*(o.front+o.dz)/2,o.w/2,(o.front-o.dz)/2-.06,a,o.w*.02]:o.cut;CAST=who?function(k){Object.assign(k.ARMS,STICKERS.ARMS);o.cast(k)}:null;TOP=o.top||99;LAND=o.land||0;AIM=o.h;BARE=false;c=WORLD.shots([v],l,n,n,true,F)[0];BARE=true;m=WORLD.shots([v],l,n,n,false,F)[0];BARE=false;CUT=CAST=null;TOP=99;
+ var g=c.getContext('2d');g.globalCompositeOperation='destination-in';g.drawImage(m,0,0,c.width,c.height);return c}
+// Only the piece that hangs together stays: clouds, kites and far bits go. Then it is trimmed.
+function tidy(c){var k=4,w=c.width/k|0,h=c.height/k|0,t=document.createElement('canvas'),g=t.getContext('2d',{willReadFrequently:true});t.width=w;t.height=h;g.drawImage(c,0,0,w,h);var d=g.getImageData(0,0,w,h),a=d.data,L=new Int32Array(w*h),best=0,bn=0,n=0,q=[];
+ for(var i=0;i<w*h;i++)if(!L[i]&&a[i*4+3]>20){n++;var z=0;q=[i];L[i]=n;while(q.length){var p=q.pop(),x=p%w;z++;[x>0?p-1:-1,x<w-1?p+1:-1,p-w,p+w].forEach(v=>{if(v>=0&&v<w*h&&!L[v]&&a[v*4+3]>20){L[v]=n;q.push(v)}})}if(z>bn){bn=z;best=n}}
+ var b=[w,h,0,0];for(i=0;i<w*h;i++){var on=L[i]===best;if(!on){for(var v of [1,-1,w,-w])if(L[i+v]===best)on=true}a[i*4+3]=on?255:0;if(L[i]===best){var X=i%w,Y=i/w|0;b[0]=Math.min(b[0],X);b[1]=Math.min(b[1],Y);b[2]=Math.max(b[2],X+1);b[3]=Math.max(b[3],Y+1)}}
+ g.putImageData(d,0,0);var G=c.getContext('2d');G.globalCompositeOperation='destination-in';G.imageSmoothingEnabled=false;G.drawImage(t,0,0,c.width,c.height);b=b.map(v=>v*k);b[0]=Math.max(0,b[0]-2);b[1]=Math.max(0,b[1]-2);
+ var o=document.createElement('canvas');o.width=b[2]-b[0];o.height=b[3]-b[1];o.getContext('2d').drawImage(c,-b[0],-b[1]);o.at=[b[0],b[1]];o.mask=t;o.edge=b[0]<=2||b[1]<=2||b[2]>=c.width-2||b[3]>=c.height-2;return o}
+
+// Text like a game title: chunky letters with a dark edge and a thick underside, then the white edge that every sticker has.
+function wordsOn(g,S){var n=S.say.length,y=14,box=[];S.say.forEach((t,i)=>{var z=n>1?128:176,W;g.font=z+'px Jx';W=g.measureText(t).width;if(W>452){z=z*452/W;g.font=z+'px Jx';W=g.measureText(t).width}box.push([t,z,W,y+z*.66]);y+=z*.66+10});return {box,y}}
+
+var NS=1000;   // pictures are taken at twice this and shrunk, so that no edge is choppy
+function cv_(n){var c=document.createElement('canvas');c.width=c.height=n;var g=c.getContext('2d');g.imageSmoothingQuality='high';return [c,g]}
+// box: where the camera's whole picture lies on the sticker, in 1024ths
+function bake(S){var full=shootPlace(S,NS,true),keep=document.createElement('canvas');keep.width=keep.height=NS*2;keep.getContext('2d').drawImage(full,0,0);var t=tidy(full),T=wordsOn(cv_(8)[1],S),lap=S.lap||3,K=2,
+  room=512-16-T.y+lap-10,k=Math.min(478/t.width,room/t.height),w=t.width*k,h=t.height*k,H=T.y-lap+h,top=Math.max(0,(512-24-H)/2),X=(512-w)/2,Y=top+10+T.y-lap,bx=[(X-t.at[0]*k)*K,(Y-t.at[1]*k)*K,NS*2*k*K];
+  var back=cv_(1024),bare=shootPlace(S,NS,false),clip=document.createElement('canvas'),q;clip.width=clip.height=NS*2;q=clip.getContext('2d');q.imageSmoothingEnabled=false;q.drawImage(bare,0,0);q.globalCompositeOperation='destination-in';q.drawImage(t.mask,0,0,NS*2,NS*2);
+  back[1].drawImage(clip,bx[0],bx[1],bx[2],bx[2]);
+  var f=cv_(1024),g=f[1],N='#1c1b3a';if(S.occ)g.drawImage(shootPlace(S,NS,false,true),bx[0],bx[1],bx[2],bx[2]);g.scale(K,K);
+  g.save();g.translate(256,top+T.y/2);g.rotate(-.035);g.translate(-256,-T.y/2);g.lineJoin='round';
+  T.box.forEach(b=>{g.font=b[1]+'px Jx';var x=256-b[2]/2;g.strokeStyle=g.fillStyle=N;g.lineWidth=20;for(var q=0;q<=7;q++)g.strokeText(b[0],x,b[3]+q)});
+  T.box.forEach(b=>{g.font=b[1]+'px Jx';var x=256-b[2]/2;g.fillStyle=S.c;g.fillText(b[0],x,b[3]);g.save();g.beginPath();g.rect(0,b[3]-b[1]*.66,512,b[1]*.24);g.clip();g.fillStyle='rgba(255,255,255,.55)';g.fillText(b[0],x,b[3]);g.restore()});g.restore();
+  if(S.confetti)for(var i=0,r=7;i<34;i++){r=(r*16807)%2147483647;var a=r/2147483647;r=(r*16807)%2147483647;var v=r/2147483647;if(Math.abs(a-.5)<.17)continue;g.save();g.translate(40+a*432,T.y+top+v*(h*.5));g.rotate(a*9);g.fillStyle=['#ea3f2e','#ffd21f','#38aef0','#35b44a','#f0559b'][i%5];g.fillRect(-6,-4,12,8);g.restore()}
+  var z=58,lx=Math.min(512-12-z,X+w-z+8),ly=Math.min(512-12-z,Y+h-z+10);g.drawImage(ICON,lx,ly,z,z);
+  return {id:S.id,box:bx.map(v=>+v.toFixed(2)),back:back[0],top:f[0]}}
+</script><script src="/build/stickers.js"></script>

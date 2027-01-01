@@ -951,13 +951,13 @@ function soul(q, now){
 }
 // One student in their own skin. P: where they stand. o: t the time, sw how far the legs swing, on picked (smiles and waves), pose, ride on a cycle.
 function dress(P, c, o){
-  var D_ = dye, t = o.t, sw = o.sw || 0, on = o.on, breathe = calm ? 0 : Math.sin(t * 1.9) * .018, sit = o.pose === 'desk', skirt = c.low === 'skirt', bare = c.low === 'shorts';
+  var D_ = dye, t = o.t, sw = o.sw || 0, on = o.on, breathe = calm ? 0 : Math.sin(t * 1.9) * .018, sit = o.pose === 'desk' || o.pose === 'sit', skirt = c.low === 'skirt', bare = c.low === 'shorts';
   var top = D_(c.top), low = D_(c.legs), skin = c.skin ? D_(c.skin) : EX.skin, hair = D_(c.hair), white = D_('#f4f1e8'), dark = D_('#1c1b3a'), shoe = D_(c.shoe), trim = D_(c.trim);
-  if(sit){   // at a desk, with a laptop: in class
+  if(sit){   // at a desk, with a laptop: in class; or only sitting, on whatever is there
     [-.24, .24].forEach(function(s){ boxAt(low, .38, .4, .95, s, .62, .42, P); boxAt(bare ? skin : low, .34, .66, .36, s, .06, .78, P); boxAt(shoe, .38, .16, .56, s, 0, .86, P); });
-    boxAt(D_('#8a5a2b'), 1, .12, .8, 0, .5, -.06, P); [-.4, .4].forEach(function(s){ boxAt(dark, .1, .5, .1, s, 0, -.36, P); });
+    if(o.pose === 'desk'){ boxAt(D_('#8a5a2b'), 1, .12, .8, 0, .5, -.06, P); [-.4, .4].forEach(function(s){ boxAt(dark, .1, .5, .1, s, 0, -.36, P); });
     boxAt(D_('#c98d4f'), 2, .12, .95, 0, 1.42, 1.25, P); [-.88, .88].forEach(function(s){ boxAt(dark, .1, 1.42, .1, s, 0, 1.55, P); boxAt(dark, .1, 1.42, .1, s, 0, .95, P); });
-    boxAt(D_('#aab2c8'), .78, .05, .5, 0, 1.54, 1.15, P); boxAt(D_('#aab2c8'), .78, .56, .06, 0, 1.56, 1.42, P, 1.56, .22); boxAt(D_('#9fe0ff'), .68, .46, .03, 0, 1.61, 1.375, P, 1.56, .22); P = mul(P, new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,-.42,0,1]));
+    boxAt(D_('#aab2c8'), .78, .05, .5, 0, 1.54, 1.15, P); boxAt(D_('#aab2c8'), .78, .56, .06, 0, 1.56, 1.42, P, 1.56, .22); boxAt(D_('#9fe0ff'), .68, .46, .03, 0, 1.61, 1.375, P, 1.56, .22); } P = mul(P, new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,-.42,0,1]));
   } else {
     [-1, 1].forEach(function(s){ var L = joint(P, s * .26, .98, 0, o.ride ? -.75 + sw * s * .8 : sw * s * (skirt ? .5 : 1), 0); if(bare){ boxAt(skin, .36, .5, .42, 0, -.86, 0, L); boxAt(low, .43, .42, .5, 0, -.44, 0, L); } else boxAt(skirt ? skin : low, .4, .82, .46, 0, -.86, 0, L); boxAt(shoe, .44, .2, .64, 0, -.98, .07, L); boxAt(white, .45, .07, .65, 0, -.98, .07, L); });
     if(skirt) boxAt(low, 1.12, .62, .74, 0, .4, 0, P);
@@ -1638,6 +1638,17 @@ var API = {
       relight(o.light); dress(place(449, 60, 224, cam.yaw + (o.turn || 0), .19), c, { t: 1, on: true, arms: o.arms || 'calm', mood: o.mood, head: o.head || [0, 0, 0] }); gl.uniform1f(U.uRoom, 0); pic.getContext('2d').drawImage(cv, 0, 0); return pic; });
     } finally { Object.assign(cam, was.cam); Object.assign(off, was.off); light = was.light; wx = was.wx; W = was.W; H = was.H; dpr = was.dpr; room = inn; play = foot; stage = st; hi.still = false; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); draw(true); }
     return out;
+  },
+  // Only what draw puts there, cut out, seen from v in the light l: for the stickers (build/stickers.js). arms: poses only they use.
+  cast: function(v, l, n, arms, draw_){
+    if(!ready || !light) return null; var was = { cam: Object.assign({}, cam), off: Object.assign({}, off), light: light, wx: wx, W: W, H: H, dpr: dpr }, inn = room, foot = play, st = stage, pic = document.createElement('canvas'); pic.width = pic.height = n * 2; Object.assign(ARMS, arms);
+    room = play = stage = null; hi.still = true; W = H = n; dpr = 2; cv.width = cv.height = n * 2; off.x = off.y = 0; Object.assign(cam, v); light = Object.assign({}, light, l); wx = { cloud: 0, rain: 0, fog: 0, wind: [0, 0], gust: 0, storm: false };
+    try {
+      matrices(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
+      gl.useProgram(prog); gl.bindVertexArray(vao); shared(prog, U); gl.uniform3fv(U.uEye, eye); gl.uniform1f(U.uD, 260); gl.uniformMatrix4fv(U.uVP, false, VP); gl.uniform1i(U.uGlow, -1); gl.uniform3fv(U.uSun, light.dir); gl.uniform1f(U.uRoom, 1); gl.uniform2f(U.uWind, 0, 0); gl.uniform2f(U.uBlow, 0, 0); gl.uniform3fv(U.uAmb, light.amb); gl.uniform3fv(U.uSunC, light.sun);
+      draw_({ b: function(c, w, h, d, x, y, z, P, p, g){ boxAt(dye(c), w, h, d, x, y, z, P, p, g); }, place: place, mul: mul, joint: joint, dye: dye, dress: dress, cycle: cycle, ARMS: ARMS }); gl.uniform1f(U.uRoom, 0); pic.getContext('2d').drawImage(cv, 0, 0);
+    } finally { Object.assign(cam, was.cam); Object.assign(off, was.off); light = was.light; wx = was.wx; W = was.W; H = was.H; dpr = was.dpr; room = inn; play = foot; stage = st; hi.still = false; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); shade(light.dir); draw(true); }
+    return pic;
   },
   // Pictures of places, drawn by the same scene in the same instant, so the visitor never sees the camera leave.
   shots: function(list, l, w, h, high, sky){

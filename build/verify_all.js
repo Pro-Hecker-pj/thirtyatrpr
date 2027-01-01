@@ -2267,6 +2267,17 @@ allPass &= (function(){
   } catch (e) { allPass = false; console.log('FAIL', name, '-', e.message.slice(0, 400)); }
 })();
 
+(function(){ const name = 'Every WhatsApp sticker has its place, its words and its spot for the person, and the app knows how many there are';
+  try {
+    const path = require('path'), fs = require('fs'), dir = path.join(__dirname, '../public/stickers'), src = fs.readFileSync(path.join(__dirname, 'stickers.js'), 'utf8'), made = JSON.parse(fs.readFileSync(path.join(dir, 'list.json'), 'utf8'));
+    const S = new Function('Image', src + ';return STICKERS;')(class {}), ids = S.LIST.map(s => s.id); assert(ids.length >= 3 && ids.length <= 30 && new Set(ids).size === ids.length, 'WhatsApp takes 3 to 30 in a pack: ' + ids.length);
+    S.LIST.forEach(s => { assert(s.say.join('') && !/…/.test(s.say.join('')) && s.emo && typeof s.draw === 'function' && made[s.id], s.id + ' is whole'); [s.id + '.webp', s.id + '-top.webp'].forEach(f => assert(fs.statSync(path.join(dir, f)).size > 500, f)); });
+    require('assert').deepStrictEqual(fs.readdirSync(dir).filter(f => /-top\.webp$/.test(f)).map(f => f.slice(0, -9)).sort(), ids.slice().sort(), 'no place is left over'); assert(made.v > 0, 'the set is numbered');
+    const kt = f => fs.readFileSync(path.join(__dirname, '../android/app/src/main/java/com/thirtyatrpr/app/' + f), 'utf8'); assert(kt('Stickers.kt').includes('mutableIntStateOf(' + ids.length + ')') && kt('Home.kt').includes('Egg(act)') && /\n    stickers: stickers|[ ,{]stickers: stickers/.test(fs.readFileSync(path.join(__dirname, 'phone.js'), 'utf8')), 'the app opens them from the logo');
+    console.log('PASS', name);
+  } catch (e) { allPass = false; console.log('FAIL', name, '-', e.message.slice(0, 400)); }
+})();
+
 // The timetable sheet check has its own tests (build/test_sheet.js).
 const sheet = new Promise((done) => require('child_process').execFile(process.execPath, [require('path').join(__dirname, 'test_sheet.js')], (e, out) => { console.log(String(out).trim()); done(!e); }));
 Promise.all([liveRead, offline, sheet]).then(function(all){ const ok = all.every(Boolean);

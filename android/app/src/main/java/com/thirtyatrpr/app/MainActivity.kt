@@ -53,6 +53,10 @@ class Bridge(private val act: MainActivity) {
     @JavascriptInterface fun screens() = OWN.joinToString(",") + ",ask,setup,me,slide"
     /** Your character in one of its poses, cut out, for the notifications. */
     @JavascriptInterface fun me(pose: String, url: String) { if (pose in Poster.POSES) runCatching { val f = Poster.file(act, pose); val t = java.io.File(f.path + ".new"); t.writeBytes(Base64.decode(url.substringAfter(','), Base64.DEFAULT)); t.renameTo(f) } }
+    /** Your stickers for WhatsApp, one at a time as the page draws them. */
+    @JavascriptInterface fun stickersStart(n: Int) { Stickers.start(act, n) }
+    @JavascriptInterface fun sticker(id: String, url: String, emoji: String, words: String) { Stickers.take(act, id, url, emoji, words) }
+    @JavascriptInterface fun stickersDone(key: String) { Stickers.done(act, key) }
     /** A feature of the page wants a Google sign-in. */
     @JavascriptInterface fun google() = act.runOnUiThread { act.google() }
     /** A slice of a newer version of the app, fetched by the page because it is signed in. */
@@ -77,6 +81,10 @@ class MainActivity : ComponentActivity() {
     var failed by mutableStateOf(false)
     val pictures = mutableStateMapOf<String, ImageBitmap>()
     val panes = mutableStateMapOf<String, Pane>()
+    /** What is behind our name: "menu", "stickers" or nothing. */
+    var egg by mutableStateOf("")
+    private val pasted = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r -> if (r.resultCode == RESULT_OK) { egg = ""; Toast.makeText(this, "Your stickers are in WhatsApp", Toast.LENGTH_LONG).show() } else r.data?.getStringExtra("validation_error")?.let { android.util.Log.w("stickers", it); Toast.makeText(this, "WhatsApp didn't take the stickers. Please try again.", Toast.LENGTH_LONG).show() } }
+    fun paste() { Stickers.ask(this)?.let { runCatching { pasted.launch(it) }.onFailure { Toast.makeText(this, "WhatsApp didn't open. Please try again.", Toast.LENGTH_LONG).show() } } }
     /** A question a screen asks, drawn over everything. */
     var over by mutableStateOf<(@Composable () -> Unit)?>(null)
     var update by mutableStateOf<Update?>(null)

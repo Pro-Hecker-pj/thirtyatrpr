@@ -251,11 +251,23 @@ var PHONE = (function(){
     only: function(kind){ nameOnly = kind ? function(k){ return SORT[k] === kind || k === walk.b; } : null; if(map3 && kind) lookAt(null, 800, WHOLE); else if(map3) map3.redraw(); },
     pick: function(id){ if(id) setSetup('see', id); setSetup(id ? 'go' : 'skip'); push(); },   // apps before 3.2
     setup: function(what, a, b){ setSetup(what, a, b); }, hello: function(on){ hello_(on); },
-    game: function(){ GAME.start(); }, names: function(){ $('namesBtn').click(); }, room: function(){ $('roomBtn').click(); },
+    game: function(){ GAME.start(); }, stickers: stickers, names: function(){ $('namesBtn').click(); }, room: function(){ $('roomBtn').click(); },
     free: function(t, b){ var flat = root.classList.contains('flat'), first = !placed; root.classList.toggle('flat', innerWidth > innerHeight); placed = true; gap = { t: t, b: b }; if(started && map3 && (!openId || own(openId) || setup)) setup || shown ? lookAt(openPlace(), first ? 0 : 500) : openId === 'map' && places[walk.b] && (Date.now() - sent < 1500 || (innerWidth > innerHeight) !== flat) ? lookAt(walk.b, 900, { d: 150 }) : reframe(first ? 0 : 400); }, again: function(){ last = ''; push(); }
   };
   // Your character in a few poses, for the notifications: sent again only when you look different.
   var wore = '', dressing = 0;
+  // Your character on WhatsApp's stickers, one after the other so the phone stays smooth. have: the set the app already keeps, drawn again only when you look different.
+  var pasting = false;
+  function stickers(have){
+    if(pasting) return; if(!map3 || GAME.on()) return A.stickersDone(''); pasting = true; var look = me ? lookOf(me.entry, dressed(me.entry)) : null, l = STICKERS.LIST;
+    fetch('/stickers/list.json').then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(at){
+      var key = at.v + '|' + JSON.stringify(look), n = 0; if(key === have){ pasting = false; return A.stickersDone(key); } A.stickersStart(l.length);
+      return (function next(){
+        if(n === l.length){ var t = map3.portraits([{ look: look || lookOf('guest', dressed('guest')), h: 2.55, tall: 1.9 }], 48, 48)[0]; A.sticker('tray', t.toDataURL('image/png'), '', ''); pasting = false; return A.stickersDone(key); }
+        var p = l[n++]; return STICKERS.make(map3, p, look, at).then(function(u){ A.sticker(p.id, u, p.emo, p.say.join(' ')); return new Promise(function(ok){ setTimeout(ok, 30); }); }).then(next);
+      })();
+    }).catch(function(e){ console.warn('stickers', e); pasting = false; A.stickersDone(''); });
+  }
   function dressed_(){ if(!can('me') || dressing) return; dressing = setTimeout(function more(){ dressing = 0; if(!map3 || !me || setup || GAME.on() || PHONE.planning) return void (me && !PHONE.planning && (dressing = setTimeout(more, 4000))); var l = lookOf(me.entry, dressed(me.entry)), k = JSON.stringify(l); if(k === wore) return; try { var o = cutouts(l); Object.keys(o).forEach(function(n){ A.me(n, o[n]); }); wore = k; } catch(e){ console.warn('cutouts', e); } }, 3000); }
   return { on: true, slides: can('slide'), dressed: dressed_, setup: can('ask'), skins: can('setup'), planning: /[?&]plan\b/.test(location.search), own: own, push: push, checked: function(){ checked = true; push(); }, picture: function(k, url){ A.picture(k, url); }, free: function(){ var w = innerWidth, h = innerHeight, t = gap.t, b = Math.max(t + 60, gap.b); return { x: 0, y: 1 - (t + b) / h, w: w, h: b - t }; } };
 })();
